@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { ChevronRight, X } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { navItems, isActivePath } from "@/components/nav-items";
+import { navFor, isActivePath } from "@/components/nav-items";
 import { SidebarNav } from "@/components/sidebar-nav";
 
 /*
@@ -72,7 +72,7 @@ export function MobileRail({
 
         <nav aria-label="Primary" className="flex-1 overflow-y-auto py-2">
           <ul className="flex flex-col items-center gap-1">
-            {navItems.map((item) => {
+            {navFor(role).map((item) => {
               const Icon = item.icon;
               const active = isActivePath(pathname, item.href);
               return (

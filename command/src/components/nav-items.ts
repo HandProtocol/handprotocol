@@ -13,6 +13,7 @@ import {
   Radio,
   PhoneCall,
   Settings,
+  Timer,
   UsersRound,
 } from "lucide-react";
 
@@ -28,6 +29,8 @@ export type NavItem = {
   href: string;
   icon: ElementType;
   meta: string;
+  /** Shown only to admins (the page itself also enforces it). */
+  adminOnly?: boolean;
 };
 
 export const navItems: NavItem[] = [
@@ -44,11 +47,17 @@ export const navItems: NavItem[] = [
   { label: "Page review", href: "/review", icon: Crosshair, meta: "Review" },
   { label: "Templates", href: "/templates", icon: BookOpen, meta: "Copy" },
   { label: "Resend", href: "/resend", icon: Mail, meta: "Email" },
+  { label: "Hours & usage", href: "/hours", icon: Timer, meta: "Ledger", adminOnly: true },
   { label: "Settings", href: "/settings", icon: Settings, meta: "Admin" },
 ];
 
 // Dashboard matches exactly; everything else matches on prefix so detail
 // routes (e.g. /grants/<slug>) keep their parent tab active.
+/** The nav as one role sees it. */
+export function navFor(role: string): NavItem[] {
+  return navItems.filter((item) => !item.adminOnly || role === "admin");
+}
+
 export function isActivePath(pathname: string, href: string): boolean {
   if (href === "/dashboard") return pathname === "/dashboard";
   return pathname.startsWith(href);

@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { LogOut, Search } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import { navItems, isActivePath } from "@/components/nav-items";
+import { navFor, isActivePath } from "@/components/nav-items";
 
 /*
   Sidebar for the HAND Command Center.
@@ -72,7 +72,7 @@ export function SidebarNav({
 
       <nav aria-label="Primary" className="flex-1 overflow-y-auto px-3 py-2">
         <ul className="space-y-0.5">
-          {navItems.map((item) => {
+          {navFor(role).map((item) => {
             const Icon = item.icon;
             const active = isActivePath(pathname, item.href);
             return (
