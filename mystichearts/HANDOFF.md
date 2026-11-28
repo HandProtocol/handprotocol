@@ -1,13 +1,120 @@
 # Mystic Hearts site: handoff
 
-*2026-11-04. Read this, then `CLAUDE.md` (Current state), before touching the site.*
+*Updated 2026-11-28. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
 
-**State in one line:** the site works on https://mysticheartshealing.com, booking is at
-https://book.mysticheartshealing.com/, the collective's admin is at
-https://admin.mysticheartshealing.com, mail is live, and the next piece of work is the complete
-booking and the funnel: plan `../kohsi/docs/plans/2026-11-05-mystic-hearts-complete-booking.md`
-(2026-11-05, slices A to F, nothing built), design in `FUNNEL.md` revision 5. Deadline koH set:
-the whole system working by 2026-11-11.
+**State in one line:** the site is live at https://mysticheartshealing.com. Booking is at
+https://book.mysticheartshealing.com/ and the collective's admin at
+https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
+board is built in Kohsi but not landed.
+
+## 2026-11-28: Stripe payments and the prices form (RESUME HERE)
+
+**Stripe notes are private.** They live in `../docs/closed/stripe-mhhc/HANDOFF.md`:
+account, catalog ids and links, keys, next steps. `docs/closed/` is git-ignored, so the file
+exists only on this laptop. This repo is public: never write key paths, account ids or prices
+under consideration into this file.
+
+**What's live:**
+- **Prices form:** https://mysticheartshealing.com/todo/prices/ (main `91368f16b`, published
+  2026-11-28). A gold "Check prices and names" button sits at the top of /todo.
+  - Sign-in only. Without a session the API answers 401.
+  - Maria picks keep, change or take it off for each offer, and adds the healing house rental
+    and when people pay.
+  - Sending the form puts one task on /todo, owned by koH.
+  - Code: `app/todo/prices/page.tsx`, `components/todo/prices-form.tsx`,
+    `components/todo/offers.ts`, and `POST /api/todo/prices` in `netlify/functions/todo.mjs`.
+- **Maria's task:** "Check prices and names for every offer" is on /todo, owned by her
+  (added 2026-11-28).
+- **Stripe catalog:** one Stripe account (the LLC) covers both brands, split by
+  `metadata.brand` = `thh` | `mhhc`.
+  - THH: 10 sessions, each with a placeholder price and a payment link. EFT stays at its real $150.
+  - MHHC: a one-time gift link and monthly support at $10, $25 and $50, each asking for a
+    thank-you name.
+  - Both: no angel-number amounts (Maria's wish).
+  - MHHC: not a charity yet, so never say "tax-deductible".
+
+**Keys:** two restricted keys exist and are tested: `kohsi-console` (read) and
+`kohsi-catalog` (write products, prices, links).
+- **Old key:** the full secret key was rolled 2026-11-28 with a one-hour expiry. A background
+  check deletes its local copy once Stripe refuses it. If the copy is still there next session,
+  test it and delete it by hand.
+- **Rules:** never ask for or use a full key again. Stripe has no API to make keys; the owner
+  makes them in the Dashboard.
+
+**Next, in order:**
+1. **When Maria sends the form:** her answers arrive as a task for koH.
+   - Make a new price for each changed offer, and move the lookup key with
+     `transfer_lookup_key`.
+   - Make new payment links for the changed offers.
+   - Update `components/todo/offers.ts` to match, then publish with `./scripts/publish-mhh.sh`.
+   - Price and set up the healing house rental once she names the terms.
+2. **Kohsi payments:** the iOS-laptop session builds this (GitHub user `mystichearts`, write on
+   HandProtocol/kohsi). Its brief is on Kohsi branch `docs/thh-stripe-bridge`, file
+   `docs/bridges/2026-11-28-thh-mhhc-stripe.md`.
+   - A decision record for THH/MHHC payments, like 0091. Under record 0004, money stays in the
+     LLC's own account.
+   - Console Payments and Offers pages.
+   - A webhook that marks bookings paid.
+   - The restricted keys go into the box's `/opt/kohsi` env, never into a repo.
+   - Nothing goes to the box without koH's OK.
+3. **The offerings board:** land it or add the two extra switches (section below, still open).
+4. **Newsletter:** sign-up and confirm work (Kohsi 0040). List-Unsubscribe isn't built yet.
+   Monthly supporters' thank-you names feed the supporter newsletter.
+
+**Private repo copies:** HandProtocol/mystichearts and HandProtocol/3handshealing match what's
+live as of 2026-11-28.
+- They're copies: the working folders and publishing still live in this public repo, so a push
+  to a private copy changes nothing live.
+- Making them the real home needs koH's OK. Mystic Hearts would need to publish on its own,
+  and both folders would come out of hand main.
+
+**Left alone on purpose:**
+- **Untracked:** `Mystic Hearts Voice Review.pdf`, the Fairy Ball outreach `.docx`, and
+  `mystichearts-siteplan.png`. The site plan stays out because it could show where the land is.
+- **Still broken:** `/threehandshealing/styles/*` links 404. Waits on koH.
+
+## 2026-11-26: the collective's offerings board, built with switches (still open)
+
+**Where it is.** The board lives in Kohsi, at admin.mysticheartshealing.com → Board, and is private (no public board). Nothing is live.
+
+- **Branch:** Kohsi `feat/collective-board` (tip `e749c78`, pushed). Worktree: `../kohsi-b1`.
+- **The old branch is stale:** `feat/board-b1` (2026-11-18) is superseded. Its rebased commit lives on the new branch.
+- **Write-up:** `../kohsi/docs/reports/2026-11-26-board-settings.md` (in the worktree until the branch merges).
+
+**What the new branch holds:**
+- **B1, rebased onto main:** the Board page, approvals, and the CLI that seeds the cards. Its migration was renumbered 0082 → **0106**.
+- **Board settings:** koH asked for features "we can turn off or change". Maria and admins flip them; each starts off and loses nothing when turned off.
+  - Sessions stay in sync: Maria's card reads her own booking live.
+  - Word check: flags "massage" and health claims, editable list, never blocks.
+  - Practices list: the collective's practices in EN/ES; cards tick from it.
+- **Always on:**
+  - Looks right per card.
+  - Still to write.
+  - "Book with Three Hands Healing".
+  - Approve buttons aligned.
+  - Board hidden from staff in the menu.
+- **Tests:** board 88/88 and console/theme/team 400/400 pass. 5 MCP snapshot tests fail, but they fail on plain main too, so they're not from this work.
+
+**Next step (koH's call):** either (a) the two more switches, a healer suggestion on Say hello messages and seasonal check-ins; or (b) land it.
+
+To land it (needs koH's OK for the production deploy):
+1. Back up, merge the branch to Kohsi main, then deploy (`deploy.sh` migrates 0106).
+2. Merge `features.board=true` into mystichearts' existing `settings.features`. Don't replace the key: `mergeTenantSettings` replaces whole top-level keys.
+3. On the box: `board card --tenant mystichearts --from-tenant threehandshealing` and `board card --tenant mystichearts --file deploy/board/mystichearts-water-wealth-tribe.json`.
+4. Leave all three switches off and let Maria turn them on.
+
+After that: B2 (member invites, Your card), then B6 (reminders). Plan: `../kohsi/docs/plans/2026-11-17-collective-offerings-board.md`.
+
+**Local preview (gone after a reboot):**
+- Kohsi ran from `../kohsi-b1` on :4790. Its data was in this session's scratchpad.
+- A small proxy on :4791 rewrote Origin to `https://admin.mh.localhost`, because the console only accepts forms from the business's own https admin address.
+- To rebuild: `tenant apply` THH and `tenant new` mystichearts with `--admin https://admin.mh.localhost`, the theme, `features.board`, then the two `board card` commands.
+
+**Also this session:**
+- **Live site work committed:** this site's live work (almanac sheet, /todo, Say hello limits) was committed and pushed to hand main as `2008a3550`.
+- **Rename swept in by mistake:** that commit also took in another session's staged threehandshealing → 3handshealing rename. handprotocol.org deployed fine.
+- **Old gallery links broken:** `/threehandshealing/styles/*` links now 404 (the splat redirect in `netlify.toml`/`web/_redirects` doesn't fire). Not fixed yet; waits on koH.
+- **Left untracked on purpose:** `Temple_Sacred_Heart_Fairy_Ball_Food_Donation_Outreach.docx` and `mystichearts-siteplan.png` (public repo; the site plan could locate the land).
 
 ## 2026-11-17: almanac reading + page turns (LIVE, published 2026-11-17, deploy 6afcb028, uncommitted)
 
