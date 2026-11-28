@@ -8,6 +8,7 @@
 //   POST   /api/todo/tasks         { title, area?, notes?, owner?, due? }
 //   PATCH  /api/todo/tasks/:id     { any of title, area, notes, owner, due, status, sort }
 //   DELETE /api/todo/tasks/:id
+//   POST   /api/todo/prices        { rows, house, payWhen, other } → a task for koH (the /todo/prices form)
 //
 // Env (on the mysticheartshealing Netlify project):
 //   MH_TODO_PEOPLE          "Maria:maria@3handshealing.com,koH:cryptokoh@gmail.com" (the allow-list;
@@ -276,6 +277,45 @@ async function tasks(req, me, id) {
   return json(405, { ok: false, error: 'Method not allowed' });
 }
 
+// --- prices form (/todo/prices) -------------------------------------------------------
+// Maria's answers become one task on the list, owned by koH, who applies them in Stripe.
+
+const PRICE_KEY_RE = /^[a-z0-9_]{1,40}$/;
+const CHOICES = { keep: 'keep', change: 'change', remove: 'take it off' };
+const line = (v, max) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
+
+async function prices(req, me) {
+  if (req.method !== 'POST') return json(405, { ok: false, error: 'POST only' });
+  const body = await readJson(req);
+  const rows = Array.isArray(body.rows) ? body.rows.slice(0, 40) : [];
+  const out = [];
+  for (const r of rows) {
+    if (!r || !PRICE_KEY_RE.test(String(r.key)) || !CHOICES[r.choice]) throw fail(400, 'One of the offers did not come through. Reload and try again.');
+    if (r.choice === 'keep') continue;
+    const price = line(r.price, 10);
+    if (r.choice === 'change' && price && !/^\d{1,5}(\.\d{1,2})?$/.test(price)) throw fail(400, `Check the price for ${line(r.name, 60) || r.key}: numbers only.`);
+    out.push(`- ${r.key}: ${CHOICES[r.choice]}` + (r.choice === 'change' ? ` | name "${line(r.name, 120)}" | $${price || '?'}` + (line(r.note, 300) ? ` | ${line(r.note, 300)}` : '') : ''));
+  }
+  const house = line(body.house, 1000), payWhen = line(body.payWhen, 600), other = line(body.other, 1500);
+  const notes = [
+    out.length ? `Changes:\n${out.join('\n')}` : 'Every offer kept as it is.',
+    house && `Healing house: ${house}`,
+    payWhen && `When people pay: ${payWhen}`,
+    other && `Anything else: ${other}`,
+  ].filter(Boolean).join('\n\n').slice(0, 4000);
+  const koh = people().find((p) => p.name.toLowerCase() === 'koh');
+  await sb('/mh_todo_tasks', {
+    method: 'POST',
+    prefer: 'return=minimal',
+    body: {
+      title: `Apply prices and names from ${person(me)?.name || me}`,
+      notes, area: 'organization', owner: koh ? koh.email : null,
+      sort: Math.floor(Date.now() / 1000) % 1e6, created_by: me, updated_by: me,
+    },
+  });
+  return json(201, { ok: true });
+}
+
 // --- router ---------------------------------------------------------------------------
 
 export default async function handler(req) {
@@ -293,6 +333,7 @@ export default async function handler(req) {
     if (!me) return json(401, { ok: false, error: 'Sign in to see the list.' });
     if (parts[0] === 'me' && req.method === 'GET') return json(200, { ok: true, me: person(me), people: people() });
     if (parts[0] === 'tasks') return await tasks(req, me, parts[1]);
+    if (parts[0] === 'prices' && !parts[1]) return await prices(req, me);
     return json(404, { ok: false, error: 'Not found' });
   } catch (err) {
     const status = (err && err.status) || 500;

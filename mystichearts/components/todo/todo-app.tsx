@@ -255,6 +255,8 @@ function Board({ me, people, tasks, error, onSave, onAdd, onRemove, onSignOut }:
 
       {error && <p className={s.error} role="alert">{error}</p>}
 
+      <a className={s.primary} href="/todo/prices/">Check prices and names</a>
+
       {AREAS.map((area) => {
         const list = visible.filter((t) => t.area === area.id).sort((a, b) => a.sort - b.sort);
         if (area.id === "other" && !list.length) return null;
