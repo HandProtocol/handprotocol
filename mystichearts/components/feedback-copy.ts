@@ -3,7 +3,7 @@
 
 // The address the support box, the fallbacks and the privacy page name. NOT YET CONFIRMED BY
 // MARIA (2026-11-30): change it here and every place follows.
-export const SUPPORT_EMAIL = "mysticheartshealing@gmail.com";
+export const SUPPORT_EMAIL = "contact@mysticheartshealing.com";
 
 export type VisitKind = "session" | "workshop" | "ceremony" | "red-tent" | "retreat" | "reiki-training" | "gathering" | "other";
 export type Recommend = "yes" | "maybe" | "not-yet";
