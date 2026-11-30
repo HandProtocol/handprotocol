@@ -69,3 +69,6 @@
 .nl-done p:first-child { font: 400 20px/1.3 var(--nl-serif); color: var(--nl-ink); }
 .nl-done p + p { font-size: 15.5px; line-height: 1.55; color: var(--nl-soft); }
 @media (prefers-reduced-motion: reduce) { .nl-btn { transition: none; } }
+
+/* Letters link to /feedback/#newsletter: leave room above the box when the page jumps to it. */
+.nl[id] { scroll-margin-top: 1.5rem; }

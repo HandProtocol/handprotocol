@@ -23,7 +23,7 @@ export function FeedbackPage() {
         </div>
       </div>
       <div className="fb-boxes">
-        <NewsletterBox heading={2} />
+        <NewsletterBox heading={2} anchor="newsletter" />
         <section className="fb-support" aria-labelledby="fb-support-h">
           <h2 id="fb-support-h">{SUPPORT.headline}</h2>
           <p>

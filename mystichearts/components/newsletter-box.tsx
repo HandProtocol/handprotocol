@@ -13,7 +13,7 @@ type State = "idle" | "sending" | "done" | "failed" | "invalid";
 // Maria's newsletter box: on the feedback page and in the Say hello leaf. One email field, a
 // confirm link from Kohsi before anyone is on the list (joinList). `heading` keeps the outline
 // right wherever it sits.
-export function NewsletterBox({ heading = 2, className = "" }: { heading?: 2 | 3; className?: string }) {
+export function NewsletterBox({ heading = 2, className = "", anchor }: { heading?: 2 | 3; className?: string; anchor?: string }) {
   const id = useId();
   const [state, setState] = useState<State>("idle");
   const [email, setEmail] = useState("");
@@ -37,7 +37,7 @@ export function NewsletterBox({ heading = 2, className = "" }: { heading?: 2 | 3
   const mailto = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent("Newsletter")}&body=${encodeURIComponent(`Please add me to the Mystic Hearts newsletter: ${email.trim()}`)}`;
 
   return (
-    <section className={`nl ${className}`} aria-labelledby={`${id}-h`}>
+    <section id={anchor} className={`nl ${className}`} aria-labelledby={`${id}-h`}>
       <p className="nl-eyebrow">{NEWSLETTER.eyebrow}</p>
       <H className="nl-title" id={`${id}-h`}>
         {NEWSLETTER.headline}
