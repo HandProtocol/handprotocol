@@ -51,8 +51,15 @@ day (backup taken first; migrations 0106 list unsubscribe, 0107 feedback, 0108 l
 
 ## 2026-11-30: sitemap + Search Console (LIVE)
 
-- `app/sitemap.ts` writes `/sitemap.xml` at build (/, /fairy-ball/, /feedback/, /privacy/; /waiver/ and
-  /todo/ stay out). `public/robots.txt` names it. Add any new public page to the list in `app/sitemap.ts`.
+- `app/sitemap.ts` writes `/sitemap.xml` at build (8 pages; /waiver/ and /todo/ stay out). `public/robots.txt`
+  names it. Add any new public page to the list in `app/sitemap.ts`.
+- **The chapters have their own addresses:** /vision/, /how-we-live/, /the-land/, /gatherings/ are the home
+  page built with that chapter open (`app/<path>/page.tsx`, titles and descriptions in `CHAPTERS` in
+  `components/copy.ts`). Before this, crawlers read 73 words. The chapter row is real links and the address
+  follows the open chapter (replaceState).
+- **Structured data** (Organization + WebSite JSON-LD, `app/layout.tsx`) and **`/llms.txt`**
+  (`app/llms.txt/route.ts`) are both built from `components/copy.ts`. No street address. Three Hands Healing
+  joins as `subOrganization` once D1 in `clients/3handshealing/SEO-PLAN.md` is settled with Maria.
 - **Search Console:** domain property `sc-domain:mysticheartshealing.com`, owners mysticheartshealing@gmail.com
   (verified 2026-11-30 by its own `google-site-verification=4Q0Afvs...` TXT in the Netlify zone) and
   maria@3handshealing.com (the older Workspace TXT). Keep both TXT records. Sitemap submitted 2026-11-30.
