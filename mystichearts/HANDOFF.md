@@ -43,9 +43,9 @@ day (backup taken first; migrations 0106 list unsubscribe, 0107 feedback, 0108 l
 2. **Google Sheet**: someone signed in as the collective's Google account follows
    `../kohsi/deploy/google-sheet-mirror/README.md` (five steps) and sends the web-app address;
    then `kohsi sheet connect` and `kohsi sheet backfill` on the box.
-3. **Support address**: koH chose contact@mysticheartshealing.com (Google Workspace, not made
-   yet). The change waits on branch `feat/mh-contact-email`; merge and publish only once the
-   address receives mail, or it bounces. Until then the live page shows mysticheartshealing@gmail.com.
+3. **Support address**: the feedback page's support box and fallbacks name maria@mysticheartshealing.com
+   (koH, 2026-11-30; contact@ was dropped). Say hello, the calendar and the waiver still name
+   mysticheartshealing@gmail.com.
 4. **Small**: the unsubscribe page for a known batch says "Leave the list?" while the letter's
    footer says "No more emails from us" (Kohsi words, next deploy).
 

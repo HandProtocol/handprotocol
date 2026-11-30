@@ -2,8 +2,8 @@
 // 2026-11-24), plus the privacy page. Use them as written; edit here, not in the views. No em dashes.
 
 // The address the support box, the fallbacks and the privacy page name (koH's choice,
-// 2026-11-30, a Google Workspace address on the domain): change it here and every place follows.
-export const SUPPORT_EMAIL = "contact@mysticheartshealing.com";
+// 2026-11-30: Maria's Workspace inbox): change it here and every place follows.
+export const SUPPORT_EMAIL = "maria@mysticheartshealing.com";
 
 export type VisitKind = "session" | "workshop" | "ceremony" | "red-tent" | "retreat" | "reiki-training" | "gathering" | "other";
 export type Recommend = "yes" | "maybe" | "not-yet";
