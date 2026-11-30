@@ -49,6 +49,20 @@ day (backup taken first; migrations 0106 list unsubscribe, 0107 feedback, 0108 l
 4. **Small**: the unsubscribe page for a known batch says "Leave the list?" while the letter's
    footer says "No more emails from us" (Kohsi words, next deploy).
 
+## 2026-11-30: sitemap + Search Console (LIVE)
+
+- `app/sitemap.ts` writes `/sitemap.xml` at build (/, /fairy-ball/, /feedback/, /privacy/; /waiver/ and
+  /todo/ stay out). `public/robots.txt` names it. Add any new public page to the list in `app/sitemap.ts`.
+- **Search Console:** domain property `sc-domain:mysticheartshealing.com`, owners mysticheartshealing@gmail.com
+  (verified 2026-11-30 by its own `google-site-verification=4Q0Afvs...` TXT in the Netlify zone) and
+  maria@3handshealing.com (the older Workspace TXT). Keep both TXT records. Sitemap submitted 2026-11-30.
+- **API from this laptop:** gcloud at `~/google-cloud-sdk`, signed in as mysticheartshealing@gmail.com, Cloud project
+  `mystic-hearts` (Search Console + Site Verification APIs on). Calls use ADC plus the header
+  `x-goog-user-project: mystic-hearts`:
+  `T=$(~/google-cloud-sdk/bin/gcloud auth application-default print-access-token)` then
+  `https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Amysticheartshealing.com/...`
+- **Bing:** still to do in a browser: bing.com/webmasters, sign in as mysticheartshealing@gmail.com, Import from GSC.
+
 ## 2026-11-28: Stripe payments and the prices form
 
 **Stripe notes are private.** They live in `../docs/closed/stripe-mhhc/HANDOFF.md`:
