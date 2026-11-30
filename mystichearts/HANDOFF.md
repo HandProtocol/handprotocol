@@ -1,6 +1,6 @@
 # Mystic Hearts site: handoff
 
-*Updated 2026-11-28. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
+*Updated 2026-11-30. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
 
 **State in one line:** the site is live at https://mysticheartshealing.com. Booking is at
 https://book.mysticheartshealing.com/ and the collective's admin at
@@ -9,14 +9,14 @@ board is built in Kohsi but not landed.
 
 ## 2026-11-30: feedback page, newsletter, letters and the Fairy Ball thank-you (RESUME HERE)
 
-**Live.** Site main `6ce723857`, published 2026-11-30. Kohsi main `573ba4e`, deployed the same
+**Live.** Site main `104e90795`, published 2026-11-30. Kohsi main `573ba4e`, deployed the same
 day (backup taken first; migrations 0106 list unsubscribe, 0107 feedback, 0108 letters; HQ 70 pass).
 
 - **https://mysticheartshealing.com/feedback/**: Maria's copy word for word (her 2026-11-24
   draft). Hearts are a radio group; name and email optional; checkboxes start unticked.
   `?from=fairy-ball` preselects the gathering and November 2026. Posts to Kohsi
   `POST /v1/feedback` only, never to HAND. Code: `app/feedback/`, `components/feedback/`,
-  `components/feedback-copy.ts` (`SUPPORT_EMAIL` is still waiting on Maria to confirm).
+  `components/feedback-copy.ts` (`SUPPORT_EMAIL` = maria@mysticheartshealing.com).
 - **Newsletter boxes**: on /feedback (anchor `#newsletter`) and in the Say hello leaf, through
   `joinList` in `components/kohsi-list.ts` (double opt-in, `source` site or say_hello). Say hello
   links to /feedback. **/privacy** is a plain page; it says reflections and sign-ups are copied to
@@ -38,14 +38,20 @@ day (backup taken first; migrations 0106 list unsubscribe, 0107 feedback, 0108 l
 **Waiting:**
 1. **The Fairy Ball send**: guests imported as the known batch "Fairy Ball 2026" (61; the list
    lives only in `../docs/closed/mystichearts-fairy-ball/`, git-ignored) and the letter is a
-   draft ready to send to 61 with no problems. koH approved test copy 2; **send only on koH's
-   word**, from admin → Newsletter → Letters, or with `sendLetter` on the box.
+   draft (`ltr_01M8Q12HAWFNMPW9364R9JG2HG`) ready to send to 61 with no problems. koH approved
+   test copy 2 (the branded look: pergola photo, eyebrow, headline, quote, button, ornament);
+   **send only on koH's word**. Either the owner presses Send in admin → Newsletter → Letters, or
+   on the box a one-off node script in the `kohsi` container: `withSystemDb` + `db.asSystem`,
+   `sendCheck(q, tenantId, id)` then `sendLetter(q, tenantId, id, { expect: 61 }, { now })`
+   (imports from `/app/src/operator/db.mjs`, `/app/src/usecases/letters.mjs`). The worker sends
+   8 a tick; check `kohsi.letter_recipients` for sent/skipped/failed afterwards.
 2. **Google Sheet**: someone signed in as the collective's Google account follows
    `../kohsi/deploy/google-sheet-mirror/README.md` (five steps) and sends the web-app address;
    then `kohsi sheet connect` and `kohsi sheet backfill` on the box.
-3. **Support address**: the feedback page's support box and fallbacks name maria@mysticheartshealing.com
-   (koH, 2026-11-30; contact@ was dropped). Say hello, the calendar and the waiver still name
-   mysticheartshealing@gmail.com.
+3. **Contact address = maria@mysticheartshealing.com everywhere** (koH, 2026-11-30; contact@
+   was dropped, the gmail address removed from the whole site, the parked waiver texts included).
+   Kohsi's `publicEmail` (Reply-To on letters and booking mail) is Maria's too. The admin's owner
+   login is still mysticheartshealing@gmail.com: that is a sign-in, not a contact line; leave it.
 4. **Small**: the unsubscribe page for a known batch says "Leave the list?" while the letter's
    footer says "No more emails from us" (Kohsi words, next deploy).
 
