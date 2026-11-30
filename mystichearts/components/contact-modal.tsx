@@ -102,7 +102,7 @@ function HelloForm({ fallbackEmail, seed }: { fallbackEmail: string; seed?: stri
   const [state, setState] = useState<HelloState>("idle");
   const [confirmSent, setConfirmSent] = useState(false);
   const [refusal, setRefusal] = useState("");
-  const [draft, setDraft] = useState({ name: "", email: "", note: seed ?? "", keepPosted: true });
+  const [draft, setDraft] = useState({ name: "", email: "", note: seed ?? "", keepPosted: false });
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

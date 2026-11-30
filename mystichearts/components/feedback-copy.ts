@@ -65,7 +65,7 @@ export const FEEDBACK = {
     headline: "Thank you. Your words have been received.",
     body: "We read every reflection slowly and with gratitude. What you've shared helps us keep this land a safe, loving container for everyone who comes to heal, learn and gather.",
     // Ours, not Maria's: said only when the newsletter box in the form was ticked.
-    confirm: "For the newsletter, one small step: a confirm link is on its way to your inbox. Open it and press the button, and your place is kept.",
+    confirm: "For the newsletter, one small step: a thank-you is on its way to your inbox, with a confirm link inside. Open it and press the button, and your place is kept.",
     again: "Share another reflection",
   },
   // Ours, in Maria's tone: the form's gentle checks and honest limits.
@@ -120,7 +120,7 @@ export const PRIVACY = {
     {
       title: "When you share a reflection",
       body: [
-        "The feedback form keeps what brought you here, when you visited, the hearts you chose, your words, and whether you would recommend us. Your name and email are optional, and kept only if you give them.",
+        "The feedback form keeps what brought you here, when you visited, the hearts you chose, your words, and whether you would recommend us. Your name and email are optional, and kept only if you give them. If you give your email, we send one short thank-you to it.",
         "Reflections are read by the collective's team. Practitioners only see reflections without names; the team may pass a practitioner a kind summary.",
         "Your words appear on our website or social media only if you tick the box that allows it, and then with your first name only.",
       ],
