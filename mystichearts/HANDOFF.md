@@ -72,8 +72,12 @@ day (backup taken first; migrations 0106 list unsubscribe, 0107 feedback, 0108 l
   `https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Amysticheartshealing.com/...`
 - **Bing:** imported from GSC by koH 2026-11-30 (the sitemap did not come across). **IndexNow** is set up:
   key file `public/baa06258ce696aecd3987f6773091be9.txt`, `scripts/indexnow.mjs` sends every sitemap URL, and
-  `publish-mhh.sh` runs it after each deploy (first ping 202 Accepted, 8 pages). Submitting the sitemap in Bing's
-  Sitemaps page is still worth one click.
+  `publish-mhh.sh` runs it after each deploy (first ping 202 Accepted, 8 pages).
+- **Bing was not verified** after the GSC import (so it showed no sitemap). Verified 2026-11-30 with
+  `public/BingSiteAuth.xml` (keep it; deleting it un-verifies the site), then the sitemap was submitted through
+  the Bing Webmaster API. API key (mysticheartshealing@gmail.com's Bing account) is local only:
+  `~/.config/bing-webmaster/api.key`. Calls: `https://ssl.bing.com/webmaster/api.svc/json/<Method>?apikey=$K`
+  (GetUserSites, GetFeeds, SubmitFeed, GetUrlInfo, GetQueryStats).
 - **3handshealing.com links back** (JSON-LD `memberOf` + footer line), live 2026-11-30; see its HANDOFF.
 
 ## 2026-11-28: Stripe payments and the prices form
