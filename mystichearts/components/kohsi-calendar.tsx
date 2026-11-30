@@ -25,7 +25,7 @@ interface KohsiCalendarProps {
 }
 
 // The collective's public address, as the hero and the waiver show it.
-const CONTACT_EMAIL = "mysticheartshealing@gmail.com";
+const CONTACT_EMAIL = "maria@mysticheartshealing.com";
 
 export function KohsiCalendar({ onHello, onVisit, onHost }: KohsiCalendarProps) {
   const [status, setStatus] = useState<"loading" | "ready" | "missing" | "failed">("loading");

@@ -19,7 +19,7 @@ const LEGAL_DETAILS = [
   { t: 'li', text: 'Texas law governs this agreement. Any dispute about it belongs in the state or federal courts in Travis County, Texas.' },
   { t: 'li', text: 'If any part of this agreement is found unenforceable, that part is enforced to the fullest extent the law allows and the rest of the agreement stays in full force.' },
   { t: 'li', text: 'This agreement binds me, my heirs, my estate, my executors and anyone who would bring a claim through me.' },
-  { t: 'li', text: 'I agree to sign electronically. My typed name (and any signature I draw) is my signature, with the same effect as signing on paper, under the Texas Uniform Electronic Transactions Act and the federal E-SIGN Act. I will receive a complete copy by email and can print or save it. I can ask for a paper copy or withdraw consent to electronic records for future agreements by writing to mysticheartshealing@gmail.com; withdrawing does not undo a signature already given.' },
+  { t: 'li', text: 'I agree to sign electronically. My typed name (and any signature I draw) is my signature, with the same effect as signing on paper, under the Texas Uniform Electronic Transactions Act and the federal E-SIGN Act. I will receive a complete copy by email and can print or save it. I can ask for a paper copy or withdraw consent to electronic records for future agreements by writing to maria@mysticheartshealing.com; withdrawing does not undo a signature already given.' },
 ];
 
 export const FORMS = [
@@ -32,7 +32,7 @@ export const FORMS = [
     title: 'Release and assumption of risk: the land and its gatherings',
     summary: 'The main agreement for anyone 18 or older coming onto the land: the risks of a natural place, what we ask of you, and the release. Good for twelve months.',
     blocks: [
-      { t: 'p', text: 'Please read this whole agreement before you sign it. It is a legal document. By signing it you give up rights you would otherwise have, including the right to sue. If anything is unclear, ask us before you sign: mysticheartshealing@gmail.com.' },
+      { t: 'p', text: 'Please read this whole agreement before you sign it. It is a legal document. By signing it you give up rights you would otherwise have, including the right to sue. If anything is unclear, ask us before you sign: maria@mysticheartshealing.com.' },
       { t: 'p', text: RELEASED_PARTIES },
       { t: 'p', text: 'This agreement covers every time I come onto the land in the twelve months after I sign it: visits, open days, gatherings, workshops, ceremonies, meals, work days, stays and sessions, and the time I spend arriving, parking and leaving ("the Activities").' },
 
@@ -179,7 +179,7 @@ export const FORMS = [
       { t: 'h', text: 'If you choose yes' },
       { t: 'li', text: 'You allow Mystic Hearts and HAND Protocol to use photos, video and audio in which you (and any child you sign for) appear, on the collective\'s website, social media, newsletters, printed material and reports to funders, without payment.' },
       { t: 'li', text: 'We will not sell your image or use it to advertise someone else\'s product.' },
-      { t: 'li', text: 'You can change your mind at any time by writing to mysticheartshealing@gmail.com. We will stop new uses within a reasonable time and take down what we control where we can; we cannot recall printed material or copies others have already shared.' },
+      { t: 'li', text: 'You can change your mind at any time by writing to maria@mysticheartshealing.com. We will stop new uses within a reasonable time and take down what we control where we can; we cannot recall printed material or copies others have already shared.' },
       { t: 'h', text: 'If you choose no' },
       { t: 'li', text: 'We will do our best to keep you out of what we share, and remove you if you find yourself in something. Tell a host at a gathering so photographers know.' },
       { t: 'h', text: 'Always' },

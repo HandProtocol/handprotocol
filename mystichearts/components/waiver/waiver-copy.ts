@@ -34,7 +34,7 @@ export const PRIVACY = {
     "We keep these so we know who has agreed to what, can reach someone if you are hurt, and can show the agreement if it is ever needed.",
     "Only the collective's organizers and HAND Protocol, which runs the collective's booking system, can see them. We never sell them or use them for marketing.",
     "Signed waivers are legal records, so we keep them for at least four years after you sign, and for a child until at least four years after they turn 18.",
-    "Questions, a copy, or a correction: mysticheartshealing@gmail.com.",
+    "Questions, a copy, or a correction: maria@mysticheartshealing.com.",
   ],
 };
 

@@ -9,7 +9,7 @@ import { PRIVACY, REASONS, STEPS, type ReasonKey } from "./waiver-copy";
 import { WaiverDoc } from "./waiver-doc";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
-const CONTACT = "mysticheartshealing@gmail.com";
+const CONTACT = "maria@mysticheartshealing.com";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type Minor = { name: string; birthDate: string };

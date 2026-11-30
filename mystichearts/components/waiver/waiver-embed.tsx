@@ -12,7 +12,7 @@ import Script from "next/script";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const EMBED_URL = process.env.NEXT_PUBLIC_WAIVER_EMBED_URL || "";
-const CONTACT = "mysticheartshealing@gmail.com";
+const CONTACT = "maria@mysticheartshealing.com";
 // GoHighLevel's form_embed.js sizes the frame to the form by the frame's id and data-* attributes
 // (its INLINE layout), so the whole waiver shows with no inner scroll. Its form id is the last
 // part of the link; the script is served from the same white-label domain as the form.
