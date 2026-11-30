@@ -3,12 +3,47 @@
 
 export type ChapterKey = "vision" | "principles" | "land" | "gatherings";
 
-export const CHAPTERS: { key: ChapterKey; label: string }[] = [
-  { key: "vision", label: "Our vision" },
-  { key: "principles", label: "How we live" },
-  { key: "land", label: "The land" },
-  { key: "gatherings", label: "Gatherings" },
+// Each chapter also has its own address: the same page, built with that chapter open, so search
+// engines and AI answer engines can read the words. `title` and `description` are what a search
+// result shows; keep them true to the chapter.
+export const CHAPTERS: { key: ChapterKey; label: string; path: string; title: string; description: string }[] = [
+  {
+    key: "vision",
+    label: "Our vision",
+    path: "/vision/",
+    title: "Our vision | Mystic Hearts Healing Collective",
+    description:
+      "A 10-acre sanctuary in East Austin devoted to collective healing, embodied living, and a more compassionate, connected world. Interfaith and sober.",
+  },
+  {
+    key: "principles",
+    label: "How we live",
+    path: "/how-we-live/",
+    title: "How we live together: nine community principles | Mystic Hearts",
+    description:
+      "Acceptance, sobriety, dedication to healing, non-violent communication, reverence for the land, self-responsibility, stewardship, reciprocity and confidentiality.",
+  },
+  {
+    key: "land",
+    label: "The land",
+    path: "/the-land/",
+    title: "The land: ten acres of healing spaces in East Austin | Mystic Hearts",
+    description:
+      "The Healing House, Main House, a large gathering yurt, short-stay yurts, pool and hot tub, bathhouse and event lawn, on 10 acres in East Austin, Texas.",
+  },
+  {
+    key: "gatherings",
+    label: "Gatherings",
+    path: "/gatherings/",
+    title: "Gatherings, workshops and retreats in East Austin | Mystic Hearts",
+    description:
+      "Workshops, classes, retreats, community meals and healing arts on the land in East Austin. Host your own gathering in the yurt, Healing House or on the event lawn.",
+  },
 ];
+
+export function chapterInfo(key: ChapterKey) {
+  return CHAPTERS.find((c) => c.key === key) ?? CHAPTERS[0];
+}
 
 export const VISION = {
   kicker: "Our vision",

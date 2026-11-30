@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Alegreya_Sans, Alegreya_Sans_SC, Marcellus } from "next/font/google";
+import { GATHERINGS, LAND, VISION } from "@/components/copy";
 import "./globals.css";
 
 // The body face: Alegreya Sans, the humanist partner to the display face. It has no 600, so
@@ -42,6 +43,44 @@ export const metadata: Metadata = {
   openGraph: { type: "website", url: "/", siteName: "Mystic Hearts Healing Collective", title: "Mystic Hearts Healing Collective", description: DESCRIPTION, images: ["/assets/images/hero-pergola-poster.jpg"] },
 };
 
+// Structured data for search engines and AI answer engines: who the collective is and where.
+// No street address on purpose (it is given with a booked visit). Three Hands Healing joins as a
+// subOrganization once Maria agrees to name the DBA in public (clients/3handshealing/SEO-PLAN.md D1).
+const ORG_ID = `${SITE_URL}/#organization`;
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": ORG_ID,
+      name: "Mystic Hearts Healing Collective",
+      alternateName: "Mystic Hearts",
+      url: `${SITE_URL}/`,
+      logo: `${SITE_URL}/assets/images/logo-gold.png`,
+      image: `${SITE_URL}/assets/images/hero-pergola-poster.jpg`,
+      description: VISION.body[0],
+      slogan: VISION.quote,
+      address: { "@type": "PostalAddress", addressLocality: "Austin", addressRegion: "TX", addressCountry: "US" },
+      areaServed: { "@type": "City", name: "Austin, Texas" },
+      knowsAbout: GATHERINGS.kinds,
+      amenityFeature: LAND.spaces.map(([name, use]) => ({ "@type": "LocationFeatureSpecification", name, description: use, value: true })),
+      potentialAction: {
+        "@type": "ReserveAction",
+        name: "Visit the land",
+        target: "https://book.mysticheartshealing.com/",
+      },
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      url: `${SITE_URL}/`,
+      name: "Mystic Hearts Healing Collective",
+      inLanguage: "en",
+      publisher: { "@id": ORG_ID },
+    },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -49,7 +88,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className={`${sans.variable} ${display.variable} ${smallCaps.variable}`}>{children}</body>
+      <body className={`${sans.variable} ${display.variable} ${smallCaps.variable}`}>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA).replace(/</g, "\\u003c") }} />
+        {children}
+      </body>
     </html>
   );
 }

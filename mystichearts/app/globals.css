@@ -573,6 +573,10 @@ button, input, select, textarea { word-spacing: inherit; }
 
 .stage-foot { gap: 0.4rem 0.6rem; }
 .chapter-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
   min-height: 2.4rem;
   padding: 0.5rem 0.9rem;
   border: 0;

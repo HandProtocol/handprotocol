@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { AlmanacSheet } from "./almanac-sheet";
 import type { Door } from "./contact-modal";
 import { HappeningSoon } from "./happening-soon";
-import { CHAPTERS, type ChapterKey } from "./copy";
+import { CHAPTERS, chapterInfo, type ChapterKey } from "./copy";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const asset = (path: string) => `${basePath}${path}`;
@@ -130,9 +130,17 @@ function HeroFireflies() {
   );
 }
 
-export function MysticHeartsPage() {
+export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: ChapterKey | null } = {}) {
   const [door, setDoor] = useState<Door | null>(null);
-  const [chapter, setChapter] = useState<ChapterKey | null>(null);
+  const [chapter, setChapter] = useState<ChapterKey | null>(initialChapter);
+
+  // The address follows the open chapter (/the-land/ and so on), so a chapter can be shared and
+  // the back of the sheet returns to the home address. Replace, not push: closing never needs
+  // a back press.
+  useEffect(() => {
+    const want = `${basePath}${chapter ? chapterInfo(chapter).path : "/"}`;
+    if (window.location.pathname !== want) window.history.replaceState(window.history.state, "", want);
+  }, [chapter]);
   const openDoor = (next: Door) => {
     setChapter(null);
     setDoor(next);
@@ -200,7 +208,18 @@ export function MysticHeartsPage() {
 
       <motion.nav className="stage-foot" aria-label="About the collective" variants={rise} initial="hidden" animate="visible" custom={1.15}>
         {CHAPTERS.map((item, index) => (
-          <button key={item.key} type="button" className="chapter-link" onClick={() => openChapter(item.key)} style={{ "--i": index } as CSSProperties}>
+          // A real link (crawlers follow it to the chapter's own address); a click opens the sheet here.
+          <a
+            key={item.key}
+            href={asset(item.path)}
+            className="chapter-link"
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+              event.preventDefault();
+              openChapter(item.key);
+            }}
+            style={{ "--i": index } as CSSProperties}
+          >
             <span className="chapter-label">
               {item.label}
               <span className="firefly" aria-hidden="true">
@@ -209,7 +228,7 @@ export function MysticHeartsPage() {
                 </span>
               </span>
             </span>
-          </button>
+          </a>
         ))}
       </motion.nav>
 
