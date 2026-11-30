@@ -969,3 +969,10 @@
   .al-curl i, .al-turnline svg, .al-catch { transition: none; }
 }
 @keyframes al-fade { to { opacity: 0; } }
+
+/* Say hello: the newsletter box beside the lede, and the quiet way to the feedback page. */
+.almanac .al-newsletter { margin-top: 30px; }
+.almanac .hello-feedback { margin-top: 22px; padding-top: 14px; border-top: 1px solid rgba(168, 117, 38, 0.35); font-size: 16px; }
+.almanac .hello-feedback a { color: var(--al-rubric); text-decoration: underline; text-decoration-color: rgba(156, 31, 75, 0.4); text-underline-offset: 3px; }
+.almanac .hello-feedback a:hover { text-decoration-color: currentColor; }
+@media (min-width: 960px) { .almanac .al-newsletter { margin-top: 34px; } }

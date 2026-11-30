@@ -3,8 +3,11 @@
 import { useState, type FormEvent } from "react";
 import { Mark, MoonBand, type Glyph } from "./almanac/ornaments";
 import { WHATS_ON } from "./copy";
+import { HELLO_TO_FEEDBACK } from "./feedback-copy";
 import { KOHSI_KEY, KOHSI_URL, KohsiBooking } from "./kohsi-booking";
 import { KohsiCalendar } from "./kohsi-calendar";
+import { joinList, newKey } from "./kohsi-list";
+import { NewsletterBox } from "./newsletter-box";
 import { FocusTitle, Leaf } from "./sheet";
 
 // Three doors, two tabs: "whatson" and "visit" are the two ways through the What's on tab
@@ -35,6 +38,8 @@ function Ways({ current, onPick }: { current: Door; onPick: (door: Door) => void
   );
 }
 
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
 // HAND's feedback function. The site lives on its own domain, so production builds name
 // handprotocol.org outright (.env.production); a same-origin path is the dev fallback.
 const HELLO_URL = process.env.NEXT_PUBLIC_HELLO_URL || "/.netlify/functions/feedback";
@@ -45,22 +50,9 @@ type HelloState = "idle" | "sending" | "sent" | "failed" | "capped" | "invalid";
 const KEEP_POSTED = "Keep me posted on what is unfolding on the land.";
 const KEEP_POSTED_VERSION = "say-hello-1";
 
-// Keep me posted goes to the collective's own list in Kohsi: it mails a confirm link from the
-// collective, and only that link's button puts the address on the list. Best effort: the note
-// itself has already gone, so a failure here is not the visitor's to fix.
-async function askToJoin(name: string, email: string): Promise<boolean> {
-  if (!KOHSI_KEY) return false;
-  try {
-    const res = await fetch(`${KOHSI_URL}/v1/list/signups`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${KOHSI_KEY}`, "Idempotency-Key": crypto.randomUUID() },
-      body: JSON.stringify({ email, name, lang: "en", wording: { text: KEEP_POSTED, version: KEEP_POSTED_VERSION, checked: true } }),
-    });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
+// Keep me posted goes to the collective's own list in Kohsi (joinList: a confirm link first).
+// Best effort: the note itself has already gone, so a failure here is not the visitor's to fix.
+const askToJoin = (name: string, email: string) => joinList({ email, name, wording: { text: KEEP_POSTED, version: KEEP_POSTED_VERSION } });
 
 // What Kohsi made of the note. "sent": kept in the collective's Messages and mailed to its Team.
 // "refused": Kohsi answered and said no on purpose (the daily cap, a field it would not take);
@@ -69,9 +61,6 @@ async function askToJoin(name: string, email: string): Promise<boolean> {
 // key, no answer, a 5xx, or the key itself refused (401/403, our fault, not the visitor's): only
 // then does it go to HAND's feedback function, which pins it and pages a person to pass it on.
 type NoteResult = { kind: "sent" } | { kind: "refused"; code: string; message: string } | { kind: "unreachable" };
-
-const newKey = () =>
-  typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 async function sendToCollective(name: string, email: string, message: string): Promise<NoteResult> {
   if (!KOHSI_KEY) return { kind: "unreachable" };
@@ -245,7 +234,10 @@ export function DoorLeaf({
               <p className="al-lede" style={{ order: 2 }}>
                 Whether you are interested in visiting, joining our community, attending a gathering, or exploring residency, we would love to hear from you.
               </p>
-              <p className="al-colophon al-colophon--ink" style={{ order: 4 }}>
+              <div style={{ order: 4 }}>
+                <NewsletterBox heading={3} className="al-newsletter" />
+              </div>
+              <p className="al-colophon al-colophon--ink" style={{ order: 5 }}>
                 <Mark id="flameheart" />A person reads every note, and the reply comes from the collective, not from a machine.
               </p>
             </>
@@ -253,6 +245,9 @@ export function DoorLeaf({
           recto={
             <div className="al-form" style={{ order: 3 }}>
               <HelloForm fallbackEmail={fallbackEmail} seed={helloSeed} />
+              <p className="al-hint hello-feedback">
+                {HELLO_TO_FEEDBACK.lead} <a href={`${basePath}/feedback/`}>{HELLO_TO_FEEDBACK.link}</a>
+              </p>
             </div>
           }
         />
