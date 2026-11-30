@@ -7,7 +7,46 @@ https://book.mysticheartshealing.com/ and the collective's admin at
 https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
 board is built in Kohsi but not landed.
 
-## 2026-11-28: Stripe payments and the prices form (RESUME HERE)
+## 2026-11-30: feedback page, newsletter, letters and the Fairy Ball thank-you (RESUME HERE)
+
+**Live.** Site main `6ce723857`, published 2026-11-30. Kohsi main `573ba4e`, deployed the same
+day (backup taken first; migrations 0106 list unsubscribe, 0107 feedback, 0108 letters; HQ 70 pass).
+
+- **https://mysticheartshealing.com/feedback/**: Maria's copy word for word (her 2026-11-24
+  draft). Hearts are a radio group; name and email optional; checkboxes start unticked.
+  `?from=fairy-ball` preselects the gathering and November 2026. Posts to Kohsi
+  `POST /v1/feedback` only, never to HAND. Code: `app/feedback/`, `components/feedback/`,
+  `components/feedback-copy.ts` (`SUPPORT_EMAIL` is still waiting on Maria to confirm).
+- **Newsletter boxes**: on /feedback (anchor `#newsletter`) and in the Say hello leaf, through
+  `joinList` in `components/kohsi-list.ts` (double opt-in, `source` site or say_hello). Say hello
+  links to /feedback. **/privacy** is a plain page; it says reflections and sign-ups are copied to
+  the collective's Google Sheet, which is only true once the Sheet is connected (below).
+- **Kohsi side** (records 0169 to 0172, proposed): the admin's Feedback page (CSV; staff see no
+  names), the Newsletter page (roster, CSV, unsubscribe button, imports kept as known), Letters
+  (write once, test to yourself, send to the list or a known batch; refuses without a postal
+  address; branded with `settings.letters.brand`; block markup: image, `^^` eyebrow, `#` heading,
+  `>` quote, `---` ornament, a lone link = button). One-click unsubscribe with List-Unsubscribe
+  headers on every letter.
+- **Mystic Hearts settings applied on the box**: `feedback` (Maria's eight kinds),
+  `letters.brand`, `postalAddress` (kept on the box only, never in this public repo).
+- **Checked live 2026-11-30**: a reflection (201, team emailed, stored), a newsletter sign-up
+  (202), the Say hello link and box, /privacy, phone layout, no console errors; the real letter
+  path to a one-person "HAND live check" batch (sent, Resend accepted), its unsubscribe page (200)
+  and one-click POST (200, then "You are off the list"). The test reflection is named "HAND test,
+  please ignore"; the test addresses are `test-*-live@handprotocol.org`.
+
+**Waiting:**
+1. **The Fairy Ball send**: guests imported as the known batch "Fairy Ball 2026" (61; the list
+   lives only in `../docs/closed/mystichearts-fairy-ball/`, git-ignored) and the letter is a
+   draft ready to send to 61 with no problems. koH approved test copy 2; **send only on koH's
+   word**, from admin → Newsletter → Letters, or with `sendLetter` on the box.
+2. **Google Sheet**: someone signed in as the collective's Google account follows
+   `../kohsi/deploy/google-sheet-mirror/README.md` (five steps) and sends the web-app address;
+   then `kohsi sheet connect` and `kohsi sheet backfill` on the box.
+3. **Small**: the unsubscribe page for a known batch says "Leave the list?" while the letter's
+   footer says "No more emails from us" (Kohsi words, next deploy).
+
+## 2026-11-28: Stripe payments and the prices form
 
 **Stripe notes are private.** They live in `../docs/closed/stripe-mhhc/HANDOFF.md`:
 account, catalog ids and links, keys, next steps. `docs/closed/` is git-ignored, so the file
