@@ -1,8 +1,8 @@
 // Maria's words for the feedback page, the newsletter box and the support box (final copy,
 // 2026-11-24), plus the privacy page. Use them as written; edit here, not in the views. No em dashes.
 
-// The address the support box, the fallbacks and the privacy page name. NOT YET CONFIRMED BY
-// MARIA (2026-11-30): change it here and every place follows.
+// The address the support box, the fallbacks and the privacy page name (koH's choice,
+// 2026-11-30, a Google Workspace address on the domain): change it here and every place follows.
 export const SUPPORT_EMAIL = "contact@mysticheartshealing.com";
 
 export type VisitKind = "session" | "workshop" | "ceremony" | "red-tent" | "retreat" | "reiki-training" | "gathering" | "other";
