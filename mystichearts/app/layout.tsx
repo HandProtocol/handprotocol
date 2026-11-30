@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Alegreya_Sans, Alegreya_Sans_SC, Marcellus } from "next/font/google";
-import { GATHERINGS, LAND, VISION } from "@/components/copy";
+import { GATHERINGS, LAND, MEMBERS, VISION } from "@/components/copy";
 import "./globals.css";
 
 // The body face: Alegreya Sans, the humanist partner to the display face. It has no 600, so
@@ -44,8 +44,8 @@ export const metadata: Metadata = {
 };
 
 // Structured data for search engines and AI answer engines: who the collective is and where.
-// No street address on purpose (it is given with a booked visit). Three Hands Healing joins as a
-// subOrganization once Maria agrees to name the DBA in public (clients/3handshealing/SEO-PLAN.md D1).
+// No street address on purpose (it is given with a booked visit). The businesses in the
+// collective are `member`s, pointing at the @id each one's own site already publishes.
 const ORG_ID = `${SITE_URL}/#organization`;
 const STRUCTURED_DATA = {
   "@context": "https://schema.org",
@@ -64,6 +64,7 @@ const STRUCTURED_DATA = {
       areaServed: { "@type": "City", name: "Austin, Texas" },
       knowsAbout: GATHERINGS.kinds,
       amenityFeature: LAND.spaces.map(([name, use]) => ({ "@type": "LocationFeatureSpecification", name, description: use, value: true })),
+      member: MEMBERS.map((m) => ({ ...m.schema, name: m.name, url: m.url, description: m.about, founder: { "@type": "Person", name: m.runBy } })),
       potentialAction: {
         "@type": "ReserveAction",
         name: "Visit the land",

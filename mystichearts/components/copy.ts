@@ -129,3 +129,16 @@ export const WHATS_ON = {
   helloLink: "Say hello",
   back: "Back to the calendar",
 };
+
+// The businesses in the collective, each with its own site. `schema` points at the @id that site
+// already publishes, so search engines join the two. Used by the structured data and /llms.txt.
+export const MEMBERS = [
+  {
+    name: "Three Hands Healing",
+    runBy: "Maria",
+    url: "https://3handshealing.com/",
+    booking: "https://book.3handshealing.com/",
+    about: "EFT tapping, energy healing, bodywork, Qi Gong and Family Constellations, online or in person in Texas.",
+    schema: { "@type": "HealthAndBeautyBusiness", "@id": "https://3handshealing.com/#business" },
+  },
+];

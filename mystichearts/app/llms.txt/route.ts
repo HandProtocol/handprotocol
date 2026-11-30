@@ -1,6 +1,6 @@
 // /llms.txt: a plain summary of the collective for AI answer engines (llmstxt.org format),
 // written at build time from the same words the site shows (components/copy.ts).
-import { CHAPTERS, GATHERINGS, LAND, PRINCIPLES, VISION } from "@/components/copy";
+import { CHAPTERS, GATHERINGS, LAND, MEMBERS, PRINCIPLES, VISION } from "@/components/copy";
 import { FAIRY_BALL } from "@/components/events";
 
 export const dynamic = "force-static";
@@ -29,6 +29,10 @@ function body() {
     "- [Visit the land](https://book.mysticheartshealing.com/): request a walk and a conversation on a day of your own. Every request is confirmed personally.",
     `- ${GATHERINGS.hosts.title}: ${GATHERINGS.hosts.body}`,
     `- ${GATHERINGS.note}`,
+    "",
+    "## Businesses in the collective",
+    "",
+    ...MEMBERS.map((m) => `- [${m.name}](${m.url}): run by ${m.runBy}. ${m.about} Book at ${m.booking}`),
     "",
     "## How we live together",
     "",

@@ -58,8 +58,10 @@ day (backup taken first; migrations 0106 list unsubscribe, 0107 feedback, 0108 l
   `components/copy.ts`). Before this, crawlers read 73 words. The chapter row is real links and the address
   follows the open chapter (replaceState).
 - **Structured data** (Organization + WebSite JSON-LD, `app/layout.tsx`) and **`/llms.txt`**
-  (`app/llms.txt/route.ts`) are both built from `components/copy.ts`. No street address. Three Hands Healing
-  joins as `subOrganization` once D1 in `clients/3handshealing/SEO-PLAN.md` is settled with Maria.
+  (`app/llms.txt/route.ts`) are both built from `components/copy.ts`. No street address. **Three Hands Healing is
+  named as a business in the collective run by Maria** (koH, 2026-11-30: say it that way in public, not as a
+  DBA): JSON-LD `member` pointing at THH's own `@id` (https://3handshealing.com/#business), plus a line in
+  llms.txt. More member businesses go in `MEMBERS` in `components/copy.ts`.
 - **Search Console:** domain property `sc-domain:mysticheartshealing.com`, owners mysticheartshealing@gmail.com
   (verified 2026-11-30 by its own `google-site-verification=4Q0Afvs...` TXT in the Netlify zone) and
   maria@3handshealing.com (the older Workspace TXT). Keep both TXT records. Sitemap submitted 2026-11-30.
