@@ -52,7 +52,7 @@ const KEEP_POSTED_VERSION = "say-hello-1";
 
 // Keep me posted goes to the collective's own list in Kohsi (joinList: a confirm link first).
 // Best effort: the note itself has already gone, so a failure here is not the visitor's to fix.
-const askToJoin = (name: string, email: string) => joinList({ email, name, wording: { text: KEEP_POSTED, version: KEEP_POSTED_VERSION } });
+const askToJoin = (name: string, email: string) => joinList({ email, name, wording: { text: KEEP_POSTED, version: KEEP_POSTED_VERSION }, source: "say_hello" });
 
 // What Kohsi made of the note. "sent": kept in the collective's Messages and mailed to its Team.
 // "refused": Kohsi answered and said no on purpose (the daily cap, a field it would not take);

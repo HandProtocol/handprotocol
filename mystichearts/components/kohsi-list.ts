@@ -8,17 +8,20 @@ export const newKey = () =>
 // the collective, and only that link's button puts the address on the list. It answers 202 for
 // every well-formed signup (new, already on the list, or a filled honeypot), so the reply never
 // says whether an address is known. `wording` is exactly the words the person saw beside the box
-// or button. The schema is strict: no `source` field, or the call is refused.
+// or button. `source` tells the roster which door it came through (Kohsi accepts site,
+// say_hello or feedback; record 0170).
 // Used by Say hello's "Keep me posted" and by the newsletter boxes.
 export async function joinList({
   email,
   name,
   wording,
+  source,
   website,
 }: {
   email: string;
   name?: string;
   wording: { text: string; version: string };
+  source: "site" | "say_hello";
   website?: string;
 }): Promise<boolean> {
   if (!KOHSI_KEY) return false;
@@ -31,6 +34,7 @@ export async function joinList({
         ...(name ? { name } : {}),
         lang: "en",
         wording: { text: wording.text, version: wording.version, checked: true },
+        source,
         ...(website ? { website } : {}),
       }),
     });

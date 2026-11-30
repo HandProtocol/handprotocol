@@ -30,7 +30,7 @@ export function NewsletterBox({ heading = 2, className = "" }: { heading?: 2 | 3
       return;
     }
     setState("sending");
-    const ok = await joinList({ email: address, wording: { text: NEWSLETTER_WORDING, version: NEWSLETTER.version }, website });
+    const ok = await joinList({ email: address, wording: { text: NEWSLETTER_WORDING, version: NEWSLETTER.version }, source: "site", website });
     setState(ok ? "done" : "failed");
   }
 
