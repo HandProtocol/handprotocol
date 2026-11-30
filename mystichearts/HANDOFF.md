@@ -70,7 +70,11 @@ day (backup taken first; migrations 0106 list unsubscribe, 0107 feedback, 0108 l
   `x-goog-user-project: mystic-hearts`:
   `T=$(~/google-cloud-sdk/bin/gcloud auth application-default print-access-token)` then
   `https://www.googleapis.com/webmasters/v3/sites/sc-domain%3Amysticheartshealing.com/...`
-- **Bing:** still to do in a browser: bing.com/webmasters, sign in as mysticheartshealing@gmail.com, Import from GSC.
+- **Bing:** imported from GSC by koH 2026-11-30 (the sitemap did not come across). **IndexNow** is set up:
+  key file `public/baa06258ce696aecd3987f6773091be9.txt`, `scripts/indexnow.mjs` sends every sitemap URL, and
+  `publish-mhh.sh` runs it after each deploy (first ping 202 Accepted, 8 pages). Submitting the sitemap in Bing's
+  Sitemaps page is still worth one click.
+- **3handshealing.com links back** (JSON-LD `memberOf` + footer line), live 2026-11-30; see its HANDOFF.
 
 ## 2026-11-28: Stripe payments and the prices form
 
