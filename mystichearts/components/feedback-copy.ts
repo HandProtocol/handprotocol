@@ -34,7 +34,7 @@ export const FEEDBACK = {
       ["other", "Something else"],
     ] as [VisitKind, string][],
   },
-  visitMonth: { label: "When did you visit?", month: "Month", year: "Year" },
+  visitMonth: { label: "When did you visit? (optional)", month: "Month", year: "Year" },
   held: {
     label: "How safe and held did you feel?",
     labels: ["Not held", "Somewhat held", "Held", "Well held", "Deeply held"],
