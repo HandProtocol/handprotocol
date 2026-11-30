@@ -21,3 +21,5 @@ cp -a out "$STAGE/site"
 # The team list's API (/api/todo, netlify/functions/todo.mjs): zero dependencies, so a plain copy bundles.
 cp -a netlify/functions "$STAGE/functions"
 (cd "$STAGE" && NETLIFY_AUTH_TOKEN="$TOKEN" timeout 600 netlify deploy --prod --no-build --dir site --functions functions --site "$SITE_ID" --message "${1:-publish}")
+# Tell Bing about the pages (IndexNow). A failure here never undoes the deploy.
+node scripts/indexnow.mjs || echo "IndexNow ping failed; the deploy itself is fine" >&2
