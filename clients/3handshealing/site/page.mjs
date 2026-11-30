@@ -251,10 +251,16 @@ const ICONS = [
 
 // --- shared chrome ------------------------------------------------------------
 
+// Three Hands Healing is a business in the Mystic Hearts collective, run by Maria (koH, 2026-11-30).
+// mysticheartshealing.com names it as a `member`; this is the link back, both in the structured
+// data (pointing at the collective's own @id) and as a quiet line in the footer.
+const COLLECTIVE = { name: 'Mystic Hearts Healing Collective', url: 'https://mysticheartshealing.com/' };
+const MEMBER_OF = { '@type': 'Organization', '@id': `${COLLECTIVE.url}#organization`, name: COLLECTIVE.name, url: COLLECTIVE.url };
+
 function head({ c, featured, origin, route, title, description }) {
   const hold = NEW_PAGES.includes(route) && !signedOff(c) ? '<meta name="robots" content="noindex">\n' : '';
   return `${hold}${B.headTags({ content: c, featured, origin, path: route, title, description })}
-${B.jsonLd(c, origin, featured)}`;
+${B.jsonLd(c, origin, featured, { memberOf: MEMBER_OF })}`;
 }
 
 function header({ c, route, cta, intro }) {
@@ -307,6 +313,7 @@ function footer(c, route) {
     ${c.footer.tagline ? `<p class="tagline foot__tag">${e(c.footer.tagline)}</p>` : ''}
     ${c.footer.disclaimer ? `<p class="foot__disc">${e(c.footer.disclaimer)}</p>` : ''}
     ${signedOff(c) ? '<p class="foot__links foot__pages"><a href="/services">All services</a><a href="/faq">FAQ</a></p>' : ''}
+    <p class="foot__links foot__family"><a href="${COLLECTIVE.url}">Part of ${COLLECTIVE.name}</a></p>
     <p class="foot__meta">${e(c.footer.note.replace('{year}', B.year()))}</p>
     ${madeBy()}
   </footer>`;

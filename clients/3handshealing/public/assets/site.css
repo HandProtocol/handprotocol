@@ -234,6 +234,8 @@ h1, h2, h3 {
 .foot__links { margin-top: 1.25rem; display: flex; justify-content: center; gap: 1.6rem; font: 500 .66rem/1 var(--body); letter-spacing: .2em; text-transform: uppercase; }
 .foot__links a { color: var(--bone-2); text-decoration: none; border-bottom: 1px solid transparent; }
 .foot__links a:hover { color: var(--gold); border-color: var(--gold-6); }
+.foot__family { line-height: 1.9; padding: 0 1.5rem; }
+.foot__family a { text-align: center; }
 .foot__meta { margin-top: 2.5rem; font: 500 .7rem/1 var(--body); letter-spacing: .24em; text-transform: uppercase; color: var(--bone-2); }
 
 /* =====================================================================
