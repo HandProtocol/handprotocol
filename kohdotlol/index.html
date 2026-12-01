@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/russell-favicon.svg" />
+    
+    <!-- Mobile App Meta Tags -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#f6f0e7" />
+    
+    <!-- PWA Meta -->
+    <meta name="application-name" content="koH · Love of Life" />
+    <meta name="apple-mobile-web-app-title" content="koH" />
+    <meta name="description" content="koH · Love of Life. Russell Herod's professional profile, selected work, and contact path." />
+    
+    <title>koH · Love of Life | Russell Herod</title>
+    
+    <!-- Safe Area CSS Variables -->
+    <style>
+      :root {
+        --safe-area-inset-top: env(safe-area-inset-top);
+        --safe-area-inset-right: env(safe-area-inset-right);
+        --safe-area-inset-bottom: env(safe-area-inset-bottom);
+        --safe-area-inset-left: env(safe-area-inset-left);
+      }
+      
+      /* Prevent zoom on mobile */
+      input, textarea, select {
+        font-size: 16px !important;
+      }
+    </style>
+    
+    <script src="/cleanup-sw.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+    <noscript>
+      <div style="
+        min-height: 100vh;
+        background: #f6f0e7;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        color: #22201d;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      ">
+        <h1 style="font-size: 3rem; margin: 0;">koH · Love of Life</h1>
+        <p style="font-size: 1.2rem; margin-top: 1rem;">JavaScript is required</p>
+      </div>
+    </noscript>
+  </body>
+</html>
