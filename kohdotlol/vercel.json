@@ -1,0 +1,26 @@
+{
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "destination": "https://pump.fun/coin/ELehFFYywLvfxCNVgxesCecYPtk4KcM2RYpor6H3AasN",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "pump.koh.lol"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)",
+      "destination": "https://t.me/koh_labs",
+      "permanent": true,
+      "has": [
+        {
+          "type": "host",
+          "value": "tg.koh.lol"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+# Netlify redirects file
+# Redirect pump.koh.lol subdomain to pump.fun
+https://pump.koh.lol/* https://pump.fun/coin/ELehFFYywLvfxCNVgxesCecYPtk4KcM2RYpor6H3AasN 301!
+
+# Redirect tg.koh.lol subdomain to cryptokoh telegram
+https://tg.koh.lol/* https://t.me/cryptokoh 301!
+
+# Redirect twitch.koh.lol subdomain to Twitch channel
+https://twitch.koh.lol/* https://twitch.tv/cryptokoh 301!
+http://twitch.koh.lol/* https://twitch.tv/cryptokoh 301!
+
+# Redirect v1.koh.lol subdomain to /v1 (previous site)
+https://v1.koh.lol/* /v1 200!
+
+# SPA fallback - serve index.html for all routes (must be last)
+/*    /index.html   200
