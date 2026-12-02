@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { KeyRound, AlertTriangle } from "lucide-react";
 
 import { getCurrentUser } from "@/lib/supabase/profile";
 import { redeemInvite } from "@/lib/invites/actions";
+import { inviteLoginPath } from "@/lib/invites/pending-cookie";
 import type { RedeemError } from "@/lib/invites/types";
 
 /*
@@ -13,10 +13,12 @@ import type { RedeemError } from "@/lib/invites/types";
   Two paths:
    - Authenticated visitor → redeem now. Success redirects to /dashboard with a
      toast flag; a typed error renders a clear message below.
-   - Unauthenticated visitor → stash the code in a `pending_invite` cookie and
-     send them to /auth/login?next=/auth/invite/<code>. After sign-in (password
-     login honors `next`; magic-link goes through /auth/callback which also
-     consumes the cookie) they return here authenticated and redemption runs.
+   - Unauthenticated visitor → /auth/login?next=/auth/invite/<code>. The
+     proxy does this first and also stashes the code in a `pending_invite`
+     cookie (see lib/invites/pending-cookie.ts); this page never writes
+     cookies. After sign-in (password login honors `next`; magic link goes
+     through /auth/callback, which consumes the cookie) they return here
+     authenticated and redemption runs.
 
   This route is in the proxy publicPaths allowlist so unauth'd invitees reach it.
 */
@@ -52,23 +54,17 @@ export default async function InvitePage({
   const user = await getCurrentUser();
 
   if (!user) {
-    // Preserve the code for the post-login hook, then route to sign-in.
-    const jar = await cookies();
-    jar.set("pending_invite", code, {
-      httpOnly: true,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 60 * 30, // 30 minutes to complete sign-in
-    });
-    redirect(`/auth/login?next=${encodeURIComponent(`/auth/invite/${code}`)}`);
+    // The proxy normally catches a signed-out visitor first and sets the
+    // `pending_invite` cookie on its redirect. This page must not write
+    // cookies (Next 16 forbids it while rendering), so here it only
+    // redirects; `next` carries the code back after password sign-in.
+    redirect(inviteLoginPath(code));
   }
 
   const result = await redeemInvite(code);
 
   if (result.ok) {
-    // Clear any leftover pending cookie and land on the dashboard.
-    const jar = await cookies();
-    jar.delete("pending_invite");
+    // The proxy and /auth/callback clear any leftover pending cookie.
     redirect("/dashboard?invited=1");
   }
 
