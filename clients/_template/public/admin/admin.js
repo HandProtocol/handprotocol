@@ -41,6 +41,15 @@
     return data;
   }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  // A load that failed is never shown as empty or as a zero: a problem notice
+  // in place of the list, saying what did not load, that nothing is lost, and
+  // a Try again button (retry is the loader).
+  function loadFail(what, retry) {
+    return h('div', { class: 'notice notice--bad', role: 'alert' }, [
+      h('p', { text: what + ' did not load. Nothing is lost: the site could not be reached just now.' }),
+      h('button', { class: 'btn btn--primary btn--sm', type: 'button', text: 'Try again', onclick: function (e) { e.target.disabled = true; e.target.textContent = 'Trying…'; retry(); } }),
+    ]);
+  }
   // ---------------------------------------------------------------- brand --
   // The page arrives server-rendered with the site's name, logo and theme
   // (lib/admin-page.mjs); this only scopes the local draft key per site.
@@ -785,7 +794,17 @@
     var box = $('#homecards'); if (!box) return;
     box.innerHTML = '';
     var bk = state.bookings;
-    if ($('#panel-bookings')) {
+    if ($('#panel-bookings') && state.bookingsFailed) {
+      box.appendChild(homeCard('hcard--bad', [
+        h('p', { class: 'hcard__k', text: 'Bookings' }),
+        h('p', { class: 'hcard__big', text: 'Your requests did not load' }),
+        h('p', { class: 'hcard__line', text: 'This is not an empty inbox. Nothing is lost: the site could not be reached just now.' }),
+        h('div', { class: 'row' }, [
+          h('button', { class: 'btn btn--primary btn--sm', type: 'button', text: 'Try again', onclick: function (e) { e.target.disabled = true; e.target.textContent = 'Trying…'; loadBookingSummary(); } }),
+          h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'data-go': 'bookings', text: 'Open bookings' }),
+        ]),
+      ]));
+    } else if ($('#panel-bookings')) {
       var waiting = bk && bk.requested ? bk.requested : 0;
       var next = bk && bk.next ? bk.next : null, tz = bk && bk.tz ? bk.tz : undefined;
       var nextLine = null;
@@ -817,7 +836,13 @@
     }
     if ($('#panel-payments')) {
       var pay = state.payments, on = pay && pay.connected && !pay.unreadable;
-      box.appendChild(homeCard(on ? '' : 'hcard--todo', [
+      if (!pay && state.paymentsFailed) box.appendChild(homeCard('hcard--bad', [
+        h('p', { class: 'hcard__k', text: 'Payments' }),
+        h('p', { class: 'hcard__big', text: 'Could not check Stripe' }),
+        h('p', { class: 'hcard__line', text: 'Nothing is lost: the site could not be reached just now.' }),
+        h('div', { class: 'row' }, [h('button', { class: 'btn btn--primary btn--sm', type: 'button', text: 'Try again', onclick: function (e) { e.target.disabled = true; e.target.textContent = 'Trying…'; loadPayments(); } })]),
+      ]));
+      else box.appendChild(homeCard(on ? '' : 'hcard--todo', [
         h('p', { class: 'hcard__k', text: 'Payments' }),
         h('p', { class: 'hcard__big' }, [on ? h('b', { class: 'ok', text: '✓ ' }) : null, !pay ? 'Checking Stripe…' : on ? 'Stripe is connected' + (pay.mode === 'test' ? ' (test mode)' : '') : 'Stripe is not connected']),
         h('p', { class: 'hcard__line muted', text: !pay ? '' : on ? (pay.account_name ? pay.account_name + ' · ' : '') + (pay.charges_enabled === false ? 'Stripe is still checking your account.' : 'Customers can pay ' + pay.purpose + '.') : 'Connect it and customers can pay ' + (pay.purpose || 'you') + ' online. About five minutes.' }),
@@ -843,8 +868,8 @@
   // and never comes back.
   async function loadPayments(opts) {
     if (!$('#panel-payments')) return;
-    try { state.payments = await api('GET', '/api/admin/payments'); }
-    catch (err) { if (!(opts && opts.quiet)) toast(err.message, 'bad'); state.payments = state.payments || null; }
+    try { state.payments = await api('GET', '/api/admin/payments'); state.paymentsFailed = false; }
+    catch (err) { state.payments = state.payments || null; state.paymentsFailed = !state.payments; }
     renderPayments();
   }
   function payDate(iso) { try { return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); } catch (_) { return iso; } }
@@ -852,11 +877,11 @@
     var p = state.payments, box = $('#paystatus'), form = $('#payconnect');
     if (!box) return;
     var on = p && p.connected && !p.unreadable;
-    setBadge('paycount', p && !on ? '!' : '');
+    setBadge('paycount', (p && !on) || (!p && state.paymentsFailed) ? '!' : '');
     renderSetup();
     if (state.route === 'home') renderHome();
     box.innerHTML = '';
-    if (!p) { box.appendChild(h('p', { class: 'muted', text: 'Could not reach the site. Pull to refresh in a moment.' })); return; }
+    if (!p) { box.appendChild(state.paymentsFailed ? loadFail('Your Stripe status', loadPayments) : h('p', { class: 'muted', text: 'Checking Stripe…' })); return; }
     if (on) {
       var chips = h('div', { class: 'bk__chips' }, [
         h('span', { class: 'bk__chip ' + (p.mode === 'live' ? 'bk__chip--ok' : 'bk__chip--warn'), text: p.mode === 'live' ? 'Live: real money' : 'Test mode: pretend money' }),
@@ -929,7 +954,7 @@
           } }) : h('span', { class: 'tiny muted', text: 'you' }),
         ]));
       });
-    } catch (err) { toast(err.message, 'bad'); }
+    } catch (err) { ul.innerHTML = ''; ul.appendChild(h('li', { class: 'list__fail' }, [loadFail('The list of editors', loadEditors)])); }
   }
   $('#editorform').addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -953,7 +978,7 @@
           } }) : null,
         ]));
       });
-    } catch (err) { toast(err.message, 'bad'); }
+    } catch (err) { ul.innerHTML = ''; ul.appendChild(h('li', { class: 'list__fail' }, [loadFail('Your publish history', loadHistory)])); }
   }
 
 
@@ -965,8 +990,8 @@
   var bkPanel = $('#panel-bookings');
   async function loadBookingSummary() {
     if (!bkPanel) return;
-    try { state.bookings = await api('GET', '/api/admin/bookings/summary'); } catch (_) { state.bookings = null; }
-    setBadge('bookingcount', state.bookings && state.bookings.requested);
+    try { state.bookings = await api('GET', '/api/admin/bookings/summary'); state.bookingsFailed = false; } catch (_) { state.bookings = null; state.bookingsFailed = true; }
+    setBadge('bookingcount', state.bookingsFailed ? '!' : state.bookings && state.bookings.requested);
     if (state.route === 'home') renderHome();
   }
   function bkTz() { return (BK.data && BK.data.tz) || undefined; }
@@ -982,7 +1007,9 @@
   }
   async function loadBookings() {
     if (!bkPanel) return;
-    try { BK.data = await api('GET', '/api/admin/bookings'); } catch (err) { toast(err.message, 'bad'); return; }
+    try { BK.data = await api('GET', '/api/admin/bookings'); } catch (err) { BK.data = null; bkFailed(true); return; }
+    bkFailed(false);
+    if (state.bookingsFailed) loadBookingSummary();
     state.bookings = Object.assign({}, state.bookings || {}, { requested: BK.data.requested.length });
     setBadge('bookingcount', BK.data.requested.length);
     renderBookings();
@@ -990,6 +1017,16 @@
     bkFillAdd();
     if (state.bookingFlash) { var card = $('.bk[data-id="' + state.bookingFlash + '"]', bkPanel); state.bookingFlash = ''; if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); flash(card); } }
     loadFeedLink();
+  }
+  // A failed load hides the day strip and the four lists (an empty list would
+  // read as "no requests") and shows one problem notice with Try again.
+  function bkFailed(on) {
+    var strip = $('#bkstrip'), box = $('#bkfail');
+    if (!box && on) { box = h('div', { id: 'bkfail' }); strip.parentNode.insertBefore(box, strip); }
+    if (box) { box.hidden = !on; box.innerHTML = ''; if (on) box.appendChild(loadFail('Your bookings', loadBookings)); }
+    strip.hidden = on;
+    ['#bkrequested', '#bkconfirmed', '#bkpast', '#bkclosed'].forEach(function (s) { $(s).hidden = on; });
+    if (on) setBadge('bookingcount', '!');
   }
   // Who the request mails go to (the server's resolved list), so a wrong inbox shows at a glance.
   function bkNotify(list, deposit) {
@@ -1192,5 +1229,11 @@
     });
   }
 
-  boot().catch(function (err) { console.error(err); showLogin(); });
+  boot().catch(function (err) {
+    console.error(err); showLogin();
+    if (err && err.message === 'Signed out') return;
+    // signed in, but the site did not load: say so, never a blank sign-in card
+    var msg = $('#loginmsg'); msg.className = 'login__msg bad'; msg.textContent = 'Your site did not load. Nothing is lost: the site could not be reached just now. ';
+    msg.appendChild(h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: 'Try again', onclick: function () { location.reload(); } }));
+  });
 })();

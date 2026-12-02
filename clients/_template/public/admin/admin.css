@@ -394,3 +394,12 @@ body.has-preview{overflow:hidden}
 .pw input{padding-right:4.5rem}
 .pw__show{position:absolute;right:.35rem;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--ink-2);font:inherit;font-size:.8rem;font-weight:600;padding:.45rem .6rem;border-radius:var(--r);cursor:pointer}
 .pw__show:hover,.pw__show:focus-visible{color:var(--ink);background:var(--bg-3)}
+
+/* Notices: one sentence + one button. --bad = something did not load or failed;
+   a failed load is never drawn as an empty list or a zero. */
+.notice{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;padding:.8rem 1rem;border-radius:var(--r-lg);background:var(--bg-3);border:1px solid var(--line);border-left:3px solid var(--accent);color:var(--ink)}
+.notice p{flex:1 1 16rem;margin:0}
+.notice--bad{border-left-color:var(--bad)}
+.hcard--bad{border-color:rgb(var(--bad-rgb) / .6)}
+.list li.list__fail{display:block;padding:0;border:0;background:none}
+#bkfail{margin:.8rem 0}

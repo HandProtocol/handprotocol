@@ -1,0 +1,142 @@
+// public/admin/admin.js run in a tiny stand-in DOM (no dependencies), with
+// /api/* answered by a stub. Checks the editor's behaviour where the server
+// shell cannot: a load that fails is never drawn as an empty list or a zero.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const SRC = fs.readFileSync(new URL('../public/admin/admin.js', import.meta.url), 'utf8');
+
+class Text { constructor(t) { this.nodeType = 3; this.textContent = String(t); } }
+class El {
+  constructor(tag, doc) { this.tagName = String(tag).toUpperCase(); this.doc = doc; this.children = []; this.attrs = {}; this.className = ''; this.hidden = false; this.disabled = false; this.dataset = {}; this.value = ''; this.style = { setProperty() {} }; this._text = ''; this.listeners = {}; this.parentNode = null; }
+  get classList() { const el = this; const list = () => el.className.split(/\s+/).filter(Boolean); return { add: (c) => { if (!list().includes(c)) el.className = [...list(), c].join(' '); }, remove: (c) => { el.className = list().filter((x) => x !== c).join(' '); }, toggle: (c, on) => { const has = list().includes(c); if (on ?? !has) { if (!has) el.className = [...list(), c].join(' '); } else el.className = list().filter((x) => x !== c).join(' '); }, contains: (c) => list().includes(c) }; }
+  appendChild(c) { c.parentNode = this; this.children.push(c); return c; }
+  insertBefore(c) { return this.appendChild(c); }
+  remove() { if (this.parentNode) this.parentNode.children = this.parentNode.children.filter((x) => x !== this); }
+  get textContent() { return this._text + this.children.map((c) => c.textContent).join(''); }
+  set textContent(v) { this._text = String(v); this.children = []; }
+  set innerHTML(v) { this._text = ''; this.children = []; }
+  setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'id') this.doc.byId[v] = this; }
+  getAttribute(k) { return k in this.attrs ? this.attrs[k] : null; }
+  removeAttribute(k) { delete this.attrs[k]; }
+  addEventListener(t, f) { (this.listeners[t] ||= []).push(f); }
+  querySelector(sel) { return this.doc.querySelector(sel); }
+  querySelectorAll() { return []; }
+  closest() { return null; }
+  focus() {} scrollIntoView() {} click() {}
+  // every element below, depth first
+  *walk() { for (const c of this.children) { if (c instanceof El) { yield c; yield* c.walk(); } } }
+  buttons() { return [...this.walk()].filter((x) => x.tagName === 'BUTTON'); }
+}
+
+// Every selector the script asks for exists (the server-rendered shell), except
+// the ones it creates itself; ids it sets on new elements are found again.
+function makeDoc() {
+  const doc = { byId: {}, sel: {}, listeners: {} };
+  doc.createElement = (t) => new El(t, doc);
+  doc.createTextNode = (t) => new Text(t);
+  doc.querySelector = (sel) => {
+    const id = /^#([\w-]+)$/.exec(sel);
+    if (id && doc.byId[id[1]]) return doc.byId[id[1]];
+    if (sel === '#bkfail' || sel === '#looks-tpl' || /^\.bk\[data-id/.test(sel) || / \.task/.test(sel)) return null;
+    if (!doc.sel[sel]) { doc.sel[sel] = new El('div', doc); doc.sel[sel].parentNode = doc.body; }
+    return doc.sel[sel];
+  };
+  doc.querySelectorAll = () => [];
+  doc.body = new El('body', doc);
+  doc.addEventListener = (t, f) => { (doc.listeners[t] ||= []).push(f); };
+  return doc;
+}
+
+const settle = () => new Promise((r) => setTimeout(r, 30));
+
+// routes: { '/api/…': data | number (an HTTP failure) }
+async function boot(routes, hash = '#home') {
+  const doc = makeDoc();
+  const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ||= []).push(f); } };
+  const location = { hash, search: '', host: 'example.test', hostname: 'example.test', reload() {} };
+  const res = (status, data) => ({ status, ok: status < 400, json: async () => data });
+  const fetch = async (path) => {
+    const hit = routes[String(path).split('?')[0]];
+    if (hit === undefined) return res(404, { ok: false, error: 'not stubbed: ' + path });
+    return typeof hit === 'number' ? res(hit, { ok: false, error: 'Request failed (' + hit + ')' }) : res(200, Object.assign({ ok: true }, typeof hit === 'function' ? hit() : hit));
+  };
+  const ctx = vm.createContext({
+    window: win, document: doc, location, fetch, console, setTimeout, clearTimeout, URLSearchParams, Intl, Date, JSON, Math, Promise,
+    history: { replaceState() {}, pushState(_, __, url) { location.hash = String(url).replace(/^[^#]*/, ''); } },
+    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    navigator: {}, confirm: () => true,
+  });
+  win.matchMedia = () => ({ matches: true, addEventListener() {} });
+  win.scrollTo = () => {};
+  vm.runInContext(SRC, ctx);
+  await settle();
+  const $ = (s) => doc.querySelector(s);
+  const goTo = async (h) => { location.hash = h; (win.listeners.popstate || []).forEach((f) => f()); await settle(); };
+  return { $, goTo, routes };
+}
+
+const BASE = () => ({
+  '/api/content': { site: { slug: 'test', name: 'Test' }, schema: [], content: {}, media: [] },
+  '/api/auth/me': { editor: { id: 'e1', email: 'owner@handprotocol.org', role: 'owner', fresh: false } },
+  '/api/admin/bookings/summary': { requested: 0, upcoming: 0 },
+  '/api/admin/payments': { connected: false, canManage: true, canStore: true, purpose: 'the deposit' },
+  '/api/admin/editors': { editors: [] },
+  '/api/admin/revisions': { revisions: [] },
+});
+
+const tryAgain = (el) => el.buttons().find((b) => b.textContent === 'Try again');
+const click = async (b) => { (b.listeners.click || []).forEach((f) => f({ target: b, preventDefault() {} })); await settle(); };
+
+test('control: a real empty inbox on Home says 0 waiting and all caught up', async () => {
+  const { $ } = await boot(BASE());
+  assert.match($('#homecards').textContent, /0 requests waiting\. All caught up\./);
+});
+
+test('Home: bookings that fail to load show "did not load" with Try again, never a zero or all caught up', async () => {
+  const routes = Object.assign(BASE(), { '/api/admin/bookings/summary': 503 });
+  const { $ } = await boot(routes);
+  const home = $('#homecards');
+  assert.doesNotMatch(home.textContent, /\b0 requests?\b/);
+  assert.doesNotMatch(home.textContent, /caught up/i);
+  assert.match(home.textContent, /did not load/);
+  const btn = tryAgain(home);
+  assert.ok(btn, 'a Try again button');
+  // the retry works: the next answer is shown
+  routes['/api/admin/bookings/summary'] = { requested: 2 };
+  await click(btn);
+  assert.match($('#homecards').textContent, /2 requests waiting for you/);
+  assert.doesNotMatch($('#homecards').textContent, /did not load/);
+});
+
+test('Home: Stripe status that fails to load says so with Try again, not "Checking Stripe…" forever', async () => {
+  const { $ } = await boot(Object.assign(BASE(), { '/api/admin/payments': 500 }));
+  const home = $('#homecards');
+  assert.match(home.textContent, /Could not check Stripe/);
+  assert.doesNotMatch(home.textContent, /Checking Stripe/);
+  assert.ok(tryAgain(home));
+});
+
+test('Bookings: a failed load hides the lists and the day strip and shows one notice with Try again', async () => {
+  const routes = Object.assign(BASE(), { '/api/admin/bookings': 503 });
+  const { $, goTo } = await boot(routes);
+  await goTo('#bookings');
+  const fail = $('#bkfail');
+  assert.ok(fail && !fail.hidden, 'notice shown');
+  assert.match(fail.textContent, /Your bookings did not load/);
+  for (const s of ['#bkrequested', '#bkconfirmed', '#bkpast', '#bkclosed', '#bkstrip']) assert.equal($(s).hidden, true, s + ' hidden');
+  assert.ok(tryAgain(fail));
+});
+
+for (const [place, path, list] of [['editors', '/api/admin/editors', '#editorlist'], ['history', '/api/admin/revisions', '#historylist']]) {
+  test(`${place}: a failed load is a notice with Try again, not an empty list`, async () => {
+    const { $, goTo } = await boot(Object.assign(BASE(), { [path]: 503 }));
+    await goTo('#' + place);
+    const ul = $(list);
+    assert.match(ul.textContent, /did not load/);
+    assert.doesNotMatch(ul.textContent, /Nothing published yet/);
+    assert.ok(tryAgain(ul));
+  });
+}
