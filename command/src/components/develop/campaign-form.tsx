@@ -3,6 +3,7 @@
 import { useFormStatus } from "react-dom";
 import { Loader2, Plus } from "lucide-react";
 import { createBizCampaign } from "@/lib/develop/actions";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   New-campaign intake. Campaigns are the batch a set of leads is worked in
@@ -22,7 +23,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-4 py-2 text-sm font-medium text-[#1a1208] hover:bg-[var(--amber-soft)] hover:shadow-[0_0_14px_var(--amber-glow)] transition-all disabled:opacity-50"
+      className={buttonVariants({ variant: "primary", size: "md" })}
     >
       {pending ? (
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

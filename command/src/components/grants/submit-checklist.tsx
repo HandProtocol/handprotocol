@@ -7,6 +7,7 @@ import { Check, X, AlertTriangle, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { updateGrantStatus } from "@/lib/grants/actions";
 import type { GrantFrontmatter } from "@/lib/grants/types";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Pre-submit checklist. Rendered before the status flip is confirmed.
@@ -200,7 +201,7 @@ export function SubmitChecklist(props: SubmitChecklistProps) {
           type="button"
           onClick={props.onCancel}
           disabled={pending}
-          className="rounded-md px-3 py-1.5 text-sm text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-[rgba(245,239,225,0.04)] disabled:opacity-40"
+          className={buttonVariants({ variant: "ghost", size: "md" })}
         >
           Cancel
         </button>

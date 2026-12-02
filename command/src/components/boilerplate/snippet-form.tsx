@@ -16,6 +16,7 @@ import {
 } from "@/lib/boilerplate/actions";
 import { lintVoice } from "@/lib/ai-router/voice";
 import { GrantMarkdown } from "@/components/grants/grant-markdown";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Snippet create/edit form. Drives the same component for both flows; the
@@ -243,14 +244,14 @@ export function SnippetForm({
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-3 py-1.5 text-sm font-medium text-[#1a1206] hover:bg-[var(--amber-soft)] transition-colors disabled:opacity-50"
+            className={buttonVariants({ variant: "primary", size: "md" })}
           >
             {initial ? "Save changes" : "Create snippet"}
           </button>
           <button
             type="button"
             onClick={() => router.push("/boilerplate")}
-            className="rounded-md border border-[rgba(245,239,225,0.15)] px-3 py-1.5 text-sm text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-[rgba(245,239,225,0.04)]"
+            className={buttonVariants({ variant: "ghost", size: "md" })}
           >
             Cancel
           </button>
@@ -262,7 +263,7 @@ export function SnippetForm({
                 type="button"
                 onClick={handleDeactivate}
                 disabled={pending}
-                className="rounded-md border border-[color-mix(in_oklab,var(--danger)_40%,transparent)] px-3 py-1.5 text-sm text-[var(--danger-ink)] hover:bg-[color-mix(in_oklab,var(--danger)_8%,transparent)]"
+                className={buttonVariants({ variant: "danger", size: "md" })}
               >
                 Deactivate
               </button>

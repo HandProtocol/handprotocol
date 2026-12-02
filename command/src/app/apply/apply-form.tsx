@@ -10,6 +10,8 @@ import {
   type SelfServiceRole,
   type SubmitFieldError,
 } from "@/lib/applications/types";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /*
   Public "Apply for Command Center" form (client). Posts directly to the
@@ -231,7 +233,7 @@ export function ApplyForm() {
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[var(--amber)] px-4 py-2.5 text-sm font-medium text-[#1a1208] transition-all hover:bg-[var(--amber-soft)] hover:shadow-[0_0_14px_var(--amber-glow)] disabled:opacity-50"
+          className={cn(buttonVariants({ variant: "primary", size: "md" }), "w-full justify-center")}
         >
           {submitting ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

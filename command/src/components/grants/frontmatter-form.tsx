@@ -16,6 +16,7 @@ import {
   type GrantStatus,
 } from "@/lib/grants/types";
 import { StatusChip } from "@/components/kanban/status-chip";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Editable frontmatter form on the grant detail view. PRD H2.
@@ -164,7 +165,7 @@ export function FrontmatterForm({ slug, initial }: Props) {
                   type="button"
                   onClick={() => handleFitChange(null)}
                   disabled={savingFit}
-                  className="h-7 px-2 rounded border border-[rgba(245,239,225,0.1)] font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)] hover:text-[var(--ink-dim)]"
+                  className={buttonVariants({ variant: "ghost", size: "sm" })}
                   title="Clear fit score"
                 >
                   CLEAR
@@ -279,7 +280,7 @@ export function FrontmatterForm({ slug, initial }: Props) {
               type="button"
               onClick={handleSave}
               disabled={pending}
-              className="inline-flex items-center gap-2 rounded-md border border-[rgba(217,119,6,0.45)] bg-transparent px-3 py-1.5 text-xs text-[var(--amber-soft)] hover:bg-[rgba(217,119,6,0.08)] transition-colors disabled:opacity-40"
+              className={buttonVariants({ variant: "primary", size: "sm" })}
             >
               <Save className="h-3.5 w-3.5" />
               {pending ? "Saving..." : "Save frontmatter"}

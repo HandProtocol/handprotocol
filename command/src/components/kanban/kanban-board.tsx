@@ -14,6 +14,7 @@ import { updateGrantStatus } from "@/lib/grants/actions";
 import { pulse, burst } from "@/lib/motion/anime";
 import { GrantCard } from "./grant-card";
 import { StatusChip } from "./status-chip";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Pipeline kanban. Phase 1 feature H1 plus the polish pass.
@@ -158,7 +159,7 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
           onClick={() =>
             setSortMode((m) => (m === "deadline" ? "fit" : "deadline"))
           }
-          className="inline-flex items-center gap-2 rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-1.5 text-xs text-[var(--ink-dim)] hover:text-[var(--ink)] hover:border-[rgba(217,119,6,0.35)] transition-colors"
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
           title="Toggle sort"
         >
           {sortMode === "fit" ? (

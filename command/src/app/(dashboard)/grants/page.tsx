@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus, RefreshCw } from "lucide-react";
 import { listGrants } from "@/lib/grants/queries";
 import { KanbanBoard } from "@/components/kanban/kanban-board";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Pipeline kanban. PRD section 7.1 H1.
@@ -35,7 +36,7 @@ export default async function GrantsPage() {
         </div>
         <Link
           href="/grants/new"
-          className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-3 py-2 text-sm font-medium text-[#1a1208] hover:bg-[var(--amber-soft)] hover:shadow-[0_0_14px_var(--amber-glow)] transition-all"
+          className={buttonVariants({ variant: "primary", size: "md" })}
         >
           <Plus className="h-4 w-4" aria-hidden />
           New grant

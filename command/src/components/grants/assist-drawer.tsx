@@ -11,6 +11,7 @@ import {
   writeGrantSectionFromAssistant,
 } from "@/lib/assistant/actions";
 import { lintVoice } from "@/lib/ai-router/voice";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Slide-out drawer for the drafting assistant. Opens from the right when
@@ -220,7 +221,7 @@ export function AssistDrawer({
                 type="button"
                 onClick={handleRun}
                 disabled={loading || accepting}
-                className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-3 py-1.5 text-sm font-medium text-[#1a1206] hover:bg-[var(--amber-soft)] transition-colors disabled:opacity-50"
+                className={buttonVariants({ variant: "primary", size: "md" })}
               >
                 {loading ? (
                   <>
@@ -304,7 +305,7 @@ export function AssistDrawer({
                   type="button"
                   onClick={handleReject}
                   disabled={accepting}
-                  className="rounded-md border border-[rgba(245,239,225,0.15)] px-3 py-1.5 text-sm text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-[rgba(245,239,225,0.04)] disabled:opacity-50"
+                  className={buttonVariants({ variant: "ghost", size: "md" })}
                 >
                   Reject
                 </button>
@@ -312,7 +313,7 @@ export function AssistDrawer({
                   type="button"
                   onClick={handleAccept}
                   disabled={accepting || stub}
-                  className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-3 py-1.5 text-sm font-medium text-[#1a1206] hover:bg-[var(--amber-soft)] transition-colors disabled:opacity-50"
+                  className={buttonVariants({ variant: "primary", size: "md" })}
                 >
                   <Check className="h-3.5 w-3.5" />
                   {accepting ? "Accepting" : "Accept"}

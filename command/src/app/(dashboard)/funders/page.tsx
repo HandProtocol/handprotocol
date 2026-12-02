@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Building2, ExternalLink } from "lucide-react";
 import { listFunders, listGrants } from "@/lib/grants/queries";
 import { FitScoreChip } from "@/components/kanban/fit-score-chip";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Funder library. PRD section 7.3 N1 (Nurture pillar).
@@ -60,7 +61,7 @@ export default async function FundersPage() {
         </div>
         <Link
           href="/grants/new"
-          className="inline-flex items-center gap-2 rounded-md border border-[rgba(245,239,225,0.12)] px-3 py-2 text-sm text-[var(--ink-dim)] hover:border-[rgba(217,119,6,0.35)] hover:text-[var(--ink)] transition-colors"
+          className={buttonVariants({ variant: "ghost", size: "md" })}
         >
           New grant
           <ArrowRight className="h-3.5 w-3.5" aria-hidden />

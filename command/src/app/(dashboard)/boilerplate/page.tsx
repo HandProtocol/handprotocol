@@ -5,6 +5,8 @@ import {
   BOILERPLATE_CATEGORIES,
   CATEGORY_LABELS,
 } from "@/lib/boilerplate/types";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /*
   Boilerplate library, list view. PRD section 7.2 A2.
@@ -49,7 +51,7 @@ export default async function BoilerplatePage({
         </div>
         <Link
           href="/boilerplate/new"
-          className="inline-flex items-center gap-2 self-start rounded-md border border-[rgba(217,119,6,0.4)] bg-[rgba(217,119,6,0.08)] px-3 py-1.5 text-sm text-[var(--amber-soft)] hover:bg-[rgba(217,119,6,0.16)] transition-colors"
+          className={cn(buttonVariants({ variant: "secondary", size: "md" }), "self-start")}
         >
           <Plus className="h-4 w-4" /> New snippet
         </Link>

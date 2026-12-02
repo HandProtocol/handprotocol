@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import { captureInboxItem } from "@/lib/inbox/actions";
 import { pulse } from "@/lib/motion/anime";
+import { buttonVariants } from "@/components/ui/button";
 
 export function CaptureForm() {
   const [pending, startTransition] = useTransition();
@@ -114,7 +115,7 @@ export function CaptureForm() {
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-3 py-1.5 text-sm font-medium text-[#1a1206] hover:bg-[var(--amber-soft)] transition-colors disabled:opacity-50"
+          className={buttonVariants({ variant: "primary", size: "md" })}
         >
           {pending ? "Saving" : "Capture"}
         </button>

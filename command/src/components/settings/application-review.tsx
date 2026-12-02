@@ -12,6 +12,7 @@ import {
 import { CopyButton } from "@/components/develop/copy-button";
 import type { AccessApplication } from "@/lib/applications/types";
 import type { CommandRole } from "@/lib/supabase/profile";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Per-row review controls for a pending access application (admin only — the
@@ -116,7 +117,7 @@ export function ApplicationReview({ app }: { app: AccessApplication }) {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--amber)] px-3 py-1.5 font-mono text-xs uppercase tracking-[0.08em] text-[#1a1208] transition-all hover:bg-[var(--amber-soft)] hover:shadow-[0_0_12px_var(--amber-glow)]"
+            className={buttonVariants({ variant: "primary", size: "sm" })}
           >
             <Check className="h-3.5 w-3.5" aria-hidden />
             Approve
@@ -126,7 +127,7 @@ export function ApplicationReview({ app }: { app: AccessApplication }) {
           type="button"
           onClick={onReject}
           disabled={busy !== null}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[rgba(245,239,225,0.12)] px-3 py-1.5 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)] transition-colors hover:border-[color-mix(in_oklab,var(--danger)_40%,transparent)] hover:text-[var(--danger)] disabled:opacity-50"
+          className={buttonVariants({ variant: "danger", size: "sm" })}
         >
           {busy === "reject" ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -204,7 +205,7 @@ export function ApplicationReview({ app }: { app: AccessApplication }) {
             type="button"
             onClick={onApprove}
             disabled={busy !== null}
-            className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-3 py-1.5 text-xs font-medium text-[#1a1208] transition-all hover:bg-[var(--amber-soft)] hover:shadow-[0_0_12px_var(--amber-glow)] disabled:opacity-50"
+            className={buttonVariants({ variant: "primary", size: "sm" })}
           >
             {busy === "approve" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
