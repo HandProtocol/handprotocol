@@ -12,8 +12,8 @@
  *    0.9 –  6.5  the cube unfolds into the floating waterworks
  *    6.5 –  8.0  the whole structure, a slow push in            (rest: service)
  *    8.0 – 16.0  dive along the falls into the courtyard pool
- *   16.0 – 17.0  the courtyard, calm                            (rest: date)
- *   17.0 – 20.0  stairs unfold, the pool spills over its edge
+ *   16.0         the courtyard, held                            (rest: date)
+ *   16.0 – 20.0  the wall folds in, stairs unfold, the pool spills over
  *   20.0 – 21.0  the waterfall chamber                          (rest: time)
  *   21.0 – 23.0  rise back to the still pool
  *   23.0 – 24.0  the still pool, the calmest second in the film (rest: details)
@@ -224,10 +224,13 @@ export const defaultManifest: MediaManifest = {
       id: 'DATE_IDLE',
       kind: 'rest',
       label: 'The courtyard',
+      // Held, not looped: from 16.0 the wall on the left starts folding into
+      // the pool, and a loop replayed that fall every second. The water is
+      // kept moving by SpatialEffects (LivingWater) over the held frame.
       start: 16.0,
-      end: 17.0,
+      end: 16.04,
       rate: 0.35,
-      idle: { mode: 'loop', crossfade: 1.0 },
+      idle: { mode: 'hold', at: 16.0 },
       focal: { x: 0.45, y: 0.55 },
       mobileFocal: { x: 0.42, y: 0.5 },
       ui: { position: 'right', visible: true },
@@ -238,13 +241,13 @@ export const defaultManifest: MediaManifest = {
     DATE_TO_TIME: {
       id: 'DATE_TO_TIME',
       kind: 'transition',
-      label: 'The pool spills over',
-      start: 17.0,
+      label: 'The wall folds, the pool spills over',
+      start: 16.0,
       end: 20.0,
       rate: 1.1,
       fastRate: 2.4,
       settlesTo: 'TIME_IDLE',
-      uiRevealAt: 0.6,
+      uiRevealAt: 0.7,
       focal: centre,
       mobileFocal: { x: 0.5, y: 0.55 },
       ui: { position: 'left', visible: false },

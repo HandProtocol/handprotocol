@@ -11,6 +11,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { MediaManifest, RestStateId, UiPosition } from '../config/timeline'
 import type { CinematicSnapshot } from './types'
+import { LivingWater } from './LivingWater'
 import './spatial.css'
 
 export interface SpatialEffectsProps {
@@ -588,6 +589,9 @@ export function SpatialEffects({ snapshot, manifest, reducedMotion, intensity = 
   const ripplesOn = effects.ripples && !reducedMotion && !transition
   const level = Math.max(0, Math.min(2, intensity))
   const mistOn = effects.mist > 0
+  // A held frame over water: keep the water moving (see LivingWater).
+  const livingWater =
+    !reducedMotion && !transition && state.kind === 'rest' && state.idle.mode === 'hold' && effects.ripples
 
   const rootRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -679,6 +683,7 @@ export function SpatialEffects({ snapshot, manifest, reducedMotion, intensity = 
     <div ref={rootRef} className="flow-spatial" data-reduced={reducedMotion ? '' : undefined}>
       <div ref={stageRef} className="flow-spatial__stage">
         {children}
+        <LivingWater src={state.poster} active={livingWater} waterLine={WATER_LINE[snapshot.target] ?? 0.6} />
       </div>
       <div className="flow-spatial__fx" aria-hidden="true">
         <div className="flow-spatial__mist" style={{ opacity: clamp01(effects.mist) }}>
