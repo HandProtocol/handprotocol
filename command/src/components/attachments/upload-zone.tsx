@@ -181,7 +181,7 @@ export function UploadZone({ slug }: { slug: string }) {
           <p className="text-sm text-[var(--ink)]">
             Drop files here, or use Choose files below.
           </p>
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+          <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
             PDF · IMAGES · MARKDOWN · TXT · DOCX · XLSX · UP TO {formatBytes(MAX_BYTES)}
           </p>
         </div>
@@ -232,13 +232,13 @@ export function UploadZone({ slug }: { slug: string }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[var(--ink)]">{it.filename}</p>
                 {it.error && (
-                  <p className="mt-0.5 flex items-center gap-1 text-[10px] text-[#fda4a4]">
+                  <p className="mt-0.5 flex items-center gap-1 text-xs text-[#fda4a4]">
                     <AlertTriangle className="h-2.5 w-2.5" aria-hidden />
                     {it.error}
                   </p>
                 )}
               </div>
-              <div className="flex shrink-0 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <div className="flex shrink-0 items-center gap-2 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 <span>{formatBytes(it.bytes)}</span>
                 <span
                   className={cn(

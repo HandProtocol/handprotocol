@@ -127,7 +127,7 @@ export default async function DevelopPage() {
 
       {configured && leads.length === 0 && (
         <div className="panel p-6 text-center space-y-3">
-          <Building2 className="mx-auto h-5 w-5 text-[var(--ink-faint)]" />
+          <Building2 className="mx-auto h-5 w-5 text-[var(--ink-dim)]" />
           <p className="display-eyebrow">No outreach leads yet</p>
           <p className="text-sm text-[var(--ink-dim)] max-w-md mx-auto">
             Find a business on Google Maps with no website and strong reviews,

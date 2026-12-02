@@ -97,11 +97,11 @@ export default async function DashboardLayout({
             <span>
               Command <span className="amber">open</span>
             </span>
-            <span aria-hidden className="text-[var(--ink-faint)]">
+            <span aria-hidden className="text-[var(--ink-dim)]">
               ·
             </span>
             <span>Dashboard, feedback, projects, Reciprocates</span>
-            <span aria-hidden className="text-[var(--ink-faint)]">
+            <span aria-hidden className="text-[var(--ink-dim)]">
               ·
             </span>
             <span>
@@ -113,7 +113,7 @@ export default async function DashboardLayout({
 
         <div className="p-6 lg:p-8">{children}</div>
 
-        <div className="px-6 py-3 font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--ink-faint)] opacity-60">
+        <div className="px-6 py-3 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
           markdown is canonical, supabase mirrors, git is the audit log
         </div>
       </main>

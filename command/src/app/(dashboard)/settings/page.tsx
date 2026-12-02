@@ -48,8 +48,8 @@ function StatusRow({
         <span className="text-sm text-[var(--ink)]">{label}</span>
       </div>
       <span
-        className={`font-mono text-[10px] uppercase tracking-[0.18em] ${
-          on ? "text-[var(--amber-soft)]" : "text-[var(--ink-faint)]"
+        className={`font-mono text-xs uppercase tracking-[0.08em] ${
+          on ? "text-[var(--amber-soft)]" : "text-[var(--ink-dim)]"
         }`}
       >
         {on ? onText : offText}
@@ -116,14 +116,14 @@ export default async function SettingsPage() {
             <p className="truncate text-base text-[var(--ink)]">{displayName}</p>
             <p className="truncate text-sm text-[var(--ink-dim)]">{email}</p>
           </div>
-          <span className="ml-auto inline-flex items-center gap-2 rounded-full border border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.08)] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)]">
+          <span className="ml-auto inline-flex items-center gap-2 rounded-full border border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.08)] px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--amber-soft)]">
             <span className="h-1.5 w-1.5 rounded-full bg-[var(--amber)]" />
             {role}
           </span>
         </div>
         <p className="border-t border-[rgba(245,239,225,0.06)] pt-3 text-xs text-[var(--ink-dim)]">
           Password and role are managed in Supabase Auth and{" "}
-          <code className="font-mono text-[11px]">command.profiles</code>. Admins
+          <code className="font-mono text-xs">command.profiles</code>. Admins
           promote roles with a direct update; rotate a password from the
           Supabase dashboard or the password-reset flow.
         </p>
@@ -168,7 +168,7 @@ export default async function SettingsPage() {
         </div>
         <p className="border-t border-[rgba(245,239,225,0.06)] pt-3 text-xs text-[var(--ink-dim)]">
           Integrations are configured by environment variables. See{" "}
-          <code className="font-mono text-[11px]">command/.env.example</code> for
+          <code className="font-mono text-xs">command/.env.example</code> for
           the full list and how each row activates.
         </p>
       </section>

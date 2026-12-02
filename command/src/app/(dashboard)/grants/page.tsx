@@ -56,7 +56,7 @@ export default async function GrantsPage() {
 
       {configured && grants.length === 0 && (
         <div className="panel p-6 text-center space-y-3">
-          <RefreshCw className="mx-auto h-5 w-5 text-[var(--ink-faint)]" />
+          <RefreshCw className="mx-auto h-5 w-5 text-[var(--ink-dim)]" />
           <p className="eyebrow">PIPELINE · EMPTY</p>
           <p className="text-sm text-[var(--ink-dim)] max-w-md mx-auto">
             No grants in the read replica yet. Run the ingest to populate

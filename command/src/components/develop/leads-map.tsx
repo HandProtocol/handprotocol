@@ -171,7 +171,7 @@ export function LeadsMap({ leads }: { leads: BizLead[] }) {
           {LEGEND.map((row) => (
             <li
               key={row.status}
-              className="flex items-center gap-2 text-[11px] text-[var(--ink-dim)]"
+              className="flex items-center gap-2 text-xs text-[var(--ink-dim)]"
             >
               <span
                 className="inline-block h-2.5 w-2.5 shrink-0 rounded-full"
@@ -181,7 +181,7 @@ export function LeadsMap({ leads }: { leads: BizLead[] }) {
               {row.label}
             </li>
           ))}
-          <li className="mt-1 flex items-center gap-2 border-t border-[rgba(245,239,225,0.08)] pt-1.5 text-[11px] text-[var(--ink-dim)]">
+          <li className="mt-1 flex items-center gap-2 border-t border-[rgba(245,239,225,0.08)] pt-1.5 text-xs text-[var(--ink-dim)]">
             <span
               className="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-[var(--amber-soft)]"
               style={{ background: "var(--amber)" }}

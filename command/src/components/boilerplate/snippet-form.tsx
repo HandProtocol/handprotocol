@@ -134,14 +134,14 @@ export function SnippetForm({
             CONTENT · MARKDOWN
           </label>
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+            <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
               {wordCount} word{wordCount === 1 ? "" : "s"}
             </span>
             <div className="flex items-center rounded border border-[rgba(245,239,225,0.1)] p-0.5">
               <button
                 type="button"
                 onClick={() => setMode("edit")}
-                className={`rounded px-2 py-1 font-mono text-[10px] uppercase tracking-[0.18em] ${
+                className={`rounded px-2 py-1 font-mono text-xs uppercase tracking-[0.08em] ${
                   mode === "edit"
                     ? "bg-[rgba(217,119,6,0.18)] text-[var(--amber-soft)]"
                     : "text-[var(--ink-dim)] hover:text-[var(--ink)]"
@@ -152,7 +152,7 @@ export function SnippetForm({
               <button
                 type="button"
                 onClick={() => setMode("preview")}
-                className={`rounded px-2 py-1 font-mono text-[10px] uppercase tracking-[0.18em] ${
+                className={`rounded px-2 py-1 font-mono text-xs uppercase tracking-[0.08em] ${
                   mode === "preview"
                     ? "bg-[rgba(217,119,6,0.18)] text-[var(--amber-soft)]"
                     : "text-[var(--ink-dim)] hover:text-[var(--ink)]"
@@ -192,7 +192,7 @@ export function SnippetForm({
                   {f.suggestion ? (
                     <>
                       {" "}
-                      <span className="text-[var(--ink-faint)]">
+                      <span className="text-[var(--ink-dim)]">
                         try {`"${f.suggestion}"`}
                       </span>
                     </>
@@ -200,7 +200,7 @@ export function SnippetForm({
                 </li>
               ))}
               {flags.length > 6 && (
-                <li className="text-[var(--ink-faint)]">
+                <li className="text-[var(--ink-dim)]">
                   ...and {flags.length - 6} more
                 </li>
               )}
@@ -276,7 +276,7 @@ export function SnippetForm({
                 Reactivate
               </button>
             )}
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+            <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
               v{initial.version}
             </span>
           </div>

@@ -63,7 +63,7 @@ export function AttachmentRow({
         <p className="truncate text-sm text-[var(--ink)]">
           {attachment.filename}
         </p>
-        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
           <span>{attachment.mime_type || "UNKNOWN TYPE"}</span>
           <span aria-hidden>·</span>
           <span>{formatBytes(attachment.byte_size)}</span>
@@ -83,7 +83,7 @@ export function AttachmentRow({
             Open
           </a>
         ) : (
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+          <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
             NO SIGNED URL
           </span>
         )}

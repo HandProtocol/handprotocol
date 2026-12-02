@@ -194,14 +194,14 @@ export function OnboardingFlow({
         <hr className="my-6 border-0 border-t border-[var(--hud)]" />
 
         <div>
-          <span className="eyebrow text-[var(--ink-faint)]">Your pillar</span>
+          <span className="eyebrow text-[var(--ink-dim)]">Your pillar</span>
           <p className="mt-1.5 text-[0.9375rem] leading-[1.55] text-[var(--ink)]">
             {journey.pillar}
           </p>
         </div>
 
         <div className="mt-6">
-          <span className="eyebrow text-[var(--ink-faint)]">Your map</span>
+          <span className="eyebrow text-[var(--ink-dim)]">Your map</span>
           <div ref={tilesRef} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {journey.map.map((tile) => {
               const Icon = ICONS[tile.icon] ?? Compass;
@@ -249,13 +249,13 @@ export function OnboardingFlow({
             className="inline-flex items-center gap-2 rounded-md px-3 py-2.5 text-[0.875rem] text-[var(--ink-dim)] transition-colors hover:text-[var(--ink)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--amber-soft)]"
           >
             Skip
-            <kbd className="rounded border border-[var(--hud)] px-1.5 py-0.5 font-mono text-[0.625rem] tracking-wider text-[var(--ink-faint)]">
+            <kbd className="rounded border border-[var(--hud)] px-1.5 py-0.5 font-mono text-[11px] tracking-[0.08em] text-[var(--ink-dim)]">
               ESC
             </kbd>
           </button>
         </div>
 
-        <p className="eyebrow mt-7 text-[var(--ink-faint)]">
+        <p className="eyebrow mt-7 text-[var(--ink-dim)]">
           HAND COMMAND · OPERATOR HUD
         </p>
       </div>

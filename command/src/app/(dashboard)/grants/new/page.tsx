@@ -56,7 +56,7 @@ export default async function NewGrantPage() {
             placeholder="Arcee AI · Trinity Builders Program"
             className="hud-input"
           />
-          <p className="mt-1 text-[10px] text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+          <p className="mt-1 text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
             FUNDER · PROGRAM
           </p>
         </div>
@@ -79,7 +79,7 @@ export default async function NewGrantPage() {
               <option key={f.id} value={f.name} />
             ))}
           </datalist>
-          <p className="mt-1 text-[10px] text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+          <p className="mt-1 text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
             EXISTING OR NEW · WILL UPSERT INTO COMMAND.FUNDERS
           </p>
         </div>
@@ -125,7 +125,7 @@ export default async function NewGrantPage() {
         </div>
 
         <div className="flex items-center justify-between pt-2 border-t border-[rgba(245,239,225,0.06)]">
-          <p className="text-[10px] text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+          <p className="text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
             CANONICAL · MARKDOWN FIRST
           </p>
           <button

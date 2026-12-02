@@ -139,15 +139,15 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
           <span>
             PIPELINE · <span className="amber">{grants.length}</span> ACTIVE
           </span>
-          <span aria-hidden className="text-[var(--ink-faint)]">·</span>
+          <span aria-hidden className="text-[var(--ink-dim)]">·</span>
           <span>
             EXPECTED · <span className="amber">{formatTotalValue(totalPipelineValue)}</span>
           </span>
-          <span aria-hidden className="text-[var(--ink-faint)]">·</span>
+          <span aria-hidden className="text-[var(--ink-dim)]">·</span>
           <span>DRAG · TO · TRANSITION</span>
           {pending && (
             <>
-              <span aria-hidden className="text-[var(--ink-faint)]">·</span>
+              <span aria-hidden className="text-[var(--ink-dim)]">·</span>
               <span className="amber">SYNCING</span>
             </>
           )}
@@ -166,7 +166,7 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
           ) : (
             <ArrowUpDown className="h-3.5 w-3.5" aria-hidden />
           )}
-          <span className="font-mono uppercase tracking-[0.18em]">
+          <span className="font-mono uppercase tracking-[0.08em]">
             SORT · {sortMode === "fit" ? "FIT" : "DEADLINE"}
           </span>
         </button>
@@ -214,7 +214,7 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                  <span className="block font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                     EXPECTED
                   </span>
                   <span className="block display-stat text-xs text-[var(--amber-soft)]">
@@ -225,7 +225,7 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
 
               <div className="flex-1 space-y-2 overflow-y-auto p-2">
                 {col.grants.length === 0 && (
-                  <p className="px-3 py-8 text-center text-xs text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+                  <p className="px-3 py-8 text-center text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
                     {isOver ? "DROP HERE" : "EMPTY"}
                   </p>
                 )}

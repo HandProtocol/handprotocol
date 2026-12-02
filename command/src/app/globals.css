@@ -14,7 +14,7 @@
   /* Ink */
   --ink: #f5efe1;
   --ink-dim: #8e8a7e;
-  --ink-faint: #4a4940;
+  --ink-faint: #4a4940; /* non-text only: disabled, separators, decoration (2.2:1) */
 
   /* Amber accent family */
   --amber: #d97706;
@@ -178,7 +178,7 @@ body {
 .eyebrow {
   font-family: var(--font-inter), system-ui, sans-serif;
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 400;
   font-style: italic;
   letter-spacing: 0.005em;
   color: var(--ink-dim);
@@ -378,7 +378,7 @@ body {
   box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.3);
 }
 .hud-input::placeholder {
-  color: var(--ink-faint);
+  color: var(--ink-dim);
 }
 .hud-textarea {
   font-family: var(--font-inter), system-ui, sans-serif;
@@ -389,10 +389,10 @@ body {
 .hud-label {
   font-family: var(--font-inter), system-ui, sans-serif;
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 400;
   font-style: italic;
   letter-spacing: 0.005em;
-  color: var(--ink-faint);
+  color: var(--ink-dim);
   display: block;
   margin-bottom: 0.25rem;
 }
@@ -514,10 +514,10 @@ body {
 .pillar-tile__eyebrow {
   font-family: var(--font-inter), system-ui, sans-serif;
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 400;
   font-style: italic;
   letter-spacing: 0.005em;
-  color: var(--ink-faint);
+  color: var(--ink-dim);
 }
 .pillar-tile__stat {
   font-family: var(--font-inter), system-ui, sans-serif;

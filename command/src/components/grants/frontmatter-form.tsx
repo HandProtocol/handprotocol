@@ -97,7 +97,7 @@ export function FrontmatterForm({ slug, initial }: Props) {
           <p className="eyebrow">FRONTMATTER · EDITABLE</p>
           <StatusChip status={(form.status as GrantStatus) ?? "discovery"} />
           {(savingStatus || savingFit || pending) && (
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)]">
+            <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--amber-soft)]">
               SYNCING
             </span>
           )}
@@ -164,7 +164,7 @@ export function FrontmatterForm({ slug, initial }: Props) {
                   type="button"
                   onClick={() => handleFitChange(null)}
                   disabled={savingFit}
-                  className="h-7 px-2 rounded border border-[rgba(245,239,225,0.1)] font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] hover:text-[var(--ink-dim)]"
+                  className="h-7 px-2 rounded border border-[rgba(245,239,225,0.1)] font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)] hover:text-[var(--ink-dim)]"
                   title="Clear fit score"
                 >
                   CLEAR
@@ -272,7 +272,7 @@ export function FrontmatterForm({ slug, initial }: Props) {
           </div>
 
           <div className="flex items-center justify-between pt-3 border-t border-[rgba(245,239,225,0.06)]">
-            <p className="text-[10px] text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+            <p className="text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
               MARKDOWN FIRST · SUPABASE MIRRORS
             </p>
             <button

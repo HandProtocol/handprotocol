@@ -202,7 +202,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
                   type="button"
                   onClick={handlePasteClipboard}
                   disabled={working !== null}
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-[0.18em] text-[var(--ink-dim)] hover:text-[var(--amber-soft)]"
+                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-mono uppercase tracking-[0.08em] text-[var(--ink-dim)] hover:text-[var(--amber-soft)]"
                 >
                   <ClipboardPaste className="h-3 w-3" />
                   PASTE FROM CLIPBOARD
@@ -218,7 +218,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
                 disabled={working !== null}
               />
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                <p className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                   {rfpText.length.toLocaleString()} CHARS
                 </p>
                 <button
@@ -249,7 +249,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
               <div ref={previewRef} className="space-y-2">
                 <div className="flex items-center justify-between">
                   <p className="eyebrow">PREVIEW · {checklist.length} ITEMS</p>
-                  <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                  <p className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                     SECTION · {SECTION_HEADING.toUpperCase()}
                   </p>
                 </div>
@@ -273,7 +273,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
                             </p>
                           )}
                           {item.attachment_needed && (
-                            <p className="mt-1 text-[10px] font-mono uppercase tracking-[0.18em] text-[var(--amber-soft)]">
+                            <p className="mt-1 text-xs font-mono uppercase tracking-[0.08em] text-[var(--amber-soft)]">
                               ATTACHMENT
                             </p>
                           )}

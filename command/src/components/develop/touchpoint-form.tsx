@@ -21,7 +21,7 @@ const METHOD_LABEL: Record<TouchpointMethod, string> = {
 };
 
 const field =
-  "rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none";
+  "rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-dim)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none";
 
 export function TouchpointForm({ slug }: { slug: string }) {
   const router = useRouter();

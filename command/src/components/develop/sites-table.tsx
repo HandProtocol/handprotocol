@@ -15,7 +15,7 @@ import type { BizLead } from "@/lib/develop/types";
 const SSL_STYLES: Record<string, string> = {
   issued: "text-[#86efac] border-[rgba(34,197,94,0.45)]",
   pending: "text-[var(--amber-soft)] border-[rgba(217,119,6,0.4)]",
-  none: "text-[var(--ink-faint)] border-[rgba(245,239,225,0.1)]",
+  none: "text-[var(--ink-dim)] border-[rgba(245,239,225,0.1)]",
 };
 
 function SslChip({ state }: { state: string | null }) {
@@ -23,7 +23,7 @@ function SslChip({ state }: { state: string | null }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em]",
+        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em]",
         SSL_STYLES[key],
       )}
       title={`SSL ${key}`}
@@ -75,7 +75,7 @@ function DomainLink({ lead }: { lead: BizLead }) {
 
 function SecondaryLinks({ lead }: { lead: BizLead }) {
   return (
-    <span className="inline-flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+    <span className="inline-flex items-center gap-3 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
       {lead.demo_url && (
         <a
           href={lead.demo_url}
@@ -110,22 +110,22 @@ export function SitesTable({
         <table className="w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-[rgba(245,239,225,0.07)] text-left">
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <th className="px-4 py-3 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 Business
               </th>
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <th className="px-4 py-3 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 Live domain
               </th>
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <th className="px-4 py-3 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 SSL
               </th>
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <th className="px-4 py-3 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 Went live
               </th>
-              <th className="px-4 py-3 text-right font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <th className="px-4 py-3 text-right font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 Visits
               </th>
-              <th className="px-4 py-3 text-right font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <th className="px-4 py-3 text-right font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 Links
               </th>
             </tr>
@@ -151,7 +151,7 @@ export function SitesTable({
                     </span>
                     {lead.campaign && (
                       <span
-                        className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]"
+                        className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]"
                         style={
                           lead.campaign.color
                             ? { color: lead.campaign.color }
@@ -209,7 +209,7 @@ export function SitesTable({
 
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ink-dim)]">
               <span>
-                <span className="text-[var(--ink-faint)]">Went live </span>
+                <span className="text-[var(--ink-dim)]">Went live </span>
                 {wentLive(lead.live_at)}
               </span>
               <VisitCount count={visitCounts[lead.slug] ?? 0} />
@@ -218,7 +218,7 @@ export function SitesTable({
             <div className="flex flex-wrap items-center justify-between gap-3">
               {lead.campaign ? (
                 <span
-                  className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]"
+                  className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]"
                   style={
                     lead.campaign.color
                       ? { color: lead.campaign.color }

@@ -33,7 +33,7 @@ export default async function EditBoilerplatePage({
           </span>
         </p>
         <h1 className="text-2xl font-medium tracking-tight">{snippet.title}</h1>
-        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+        <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
           v{snippet.version} · {snippet.word_count ?? 0} words · last touched{" "}
           {new Date(snippet.updated_at).toLocaleString()}
         </p>

@@ -30,9 +30,9 @@ export function StatusChip({
     <span
       data-status={status}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border font-mono uppercase tracking-[0.18em]",
+        "inline-flex items-center gap-1.5 rounded-full border font-mono uppercase tracking-[0.08em]",
         size === "sm"
-          ? "px-2 py-0.5 text-[10px]"
+          ? "px-2 py-0.5 text-[11px]"
           : "px-2.5 py-1 text-[11px]",
         "status-chip",
         className,

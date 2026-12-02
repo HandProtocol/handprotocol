@@ -21,7 +21,7 @@ export function DeadlineChip({
     return (
       <span
         className={cn(
-          "inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-dim)] border border-[rgba(245,239,225,0.1)]",
+          "inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)] border border-[rgba(245,239,225,0.1)]",
           className,
         )}
       >
@@ -54,7 +54,7 @@ export function DeadlineChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] border",
+        "inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] border",
         tone,
         className,
       )}

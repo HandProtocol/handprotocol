@@ -97,7 +97,7 @@ export function GeneratePanel({
       )}
 
       {result?.source && (
-        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+        <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
           SOURCE ·{" "}
           <span className="text-[var(--amber-soft)]">
             {result.source === "assistant" ? "ASSISTANT" : "FALLBACK"}

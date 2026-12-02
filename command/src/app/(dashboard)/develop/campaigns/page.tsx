@@ -55,7 +55,7 @@ export default async function DevelopCampaignsPage() {
           </p>
           {campaigns.length === 0 ? (
             <div className="panel p-6 text-center space-y-3">
-              <Layers className="mx-auto h-5 w-5 text-[var(--ink-faint)]" />
+              <Layers className="mx-auto h-5 w-5 text-[var(--ink-dim)]" />
               <p className="display-eyebrow">No campaigns yet</p>
               <p className="text-sm text-[var(--ink-dim)] max-w-md mx-auto">
                 No campaigns yet. Create one on the left, then assign leads to
@@ -87,13 +87,13 @@ export default async function DevelopCampaignsPage() {
                       </div>
                     </div>
                     {c.archived && (
-                      <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                      <span className="shrink-0 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                         Archived
                       </span>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                     <span>
                       <span className="text-[var(--ink-dim)]">
                         {c.lead_count ?? 0}

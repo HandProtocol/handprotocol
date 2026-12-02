@@ -160,7 +160,7 @@ export function SubmitChecklist(props: SubmitChecklistProps) {
             <div className="min-w-0 flex-1">
               <p className="text-sm text-[var(--ink)]">{c.label}</p>
               {!c.passed && c.hint && (
-                <p className="mt-0.5 text-[11px] text-[var(--ink-dim)]">
+                <p className="mt-0.5 text-xs text-[var(--ink-dim)]">
                   {c.hint}
                 </p>
               )}
@@ -182,7 +182,7 @@ export function SubmitChecklist(props: SubmitChecklistProps) {
                 : `${failingCount} checks are failing.`}{" "}
               Fix what you can, or override if you have already submitted out of band.
             </p>
-            <label className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-dim)]">
+            <label className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
               <input
                 type="checkbox"
                 checked={force}

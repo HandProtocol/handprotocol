@@ -46,7 +46,7 @@ export default async function InboxPage({
 
       <InboxList items={items} counts={counts} activeStatus={activeStatus} />
 
-      <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--ink-faint)]">
+      <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
         {counts.needs_triage} waiting · {counts.becomes_grant} promoted to
         grant · {counts.becomes_funder} promoted to funder · {counts.discarded}{" "}
         discarded

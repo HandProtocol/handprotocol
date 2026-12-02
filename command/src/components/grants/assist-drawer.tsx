@@ -213,7 +213,7 @@ export function AssistDrawer({
               disabled={loading || accepting}
             />
             <div className="flex items-center justify-between">
-              <p className="text-[10px] text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+              <p className="text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
                 {loading ? "WORKING" : draft ? "READY" : "IDLE"}
               </p>
               <button
@@ -264,7 +264,7 @@ export function AssistDrawer({
                     {snippets.map((s) => (
                       <span
                         key={s.slug}
-                        className="inline-flex items-center gap-1 rounded border border-[rgba(245,239,225,0.1)] bg-[rgba(245,239,225,0.03)] px-2 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] text-[var(--ink-dim)]"
+                        className="inline-flex items-center gap-1 rounded border border-[rgba(245,239,225,0.1)] bg-[rgba(245,239,225,0.03)] px-2 py-0.5 text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--ink-dim)]"
                         title={s.title}
                       >
                         <span className="text-[var(--amber-soft)]">
@@ -291,7 +291,7 @@ export function AssistDrawer({
                       </li>
                     ))}
                     {voiceFlags.length > 5 && (
-                      <li className="text-[var(--ink-faint)]">
+                      <li className="text-[var(--ink-dim)]">
                         ...and {voiceFlags.length - 5} more
                       </li>
                     )}
@@ -322,7 +322,7 @@ export function AssistDrawer({
           )}
 
           {!draft && !loading && (
-            <p className="text-xs text-[var(--ink-faint)]">
+            <p className="text-xs text-[var(--ink-dim)]">
               The assistant grounds every draft on HAND's canonical context,
               the AI stance, the Mystic Hearts framing, and the top
               boilerplate snippets that match your question.

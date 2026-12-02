@@ -82,7 +82,7 @@ export default async function FundersPage() {
 
       {configured && sorted.length === 0 && (
         <div className="panel p-6 text-center space-y-3">
-          <Building2 className="mx-auto h-5 w-5 text-[var(--ink-faint)]" />
+          <Building2 className="mx-auto h-5 w-5 text-[var(--ink-dim)]" />
           <p className="eyebrow">LIBRARY · EMPTY</p>
           <p className="text-sm text-[var(--ink-dim)] max-w-md mx-auto">
             No funders yet. They populate as you scaffold grants, or curate
@@ -111,7 +111,7 @@ export default async function FundersPage() {
                       {f.name}
                     </h2>
                     {f.type && (
-                      <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+                      <p className="mt-0.5 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                         {TYPE_LABEL[f.type] ?? f.type}
                       </p>
                     )}
@@ -130,7 +130,7 @@ export default async function FundersPage() {
                     {tags.map((t) => (
                       <span
                         key={t}
-                        className="rounded border border-[rgba(245,239,225,0.1)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ink-dim)]"
+                        className="rounded border border-[rgba(245,239,225,0.1)] px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)]"
                       >
                         {t}
                       </span>
@@ -139,13 +139,13 @@ export default async function FundersPage() {
                 )}
 
                 <div className="mt-auto flex items-center justify-between border-t border-[rgba(245,239,225,0.06)] pt-3">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+                  <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                     {count === 0
                       ? "NO GRANTS YET"
                       : `${count} GRANT${count === 1 ? "" : "S"}`}
                   </span>
                   {f.annual_cycle && (
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+                    <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                       {f.annual_cycle}
                     </span>
                   )}

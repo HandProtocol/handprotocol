@@ -55,7 +55,7 @@ export function CaptureForm() {
         <p className="eyebrow">
           QUICK · CAPTURE · H<span className="amber">4</span>
         </p>
-        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+        <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
           source manual
         </p>
       </div>

@@ -79,7 +79,7 @@ export function PitchPanel({
         )}
       </div>
 
-      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+      <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
         PASSWORD · <span className="text-[var(--amber-soft)]">handme</span> · HAND THIS
         URL TO ANY CALLER
       </p>

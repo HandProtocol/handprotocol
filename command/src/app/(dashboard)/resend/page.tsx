@@ -33,8 +33,8 @@ function StatusRow({ label, detail, ready }: { label: string; detail: string; re
       "span",
       {
         className: ready
-          ? "font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)]"
-          : "font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]",
+          ? "font-mono text-xs uppercase tracking-[0.08em] text-[var(--amber-soft)]"
+          : "font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]",
       },
       ready ? "SET" : "NEEDED",
     ),

@@ -17,9 +17,9 @@ import type { CommandRole } from "@/lib/supabase/profile";
 */
 
 const field =
-  "w-full rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none";
+  "w-full rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-dim)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none";
 const label =
-  "block font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] mb-1.5";
+  "block font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)] mb-1.5";
 
 const ROLE_OPTIONS: { value: CommandRole; label: string }[] = [
   { value: "admin", label: "Admin — full access" },
@@ -142,7 +142,7 @@ export function InviteForm() {
             className="h-4 w-4 accent-[var(--amber)]"
           />
           Email the invitee the link
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+          <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
             (dormant until Resend is configured)
           </span>
         </label>
@@ -163,7 +163,7 @@ export function InviteForm() {
 
       {result ? (
         <div className="rounded-md border border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.06)] p-4 space-y-2">
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)]">
+          <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--amber-soft)]">
             INVITE LINK{result.emailed ? " · EMAILED" : ""}
           </p>
           <div className="flex flex-wrap items-center gap-3">

@@ -69,7 +69,7 @@ export async function InvitesSection() {
                   ? "text-[var(--amber-soft)]"
                   : s.tone === "used"
                     ? "text-[#86efac]"
-                    : "text-[var(--ink-faint)]";
+                    : "text-[var(--ink-dim)]";
               return (
                 <li
                   key={inv.code}
@@ -77,11 +77,11 @@ export async function InvitesSection() {
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink)]">
+                      <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink)]">
                         {inv.role}
                       </span>
                       {inv.reciprocate_group ? (
-                        <span className="rounded-full border border-[rgba(245,239,225,0.12)] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink-dim)]">
+                        <span className="rounded-full border border-[rgba(245,239,225,0.12)] px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                           {inv.reciprocate_group}
                         </span>
                       ) : null}
@@ -92,7 +92,7 @@ export async function InvitesSection() {
                   </div>
                   <div className="flex items-center gap-3">
                     <span
-                      className={`font-mono text-[10px] uppercase tracking-[0.18em] ${toneClass}`}
+                      className={`font-mono text-xs uppercase tracking-[0.08em] ${toneClass}`}
                     >
                       {s.label}
                     </span>

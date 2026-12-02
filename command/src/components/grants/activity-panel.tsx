@@ -41,7 +41,7 @@ export function ActivityPanel({ entries }: { entries: Entry[] }) {
             <Activity className="h-3 w-3" /> ACTIVITY
           </p>
         </header>
-        <p className="text-xs text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+        <p className="text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
           NO ENTRIES YET
         </p>
       </aside>
@@ -54,7 +54,7 @@ export function ActivityPanel({ entries }: { entries: Entry[] }) {
         <p className="eyebrow flex items-center gap-1.5">
           <Activity className="h-3 w-3" /> ACTIVITY
         </p>
-        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+        <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
           {entries.length} ENTRIES
         </span>
       </header>
@@ -82,7 +82,7 @@ export function ActivityPanel({ entries }: { entries: Entry[] }) {
                 aria-hidden
               />
               <p className="text-[var(--ink)]">{describe(e)}</p>
-              <p className="mt-0.5 flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <p className="mt-0.5 flex items-center gap-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 <Clock className="h-2.5 w-2.5" />
                 {formatDistanceToNow(date, { addSuffix: true })}
               </p>

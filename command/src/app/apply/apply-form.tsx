@@ -20,9 +20,9 @@ import {
 */
 
 const field =
-  "w-full rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none";
+  "w-full rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-dim)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none";
 const label =
-  "block font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] mb-1.5";
+  "block font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)] mb-1.5";
 
 const FIELD_MESSAGES: Record<SubmitFieldError, string> = {
   email: "Enter a valid email address.",
