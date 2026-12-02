@@ -106,6 +106,7 @@
     var sec = name === 'content' && r.sec ? state.schema.filter(function (x) { return x.key === r.sec; })[0] : null;
     $('#viewtitle').textContent = sec ? sec.label : (TITLES[name] || '');
     document.title = (sec ? sec.label : (TITLES[name] || 'Editor')) + ' · ' + ((state.site && state.site.name) || $('[data-site-name]').textContent);
+    updateSavebar();
     if (name === 'content') focusSection(r.sec);
     if (name === 'editors') loadEditors();
     if (name === 'account') renderAccount();
@@ -308,9 +309,9 @@
     state.schema = data.schema; state.published = data.content; state.media = data.media;
     var draft = null;
     try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (_) {}
-    if (draft && draft.base === JSON.stringify(data.content)) { state.content = draft.content; state.dirty = true; }
-    else { state.content = clone(data.content); state.dirty = false; localStorage.removeItem(DRAFT_KEY); }
-    renderContent(); renderMedia(); renderSetup(); updateSavebar();
+    if (draft && draft.base === JSON.stringify(data.content)) state.content = draft.content;
+    else { state.content = clone(data.content); localStorage.removeItem(DRAFT_KEY); }
+    renderContent(); renderMedia(); renderSetup(); markDirty();
   }
 
   // ------------------------------------------------------------- setup ----
@@ -481,15 +482,75 @@
     if (use) { use.disabled = true; useLook(use.getAttribute('data-look-use')).then(function () { use.disabled = false; }); }
   });
 
+  // Hours and days off (the booking calendar section) is a setting, not copy:
+  // it saves on its own through PATCH /api/admin/content (publish just those
+  // fields, the rest of the draft untouched) with a quiet tick, never Publish.
+  var INSTANT = ['calendar'];
+  function withoutInstant(doc) { var o = clone(doc || {}); INSTANT.forEach(function (k) { delete o[k]; }); return o; }
   function markDirty() {
-    state.dirty = JSON.stringify(state.content) !== JSON.stringify(state.published);
+    var any = JSON.stringify(state.content) !== JSON.stringify(state.published);
+    state.dirty = any && JSON.stringify(withoutInstant(state.content)) !== JSON.stringify(withoutInstant(state.published));
     try {
-      if (state.dirty) localStorage.setItem(DRAFT_KEY, JSON.stringify({ base: JSON.stringify(state.published), content: state.content }));
+      if (any) localStorage.setItem(DRAFT_KEY, JSON.stringify({ base: JSON.stringify(state.published), content: state.content }));
       else localStorage.removeItem(DRAFT_KEY);
     } catch (_) {}
     updateSavebar();
+    if (any) queueInstant();
   }
-  function updateSavebar() { $('#savebar').hidden = !state.dirty; }
+  var instant = { timer: null, busy: false, sent: {} };
+  function instantChanges() {
+    var set = {}, n = 0;
+    INSTANT.forEach(function (s) {
+      var c = state.content && state.content[s], p = (state.published && state.published[s]) || {};
+      if (!c) return;
+      Object.keys(c).forEach(function (f) {
+        var v = JSON.stringify(c[f]), path = s + '.' + f;
+        // the server tidied what was sent (an empty row, spaces): wait for the next real change
+        if (v !== JSON.stringify(p[f]) && instant.sent[path] !== v) { set[path] = c[f]; n++; }
+      });
+    });
+    return n ? set : null;
+  }
+  function instantTick(kind, msg) {
+    INSTANT.forEach(function (s) {
+      var el = $('#instant-' + s); if (!el) return;
+      el.className = 'instant' + (kind ? ' is-' + kind : '');
+      el.textContent = kind === 'saving' ? 'Saving…' : kind === 'saved' ? '✓ Saved. Live on your site.' : kind === 'bad' ? 'Not saved: ' + msg + ' ' : 'Saves on its own. No Publish needed.';
+      if (kind === 'bad') el.appendChild(h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: 'Try again', onclick: function () { instant.sent = {}; queueInstant(0); } }));
+    });
+  }
+  function queueInstant(wait) {
+    if (!instantChanges()) return;
+    clearTimeout(instant.timer);
+    instantTick('saving');
+    instant.timer = setTimeout(saveInstant, wait === undefined ? 700 : wait);
+  }
+  async function saveInstant() {
+    if (instant.busy) { instant.timer = setTimeout(saveInstant, 300); return; }
+    var set = instantChanges(); if (!set) { instantTick('saved'); return; }
+    instant.busy = true;
+    try {
+      var r = await api('PATCH', '/api/admin/content', { set: set });
+      state.published = r.content;
+      Object.keys(set).forEach(function (path) { instant.sent[path] = JSON.stringify(set[path]); });
+      instant.busy = false;
+      markDirty(); renderSetup();
+      if (!instantChanges()) instantTick('saved');
+    } catch (err) { instant.busy = false; instantTick('bad', err.message); }
+  }
+  // The bar lives only where edits wait for Publish: Words and info. Every
+  // other place saves on tap, so the bar would have nothing to do with it.
+  function draftChanges() {
+    var n = 0, a = state.content || {}, b = state.published || {};
+    Object.keys(a).forEach(function (s) { var x = a[s] || {}, y = b[s] || {}; Object.keys(x).forEach(function (f) { if (JSON.stringify(x[f]) !== JSON.stringify(y[f])) n++; }); });
+    return n;
+  }
+  function updateSavebar() {
+    var on = state.dirty && state.route === 'content';
+    $('#savebar').hidden = !on;
+    d.body.classList.toggle('has-savebar', on);
+    if (on) { var n = draftChanges(); $('#savemsg').textContent = n > 1 ? n + ' changes not on your site yet' : '1 change not on your site yet'; }
+  }
 
   function fieldEl(field, value, onChange, opts) {
     var wrap = h('label', { class: 'field' + (opts && opts.wide ? ' field--wide' : '') });
@@ -570,7 +631,8 @@
     state.schema.forEach(function (section) {
       if (section.hidden) return; // engine-owned sections (the Setup checklist) have their own tab
       var sec = h('section', { class: 'sec', id: 'sec-' + section.key });
-      sec.appendChild(h('div', { class: 'sec__head' }, [h('h2', { text: section.label }), section.help ? h('p', { text: section.help }) : null]));
+      sec.appendChild(h('div', { class: 'sec__head' }, [h('h2', { text: section.label }), section.help ? h('p', { text: section.help }) : null,
+        INSTANT.indexOf(section.key) >= 0 ? h('p', { class: 'instant', id: 'instant-' + section.key, role: 'status', 'aria-live': 'polite', text: 'Saves on its own. No Publish needed.' }) : null]));
       var grid = h('div', { class: 'grid2' });
       section.fields.forEach(function (field) {
         if (field.type === 'list') { sec.appendChild(grid); grid = h('div', { class: 'grid2' }); sec.appendChild(listEl(field, section.key)); return; }
@@ -856,7 +918,7 @@
       h('p', { class: 'hcard__line muted', text: (state.media.length ? state.media.length + ' photos' : 'No photos yet') + (look ? ' · Look: ' + look.label : '') + (state.dirty ? ' · You have unpublished changes' : '') }),
       h('div', { class: 'row' }, [
         h('a', { class: 'btn btn--ghost btn--sm', href: '/', target: '_blank', rel: 'noopener', text: 'View site ↗' }),
-        h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'data-go': 'content', text: 'Edit words' }),
+        h('button', { class: 'btn btn--sm ' + (state.dirty ? 'btn--primary' : 'btn--ghost'), type: 'button', 'data-go': 'content', text: state.dirty ? 'Review and publish' : 'Edit words' }),
         LOOKS.length ? h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'data-go': 'look', text: 'Change the look' }) : null,
       ]),
     ]));
