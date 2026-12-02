@@ -37,7 +37,7 @@ h1{font-size:1.9rem}h2{font-size:1.5rem}h3{font-size:1.05rem}
 
 .field{display:grid;gap:.35rem}
 .field>span{font-size:.78rem;font-weight:600;letter-spacing:var(--label-spacing);text-transform:var(--label-transform);color:var(--ink-2);display:flex;justify-content:space-between;gap:1rem}
-.field small{color:var(--ink-3);font-weight:500;letter-spacing:0;text-transform:none}
+.field small{font-size:.75rem;color:var(--ink-3);font-weight:500;letter-spacing:0;text-transform:none}
 .field .help{font-size:.78rem;color:var(--ink-3);text-transform:none;letter-spacing:0}
 input[type=text],input[type=email],input[type=date],input[type=password],input[type=search],textarea,select{width:100%;background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r);padding:.7rem .85rem;color:var(--ink);font-size:16px;transition:border-color .2s,box-shadow .2s}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent-2);box-shadow:0 0 0 3px rgb(var(--accent-rgb) / .18)}
@@ -161,7 +161,7 @@ select{appearance:none;padding-right:2rem;background-image:linear-gradient(45deg
 .pay__step p{font-size:.93rem}
 .pay__perms{list-style:none;display:flex;flex-wrap:wrap;gap:.4rem}
 .pay__perms li{font-size:.82rem;font-weight:700;padding:.3rem .65rem;border-radius:var(--r-pill);background:rgb(var(--accent-rgb) / .14);color:var(--accent-2)}
-.pay code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em;background:var(--bg-4);border:1px solid var(--line);border-radius:4px;padding:.05em .35em;word-break:break-all}
+.pay code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:max(.75rem,.86em);background:var(--bg-4);border:1px solid var(--line);border-radius:4px;padding:.05em .35em;word-break:break-all}
 .pay__alt{font-size:.9rem;color:var(--ink-2)}
 .pay__alt summary{cursor:pointer;font-weight:600;padding:.2rem 0}
 .pay__alt p{margin-top:.4rem}
@@ -242,7 +242,7 @@ select{appearance:none;padding-right:2rem;background-image:linear-gradient(45deg
 .task__how h4{font-size:.75rem;font-weight:700;letter-spacing:var(--label-spacing);text-transform:var(--label-transform);color:var(--ink-3);margin-bottom:.35rem}
 .task__how ol{padding-left:1.3rem;display:grid;gap:.35rem;font-size:.92rem;color:var(--ink)}
 .task__how li::marker{color:var(--accent-2);font-weight:700}
-.task code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.86em;background:var(--bg-4);border:1px solid var(--line);border-radius:4px;padding:.05em .35em;word-break:break-all}
+.task code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:max(.75rem,.86em);background:var(--bg-4);border:1px solid var(--line);border-radius:4px;padding:.05em .35em;word-break:break-all}
 .task__links{display:flex;gap:.5rem;flex-wrap:wrap}
 .task__links a{font-size:.85rem;font-weight:600;padding:.4rem .75rem;border:1px solid var(--line-2);border-radius:var(--r-btn);color:var(--ink)}
 .task__links a:hover{border-color:var(--accent-2)}
