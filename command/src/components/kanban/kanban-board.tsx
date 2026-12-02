@@ -201,24 +201,22 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
               )}
               data-status={col.status}
             >
-              <header className="flex items-start justify-between border-b border-[rgba(245,239,225,0.06)] px-3 py-2.5 gap-2">
-                <div className="flex flex-col gap-1 min-w-0">
+              <header className="space-y-1.5 border-b border-[rgba(245,239,225,0.06)] px-3 py-2.5">
+                <div className="flex items-baseline justify-between gap-2">
                   <span className="display-eyebrow truncate">
                     {col.eyebrow}
                   </span>
-                  <div className="flex items-center gap-2">
-                    <StatusChip status={col.status} />
-                    <span className="display-stat text-base leading-none">
-                      {col.grants.length}
+                  <span className="shrink-0 text-xs text-[var(--ink-dim)]">
+                    Expected{" "}
+                    <span className="display-stat text-[var(--ink)]">
+                      {formatTotalValue(col.totalValue)}
                     </span>
-                  </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <span className="block font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
-                    EXPECTED
                   </span>
-                  <span className="block display-stat text-xs text-[var(--amber-soft)]">
-                    {formatTotalValue(col.totalValue)}
+                </div>
+                <div className="flex items-center gap-2">
+                  <StatusChip status={col.status} />
+                  <span className="display-stat text-base leading-none">
+                    {col.grants.length}
                   </span>
                 </div>
               </header>
