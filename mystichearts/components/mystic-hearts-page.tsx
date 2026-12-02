@@ -174,10 +174,11 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
         <motion.p className="kicker" variants={rise} initial="hidden" animate="visible" custom={0.35}>
           Ten acres of healing land
         </motion.p>
-        <motion.h1 className="headline" variants={rise} initial="hidden" animate="visible" custom={0.5}>
-          <span className="headline-text">
+        {/* the h1 holds the words once; the glint copy and the stars sit beside it, outside the heading */}
+        <motion.div className="headline" variants={rise} initial="hidden" animate="visible" custom={0.5}>
+          <h1 className="headline-text">
             A divine dream, <em>made real</em> in East Austin.
-          </span>
+          </h1>
           {/* the same words again, stacked exactly on top, carrying only the travelling glint */}
           <span className="headline-glint" aria-hidden="true">
             A divine dream, <em>made real</em> in East Austin.
@@ -187,7 +188,7 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
               <i key={index} style={{ "--x": t.x, "--y": t.y, "--s": t.s, "--d": t.d } as CSSProperties} />
             ))}
           </span>
-        </motion.h1>
+        </motion.div>
         <motion.p className="lede" variants={rise} initial="hidden" animate="visible" custom={0.7}>
           A sober, interfaith home where people gather to heal, to practice, and to live more connected to the land and to each other.
         </motion.p>
