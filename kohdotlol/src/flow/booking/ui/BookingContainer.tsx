@@ -1,0 +1,201 @@
+import { useEffect, useRef, useState, type FocusEvent, type ReactNode } from 'react'
+import type { BookingEngine, BookingResult, BookingStep, Service } from '../types'
+import { Confirmation } from './Confirmation'
+import { countedSteps, FALLBACK_BOOKING_URL, STEP_COPY, stepNumber } from './copy'
+import { DateStep } from './DateStep'
+import { DetailsFoot, DetailsStep } from './DetailsStep'
+import { ServiceStep } from './ServiceStep'
+import { TimeStep } from './TimeStep'
+import { useHeld } from './useHeld'
+
+type Position = 'left' | 'center' | 'right'
+type Cue = 'select' | 'advance' | 'back' | 'error' | 'bloom'
+
+interface Props {
+  booking: BookingEngine
+  visible: boolean
+  position: Position
+  onCue: (name: Cue) => void
+}
+
+/** Keep in step with the leave transition in flow.css. */
+const LEAVE_MS = 360
+
+/**
+ * The one calm thing in the room: a slab of dark still water that holds the
+ * step on screen. It keeps showing the step it had while it leaves, and only
+ * takes up the next one (and the next side of the screen) once it is out of sight.
+ */
+export function BookingContainer({ booking, visible, position, onCue }: Props) {
+  const { state, actions, adapter } = booking
+  const rootRef = useRef<HTMLElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
+
+  const { shown, open } = useHeld(`${state.step}|${position}`, visible, LEAVE_MS)
+  const [step, shownPosition] = shown.split('|') as [BookingStep, Position]
+  const leaving = step !== state.step
+  const view: BookingStep | 'boot' = state.boot === 'ready' ? step : 'boot'
+
+  // The ending outlives a reset by one fade.
+  const kept = useRef<{ result: BookingResult; service: Service } | null>(null)
+  if (state.result) {
+    const service = state.services.find((item) => item.key === state.result?.serviceKey) ?? state.service
+    if (service) kept.current = { result: state.result, service }
+  }
+
+  /* ---------- focus and the spoken step ---------- */
+
+  const [announcement, setAnnouncement] = useState('')
+  const focusedView = useRef<string | null>(null)
+  useEffect(() => {
+    if (!open || focusedView.current === view) return
+    const first = focusedView.current === null
+    focusedView.current = view
+    // The first time, leave focus where the visitor has it; after that, each new step takes it.
+    if (!first) headingRef.current?.focus({ preventScroll: true })
+    if (view === 'boot') {
+      setAnnouncement('Booking did not load.')
+    } else if (view === 'done') {
+      setAnnouncement(STEP_COPY.done.heading)
+    } else {
+      const counted = countedSteps(state.steps)
+      setAnnouncement(`Step ${counted.indexOf(view) + 1} of ${counted.length}: ${STEP_COPY[view].label}`)
+    }
+  }, [open, view, state.steps])
+
+  /* ---------- phones: stay above the keyboard ---------- */
+
+  useEffect(() => {
+    const viewport = window.visualViewport
+    const root = rootRef.current
+    if (!viewport || !root) return
+    const update = () => {
+      const covered = window.innerHeight - viewport.height - viewport.offsetTop
+      root.style.setProperty('--flow-keyboard', `${covered > 80 ? Math.round(covered) : 0}px`)
+      root.style.setProperty('--flow-visible-height', `${Math.round(viewport.height)}px`)
+    }
+    update()
+    viewport.addEventListener('resize', update)
+    viewport.addEventListener('scroll', update)
+    return () => {
+      viewport.removeEventListener('resize', update)
+      viewport.removeEventListener('scroll', update)
+    }
+  }, [])
+
+  const keepInView = (event: FocusEvent<HTMLDivElement>) => {
+    const target = event.target
+    if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement)) return
+    if (target.type === 'radio') return
+    window.setTimeout(() => target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 280)
+  }
+
+  /* ---------- what the slab holds ---------- */
+
+  const select = () => onCue('select')
+  const sending = state.submit === 'sending'
+  const busy = state.boot === 'loading' || sending || (state.availability === 'loading' && (view === 'date' || view === 'time'))
+  const canBack = view !== 'boot' && view !== 'done' && state.steps.indexOf(view) > 0
+
+  let eyebrow: ReactNode
+  let heading: string
+  let lede: ReactNode = null
+  let body: ReactNode = null
+  let foot: ReactNode = null
+
+  const continueButton = (
+    <button type="button" className="flow-primary" disabled={!leaving && !booking.canContinue} onClick={() => actions.next()}>
+      Continue
+    </button>
+  )
+
+  if (view === 'boot') {
+    eyebrow = 'koh.lol'
+    heading = state.boot === 'loading' ? 'One moment.' : 'The times did not load.'
+    lede = state.boot === 'loading' ? 'Asking again.' : (state.bootError ?? 'Something got in the way.')
+    body = (
+      <p className="flow-note">
+        You can also{' '}
+        <a className="flow-link" href={FALLBACK_BOOKING_URL}>
+          book on kohsi.net
+        </a>
+        .
+      </p>
+    )
+    foot = (
+      <button type="button" className="flow-primary" disabled={state.boot === 'loading'} onClick={actions.retryBoot}>
+        Try again
+      </button>
+    )
+  } else {
+    const copy = STEP_COPY[view]
+    heading = copy.heading
+    eyebrow = (
+      <>
+        <span className="flow-num">{stepNumber(state.steps, view)}</span>
+        <span aria-hidden="true"> · </span>
+        {copy.eyebrow}
+      </>
+    )
+    if (view === 'service') {
+      lede = "Let's find a moment to connect."
+      body = <ServiceStep booking={booking} onSelect={select} />
+      foot = continueButton
+    } else if (view === 'date') {
+      lede = state.service?.name
+      body = <DateStep booking={booking} onSelect={select} />
+      foot = continueButton
+    } else if (view === 'time') {
+      body = <TimeStep booking={booking} onSelect={select} />
+      foot = continueButton
+    } else if (view === 'details') {
+      body = <DetailsStep booking={booking} />
+      foot = <DetailsFoot booking={booking} leaving={leaving} />
+    } else {
+      lede = 'Somewhere in infinity, we made time to meet.'
+      body = kept.current ? (
+        <Confirmation result={kept.current.result} service={kept.current.service} adapter={adapter} displayZone={state.displayZone} onAgain={actions.reset} />
+      ) : null
+    }
+  }
+
+  return (
+    <section
+      ref={rootRef}
+      className="flow-booking"
+      aria-label="Book a time"
+      data-open={open}
+      data-position={shownPosition}
+      data-view={view}
+      data-busy={busy || undefined}
+      aria-hidden={!open}
+      inert={!open}
+    >
+      <span className="flow-booking__waterline" aria-hidden="true" />
+      <div className="flow-booking__inner">
+        <div className="flow-booking__body" key={view} onFocus={keepInView}>
+          <header className="flow-booking__head">
+            <div className="flow-booking__meta">
+              <p className="flow-eyebrow">{eyebrow}</p>
+              {canBack ? (
+                <button type="button" className="flow-text-btn" disabled={sending} onClick={actions.back}>
+                  Back
+                </button>
+              ) : null}
+            </div>
+            <h2 className="flow-heading" ref={headingRef} tabIndex={-1}>
+              {heading}
+            </h2>
+            {lede ? <p className="flow-lede">{lede}</p> : null}
+          </header>
+          {body}
+        </div>
+        {foot ? <div className="flow-booking__foot">{foot}</div> : null}
+        {adapter.isMock ? <p className="flow-booking__demo">Demo mode. Nothing is sent.</p> : null}
+      </div>
+      <p className="flow-sr" aria-live="polite">
+        {announcement}
+      </p>
+    </section>
+  )
+}

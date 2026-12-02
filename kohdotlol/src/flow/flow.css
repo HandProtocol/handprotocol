@@ -1,0 +1,1679 @@
+/*
+ * The Infinite Flow: the interface.
+ *
+ * The film is the spectacle; this is the one calm thing in the room. A slab of
+ * dark still water, square, with one moving detail: the waterline on its top edge.
+ *
+ * Layers inside .flow: 0 stage, 1 effects, 2 slab + progress, 3 wordmark + controls, 4 loading veil.
+ * The phone layout uses the same query as cinematic/spatial.css.
+ */
+
+@font-face {
+  font-family: 'Flow Display';
+  src: url('./fonts/cormorant-latin-300.woff2') format('woff2');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Flow Sans';
+  src: url('./fonts/hanken-grotesk-latin-var.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---------- tokens and base ---------- */
+
+.flow {
+  /* from the film */
+  --flow-void: #050908;
+  --flow-teal: #0d1f22;
+  --flow-water: #5fc6c4;
+  --flow-water-pale: #a9e6e0;
+  --flow-stone: #d9d2c0;
+  --flow-stone-shadow: #8f8873;
+  --flow-garden: #f0d9a8;
+  --flow-blossom: #c9788a;
+
+  /* on the slab */
+  --flow-slab-bg: rgb(8 20 22 / 0.88);
+  --flow-text: #ece7da;
+  --flow-text-quiet: #aea892;
+  --flow-text-dim: rgb(143 136 115 / 0.55);
+  --flow-hair: rgb(217 210 192 / 0.16);
+  --flow-hair-strong: rgb(217 210 192 / 0.34);
+  --flow-error: #e09aa9;
+  --flow-accent: var(--flow-water);
+  --flow-accent-pale: var(--flow-water-pale);
+  --flow-ink: #06181a;
+
+  --flow-display: 'Flow Display', 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --flow-sans: 'Flow Sans', 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif;
+
+  /* where the slab stands on wide screens */
+  --flow-edge: clamp(64px, 8.5vw, 152px);
+  --flow-slab: clamp(360px, 31vw, 436px);
+  --flow-pad: 34px;
+
+  --flow-ease: cubic-bezier(0.22, 0.7, 0.16, 1);
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--flow-void);
+  color: var(--flow-text);
+  font-family: var(--flow-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+}
+
+.flow :where(h1, h2, p, ol, ul, dl, dd, dt, fieldset, legend) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  min-width: 0;
+}
+
+.flow :where(ol, ul) {
+  list-style: none;
+}
+
+.flow :where(button, input, textarea, select) {
+  font-family: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  margin: 0;
+  border-radius: 0;
+}
+
+.flow :where(button) {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.flow :where(button:disabled) {
+  cursor: default;
+}
+
+.flow :where(a) {
+  color: inherit;
+}
+
+.flow :where(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--flow-accent-pale);
+  outline-offset: 2px;
+}
+
+.flow :where([tabindex='-1']):focus {
+  outline: none;
+}
+
+.flow ::selection {
+  background: var(--flow-accent);
+  color: var(--flow-ink);
+}
+
+.flow .flow-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.flow .flow-num {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.flow .flow-main {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.flow .flow-main > * {
+  pointer-events: auto;
+}
+
+/* ---------- wordmark ---------- */
+
+.flow .flow-wordmark {
+  position: absolute;
+  z-index: 3;
+  top: max(22px, calc(env(safe-area-inset-top) + 12px));
+  left: max(30px, calc(env(safe-area-inset-left) + 18px));
+  font-family: var(--flow-display);
+  font-weight: 300;
+  font-size: 25px;
+  line-height: 1;
+  letter-spacing: 0.015em;
+  color: #f1ecdf;
+  text-shadow:
+    0 0 18px rgb(5 9 8 / 0.75),
+    0 1px 2px rgb(5 9 8 / 0.6);
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 1400ms ease;
+}
+
+.flow[data-state='LOADING'] .flow-wordmark {
+  opacity: 0;
+  transition-duration: 200ms;
+}
+
+/* ---------- the slab ---------- */
+
+.flow .flow-booking {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  top: 48%;
+  left: var(--flow-edge);
+  width: var(--flow-slab);
+  max-height: min(86vh, 740px);
+  display: flex;
+  flex-direction: column;
+  background: var(--flow-slab-bg);
+  -webkit-backdrop-filter: blur(10px) saturate(1.05);
+  backdrop-filter: blur(10px) saturate(1.05);
+  border: 1px solid var(--flow-hair);
+  border-radius: 1px;
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.35),
+    0 18px 36px -18px rgb(0 0 0 / 0.6),
+    0 70px 110px -40px rgb(0 0 0 / 0.72);
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 calc(-50% + 8px);
+  scale: 0.98;
+  transition:
+    opacity 340ms ease,
+    translate 340ms ease,
+    scale 340ms ease,
+    visibility 0s linear 340ms;
+}
+
+.flow .flow-booking[data-position='right'] {
+  left: calc(100% - var(--flow-edge) - var(--flow-slab));
+}
+
+.flow .flow-booking[data-position='center'] {
+  left: calc(50% - var(--flow-slab) / 2);
+}
+
+.flow .flow-booking[data-open='true'] {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 -50%;
+  scale: 1;
+  transition:
+    opacity 700ms ease,
+    translate 900ms var(--flow-ease),
+    scale 900ms var(--flow-ease),
+    visibility 0s;
+}
+
+/* The ending stands in the garden: the one place warm light is allowed. */
+.flow .flow-booking[data-view='done'] {
+  --flow-accent: var(--flow-garden);
+  --flow-accent-pale: var(--flow-garden);
+}
+
+/* the waterline: draws across on the way in, runs while something is loading, drains on the way out */
+.flow .flow-booking__waterline {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  right: -1px;
+  height: 1px;
+  overflow: hidden;
+  background: var(--flow-accent);
+  transform: scaleX(0);
+  transform-origin: 100% 50%;
+  transition: transform 320ms cubic-bezier(0.5, 0, 0.9, 0.4);
+  pointer-events: none;
+}
+
+.flow .flow-booking[data-open='true'] .flow-booking__waterline {
+  transform: scaleX(1);
+  transform-origin: 0 50%;
+  transition: transform 1100ms var(--flow-ease) 60ms;
+}
+
+.flow .flow-booking__waterline::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, var(--flow-accent-pale) 35%, #fff 50%, var(--flow-accent-pale) 65%, transparent 100%);
+  transform: translateX(-101%);
+  opacity: 0;
+}
+
+.flow .flow-booking[data-busy] .flow-booking__waterline::after {
+  opacity: 1;
+  animation: flow-channel 1500ms cubic-bezier(0.45, 0, 0.3, 1) infinite;
+}
+
+@keyframes flow-channel {
+  to {
+    transform: translateX(101%);
+  }
+}
+
+.flow .flow-booking__inner {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.flow .flow-booking[data-open='true'] .flow-booking__inner {
+  opacity: 1;
+  transition: opacity 600ms ease 140ms;
+}
+
+.flow .flow-booking__body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--flow-pad) var(--flow-pad) 22px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(217 210 192 / 0.22) transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%);
+}
+
+.flow .flow-booking__foot {
+  flex: none;
+  padding: 2px var(--flow-pad) var(--flow-pad);
+  display: grid;
+  gap: 12px;
+}
+
+.flow .flow-booking__demo {
+  flex: none;
+  margin: -14px var(--flow-pad) 0;
+  padding: 10px 0 12px;
+  border-top: 1px solid var(--flow-hair);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  color: var(--flow-text-quiet);
+}
+
+.flow .flow-booking__demo::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 9px;
+  border: 1px solid var(--flow-text-quiet);
+  vertical-align: 1px;
+}
+
+.flow .flow-booking[data-view='done'] .flow-booking__demo {
+  margin-top: 0;
+}
+
+/* ---------- the head of every step ---------- */
+
+.flow .flow-booking__head {
+  margin-bottom: 24px;
+}
+
+.flow .flow-booking__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 20px;
+  margin-bottom: 16px;
+}
+
+.flow .flow-eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--flow-text-quiet);
+}
+
+.flow .flow-eyebrow .flow-num {
+  color: var(--flow-accent);
+}
+
+.flow .flow-heading {
+  font-family: var(--flow-display);
+  font-weight: 300;
+  font-size: clamp(44px, 3.7vw, 54px);
+  line-height: 0.96;
+  letter-spacing: -0.012em;
+  color: #f4efe3;
+  text-wrap: balance;
+}
+
+.flow .flow-lede {
+  margin-top: 12px;
+  font-size: 15px;
+  color: var(--flow-text-quiet);
+}
+
+.flow .flow-note {
+  font-size: 14px;
+  color: var(--flow-text-quiet);
+}
+
+.flow .flow-error {
+  color: var(--flow-error);
+}
+
+.flow .flow-error--block {
+  font-size: 14px;
+  padding-left: 12px;
+  border-left: 1px solid var(--flow-blossom);
+}
+
+/* ---------- buttons and links ---------- */
+
+.flow .flow-primary {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 20px;
+  background: var(--flow-accent-pale);
+  color: var(--flow-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease;
+}
+
+.flow .flow-primary:hover:not(:disabled) {
+  background: #c9f1ec;
+}
+
+.flow .flow-primary:active:not(:disabled) {
+  background: var(--flow-accent);
+}
+
+.flow .flow-primary:disabled {
+  background: transparent;
+  border-color: var(--flow-hair);
+  color: var(--flow-stone-shadow);
+}
+
+.flow .flow-primary[data-busy] {
+  background: transparent;
+  border-color: var(--flow-hair-strong);
+  color: var(--flow-text);
+  cursor: progress;
+}
+
+.flow .flow-text-btn {
+  position: relative;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--flow-text-quiet);
+  transition: color 160ms ease;
+}
+
+/* a quiet word with a full-size target */
+.flow .flow-text-btn::after {
+  content: '';
+  position: absolute;
+  inset: -14px -10px;
+}
+
+.flow .flow-text-btn:hover:not(:disabled),
+.flow .flow-text-btn:focus-visible {
+  color: var(--flow-text);
+}
+
+.flow .flow-text-btn:disabled {
+  opacity: 0.4;
+}
+
+.flow .flow-text-btn--inline {
+  color: var(--flow-text);
+  text-decoration: underline;
+  text-decoration-color: var(--flow-accent);
+  text-underline-offset: 4px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: inherit;
+  font-weight: 400;
+}
+
+.flow .flow-link {
+  color: var(--flow-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--flow-accent);
+  text-underline-offset: 4px;
+  transition: color 160ms ease;
+}
+
+.flow .flow-link:hover {
+  color: var(--flow-accent-pale);
+}
+
+/* ---------- 01 service ---------- */
+
+.flow .flow-rows {
+  border-top: 1px solid var(--flow-hair);
+}
+
+.flow .flow-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 18px;
+  padding: 15px 4px 15px 18px;
+  border-bottom: 1px solid var(--flow-hair);
+  cursor: pointer;
+  transition: background-color 200ms ease;
+}
+
+.flow .flow-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -1px;
+  bottom: -1px;
+  width: 2px;
+  background: var(--flow-accent);
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  transition: transform 320ms var(--flow-ease);
+}
+
+.flow .flow-row:hover {
+  background: rgb(217 210 192 / 0.04);
+}
+
+.flow .flow-row[data-selected='true'] {
+  background: rgb(95 198 196 / 0.08);
+}
+
+.flow .flow-row[data-selected='true']::before {
+  transform: scaleY(1);
+}
+
+.flow .flow-row__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.flow .flow-row:has(.flow-row__input:focus-visible) {
+  outline: 2px solid var(--flow-accent-pale);
+  outline-offset: -2px;
+}
+
+.flow .flow-row__text {
+  display: grid;
+  gap: 2px;
+}
+
+.flow .flow-row__name {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--flow-text);
+}
+
+.flow .flow-row__desc {
+  font-size: 13.5px;
+  color: var(--flow-text-quiet);
+}
+
+.flow .flow-row__side {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--flow-text-quiet);
+  white-space: nowrap;
+}
+
+.flow .flow-row[data-selected='true'] .flow-row__side {
+  color: var(--flow-accent-pale);
+}
+
+/* ---------- 02 day ---------- */
+
+.flow .flow-cal__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -6px -8px 8px;
+}
+
+.flow .flow-cal__month {
+  font-family: var(--flow-display);
+  font-weight: 300;
+  font-size: 25px;
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+  color: var(--flow-text);
+}
+
+.flow .flow-cal__arrow {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  color: var(--flow-text-quiet);
+  transition: color 160ms ease;
+}
+
+.flow .flow-cal__arrow svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.25;
+}
+
+.flow .flow-cal__arrow:hover:not(:disabled) {
+  color: var(--flow-text);
+}
+
+.flow .flow-cal__arrow:disabled {
+  color: var(--flow-text-dim);
+  opacity: 0.5;
+}
+
+.flow .flow-cal__grid {
+  min-height: 228px;
+  transition: opacity 240ms ease;
+}
+
+.flow .flow-cal[data-loading='true'] .flow-cal__grid {
+  opacity: 0.6;
+}
+
+.flow .flow-cal__week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  justify-items: center;
+}
+
+.flow .flow-cal__week--head {
+  padding-bottom: 6px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--flow-hair);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  color: var(--flow-stone-shadow);
+}
+
+.flow .flow-cal__week--head > span {
+  width: 38px;
+  text-align: center;
+}
+
+.flow .flow-cal__day {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  margin: 1px 0;
+  display: grid;
+  place-items: center;
+  font-size: 14.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--flow-text);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.flow button.flow-cal__day:hover {
+  box-shadow: inset 0 0 0 1px var(--flow-hair-strong);
+}
+
+.flow .flow-cal__day--closed {
+  font-weight: 400;
+  color: var(--flow-text-dim);
+}
+
+.flow .flow-cal__day[data-today]::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 5px;
+  width: 3px;
+  height: 3px;
+  margin-left: -1.5px;
+  background: var(--flow-accent);
+}
+
+.flow .flow-cal__day[data-selected] {
+  background: var(--flow-accent-pale);
+  color: var(--flow-ink);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.flow .flow-cal__day[data-selected]::after {
+  background: var(--flow-ink);
+}
+
+.flow .flow-cal__status {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 21px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--flow-hair);
+  font-size: 13.5px;
+  color: var(--flow-text-quiet);
+}
+
+.flow .flow-cal__status .flow-error {
+  flex: 1;
+}
+
+.flow .flow-cal__status .flow-text-btn {
+  flex: none;
+  white-space: nowrap;
+}
+
+.flow .flow-cal__picked {
+  color: var(--flow-text);
+}
+
+/* ---------- 03 time ---------- */
+
+.flow .flow-booking[data-view='time'] .flow-booking__head {
+  margin-bottom: 14px;
+}
+
+.flow .flow-times {
+  display: grid;
+  gap: 16px;
+}
+
+.flow .flow-times__day {
+  display: grid;
+  gap: 2px;
+}
+
+.flow .flow-times__date {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--flow-text);
+}
+
+.flow .flow-times__zone {
+  font-size: 13px;
+  color: var(--flow-text-quiet);
+}
+
+.flow .flow-times__label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--flow-stone-shadow);
+}
+
+.flow .flow-times__label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--flow-hair);
+}
+
+.flow .flow-times__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.flow .flow-chip {
+  min-height: 44px;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  padding: 12px 4px 0;
+  border: 1px solid var(--flow-hair);
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--flow-text);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.flow .flow-chip small {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: var(--flow-text-quiet);
+}
+
+.flow .flow-chip:hover {
+  border-color: var(--flow-hair-strong);
+}
+
+.flow .flow-chip[aria-pressed='true'] {
+  background: var(--flow-accent-pale);
+  border-color: var(--flow-accent-pale);
+  color: var(--flow-ink);
+  font-weight: 600;
+}
+
+.flow .flow-chip[aria-pressed='true'] small {
+  color: var(--flow-ink);
+}
+
+/* ---------- 04 details ---------- */
+
+.flow .flow-booking[data-view='details'] .flow-booking__head {
+  margin-bottom: 18px;
+}
+
+.flow .flow-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.flow .flow-summary {
+  padding: 11px 0 12px;
+  border-top: 1px solid var(--flow-hair);
+  border-bottom: 1px solid var(--flow-hair);
+}
+
+.flow .flow-summary__name {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--flow-text);
+}
+
+.flow .flow-summary__when {
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  color: var(--flow-text-quiet);
+}
+
+.flow .flow-summary__when > span + span::before {
+  content: '·';
+  margin: 0 7px;
+  color: var(--flow-stone-shadow);
+}
+
+.flow .flow-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+
+.flow .flow-field > label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--flow-text-quiet);
+}
+
+.flow .flow-field__optional {
+  letter-spacing: 0.08em;
+  color: var(--flow-stone-shadow);
+}
+
+.flow .flow-field :where(input:not([type='checkbox']), textarea, select) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  background: rgb(217 210 192 / 0.055);
+  border: 0;
+  border-bottom: 1px solid var(--flow-hair-strong);
+  color: var(--flow-text);
+  line-height: 1.35;
+  caret-color: var(--flow-accent);
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.flow .flow-field textarea {
+  resize: vertical;
+  min-height: 64px;
+  max-height: 180px;
+}
+
+.flow .flow-field select {
+  appearance: none;
+}
+
+.flow .flow-field select option {
+  background: var(--flow-teal);
+  color: var(--flow-text);
+}
+
+.flow .flow-field :where(input, textarea, select):hover {
+  background: rgb(217 210 192 / 0.08);
+}
+
+.flow .flow-field :where(input:not([type='checkbox']), textarea, select):focus-visible {
+  outline: none;
+  background: rgb(95 198 196 / 0.08);
+  border-bottom-color: var(--flow-accent);
+  box-shadow: 0 1px 0 var(--flow-accent);
+}
+
+.flow .flow-field :where(input, textarea):-webkit-autofill {
+  -webkit-text-fill-color: var(--flow-text);
+  box-shadow: inset 0 0 0 100px #12292c;
+  caret-color: var(--flow-accent);
+}
+
+.flow .flow-field[data-invalid] :where(input:not([type='checkbox']), textarea, select) {
+  border-bottom-color: var(--flow-blossom);
+}
+
+.flow .flow-field__error {
+  font-size: 13px;
+  color: var(--flow-error);
+}
+
+.flow .flow-field--check > label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--flow-text);
+  cursor: pointer;
+}
+
+.flow .flow-field--check input {
+  appearance: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  border: 1px solid var(--flow-hair-strong);
+  background: transparent;
+}
+
+.flow .flow-field--check input:checked {
+  background: var(--flow-accent-pale);
+  border-color: var(--flow-accent-pale);
+  box-shadow: inset 0 0 0 3px var(--flow-ink);
+}
+
+/* ---------- the ending ---------- */
+
+.flow .flow-booking[data-view='done'] .flow-booking__body {
+  padding-bottom: var(--flow-pad);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.flow .flow-booking[data-view='done'] .flow-booking__head {
+  margin-bottom: 22px;
+}
+
+.flow .flow-done {
+  display: grid;
+  gap: 20px;
+}
+
+.flow .flow-done__status {
+  display: grid;
+  gap: 4px;
+  padding-left: 14px;
+  border-left: 1px solid var(--flow-accent);
+  font-size: 14px;
+  color: var(--flow-text-quiet);
+}
+
+.flow .flow-done__state {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--flow-text);
+}
+
+.flow .flow-done__details {
+  border-top: 1px solid var(--flow-hair);
+}
+
+.flow .flow-done__details > div {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--flow-hair);
+}
+
+.flow .flow-done__details dt,
+.flow .flow-done__label {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--flow-stone-shadow);
+}
+
+.flow .flow-done__details dd {
+  font-size: 15px;
+  color: var(--flow-text);
+}
+
+.flow .flow-done__details dd > span {
+  color: var(--flow-text-quiet);
+}
+
+.flow .flow-done__actions {
+  display: grid;
+  gap: 8px;
+}
+
+.flow .flow-done__actions ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  font-size: 15px;
+}
+
+.flow .flow-done__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px 22px;
+  font-size: 15px;
+}
+
+/* ---------- progress: pools and channels ---------- */
+
+.flow .flow-progress {
+  --pool: 9px;
+  --run: 22px;
+  position: absolute;
+  z-index: 2;
+  top: 48%;
+  left: calc(var(--flow-edge) - 32px);
+  translate: 0 -50%;
+  opacity: 0;
+  visibility: hidden;
+  /* it changes side only after it has faded out */
+  transition:
+    opacity 300ms ease,
+    visibility 0s linear 340ms,
+    left 0s linear 380ms;
+}
+
+.flow[data-ui-position='right'] .flow-progress {
+  left: calc(100% - var(--flow-edge) + 23px);
+}
+
+.flow[data-ui-position='center'] .flow-progress {
+  left: calc(50% - var(--flow-slab) / 2 - 32px);
+}
+
+.flow .flow-progress[data-open='true'] {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 700ms ease 300ms,
+    visibility 0s,
+    left 0s;
+}
+
+.flow .flow-progress ol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.flow .flow-progress li {
+  display: flex;
+  flex-direction: inherit;
+  align-items: center;
+}
+
+/* the channel that feeds this pool */
+.flow .flow-progress li + li::before {
+  content: '';
+  width: 1px;
+  height: var(--run);
+  background: rgb(217 210 192 / 0.3);
+  transition: background-color 600ms ease;
+}
+
+.flow .flow-progress li[data-state='filled'] + li::before {
+  background: var(--flow-water);
+}
+
+.flow .flow-progress__pool {
+  position: relative;
+  display: block;
+  width: var(--pool);
+  height: var(--pool);
+  box-sizing: border-box;
+  border: 1px solid rgb(217 210 192 / 0.6);
+  background: rgb(5 9 8 / 0.45);
+  transition: border-color 400ms ease;
+}
+
+.flow .flow-progress__pool > span:first-child {
+  position: absolute;
+  inset: 0;
+  background: var(--flow-water);
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform 700ms var(--flow-ease);
+}
+
+.flow .flow-progress li[data-state='filled'] .flow-progress__pool {
+  border-color: var(--flow-water);
+}
+
+.flow .flow-progress li[data-state='filled'] .flow-progress__pool > span:first-child {
+  transform: scaleY(1);
+}
+
+.flow .flow-progress li[data-state='current'] .flow-progress__pool {
+  border-color: var(--flow-water-pale);
+}
+
+.flow .flow-progress li[data-state='current'] .flow-progress__pool > span:first-child {
+  background: var(--flow-water-pale);
+  animation: flow-breathe 4200ms ease-in-out infinite;
+}
+
+@keyframes flow-breathe {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(0.82);
+  }
+}
+
+.flow button.flow-progress__pool::after {
+  content: '';
+  position: absolute;
+  inset: -11px -14px;
+}
+
+.flow button.flow-progress__pool:hover {
+  border-color: var(--flow-water-pale);
+}
+
+.flow button.flow-progress__pool:hover > span:first-child {
+  background: var(--flow-water-pale);
+}
+
+.flow .flow-main:has(.flow-booking[data-view='boot']) .flow-progress {
+  display: none;
+}
+
+/* ---------- corner controls ---------- */
+
+.flow .flow-controls {
+  position: absolute;
+  z-index: 3;
+  right: max(18px, calc(env(safe-area-inset-right) + 8px));
+  bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px));
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+
+.flow .flow-controls__btn,
+.flow .flow-controls__skip {
+  position: relative;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgb(236 231 218 / 0.62);
+  transition: color 200ms ease;
+}
+
+.flow .flow-controls__btn {
+  width: 44px;
+}
+
+.flow .flow-controls__skip {
+  gap: 4px;
+  padding: 0 12px;
+  margin-right: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-shadow: 0 0 12px rgb(5 9 8 / 0.8);
+  animation: flow-arrive 500ms ease 300ms both;
+}
+
+/* the awakening has its own Skip, bottom centre */
+.flow[data-state='AWAKENING'] .flow-controls__skip,
+.flow[data-state='LOADING'] .flow-controls__skip {
+  display: none;
+}
+
+.flow .flow-controls__icon {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.15;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px rgb(5 9 8 / 0.7));
+}
+
+.flow .flow-controls__skip .flow-controls__icon {
+  width: 16px;
+  height: 16px;
+}
+
+.flow .flow-controls__btn:hover,
+.flow .flow-controls__btn:focus-visible,
+.flow .flow-controls__skip:hover,
+.flow .flow-controls__skip:focus-visible {
+  color: #f4efe3;
+}
+
+.flow .flow-controls__btn[aria-pressed='true'] {
+  color: var(--flow-water-pale);
+}
+
+.flow .flow-controls__btn::after {
+  content: attr(data-tip);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  padding: 6px 9px;
+  background: rgb(8 20 22 / 0.94);
+  border: 1px solid var(--flow-hair);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  color: var(--flow-text);
+  opacity: 0;
+  translate: 0 3px;
+  pointer-events: none;
+  transition:
+    opacity 160ms ease,
+    translate 160ms ease;
+}
+
+.flow .flow-controls__btn:hover::after,
+.flow .flow-controls__btn:focus-visible::after {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@keyframes flow-arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- the loading veil: clear in the middle, the cube shows through ---------- */
+
+.flow .flow-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(ellipse 70% 62% at 50% 47%, transparent 0%, transparent 58%, rgb(5 9 8 / 0.5) 100%);
+  transition: opacity 900ms ease;
+}
+
+.flow .flow-loading[data-phase='done'] {
+  opacity: 0;
+}
+
+.flow .flow-loading__words {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 79%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  transition:
+    opacity 700ms ease,
+    translate 900ms ease;
+}
+
+.flow .flow-loading[data-phase='awakening'] .flow-loading__words,
+.flow .flow-loading[data-phase='done'] .flow-loading__words {
+  opacity: 0;
+  translate: 0 8px;
+}
+
+.flow .flow-loading__mark {
+  font-family: var(--flow-display);
+  font-weight: 300;
+  font-size: clamp(40px, 4vw, 52px);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: #f4efe3;
+  animation: flow-arrive 1200ms ease both;
+}
+
+.flow .flow-loading__line {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--flow-text-quiet);
+  animation: flow-arrive 1200ms ease 200ms both;
+}
+
+.flow .flow-loading__channel {
+  display: block;
+  width: 148px;
+  height: 1px;
+  margin-top: 12px;
+  background: rgb(217 210 192 / 0.2);
+  overflow: hidden;
+  animation: flow-arrive 1200ms ease 300ms both;
+}
+
+.flow .flow-loading__channel > span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--flow-water);
+  transform-origin: 0 50%;
+  transition: transform 500ms ease-out;
+}
+
+.flow .flow-loading__skip {
+  position: absolute;
+  left: 50%;
+  bottom: max(26px, calc(env(safe-area-inset-bottom) + 14px));
+  translate: -50% 0;
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 16px;
+  pointer-events: auto;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgb(236 231 218 / 0.7);
+  text-shadow: 0 0 12px rgb(5 9 8 / 0.8);
+  transition: color 200ms ease;
+  animation: flow-arrive 700ms ease 500ms both;
+}
+
+.flow .flow-loading__skip:hover,
+.flow .flow-loading__skip:focus-visible {
+  color: #f4efe3;
+}
+
+/* ---------- phones: the slab docks to the bottom, the top of the screen is a portal ---------- */
+
+@media (max-width: 720px), (max-aspect-ratio: 4/5) {
+  .flow {
+    --flow-pad: 22px;
+  }
+
+  .flow .flow-main {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 0 max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+
+  .flow .flow-wordmark {
+    left: max(20px, calc(env(safe-area-inset-left) + 14px));
+    top: max(18px, calc(env(safe-area-inset-top) + 10px));
+    font-size: 23px;
+  }
+
+  .flow .flow-booking,
+  .flow .flow-booking[data-position] {
+    position: relative;
+    top: auto;
+    left: auto;
+    width: 100%;
+    max-width: 520px;
+    align-self: center;
+    max-height: min(66svh, calc(var(--flow-visible-height, 100svh) - 20px));
+    margin-bottom: var(--flow-keyboard, 0px);
+    translate: 0 18px;
+    scale: 1;
+    box-shadow:
+      0 -24px 60px -20px rgb(0 0 0 / 0.55),
+      0 30px 60px -20px rgb(0 0 0 / 0.7);
+  }
+
+  .flow .flow-booking[data-open='true'] {
+    translate: 0 0;
+  }
+
+  /* the progress run lives in this strip, so a scrolled step never slides under it */
+  .flow .flow-booking {
+    padding-top: 38px;
+  }
+
+  .flow .flow-booking[data-view='done'],
+  .flow .flow-booking[data-view='boot'] {
+    padding-top: 0;
+  }
+
+  .flow .flow-booking__body {
+    padding-top: 8px;
+    padding-bottom: 18px;
+  }
+
+  .flow .flow-booking[data-view='done'] .flow-booking__body,
+  .flow .flow-booking[data-view='boot'] .flow-booking__body {
+    padding-top: 24px;
+  }
+
+  .flow .flow-booking__head {
+    margin-bottom: 16px;
+  }
+
+  .flow .flow-booking__meta {
+    margin-bottom: 10px;
+  }
+
+  .flow .flow-heading {
+    font-size: 38px;
+  }
+
+  .flow .flow-lede {
+    margin-top: 8px;
+  }
+
+  .flow .flow-primary {
+    min-height: 50px;
+  }
+
+  .flow .flow-row {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .flow .flow-cal__bar {
+    margin-top: -10px;
+    margin-bottom: 2px;
+  }
+
+  .flow .flow-cal__arrow {
+    width: 44px;
+    height: 44px;
+  }
+
+  .flow .flow-cal__grid {
+    min-height: 0;
+  }
+
+  .flow .flow-cal__day,
+  .flow .flow-cal__week--head > span {
+    width: 36px;
+  }
+
+  .flow .flow-cal__day {
+    height: 36px;
+    margin: 0;
+  }
+
+  .flow .flow-times__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .flow .flow-chip {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 6px 2px;
+    min-height: 46px;
+  }
+
+  /* progress: a short run across the top of the slab, above the eyebrow */
+  .flow .flow-progress,
+  .flow[data-ui-position] .flow-progress {
+    --run: 20px;
+    position: relative;
+    z-index: 3;
+    top: auto;
+    left: auto;
+    translate: none;
+    align-self: center;
+    width: 100%;
+    max-width: 520px;
+    height: 9px;
+    margin-bottom: -31px;
+    padding-left: calc(var(--flow-pad) + 1px);
+    box-sizing: border-box;
+    transition:
+      opacity 200ms ease,
+      visibility 0s linear 240ms;
+  }
+
+  .flow .flow-progress[data-open='true'] {
+    transition:
+      opacity 600ms ease 200ms,
+      visibility 0s;
+  }
+
+  .flow .flow-progress ol {
+    flex-direction: row;
+  }
+
+  .flow .flow-progress li + li::before {
+    width: var(--run);
+    height: 1px;
+  }
+
+  .flow button.flow-progress__pool::after {
+    inset: -18px -10px;
+  }
+
+  .flow .flow-controls {
+    top: max(6px, env(safe-area-inset-top));
+    right: max(6px, env(safe-area-inset-right));
+    bottom: auto;
+  }
+
+  .flow .flow-controls__btn {
+    width: 42px;
+  }
+
+  .flow .flow-controls__skip {
+    position: fixed;
+    top: max(50px, calc(env(safe-area-inset-top) + 44px));
+    right: max(8px, env(safe-area-inset-right));
+    margin: 0;
+  }
+
+  .flow .flow-controls__btn::after {
+    bottom: auto;
+    top: calc(100% + 4px);
+  }
+
+  .flow .flow-loading__words {
+    top: 76%;
+  }
+
+  /* bottom centre is where the slab rises: Skip goes under the corner controls */
+  .flow .flow-loading__skip {
+    left: auto;
+    bottom: auto;
+    translate: none;
+    top: max(50px, calc(env(safe-area-inset-top) + 44px));
+    right: max(8px, env(safe-area-inset-right));
+    min-width: 0;
+    padding: 0 12px;
+  }
+}
+
+/* very short phones: give the film a little more room */
+@media (max-height: 660px) and (max-width: 720px) {
+  .flow .flow-booking,
+  .flow .flow-booking[data-position] {
+    max-height: min(70svh, calc(var(--flow-visible-height, 100svh) - 20px));
+  }
+
+  .flow .flow-heading {
+    font-size: 32px;
+  }
+
+  .flow .flow-cal__day {
+    height: 32px;
+  }
+}
+
+/* ---------- reduced motion: fades only ---------- */
+
+.flow[data-reduced-motion='true'] .flow-booking,
+.flow[data-reduced-motion='true'] .flow-booking[data-open='true'] {
+  scale: 1;
+  transition:
+    opacity 240ms ease,
+    visibility 0s linear 240ms;
+}
+
+.flow[data-reduced-motion='true'] .flow-booking[data-open='true'] {
+  transition:
+    opacity 400ms ease,
+    visibility 0s;
+}
+
+.flow[data-reduced-motion='true'] .flow-booking__waterline,
+.flow[data-reduced-motion='true'] .flow-booking[data-open='true'] .flow-booking__waterline {
+  transform: none;
+  transition: none;
+}
+
+.flow[data-reduced-motion='true'] .flow-booking[data-busy] .flow-booking__waterline::after {
+  transform: none;
+  animation: flow-pulse 1800ms ease-in-out infinite;
+}
+
+.flow[data-reduced-motion='true'] .flow-progress li[data-state='current'] .flow-progress__pool > span:first-child {
+  animation: none;
+  transform: scaleY(0.55);
+}
+
+.flow[data-reduced-motion='true'] .flow-row::before,
+.flow[data-reduced-motion='true'] .flow-progress__pool > span:first-child {
+  transition: none;
+}
+
+.flow[data-reduced-motion='true'] .flow-loading__words,
+.flow[data-reduced-motion='true'] .flow-controls__btn::after {
+  translate: none;
+}
+
+@keyframes flow-pulse {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* wide screens keep the slab centred on its line; the phone query (the same one as above) undoes it */
+.flow[data-reduced-motion='true'] .flow-booking,
+.flow[data-reduced-motion='true'] .flow-booking[data-open='true'] {
+  translate: 0 -50%;
+}
+
+@media (max-width: 720px), (max-aspect-ratio: 4/5) {
+  .flow[data-reduced-motion='true'] .flow-booking,
+  .flow[data-reduced-motion='true'] .flow-booking[data-open='true'] {
+    translate: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow .flow-booking,
+  .flow .flow-booking[data-open='true'] {
+    scale: 1;
+  }
+
+  .flow .flow-booking__waterline,
+  .flow .flow-booking[data-open='true'] .flow-booking__waterline {
+    transform: none;
+    transition: none;
+  }
+
+  .flow .flow-booking[data-busy] .flow-booking__waterline::after {
+    transform: none;
+    animation: flow-pulse 1800ms ease-in-out infinite;
+  }
+
+  .flow .flow-progress li[data-state='current'] .flow-progress__pool > span:first-child {
+    animation: none;
+    transform: scaleY(0.55);
+  }
+
+  .flow .flow-loading__mark,
+  .flow .flow-loading__line,
+  .flow .flow-loading__channel,
+  .flow .flow-loading__skip,
+  .flow .flow-controls__skip {
+    animation-duration: 1ms;
+    animation-delay: 0s;
+  }
+}
