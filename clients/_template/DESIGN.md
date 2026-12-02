@@ -60,7 +60,7 @@ components:
   card:             { background: "{colors.surface}", border: "1px solid {colors.hairline}", radius: "{rounded.lg}", padding: "20px", gap: "12px" }
   list-row:         { min-height: 56px, padding: "12px 16px", divider: "1px {colors.hairline}", title: "{typography.body} 600", sub: "{typography.meta} {colors.ink-3}", action: "one button at the right edge" }
   status-chip:      { radius: "{rounded.pill}", height: 24px, padding: "0 10px", font: "{typography.chip}", style: "tinted fill + word, never colour alone" }
-  save-bar:         { background: "{colors.surface-raised}", radius: "{rounded.lg}", shows-on: "Words and info, Hours and days off, Photos", height: 64px }
+  save-bar:         { background: "{colors.surface-raised}", radius: "{rounded.lg}", shows-on: "Words and info", height: 64px, phone: "one row" }
   notice:           { tones: "info | done | problem", border-left: "3px tone", radius: "{rounded.lg}", one sentence + one button }
   dock:             { height: 64px, items: 5, label: 12px, active: "{colors.primary-text}" }
 ---
@@ -72,9 +72,8 @@ edit, and what was published. One engine (`clients/_template`), many sites. The 
 site's palette and fonts, so an owner feels they are inside their own business, not inside HAND.
 
 This file is the design system for that editor. It is **not** an engine file: it is not in
-`ENGINE_FILES` and `sync-engine.mjs` will not copy it. (`scaffold.mjs` copies the whole template
-into a new client, so a new client gets a copy of this file unless it is added to the scaffold's
-skip list.)
+`ENGINE_FILES` and `sync-engine.mjs` will not copy it, and `scaffold.mjs` skips it (next to
+HANDOFF and README), so new client sites do not get a copy.
 
 ## The owner is the user
 
@@ -113,9 +112,13 @@ Roles, not hues; the values come from each site's theme (`site.config.mjs theme`
 - **ink / ink-2 / ink-3** is the whole text ladder. ink-3 is the floor and must pass **4.5:1 on
   `surface`**. The default dark theme passes (5.4:1, measured). The derived ink-3 on light themes
   does not: computed from `lib/theme.mjs` (`mix(ink, bg, 0.48)`), the PrecisionFix light look gives
-  3.0:1 on `bg-2`, and typical cream/charcoal pairs give 2.7 to 3.5:1. The engine should check the
-  ratio and move ink-3 toward ink until it passes, rather than trust each pack.
-- `on-accent` must pass 4.5:1 on `accent`. White on PrecisionFix's orange `#ff5a1f` is 3.1:1.
+  3.0:1 on `bg-2`, and typical cream/charcoal pairs give 2.7 to 3.5:1. Since 2026-12-02 the engine
+  enforces it: `ensureReadable()` in `lib/theme.mjs` moves any text colour (ink, ink-2, ink-3, links,
+  ok, bad) toward ink, then white or black, only as far as 4.5:1 on bg, bg-2 and bg-3 needs; colours
+  that pass are left as the pack set them. `tests/theme-contrast.test.mjs` runs it over every client theme.
+- `on-accent` must pass 4.5:1 on `accent`. White on PrecisionFix's orange `#ff5a1f` is 3.1:1. The
+  engine now picks the label by contrast and nudges each colour the primary button is painted with
+  away from the label until it reads.
 
 ### Status, one meaning per colour
 
@@ -173,11 +176,12 @@ values are `calc(var(--r) * .7/.8/.6)` one-offs. Collapse them to `sm`.
   ("Open Photos" not "managed in the Media tab").
 - **Card**: the Home cards are the model (Bookings, Setup, Payments, Your site): what is true now,
   then the one next step.
-- **Save bar**: appears only on the places whose edits wait for Publish (Words and info, Hours and
-  days off, Photos order and captions). It says what is waiting ("2 changes not on your site yet"),
-  with Publish as primary and Discard as secondary. It never covers the last field: the page pads
-  for it. Today it follows the owner into Payments, Keys, Who can edit and Publish history, where it
-  has nothing to do with the screen and takes 110px of an 844px phone.
+- **Save bar**: appears only on the place whose edits wait for Publish: Words and info (photos,
+  Look, hours and ticks all save on tap). It says what is waiting ("2 changes not on your site yet"),
+  with Publish as primary and Discard as secondary, on one row on a phone. It never covers the last
+  field: the page pads for it. Home's site card offers "Review and publish" while changes wait.
+  (Before 2026-12-02 it followed the owner into Payments, Keys, Who can edit and Publish history and
+  took 110px of an 844px phone.)
 - **Status chip**: see the status table.
 - **Notice**: one sentence and one button, toned info / done / problem. "Requests are emailed to
   nobody yet. Ask HAND to set the booking email" is the right content in the wrong shape: make it a
@@ -187,12 +191,14 @@ values are `calc(var(--r) * .7/.8/.6)` one-offs. Collapse them to `sm`.
 
 ## Saving: what "instant" means here
 
-- Ticks, bookings actions, Look, Payments, editors, Restore: saved on tap, toast "Saved", no Publish.
-- Words, hours and photo details: every keystroke is kept on the spot (the draft is already held in
-  `localStorage`), so closing the tab loses nothing. Going live is one tap on Publish. The save bar is
-  the only place that says "not on your site yet".
-- Hours and days off feel like a setting, not copy. Owner expectation is that they save on tap like a
-  tick; today they wait for Publish with the words. Decision for koH: move them to instant save.
+- Ticks, bookings actions, Look, Payments, editors, Restore, photos: saved on tap, toast "Saved", no Publish.
+- Hours and days off (the `calendar` section): a setting, not copy. Saved on their own a moment after
+  each change through `PATCH /api/admin/content` (publishes just those fields, leaves the draft
+  alone), with a quiet line under the section title: "Saves on its own", "Saving…", "Saved", or
+  "Not saved" with Try again.
+- Words: every keystroke is kept on the spot (the draft is held in `localStorage`), so closing the
+  tab loses nothing. Going live is one tap on Publish. The save bar is the only place that says
+  "not on your site yet".
 
 ## Empty, loading and error states
 
@@ -214,8 +220,8 @@ Every place has all three, designed:
 ## Words
 
 - Places are named the way the owner says them and the name is the same everywhere: menu, dock,
-  Home tiles, Setup buttons, help text. Today "Photos" is also called "Media" ("Open Media", "the
-  Media tab") and "Words and info" is "Content" in help text.
+  Home tiles, Setup buttons, help text. Help that names a place carries the button that goes there
+  (schema `go: { to, label }`). (Until 2026-12-02 "Photos" was also "Media" in help and setup.)
 - No infrastructure words in owner screens: Supabase, Netlify, webhook, database key, hash, token.
   The Keys place (owner-only, on sites with payments) is HAND's tool; hide it behind "For HAND" in
   Your sign-in, or show it only to HAND accounts.
