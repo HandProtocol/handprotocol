@@ -699,7 +699,7 @@
     $('#removeplaceholders').hidden = !hasPh;
     var dl = h('datalist', { id: 'cats' }, categories().map(function (c) { return h('option', { value: c }); }));
     grid.appendChild(dl);
-    if (!state.media.length) { grid.appendChild(h('p', { class: 'empty', text: 'No images yet. Add photos to start your gallery.' })); return; }
+    if (!state.media.length) { grid.appendChild(h('div', { class: 'empty' }, [h('p', { text: 'No photos yet. Add some and they fill your gallery.' }), h('label', { class: 'btn btn--primary btn--sm', for: 'fileinput', text: 'Add photos' })])); return; }
     state.media.forEach(function (m, i) { grid.appendChild(mediaCard(m, i)); });
   }
 
@@ -1035,7 +1035,7 @@
     var ul = $('#historylist'); ul.innerHTML = '';
     try {
       var r = await api('GET', '/api/admin/revisions');
-      if (!r.revisions.length) { ul.appendChild(h('li', { class: 'empty', text: 'Nothing published yet.' })); return; }
+      if (!r.revisions.length) { ul.appendChild(h('li', { class: 'empty' }, [h('p', { text: 'Nothing published yet. Each time you publish, a copy lands here.' }), h('button', { class: 'btn btn--primary btn--sm', type: 'button', 'data-go': 'content', text: 'Edit your words' })])); return; }
       r.revisions.forEach(function (rev, i) {
         ul.appendChild(h('li', {}, [
           h('div', { class: 'grow' }, [h('strong', { text: fmtDate(rev.created_at) + (i === 0 ? ' · current' : '') }), h('small', { text: rev.editor && rev.editor.email ? 'by ' + rev.editor.email : '' })]),
@@ -1133,18 +1133,18 @@
     }
     var range = d.range.filter(function (b) { return !BK.day || bkDate(b.starts_at) === BK.day; });
     var requested = d.requested.filter(function (b) { return !BK.day || bkDate(b.starts_at) === BK.day; });
-    fillList('#bkrequested', requested, 'No requests waiting.' + (BK.day ? ' (filtered to one day)' : ''), false);
+    fillList('#bkrequested', requested, 'No requests waiting.' + (BK.day ? ' (filtered to one day)' : ' Customers ask for a time on your site.'), false, BK.day ? null : h('a', { class: 'btn btn--ghost btn--sm', href: '/#book', target: '_blank', rel: 'noopener', text: 'Open your booking page ↗' }));
     var confirmed = range.filter(function (b) { return b.status === 'confirmed' && b.ends_at >= new Date(Date.now() - 6 * 3600 * 1000).toISOString(); }).sort(function (a, b) { return a.starts_at < b.starts_at ? -1 : 1; });
-    fillList('#bkconfirmed', confirmed, 'Nothing confirmed yet.', true);
+    fillList('#bkconfirmed', confirmed, 'Nothing confirmed yet.', true, h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: '+ Add a booking', onclick: function () { var f = $('#bkadd'); if (f.hidden) $('#bkaddbtn').click(); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }));
     var past = range.filter(function (b) { return b.status === 'completed' || b.status === 'no_show' || (b.status === 'confirmed' && b.ends_at < new Date(Date.now() - 6 * 3600 * 1000).toISOString()); }).sort(function (a, b) { return a.starts_at > b.starts_at ? -1 : 1; });
     fillList('#bkpast', past, 'Nothing yet.', true);
     var closed = range.filter(function (b) { return b.status === 'declined' || b.status === 'cancelled'; }).sort(function (a, b) { return a.updated_at > b.updated_at ? -1 : 1; });
     fillList('#bkclosed', closed, 'Nothing here.', false);
   }
-  function fillList(sel, list, empty, byDay) {
+  function fillList(sel, list, empty, byDay, action) {
     var box = $(sel), out = $('[data-list]', box); out.innerHTML = '';
     $('[data-count]', box).textContent = list.length ? String(list.length) : '';
-    if (!list.length) { out.appendChild(h('p', { class: 'bk__empty', text: empty })); return; }
+    if (!list.length) { out.appendChild(h('div', { class: 'bk__empty' }, [h('p', { text: empty }), action || null])); return; }
     var day = '';
     list.forEach(function (b) {
       if (byDay) { var dd = bkDate(b.starts_at); if (dd !== day) { day = dd; out.appendChild(h('p', { class: 'bk-day-h', text: (dd === BK.data.today ? 'Today · ' : '') + bkDay(b.starts_at, true) })); } }
