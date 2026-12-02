@@ -203,21 +203,20 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
               data-status={col.status}
             >
               <header className="space-y-1.5 border-b border-[rgba(245,239,225,0.06)] px-3 py-2.5">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="display-eyebrow truncate">
-                    {col.eyebrow}
-                  </span>
-                  <span className="shrink-0 text-xs text-[var(--ink-dim)]">
-                    Expected{" "}
-                    <span className="display-stat text-[var(--ink)]">
-                      {formatTotalValue(col.totalValue)}
-                    </span>
-                  </span>
-                </div>
+                <span className="display-eyebrow block truncate">
+                  {col.eyebrow}
+                </span>
                 <div className="flex items-center gap-2">
                   <StatusChip status={col.status} />
                   <span className="display-stat text-base leading-none">
                     {col.grants.length}
+                  </span>
+                  <span
+                    className="ml-auto shrink-0 display-stat text-xs text-[var(--ink-dim)]"
+                    title="Expected value of this column"
+                  >
+                    <span className="sr-only">Expected </span>
+                    {formatTotalValue(col.totalValue)}
                   </span>
                 </div>
               </header>
