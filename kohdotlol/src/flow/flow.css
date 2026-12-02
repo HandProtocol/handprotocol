@@ -1677,3 +1677,23 @@
     animation-delay: 0s;
   }
 }
+
+/* ---------- skip the film: every step on one panel ---------- */
+
+.flow .flow-express {
+  display: grid;
+  gap: 22px;
+}
+
+.flow .flow-express__part {
+  display: grid;
+  gap: 10px;
+}
+
+.flow .flow-express__label {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgb(169 230 224 / 0.75);
+}

@@ -11,6 +11,8 @@ export interface Preferences {
   pace: Pace
   /** True once this browser has watched the awakening. */
   seenIntro: boolean
+  /** Skip the film: every step on one panel, the picture stays put. */
+  express: boolean
 }
 
 export interface PreferencesApi {

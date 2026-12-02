@@ -16,6 +16,9 @@ interface Props {
   visible: boolean
   position: Position
   onCue: (name: Cue) => void
+  /** Skip the film: every step on one panel. */
+  express: boolean
+  onExpress: (on: boolean) => void
 }
 
 /** Keep in step with the leave transition in flow.css. */
@@ -26,15 +29,17 @@ const LEAVE_MS = 360
  * step on screen. It keeps showing the step it had while it leaves, and only
  * takes up the next one (and the next side of the screen) once it is out of sight.
  */
-export function BookingContainer({ booking, visible, position, onCue }: Props) {
+export function BookingContainer({ booking, visible, position, onCue, express, onExpress }: Props) {
   const { state, actions, adapter } = booking
   const rootRef = useRef<HTMLElement>(null)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
-  const { shown, open } = useHeld(`${state.step}|${position}`, visible, LEAVE_MS)
-  const [step, shownPosition] = shown.split('|') as [BookingStep, Position]
-  const leaving = step !== state.step
-  const view: BookingStep | 'boot' = state.boot === 'ready' ? step : 'boot'
+  // On one panel the steps advance underneath without the slab leaving and coming back.
+  const heldStep = express && state.step !== 'done' ? 'express' : state.step
+  const { shown, open } = useHeld(`${heldStep}|${position}`, visible, LEAVE_MS)
+  const [step, shownPosition] = shown.split('|') as [BookingStep | 'express', Position]
+  const leaving = step !== heldStep
+  const view: BookingStep | 'boot' | 'express' = state.boot === 'ready' ? step : 'boot'
 
   // The ending outlives a reset by one fade.
   const kept = useRef<{ result: BookingResult; service: Service } | null>(null)
@@ -57,6 +62,8 @@ export function BookingContainer({ booking, visible, position, onCue }: Props) {
       setAnnouncement('Booking did not load.')
     } else if (view === 'done') {
       setAnnouncement(STEP_COPY.done.heading)
+    } else if (view === 'express') {
+      setAnnouncement('Book a time. Every step on one page.')
     } else {
       const counted = countedSteps(state.steps)
       setAnnouncement(`Step ${counted.indexOf(view) + 1} of ${counted.length}: ${STEP_COPY[view].label}`)
@@ -95,7 +102,18 @@ export function BookingContainer({ booking, visible, position, onCue }: Props) {
   const select = () => onCue('select')
   const sending = state.submit === 'sending'
   const busy = state.boot === 'loading' || sending || (state.availability === 'loading' && (view === 'date' || view === 'time'))
-  const canBack = view !== 'boot' && view !== 'done' && state.steps.indexOf(view) > 0
+  const canBack = view !== 'boot' && view !== 'done' && view !== 'express' && state.steps.indexOf(view) > 0
+  // The way past the film, and back to it.
+  const modeSwitch =
+    view === 'express' ? (
+      <button type="button" className="flow-text-btn" onClick={() => onExpress(false)}>
+        Watch the film
+      </button>
+    ) : view === 'service' ? (
+      <button type="button" className="flow-text-btn" onClick={() => onExpress(true)}>
+        Skip the film
+      </button>
+    ) : null
 
   let eyebrow: ReactNode
   let heading: string
@@ -127,6 +145,37 @@ export function BookingContainer({ booking, visible, position, onCue }: Props) {
         Try again
       </button>
     )
+  } else if (view === 'express') {
+    eyebrow = 'koh.lol'
+    heading = 'Book a time.'
+    lede = 'Everything on one page.'
+    body = (
+      <div className="flow-express">
+        <section className="flow-express__part" aria-label="What to book">
+          <p className="flow-express__label">{STEP_COPY.service.label}</p>
+          <ServiceStep booking={booking} onSelect={select} />
+        </section>
+        {state.service ? (
+          <section className="flow-express__part" aria-label="Day">
+            <p className="flow-express__label">{STEP_COPY.date.label}</p>
+            <DateStep booking={booking} onSelect={select} />
+          </section>
+        ) : null}
+        {state.service && state.date ? (
+          <section className="flow-express__part" aria-label="Time">
+            <p className="flow-express__label">{STEP_COPY.time.label}</p>
+            <TimeStep booking={booking} onSelect={select} />
+          </section>
+        ) : null}
+        {state.slot ? (
+          <section className="flow-express__part" aria-label="Your details">
+            <p className="flow-express__label">{STEP_COPY.details.label}</p>
+            <DetailsStep booking={booking} />
+          </section>
+        ) : null}
+      </div>
+    )
+    foot = state.slot && state.step === 'details' ? <DetailsFoot booking={booking} leaving={false} /> : null
   } else {
     const copy = STEP_COPY[view]
     heading = copy.heading
@@ -182,6 +231,7 @@ export function BookingContainer({ booking, visible, position, onCue }: Props) {
                   Back
                 </button>
               ) : null}
+              {modeSwitch}
             </div>
             <h2 className="flow-heading" ref={headingRef} tabIndex={-1}>
               {heading}

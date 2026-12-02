@@ -55,6 +55,8 @@ export default function FlowPage() {
   const { engine, snapshot } = useCinematicEngine(manifest, { pace, reducedMotion })
 
   const { state } = booking
+  // Skip the film: one panel, the picture parks on the still pool, no journeys.
+  const express = prefs.express
 
   /* ---------- the door: open when booking is ready and the film is, or we stop waiting ---------- */
 
@@ -82,17 +84,28 @@ export default function FlowPage() {
     ? 'LOADING'
     : state.submit === 'sending'
       ? 'CONFIRMING'
-      : REST_FOR_STEP[state.step]
+      : express && state.step !== 'done'
+        ? 'DETAILS_IDLE'
+        : REST_FOR_STEP[state.step]
 
   useEffect(() => {
     let live = true
-    void engine.goTo(target).then(() => {
+    void engine.goTo(target, { instant: express }).then(() => {
       if (live && target !== 'LOADING') setAwake(true)
     })
     return () => {
       live = false
     }
-  }, [engine, target])
+  }, [engine, target, express])
+
+  // On one panel the booking engine still walks its steps (it only sends from
+  // details): move it forward as soon as each part is filled in.
+  useEffect(() => {
+    if (!express || state.boot !== 'ready' || state.step === 'done' || state.submit === 'sending') return
+    if (booking.canContinue) booking.actions.next()
+  }, [express, state, booking])
+
+  const setExpress = useCallback((on: boolean) => prefsApi.set({ express: on }), [prefsApi])
 
   useEffect(() => {
     if (awake && !prefs.seenIntro) prefsApi.set({ seenIntro: true })
@@ -139,8 +152,8 @@ export default function FlowPage() {
     lastStep.current = state.step
     if (after === before) return
     if (state.step === 'done') sound.cue('bloom')
-    else sound.cue(after > before ? 'advance' : 'back')
-  }, [sound, state.step])
+    else if (!express) sound.cue(after > before ? 'advance' : 'back')
+  }, [sound, state.step, express])
 
   useEffect(() => {
     if (state.submit === 'failed') sound.cue('error')
@@ -172,7 +185,7 @@ export default function FlowPage() {
         <WaterfallProgress
           steps={state.steps}
           current={state.step}
-          visible={uiVisible && state.step !== 'done'}
+          visible={uiVisible && state.step !== 'done' && !express}
           onVisit={booking.actions.goToStep}
         />
         <BookingContainer
@@ -180,6 +193,8 @@ export default function FlowPage() {
           visible={uiVisible}
           position={uiPosition}
           onCue={sound.cue}
+          express={express}
+          onExpress={setExpress}
         />
       </main>
 

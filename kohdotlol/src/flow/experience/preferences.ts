@@ -16,6 +16,7 @@ export const defaultPreferences: Preferences = {
   motion: 'auto',
   pace: 'cinematic',
   seenIntro: false,
+  express: false,
 }
 
 interface Snapshot {
@@ -35,6 +36,7 @@ function sanitize(raw: unknown): Preferences {
   if (typeof r.motion === 'string' && (MOTIONS as readonly string[]).includes(r.motion)) out.motion = r.motion as MotionSetting
   if (typeof r.pace === 'string' && (PACES as readonly string[]).includes(r.pace)) out.pace = r.pace as Pace
   if (typeof r.seenIntro === 'boolean') out.seenIntro = r.seenIntro
+  if (typeof r.express === 'boolean') out.express = r.express
   return out
 }
 
@@ -99,7 +101,8 @@ function publish(next: Preferences): void {
     prefs.sound === next.sound &&
     prefs.motion === next.motion &&
     prefs.pace === next.pace &&
-    prefs.seenIntro === next.seenIntro
+    prefs.seenIntro === next.seenIntro &&
+    prefs.express === next.express
   const reducedMotion = resolve(next, system)
   if (same && snapshot && snapshot.reducedMotion === reducedMotion) return
   prefs = next
