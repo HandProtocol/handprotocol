@@ -173,7 +173,7 @@ export function AssistDrawer({
       {/* Drawer */}
       <aside
         className={cn(
-          "fixed top-0 right-0 z-50 h-[100dvh] w-full max-w-[28rem] border-l border-[rgba(245,239,225,0.08)] bg-[var(--bg-2)] shadow-[-12px_0_40px_rgba(0,0,0,0.45)] transition-transform duration-300",
+          "fixed top-0 right-0 z-50 h-[100dvh] w-full max-w-[28rem] border-l border-[rgba(245,239,225,0.08)] bg-[var(--bg-3)] shadow-[-12px_0_40px_rgba(0,0,0,0.45)] transition-transform duration-300",
           open ? "translate-x-0" : "translate-x-full",
         )}
         aria-label="Drafting assistant"

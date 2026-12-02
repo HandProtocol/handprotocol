@@ -70,7 +70,7 @@ export function MobileMenu({
             onClick={() => setOpen(false)}
             className="absolute inset-0 bg-[rgba(7,9,15,0.7)] backdrop-blur-sm"
           />
-          <div className="absolute inset-y-0 left-0 w-72 border-r border-[rgba(245,239,225,0.06)] bg-[var(--bg-2)] shadow-xl">
+          <div className="absolute inset-y-0 left-0 w-72 border-r border-[rgba(245,239,225,0.06)] bg-[var(--bg-3)] shadow-xl">
             <button
               type="button"
               onClick={() => setOpen(false)}

@@ -23,11 +23,11 @@ const label =
   "block font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)] mb-1.5";
 
 const ROLE_OPTIONS: { value: CommandRole; label: string }[] = [
-  { value: "admin", label: "Admin — full access" },
-  { value: "funding_lead", label: "Funding lead — grants & funders" },
-  { value: "develop_rep", label: "Develop rep — biz pipeline" },
-  { value: "contributor", label: "Contributor — read + comment" },
-  { value: "viewer", label: "Viewer — scoped read" },
+  { value: "admin", label: "Admin: full access" },
+  { value: "funding_lead", label: "Funding lead: grants & funders" },
+  { value: "develop_rep", label: "Develop rep: biz pipeline" },
+  { value: "contributor", label: "Contributor: read + comment" },
+  { value: "viewer", label: "Viewer: scoped read" },
 ];
 
 export function InviteForm() {
@@ -57,10 +57,10 @@ export function InviteForm() {
       setResult({ link: res.link, emailed: res.emailed });
       if (emailInvitee && email.trim()) {
         toast.success(
-          res.emailed ? "Invite created and emailed" : "Invite created — email is dormant, copy the link",
+          res.emailed ? "Invite created and emailed" : "Invite created. Email is off, so copy the link",
         );
       } else {
-        toast.success("Invite created — copy the link to share");
+        toast.success("Invite created. Copy the link to share");
       }
       // Refresh the server-rendered invite list below the form.
       router.refresh();

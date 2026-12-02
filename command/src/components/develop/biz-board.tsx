@@ -51,7 +51,7 @@ const GROUP_LABEL: Record<BizGroupBy, string> = {
   category: "CATEGORY",
 };
 
-const MISSING = "—";
+const MISSING = "Not set";
 
 function chipBase(active: boolean) {
   return cn(

@@ -13,9 +13,9 @@ import { ApplicationReview } from "./application-review";
 */
 
 function fmtDate(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "no date";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "no date";
   return d.toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
@@ -30,7 +30,7 @@ function PendingRow({ app }: { app: AccessApplication }) {
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-[var(--ink)]">
-              {app.name || "—"}
+              {app.name || "No name given"}
             </span>
             <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
               wants {app.desired_role}
@@ -66,7 +66,7 @@ function ReviewedRow({ app }: { app: AccessApplication }) {
     <li className="flex flex-wrap items-center justify-between gap-3 py-2.5">
       <div className="min-w-0 space-y-0.5">
         <p className="truncate text-xs text-[var(--ink)]">
-          {app.name || "—"}{" "}
+          {app.name || "No name given"}{" "}
           <span className="text-[var(--ink-dim)]">· {app.email}</span>
         </p>
         <p className="truncate text-xs text-[var(--ink-dim)]">

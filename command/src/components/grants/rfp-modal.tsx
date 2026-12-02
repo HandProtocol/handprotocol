@@ -172,7 +172,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
         aria-modal="true"
         aria-label="Paste RFP and extract checklist"
       >
-        <div className="panel relative w-full max-w-[44rem] bg-[var(--bg-2)] shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
+        <div className="panel relative w-full max-w-[44rem] bg-[var(--bg-3)] shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
           <header className="flex items-center justify-between border-b border-[rgba(245,239,225,0.06)] px-4 py-3">
             <div className="flex items-center gap-2">
               <ScanLine

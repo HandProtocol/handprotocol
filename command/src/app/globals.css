@@ -10,6 +10,7 @@
   /* Surface */
   --bg: #07090f;
   --bg-2: #0c1220;
+  --bg-3: #13192b; /* raised: popovers, palette, modals, drawers */
 
   /* Ink */
   --ink: #f5efe1;
@@ -62,6 +63,7 @@
 @theme inline {
   --color-bg: var(--bg);
   --color-bg-2: var(--bg-2);
+  --color-bg-3: var(--bg-3);
   --color-ink: var(--ink);
   --color-ink-dim: var(--ink-dim);
   --color-ink-faint: var(--ink-faint);

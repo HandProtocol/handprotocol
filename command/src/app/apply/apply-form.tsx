@@ -94,7 +94,7 @@ export function ApplyForm() {
           <div className="space-y-1">
             <p className="text-base text-[var(--ink)]">Request received</p>
             <p className="text-sm text-[var(--ink-dim)]">
-              Thanks — the team will review your request. If it&apos;s a fit,
+              Thanks. The team will review your request. If it&apos;s a fit,
               you&apos;ll get an invite link to set up access. No account is
               created until you accept it.
             </p>

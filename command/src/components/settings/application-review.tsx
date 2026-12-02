@@ -59,7 +59,7 @@ export function ApplicationReview({ app }: { app: AccessApplication }) {
         sendEmail: emailInvitee,
       });
       setInviteLink(res.inviteLink);
-      toast.success("Approved — invite issued");
+      toast.success("Approved. Invite issued");
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not approve");

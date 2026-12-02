@@ -22,9 +22,9 @@ function statusOf(inv: {
 }
 
 function fmtDate(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "no date";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "no date";
   return d.toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
@@ -48,7 +48,7 @@ export async function InvitesSection() {
         <p className="text-xs text-[var(--ink-dim)]">
           Pre-assign a role and hand off a one-time link. The redeemer signs in,
           then lands active at that role. Email is optional and dormant until
-          Resend is configured — the link always works.
+          Resend is configured; the link always works.
         </p>
       </div>
 
