@@ -4,8 +4,9 @@
  * on the first setEnabled(true), which is always called from a click.
  *
  * Graph: beds + cues -> master (fades) -> limiter -> trim -> speakers.
- * Beds crossfade by scene; the water and garden beds are loops cut from the
- * film's own track, with synthesized water standing in if either cannot load.
+ * Beds crossfade by scene. Water and garden are synthesized falling water with
+ * a loop cut from the film's own track layered on top (the film has no real
+ * water sound); if a loop cannot load, the synthesized layer plays alone.
  */
 import waterLoopUrl from '../media/audio/water-loop.m4a?url'
 import gardenLoopUrl from '../media/audio/garden-loop.m4a?url'
@@ -28,8 +29,14 @@ const SCENE_MIX: Record<Scene, Record<BedName, number>> = {
   garden: { void: 0, water: 0.35, garden: 1 },
 }
 
+/** Exact lengths of the media agent's loops (whole AAC frames at 48 kHz). */
+const WATER_LOOP_SECONDS = 553_984 / 48_000
+const GARDEN_LOOP_SECONDS = 407_552 / 48_000
+/** Level of the film's own loops layered over the synthesized water. */
+const FILE_LEVEL = { water: 0.14, garden: 0.28 }
+
 /** Each bed's own level, so the cues sit on top of it. */
-const BED_LEVEL: Record<BedName, number> = { void: 0.3, water: 0.45, garden: 0.45 }
+const BED_LEVEL: Record<BedName, number> = { void: 0.3, water: 0.32, garden: 0.36 }
 
 type Ctor = typeof AudioContext
 
@@ -93,6 +100,23 @@ function wanderSource(ctx: BaseAudioContext, seconds: number, rate: number): Aud
   const src = loopSource(ctx, buffer)
   src.playbackRate.value = 1 / seconds
   return src
+}
+
+/**
+ * Browsers trim AAC padding slightly differently (Chromium drops 16-32
+ * samples), which can leave a step at the loop point. A 3 ms dip to silence
+ * on both sides of the wrap is inaudible and removes any click.
+ */
+function smoothSeam(buffer: AudioBuffer): void {
+  const n = Math.min(Math.floor(buffer.sampleRate * 0.003), buffer.length >> 2)
+  for (let ch = 0; ch < buffer.numberOfChannels; ch++) {
+    const d = buffer.getChannelData(ch)
+    for (let i = 0; i < n; i++) {
+      const g = i / n
+      d[i] *= g
+      d[d.length - 1 - i] *= g
+    }
+  }
 }
 
 function loopSource(ctx: BaseAudioContext, buffer: AudioBuffer): AudioBufferSourceNode {
@@ -290,10 +314,16 @@ export function createSound(): SoundApi {
     bandWander.start()
     swell.start()
     bed.stops.push(() => nodes.forEach((n) => n.stop()))
-    bringIn(bed)
   }
 
-  function startFile(bed: Bed, url: string, bright: boolean): void {
+  /**
+   * Layer a loop cut from the film's own track over the bed. The film has no
+   * real water sound (the media agent's analysis: the "water" loop is the
+   * score's held C drone, the garden loop a faint air), so these sit on top of
+   * the synthesized water rather than replacing it. If the file cannot load or
+   * decode, the synthesized layer simply carries on alone.
+   */
+  function layerFile(bed: Bed, url: string, loopSeconds: number, gain: number): void {
     const c = ctx as AudioContext
     fetch(url)
       .then((r) => {
@@ -303,17 +333,25 @@ export function createSound(): SoundApi {
       .then((data) => c.decodeAudioData(data))
       .then((buffer) => {
         if (destroyed || ctx !== c) return
+        smoothSeam(buffer)
         const src = loopSource(c, buffer)
+        // A decoder that ignores the MP4 edit list leaves AAC priming at the
+        // head: loop only the last `loopSeconds`, which is the seamless cut.
+        const extra = buffer.duration - loopSeconds
+        if (extra > 0.002 && extra < 0.1) {
+          src.loopStart = extra
+          src.loopEnd = buffer.duration
+        }
         const level = c.createGain()
-        level.gain.value = bright ? BED_LEVEL.garden : BED_LEVEL.water
+        const t = c.currentTime
+        level.gain.setValueAtTime(0, t)
+        level.gain.linearRampToValueAtTime(gain, t + SCENE_FADE)
         src.connect(level).connect(bed.inner)
-        src.start()
+        src.start(t, extra > 0.002 && extra < 0.1 ? extra : 0)
         bed.stops.push(() => src.stop())
-        bringIn(bed)
       })
       .catch(() => {
-        if (destroyed || ctx !== c) return
-        startSynthWater(bed, bright)
+        // The synthesized layer is already playing.
       })
   }
 
@@ -321,9 +359,15 @@ export function createSound(): SoundApi {
     const bed = beds.get(name)
     if (!bed || bed.started) return
     bed.started = true
-    if (name === 'void') startVoid(bed)
-    else if (name === 'water') startFile(bed, waterLoopUrl, false)
-    else startFile(bed, gardenLoopUrl, true)
+    if (name === 'void') {
+      startVoid(bed)
+      return
+    }
+    const garden = name === 'garden'
+    startSynthWater(bed, garden)
+    bringIn(bed)
+    if (garden) layerFile(bed, gardenLoopUrl, GARDEN_LOOP_SECONDS, FILE_LEVEL.garden)
+    else layerFile(bed, waterLoopUrl, WATER_LOOP_SECONDS, FILE_LEVEL.water)
   }
 
   function applyScene(): void {
