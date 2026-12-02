@@ -38,8 +38,8 @@ const COLUMNS: { status: PinStatus; eyebrow: string; label: string }[] = [
 const PRIORITY_COLOR: Record<PinPriority, string> = {
   low: "text-[var(--ink-dim)] border-[rgba(245,239,225,0.1)]",
   normal: "text-[var(--ink)] border-[rgba(245,239,225,0.15)]",
-  high: "text-[var(--amber-soft)] border-[rgba(217,119,6,0.35)]",
-  critical: "text-[#fda4a4] border-[rgba(220,38,38,0.5)]",
+  high: "text-[var(--status-yours)] border-[color-mix(in_oklab,var(--status-yours)_45%,transparent)]",
+  critical: "text-[var(--on-primary)] border-transparent bg-[var(--status-yours)]",
 };
 
 function timeAgo(iso: string): string {

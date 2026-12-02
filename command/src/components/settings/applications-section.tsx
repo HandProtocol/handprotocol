@@ -32,7 +32,7 @@ function PendingRow({ app }: { app: AccessApplication }) {
             <span className="text-sm text-[var(--ink)]">
               {app.name || "—"}
             </span>
-            <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--amber-soft)]">
+            <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
               wants {app.desired_role}
             </span>
             {app.reciprocate_group ? (
@@ -75,7 +75,7 @@ function ReviewedRow({ app }: { app: AccessApplication }) {
       </div>
       <span
         className={`font-mono text-xs uppercase tracking-[0.08em] ${
-          approved ? "text-[#86efac]" : "text-[var(--ink-dim)]"
+          approved ? "text-[var(--status-won-ink)]" : "text-[var(--ink-dim)]"
         }`}
       >
         {app.status}

@@ -101,13 +101,13 @@ export default async function DevelopCampaignsPage() {
                       leads
                     </span>
                     <span>
-                      <span className="text-[#86efac]">
+                      <span className="text-[var(--status-won-ink)]">
                         {c.closed_count ?? 0}
                       </span>{" "}
                       closed
                     </span>
                     <span>
-                      <span className="text-[#86efac]">
+                      <span className="text-[var(--status-won-ink)]">
                         {c.live_count ?? 0}
                       </span>{" "}
                       live

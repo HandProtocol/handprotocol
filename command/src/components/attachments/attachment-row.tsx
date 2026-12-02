@@ -94,8 +94,8 @@ export function AttachmentRow({
           className={cn(
             "inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-xs transition-colors",
             armed
-              ? "border-[rgba(220,38,38,0.6)] bg-[rgba(220,38,38,0.1)] text-[#fda4a4]"
-              : "border-[rgba(220,38,38,0.5)] text-[#fda4a4] hover:bg-[rgba(220,38,38,0.08)]",
+              ? "border-[color-mix(in_oklab,var(--danger)_60%,transparent)] bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] text-[var(--danger-ink)]"
+              : "border-[color-mix(in_oklab,var(--danger)_50%,transparent)] text-[var(--danger-ink)] hover:bg-[color-mix(in_oklab,var(--danger)_8%,transparent)]",
             "disabled:opacity-40 disabled:cursor-not-allowed",
           )}
           aria-label={armed ? "Confirm delete" : "Delete"}

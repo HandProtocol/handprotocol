@@ -142,16 +142,16 @@ export function SubmitChecklist(props: SubmitChecklistProps) {
             className={cn(
               "flex items-start gap-3 rounded-md border px-3 py-2",
               c.passed
-                ? "border-[rgba(16,185,129,0.3)] bg-[rgba(16,185,129,0.04)]"
-                : "border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.04)]",
+                ? "border-[color-mix(in_oklab,var(--status-won)_30%,transparent)] bg-[color-mix(in_oklab,var(--status-won)_4%,transparent)]"
+                : "border-[color-mix(in_oklab,var(--danger)_30%,transparent)] bg-[color-mix(in_oklab,var(--danger)_4%,transparent)]",
             )}
           >
             <span
               className={cn(
                 "mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full",
                 c.passed
-                  ? "bg-[rgba(16,185,129,0.2)] text-[#86efac]"
-                  : "bg-[rgba(220,38,38,0.2)] text-[#fda4a4]",
+                  ? "bg-[color-mix(in_oklab,var(--status-won)_20%,transparent)] text-[var(--status-won-ink)]"
+                  : "bg-[color-mix(in_oklab,var(--danger)_20%,transparent)] text-[var(--danger-ink)]",
               )}
               aria-hidden
             >

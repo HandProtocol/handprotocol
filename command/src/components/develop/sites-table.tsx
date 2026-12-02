@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ExternalLink, Eye, ShieldCheck } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { BizLead } from "@/lib/develop/types";
+import { type StatusTone } from "@/lib/status-tone";
 
 /*
   Registry of live owned sites for the Develop pillar. Each row is a business
@@ -10,22 +10,20 @@ import type { BizLead } from "@/lib/develop/types";
   screens, stacked panel cards on narrow. Built to stay legible at 50+ rows.
 */
 
-// SSL state chip, same mono/uppercase HUD register as the status chip. Issued
-// reads green, pending amber, none/null dimmed.
-const SSL_STYLES: Record<string, string> = {
-  issued: "text-[#86efac] border-[rgba(34,197,94,0.45)]",
-  pending: "text-[var(--amber-soft)] border-[rgba(217,119,6,0.4)]",
-  none: "text-[var(--ink-dim)] border-[rgba(245,239,225,0.1)]",
+// SSL state chip, the shared status chip. Issued is won (green), pending
+// waits on the certificate issuer (blue), none has ended (faint).
+const SSL_TONE: Record<string, StatusTone> = {
+  issued: "won",
+  pending: "theirs",
+  none: "ended",
 };
 
 function SslChip({ state }: { state: string | null }) {
-  const key = state && state in SSL_STYLES ? state : "none";
+  const key = state && state in SSL_TONE ? state : "none";
   return (
     <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em]",
-        SSL_STYLES[key],
-      )}
+      data-tone={SSL_TONE[key]}
+      className="status-chip inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em]"
       title={`SSL ${key}`}
     >
       <ShieldCheck className="h-3 w-3" aria-hidden />

@@ -1,10 +1,10 @@
 import { cn } from "@/lib/utils";
 import type { GrantStatus } from "@/lib/grants/types";
+import { GRANT_TONE } from "@/lib/status-tone";
 
 /*
-  Status chip for the grant pipeline. Reuses the public tracker's class
-  names (`--discovery`, `--drafting`, etc) but in the HUD-dark palette
-  via the CSS vars in globals.css.
+  Status chip for the grant pipeline. The colour comes from the status's
+  tone (lib/status-tone.ts): one meaning per hue across the app.
 */
 
 const LABELS: Record<GrantStatus, string> = {
@@ -29,6 +29,7 @@ export function StatusChip({
   return (
     <span
       data-status={status}
+      data-tone={GRANT_TONE[status]}
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border font-mono uppercase tracking-[0.08em]",
         size === "sm"

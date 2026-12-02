@@ -153,8 +153,8 @@ export function FrontmatterForm({ slug, initial }: Props) {
                     className={cn(
                       "h-7 w-7 rounded border font-mono text-xs transition-all",
                       Number(form.fit_score) === n
-                        ? "border-[rgba(217,119,6,0.5)] bg-[rgba(217,119,6,0.18)] text-[var(--amber-soft)] shadow-[0_0_10px_rgba(217,119,6,0.25)]"
-                        : "border-[rgba(245,239,225,0.12)] bg-transparent text-[var(--ink-dim)] hover:border-[rgba(217,119,6,0.3)]",
+                        ? "border-[rgba(245,239,225,0.18)] bg-[rgba(217,119,6,0.08)] text-[var(--ink)]"
+                        : "border-[rgba(245,239,225,0.12)] bg-transparent text-[var(--ink-dim)] hover:border-[rgba(245,239,225,0.18)] hover:text-[var(--ink)]",
                     )}
                   >
                     {n}

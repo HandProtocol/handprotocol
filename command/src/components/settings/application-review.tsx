@@ -126,7 +126,7 @@ export function ApplicationReview({ app }: { app: AccessApplication }) {
           type="button"
           onClick={onReject}
           disabled={busy !== null}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[rgba(245,239,225,0.12)] px-3 py-1.5 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)] transition-colors hover:border-[rgba(220,38,38,0.4)] hover:text-[#f87171] disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[rgba(245,239,225,0.12)] px-3 py-1.5 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)] transition-colors hover:border-[color-mix(in_oklab,var(--danger)_40%,transparent)] hover:text-[var(--danger)] disabled:opacity-50"
         >
           {busy === "reject" ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />

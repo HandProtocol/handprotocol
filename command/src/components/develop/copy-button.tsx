@@ -54,7 +54,7 @@ export function CopyButton({
       )}
     >
       {copied ? (
-        <Check className="h-3.5 w-3.5 text-[#86efac]" aria-hidden />
+        <Check className="h-3.5 w-3.5 text-[var(--status-won-ink)]" aria-hidden />
       ) : (
         <Copy className="h-3.5 w-3.5" aria-hidden />
       )}

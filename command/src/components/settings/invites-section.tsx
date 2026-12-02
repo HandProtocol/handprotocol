@@ -66,9 +66,9 @@ export async function InvitesSection() {
               const s = statusOf(inv);
               const toneClass =
                 s.tone === "active"
-                  ? "text-[var(--amber-soft)]"
+                  ? "text-[var(--status-theirs-ink)]"
                   : s.tone === "used"
-                    ? "text-[#86efac]"
+                    ? "text-[var(--status-won-ink)]"
                     : "text-[var(--ink-dim)]";
               return (
                 <li

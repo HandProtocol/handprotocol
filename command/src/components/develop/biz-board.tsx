@@ -229,8 +229,8 @@ export function BizBoard({
             className={cn(
               "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors",
               liveOnly
-                ? "border-[rgba(34,197,94,0.45)] bg-[rgba(34,197,94,0.12)] text-[#86efac]"
-                : "border-[rgba(245,239,225,0.12)] text-[var(--ink-dim)] hover:text-[var(--ink)] hover:border-[rgba(34,197,94,0.4)]",
+                ? "border-[color-mix(in_oklab,var(--status-won)_45%,transparent)] bg-[color-mix(in_oklab,var(--status-won)_12%,transparent)] text-[var(--status-won-ink)]"
+                : "border-[rgba(245,239,225,0.12)] text-[var(--ink-dim)] hover:text-[var(--ink)] hover:border-[color-mix(in_oklab,var(--status-won)_40%,transparent)]",
             )}
           >
             Live

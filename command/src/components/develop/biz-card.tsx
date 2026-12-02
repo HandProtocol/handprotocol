@@ -73,7 +73,7 @@ export function BizCard({
           {lead.name}
         </h3>
         {lead.google_rating != null && (
-          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs text-[var(--amber-soft)]">
+          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs text-[var(--ink-dim)]">
             <Star className="h-3 w-3 fill-current" aria-hidden />
             {lead.google_rating}
           </span>
@@ -91,7 +91,7 @@ export function BizCard({
           className={cn(
             "inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.08em]",
             lead.website_status === "none"
-              ? "text-[var(--amber-soft)]"
+              ? "text-[var(--ink)]"
               : "text-[var(--ink-dim)]",
           )}
         >
@@ -105,7 +105,7 @@ export function BizCard({
         )}
         {lead.demo_url && (
           <span
-            className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.08em] text-[#86efac]"
+            className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--status-won-ink)]"
             title="Demo site generated"
           >
             <MonitorCheck className="h-3 w-3" aria-hidden />
@@ -114,12 +114,12 @@ export function BizCard({
         )}
         {live && (
           <span
-            className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.08em] text-[#86efac]"
+            className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--status-won-ink)]"
             title={lead.live_domain ?? "Live owned site"}
           >
             <span
               aria-hidden
-              className="h-1.5 w-1.5 rounded-full bg-[#86efac]"
+              className="h-1.5 w-1.5 rounded-full bg-[var(--status-won)]"
             />
             LIVE
           </span>

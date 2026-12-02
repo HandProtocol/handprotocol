@@ -57,7 +57,7 @@ export default async function DeadlinesPage() {
       key: "overdue",
       label: "Overdue",
       eyebrow: "PAST · DUE",
-      tone: "text-[#fda4a4]",
+      tone: "text-[var(--status-yours)]",
       items: dated.filter((g) => g.daysOut < 0),
     },
     {

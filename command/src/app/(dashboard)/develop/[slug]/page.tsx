@@ -132,7 +132,7 @@ export default async function BizLeadDetailPage({
 
         {live && (
           <div className="panel p-4 space-y-2">
-            <p className="font-mono text-xs uppercase tracking-[0.08em] text-[#86efac]">
+            <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--status-won-ink)]">
               Live site
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
@@ -257,16 +257,16 @@ export default async function BizLeadDetailPage({
               <li key={p.id} className="panel p-3 text-sm space-y-1">
                 <div className="flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-[0.08em]">
                   {p.outcome && (
-                    <span className="text-[var(--amber-soft)]">{p.outcome}</span>
+                    <span className="text-[var(--ink)]">{p.outcome}</span>
                   )}
                   {p.interest && (
                     <span
                       className={
                         p.interest === "interested"
-                          ? "text-[#86efac]"
+                          ? "text-[var(--status-yours)]"
                           : p.interest === "not_interested"
                             ? "text-[var(--ink-dim)]"
-                            : "text-[#fbbf24]"
+                            : "text-[var(--ink)]"
                       }
                     >
                       · {p.interest}

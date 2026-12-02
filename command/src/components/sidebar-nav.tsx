@@ -64,8 +64,8 @@ export function SidebarNav({
 
       {/* Role indicator */}
       <div className="px-5 pt-4 pb-2">
-        <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.08)] px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--amber-soft)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[var(--amber)]" />
+        <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(245,239,225,0.12)] px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--ink-dim)]" />
           {role}
         </span>
       </div>
@@ -136,7 +136,7 @@ export function SidebarNav({
             onClick={handleSignOut}
             disabled={signingOut || !email}
             aria-label="Sign out"
-            className="rounded-md p-1.5 text-[var(--ink-dim)] hover:bg-[rgba(220,38,38,0.08)] hover:text-[#fda4a4] transition-colors disabled:opacity-40"
+            className="rounded-md p-1.5 text-[var(--ink-dim)] hover:bg-[color-mix(in_oklab,var(--danger)_8%,transparent)] hover:text-[var(--danger-ink)] transition-colors disabled:opacity-40"
           >
             <LogOut className="h-4 w-4" aria-hidden />
           </button>

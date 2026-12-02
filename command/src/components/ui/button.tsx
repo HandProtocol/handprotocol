@@ -22,7 +22,7 @@ const buttonVariants = cva(
         ghost:
           "bg-transparent text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-[rgba(245,239,225,0.04)]",
         destructive:
-          "border-[rgba(220,38,38,0.55)] bg-transparent text-[#fda4a4] hover:bg-[rgba(220,38,38,0.08)]",
+          "border-[color-mix(in_oklab,var(--danger)_55%,transparent)] bg-transparent text-[var(--danger-ink)] hover:bg-[color-mix(in_oklab,var(--danger)_8%,transparent)]",
       },
       size: {
         sm: "h-7 px-2.5 text-xs",

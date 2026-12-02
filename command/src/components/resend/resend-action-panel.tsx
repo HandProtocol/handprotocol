@@ -70,7 +70,7 @@ export function ResendActionPanel() {
           {receivingState.message ? (
             <p
               className={`mt-3 text-xs leading-5 ${
-                receivingState.ok ? "text-[var(--amber-soft)]" : "text-[#fca5a5]"
+                receivingState.ok ? "text-[var(--status-won-ink)]" : "text-[var(--danger-ink)]"
               }`}
             >
               {receivingState.message}
@@ -97,7 +97,7 @@ export function ResendActionPanel() {
           {webhookState.message ? (
             <p
               className={`mt-3 text-xs leading-5 ${
-                webhookState.ok ? "text-[var(--amber-soft)]" : "text-[#fca5a5]"
+                webhookState.ok ? "text-[var(--status-won-ink)]" : "text-[var(--danger-ink)]"
               }`}
             >
               {webhookState.ok ? (

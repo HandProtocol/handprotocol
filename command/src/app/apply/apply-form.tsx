@@ -86,7 +86,7 @@ export function ApplyForm() {
       <div className="panel p-6 space-y-4">
         <div className="flex items-start gap-3">
           <CheckCircle2
-            className="mt-0.5 h-5 w-5 flex-shrink-0 text-[#86efac]"
+            className="mt-0.5 h-5 w-5 flex-shrink-0 text-[var(--status-won-ink)]"
             aria-hidden
           />
           <div className="space-y-1">
@@ -130,7 +130,7 @@ export function ApplyForm() {
             aria-invalid={hasError("name")}
           />
           {hasError("name") ? (
-            <p className="mt-1 text-xs text-[#f87171]">{FIELD_MESSAGES.name}</p>
+            <p className="mt-1 text-xs text-[var(--danger)]">{FIELD_MESSAGES.name}</p>
           ) : null}
         </div>
 
@@ -151,7 +151,7 @@ export function ApplyForm() {
             aria-invalid={hasError("email")}
           />
           {hasError("email") ? (
-            <p className="mt-1 text-xs text-[#f87171]">{FIELD_MESSAGES.email}</p>
+            <p className="mt-1 text-xs text-[var(--danger)]">{FIELD_MESSAGES.email}</p>
           ) : null}
         </div>
 
@@ -187,7 +187,7 @@ export function ApplyForm() {
             ))}
           </select>
           {hasError("desired_role") ? (
-            <p className="mt-1 text-xs text-[#f87171]">
+            <p className="mt-1 text-xs text-[var(--danger)]">
               {FIELD_MESSAGES.desired_role}
             </p>
           ) : null}
@@ -225,7 +225,7 @@ export function ApplyForm() {
         </div>
 
         {formError ? (
-          <p className="text-xs text-[#f87171]">{formError}</p>
+          <p className="text-xs text-[var(--danger)]">{formError}</p>
         ) : null}
 
         <button

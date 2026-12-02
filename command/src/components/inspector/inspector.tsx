@@ -767,8 +767,8 @@ function PinSidebarCard({
   const priorityColor: Record<PinPriority, string> = {
     low: "text-[var(--ink-dim)]",
     normal: "text-[var(--ink)]",
-    high: "text-[var(--amber-soft)]",
-    critical: "text-[#fda4a4]",
+    high: "text-[var(--status-yours)]",
+    critical: "font-medium text-[var(--status-yours)]",
   };
   return (
     <li
@@ -795,7 +795,7 @@ function PinSidebarCard({
             e.stopPropagation();
             onDelete();
           }}
-          className="rounded p-1 text-[var(--ink-dim)] hover:text-[#fda4a4]"
+          className="rounded p-1 text-[var(--ink-dim)] hover:text-[var(--danger-ink)]"
           aria-label="Delete note"
         >
           <Trash2 className="h-3 w-3" />

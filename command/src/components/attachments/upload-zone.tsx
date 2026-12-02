@@ -224,15 +224,15 @@ export function UploadZone({ slug }: { slug: string }) {
               className={cn(
                 "panel flex items-center justify-between gap-3 px-3 py-2 text-xs",
                 it.status === "ok" &&
-                  "border-[rgba(16,185,129,0.35)] bg-[rgba(16,185,129,0.04)]",
+                  "border-[color-mix(in_oklab,var(--status-won)_35%,transparent)] bg-[color-mix(in_oklab,var(--status-won)_4%,transparent)]",
                 it.status === "error" &&
-                  "border-[rgba(220,38,38,0.35)] bg-[rgba(220,38,38,0.04)]",
+                  "border-[color-mix(in_oklab,var(--danger)_35%,transparent)] bg-[color-mix(in_oklab,var(--danger)_4%,transparent)]",
               )}
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[var(--ink)]">{it.filename}</p>
                 {it.error && (
-                  <p className="mt-0.5 flex items-center gap-1 text-xs text-[#fda4a4]">
+                  <p className="mt-0.5 flex items-center gap-1 text-xs text-[var(--danger-ink)]">
                     <AlertTriangle className="h-2.5 w-2.5" aria-hidden />
                     {it.error}
                   </p>
@@ -245,8 +245,8 @@ export function UploadZone({ slug }: { slug: string }) {
                     "rounded px-1.5 py-0.5",
                     it.status === "queued" && "text-[var(--ink-dim)]",
                     it.status === "uploading" && "text-[var(--amber-soft)]",
-                    it.status === "ok" && "text-[#86efac]",
-                    it.status === "error" && "text-[#fda4a4]",
+                    it.status === "ok" && "text-[var(--status-won-ink)]",
+                    it.status === "error" && "text-[var(--danger-ink)]",
                   )}
                 >
                   {it.status === "queued" && "QUEUED"}

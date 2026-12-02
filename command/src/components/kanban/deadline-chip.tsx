@@ -39,7 +39,7 @@ export function DeadlineChip({
 
   if (overdue) {
     tone =
-      "text-[#fda4a4] border-[rgba(220,38,38,0.4)] bg-[rgba(220,38,38,0.08)]";
+      "text-[var(--on-primary)] border-transparent bg-[var(--status-yours)]";
     label = `${Math.abs(daysOut)}d overdue`;
   } else if (isToday(date)) {
     tone =

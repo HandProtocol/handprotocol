@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { isLiveSite, type BizLead, type BizStatus } from "@/lib/develop/types";
+import { BIZ_TONE, TONE_HEX } from "@/lib/status-tone";
 
 /*
   Develop pillar, leads plotted by location on a token-free MapLibre map.
@@ -17,16 +18,11 @@ import { isLiveSite, type BizLead, type BizStatus } from "@/lib/develop/types";
   server, and the effect keeps the constructor out of any render pass.
 */
 
-// Status -> hex, kept consistent with status-chip.tsx. Amber through the
-// pipeline, brighter at interested, green at closed, faint at passed.
-const STATUS_HEX: Record<BizStatus, string> = {
-  prospect: "#8e8a7e", // ink-dim grey
-  built: "#d97706", // amber
-  contacted: "#d97706", // amber
-  interested: "#fbbf24", // warm amber-gold
-  closed: "#22c55e", // green
-  passed: "#4a4940", // ink-faint
-};
+// Status -> hex, from the shared status tones (lib/status-tone.ts) so the
+// map reads the same as the chips.
+const STATUS_HEX: Record<BizStatus, string> = Object.fromEntries(
+  Object.entries(BIZ_TONE).map(([status, tone]) => [status, TONE_HEX[tone]]),
+) as Record<BizStatus, string>;
 
 // Legend rows, ordered as the pipeline reads.
 const LEGEND: { status: BizStatus; label: string }[] = [

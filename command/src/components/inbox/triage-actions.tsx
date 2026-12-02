@@ -160,7 +160,7 @@ export function TriageActions({ item }: { item: InboxItem }) {
           <button
             type="button"
             onClick={() => setOutcome("discard")}
-            className="rounded-md border border-[rgba(220,38,38,0.4)] px-3 py-1.5 text-xs text-[#fda4a4] hover:bg-[rgba(220,38,38,0.08)]"
+            className="rounded-md border border-[color-mix(in_oklab,var(--danger)_40%,transparent)] px-3 py-1.5 text-xs text-[var(--danger-ink)] hover:bg-[color-mix(in_oklab,var(--danger)_8%,transparent)]"
           >
             Discard
           </button>
@@ -308,7 +308,7 @@ function ConfirmRow({
 }) {
   const confirmClass =
     tone === "danger"
-      ? "border-[rgba(220,38,38,0.5)] bg-[rgba(220,38,38,0.1)] text-[#fda4a4] hover:bg-[rgba(220,38,38,0.18)]"
+      ? "border-[color-mix(in_oklab,var(--danger)_50%,transparent)] bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] text-[var(--danger-ink)] hover:bg-[color-mix(in_oklab,var(--danger)_18%,transparent)]"
       : "border-[rgba(217,119,6,0.45)] bg-[rgba(217,119,6,0.14)] text-[var(--amber-soft)] hover:bg-[rgba(217,119,6,0.22)]";
   return (
     <div className="flex items-center justify-end gap-2 pt-1">
