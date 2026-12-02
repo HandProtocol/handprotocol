@@ -166,7 +166,7 @@ test('save bar: shows on Words and info with a waiting change, and only there', 
   await type(inputIn($, 'hero.title'), 'Hello there');
   assert.equal($('#savebar').hidden, false);
   assert.match($('#savemsg').textContent, /1 change not on your site yet/);
-  for (const place of ['#payments', '#editors', '#history', '#home']) {
+  for (const place of ['#payments', '#editors', '#history', '#home', '#content/calendar']) {
     await goTo(place);
     assert.equal($('#savebar').hidden, true, 'no save bar on ' + place);
   }

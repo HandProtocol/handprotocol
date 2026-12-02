@@ -94,7 +94,7 @@
   function show(r, opts) {
     closeMenu();
     var name = r.name;
-    state.route = name;
+    state.route = name; state.sec = r.sec;
     $$('.main > .panel').forEach(function (p) { p.hidden = p.id !== 'panel-' + name; });
     // the exact place lights up (Hours and days off = #content/calendar); failing that, its panel (Edit)
     var here = routeOf(r), exact = $$('[data-go]').some(function (b) { return b.getAttribute('data-go') === here && b.closest('.menu,.dock'); });
@@ -546,7 +546,7 @@
     return n;
   }
   function updateSavebar() {
-    var on = state.dirty && state.route === 'content';
+    var on = state.dirty && state.route === 'content' && INSTANT.indexOf(state.sec) < 0;
     $('#savebar').hidden = !on;
     d.body.classList.toggle('has-savebar', on);
     if (on) { var n = draftChanges(); $('#savemsg').textContent = n > 1 ? n + ' changes not on your site yet' : '1 change not on your site yet'; }
