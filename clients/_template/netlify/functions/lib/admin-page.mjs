@@ -67,7 +67,7 @@ function bookingsPanel() {
 
           <form class="bk-form" id="bkblock" hidden>
             <h3>Block a day</h3>
-            <p class="muted tiny">Nobody can ask for this day. It goes into your Days off list under Booking calendar in the Content tab.</p>
+            <p class="muted tiny">Nobody can ask for this day. It is added to your days off in Hours and days off. <button class="btn btn--ghost btn--sm" type="button" data-go="content/calendar">Open Hours and days off</button></p>
             <div class="grid2">
               <label class="field"><span>Day</span><input type="date" name="date" required></label>
               <label class="field"><span>Note (only you see it)</span><input type="text" name="note" maxlength="40"></label>
