@@ -184,3 +184,26 @@ test('Hours and days off save on their own: no Publish, no save bar, a saved tic
   assert.equal($('#savebar').hidden, true);
   assert.match($('#instant-calendar').textContent, /Saved/);
 });
+
+test('help that names another place carries a button to it', async () => {
+  const routes = contentRoutes();
+  const base = routes['/api/content'];
+  routes['/api/content'] = () => { const r = base(); r.schema[0].fields[0].help = 'Your featured photo is picked in Photos.'; r.schema[0].fields[0].go = { to: 'media', label: 'Open Photos' }; return r; };
+  const { $ } = await boot(routes, '#content');
+  const btn = $('#contentform').buttons().find((b) => b.getAttribute('data-go') === 'media');
+  assert.ok(btn, 'a button to Photos');
+  assert.equal(btn.textContent, 'Open Photos');
+});
+
+test('owner-facing words: no em dashes, no old place names', async () => {
+  const { SECTIONS } = await import('../netlify/functions/lib/site.mjs');
+  const { checklistItems } = await import('../netlify/functions/lib/checklist.mjs');
+  const words = JSON.stringify([SECTIONS.map((s) => [s.label, s.help, s.fields.map((f) => [f.label, f.help])]), checklistItems()]);
+  const literals = (SRC.match(/'(?:[^'\\\n]|\\.)*'/g) || []).join('\n');
+  // a client's own copy (its site pack) is the client's; only the template's is held to this here
+  const isTemplate = new URL('..', import.meta.url).pathname.endsWith('/_template/');
+  for (const [where, text] of [...(isTemplate ? [['schema + setup', words]] : []), ['admin.js strings', literals]]) {
+    assert.doesNotMatch(text, /—/, where + ': em dash');
+    assert.doesNotMatch(text, /Media tab|Content tab|Open Media|from the logs/, where + ': old place names');
+  }
+});

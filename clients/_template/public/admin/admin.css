@@ -410,3 +410,4 @@ body.has-preview{overflow:hidden}
 /* Hours and days off save on their own: a quiet status line, no Publish */
 .instant{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:.4rem;font-size:.875rem;color:var(--ink-3)}
 .instant.is-saved{color:var(--ok)}.instant.is-bad{color:var(--bad);font-weight:600}
+.help__go{justify-self:start;align-self:start;margin-top:.35rem;text-transform:none;letter-spacing:0}

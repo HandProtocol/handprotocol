@@ -206,7 +206,7 @@
     btn.disabled = true; loginMsg('', 'Sending…');
     try {
       var r = await api('POST', '/api/auth/request', { email: f.email.value.trim() });
-      loginMsg('ok', r.sent === false ? 'Email isn’t set up on this site yet — ask HAND to add the link from the logs.' : 'Check your inbox for a sign-in link. It works once and expires in 20 minutes.');
+      loginMsg('ok', r.sent === false ? 'Email is not set up on this site yet. Ask HAND to send you a sign-in link.' : 'Check your inbox for a sign-in link. It works once and expires in 20 minutes.');
     } catch (err) { loginMsg('bad', err.message); }
     btn.disabled = false;
   });
@@ -590,8 +590,13 @@
       wrap.appendChild(input);
     }
     if (field.help) wrap.appendChild(h('span', { class: 'help', text: field.help }));
+    if (field.go) wrap.appendChild(goBtn(field.go));
     return wrap;
   }
+
+  // Help that names another place carries the button that goes there
+  // (schema: go: { to: 'media', label: 'Open Photos' }).
+  function goBtn(g) { return h('button', { class: 'btn btn--ghost btn--sm help__go', type: 'button', 'data-go': g.to, text: g.label }); }
 
   function listEl(field, sectionKey) {
     var box = h('div', { class: 'listfield' });
@@ -608,6 +613,7 @@
       ]);
       box.appendChild(head);
       if (field.help) box.appendChild(h('p', { class: 'help muted tiny', text: field.help }));
+      if (field.go) box.appendChild(goBtn(field.go));
       rows.forEach(function (row, i) {
         var fields = h('div', { class: 'item__fields' });
         field.item.forEach(function (f) {
@@ -631,7 +637,7 @@
     state.schema.forEach(function (section) {
       if (section.hidden) return; // engine-owned sections (the Setup checklist) have their own tab
       var sec = h('section', { class: 'sec', id: 'sec-' + section.key });
-      sec.appendChild(h('div', { class: 'sec__head' }, [h('h2', { text: section.label }), section.help ? h('p', { text: section.help }) : null,
+      sec.appendChild(h('div', { class: 'sec__head' }, [h('h2', { text: section.label }), section.help ? h('p', { text: section.help }) : null, section.go ? goBtn(section.go) : null,
         INSTANT.indexOf(section.key) >= 0 ? h('p', { class: 'instant', id: 'instant-' + section.key, role: 'status', 'aria-live': 'polite', text: 'Saves on its own. No Publish needed.' }) : null]));
       var grid = h('div', { class: 'grid2' });
       section.fields.forEach(function (field) {
@@ -1095,7 +1101,7 @@
     var p = $('#bknotify'); if (!p || !Array.isArray(list)) return;
     p.hidden = false;
     p.className = 'muted bk-notify' + (list.length ? '' : ' is-bad');
-    p.textContent = list.length ? 'Requests are emailed to: ' + list.join(', ') : 'Requests are emailed to nobody yet. Ask HAND to set the booking email for this site.';
+    p.textContent = list.length ? 'Requests are emailed to: ' + list.join(', ') : 'Booking requests are not emailed to anyone yet. Ask HAND to set the email they go to.';
     // the deposit: what is asked on confirm, and whether Stripe is wired yet
     if (deposit) p.textContent += ' · Deposit on confirm: ' + bkMoney(deposit.amount, deposit.currency) + (deposit.enabled ? ' through Stripe, held ' + deposit.holdHours + ' h.' : '. Stripe is not connected yet, so nobody is asked for it until it is. ');
     if (deposit && !deposit.enabled && $('#panel-payments')) p.appendChild(h('button', { class: 'btn btn--primary btn--sm bk-notify__btn', type: 'button', 'data-go': 'payments', text: 'Connect Stripe' }));
@@ -1257,7 +1263,7 @@
     if (d.intake && d.intake.length) {
       var grid = h('div', { class: 'grid2' });
       d.intake.forEach(function (f) {
-        var input = f.type === 'select' ? h('select', { name: f.key }, [h('option', { value: '', text: '—' })].concat((f.options || []).map(function (o) { return h('option', { value: o.value, text: o.label }); }))) : f.type === 'textarea' ? h('textarea', { name: f.key }) : h('input', { type: 'text', name: f.key });
+        var input = f.type === 'select' ? h('select', { name: f.key }, [h('option', { value: '', text: 'Pick one' })].concat((f.options || []).map(function (o) { return h('option', { value: o.value, text: o.label }); }))) : f.type === 'textarea' ? h('textarea', { name: f.key }) : h('input', { type: 'text', name: f.key });
         grid.appendChild(h('label', { class: 'field' }, [h('span', { text: f.label }), input]));
       });
       box.appendChild(grid);
