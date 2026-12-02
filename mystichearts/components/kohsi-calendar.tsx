@@ -63,8 +63,9 @@ export function KohsiCalendar({ onHello, onVisit, onHost }: KohsiCalendarProps) 
   }, [status, onVisit, onHost]);
 
   // The site's own layer over Kohsi's element (its shadow root is open): a compact month that
-  // fits the sheet, and a chosen day that rises as a raised card over the whole calendar, the
-  // month dimmed behind it, instead of opening below and pushing the page down. An adopted
+  // fits the sheet, and a chosen day that holds a gathering rises as a raised card over the whole
+  // calendar, the month dimmed behind it, instead of opening below and pushing the page down. An
+  // open day with no gathering only adds a quiet line under the month (2026-12-02). An adopted
   // sheet survives the element's re-renders. To move into Kohsi as an option later.
   useEffect(() => {
     const root = element.current?.shadowRoot;
@@ -206,4 +207,28 @@ const DAY_OVERLAY_CSS = `
   animation: none;
 }
 .kc-day-h { font-size: 1.45em; font-family: var(--font-display), Georgia, serif; font-weight: 400; }
+/* An open day with no gathering answers quietly (koH, 2026-12-02: the card felt too eager and
+   took away the feeling of checking the calendar): a line straight under the month, the calendar
+   left in view. Only a day that holds a gathering rises as the card. */
+.kc-panel:not(:has(.kg-list)) {
+  position: static; z-index: auto; margin: 0.7em 0 0.2em; padding: 0.55em 0.2em;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1em 1em;
+  border: 0; border-block: 1px solid rgba(168, 117, 38, 0.5); border-radius: 0;
+  background: none; box-shadow: none;
+}
+.kc-panel:not(:has(.kg-list)) .kc-panel-top { display: contents; }
+.kc-panel:not(:has(.kg-list)) .kc-day-h { order: 1; font-size: 1.12em; }
+.kc-panel:not(:has(.kg-list)) #kc-close { order: 2; margin-left: auto; font-size: 0.9em; }
+.kc-panel:not(:has(.kg-list)) .kc-visit { order: 3; flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1em 0.9em; margin: 0; padding: 0; border: 0; background: none; }
+.kc-panel:not(:has(.kg-list)) .kc-visit p { margin: 0; }
+.kc-panel:not(:has(.kg-list)) .kc-visit p:has(#kc-visit) { order: 2; }
+.kc-panel:not(:has(.kg-list)) .kc-visit .kg-muted { order: 3; flex: 1 1 100%; font-size: 0.9em; }
+.kc-panel:not(:has(.kg-list)) .kc-visit strong { font-weight: 400; }
+.kc-panel:not(:has(.kg-list)) #kc-visit { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: #7a1a3f; font: inherit; text-decoration: underline; text-underline-offset: 0.2em; }
+.kc-panel:not(:has(.kg-list)) #kc-visit::after { content: " →"; }
+/* the line sits above the legend, so it is in view on a phone; the weeks' note steps aside for it */
+#kc-under:has(#kc-panel-wrap > .kc-panel):not(:has(#kc-panel-wrap .kg-list)) { display: flex; flex-direction: column; }
+#kc-under:has(#kc-panel-wrap > .kc-panel):not(:has(#kc-panel-wrap .kg-list)) > #kc-panel-wrap { order: 1; }
+#kc-under:has(#kc-panel-wrap > .kc-panel):not(:has(#kc-panel-wrap .kg-list)) > :is(.kc-legend, #kc-status, .kc-foot, #kc-past-wrap) { order: 2; }
+#kc-under:has(#kc-panel-wrap > .kc-panel):not(:has(#kc-panel-wrap .kg-list)) > #kc-status { display: none; }
 `;
