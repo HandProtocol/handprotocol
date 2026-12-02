@@ -40,7 +40,7 @@
   --flow-blossom: #c9788a;
 
   /* on the slab */
-  --flow-slab-bg: rgb(8 20 22 / 0.88);
+  --flow-slab-bg: rgb(8 20 22 / 0.78);
   --flow-text: #ece7da;
   --flow-text-quiet: #aea892;
   --flow-text-dim: rgb(143 136 115 / 0.55);
@@ -1370,6 +1370,13 @@
 @media (max-width: 720px), (max-aspect-ratio: 4/5) {
   .flow {
     --flow-pad: 22px;
+    /* glass, not a wall: on a phone the slab covers most of the film, so the film shows through it */
+    --flow-slab-bg: rgb(8 20 22 / 0.58);
+  }
+
+  .flow .flow-booking {
+    -webkit-backdrop-filter: blur(14px) saturate(1.15);
+    backdrop-filter: blur(14px) saturate(1.15);
   }
 
   .flow .flow-main {

@@ -12,6 +12,8 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import type { MediaManifest, RestStateId, UiPosition } from '../config/timeline'
 import type { CinematicSnapshot } from './types'
 import { LivingWater } from './LivingWater'
+import { WaterLoop } from './WaterLoop'
+import serviceLoop from '../media/loops/service.mp4?url'
 import './spatial.css'
 
 export interface SpatialEffectsProps {
@@ -43,6 +45,11 @@ const WATER_LINE: Partial<Record<RestStateId, number>> = {
   DETAILS_IDLE: 0.6,
   CONFIRMING: 0.6,
   COMPLETE_IDLE: 0.64,
+}
+
+/** Rest states with a real water loop cut for their held frame. Keyed by hold time so a retimed manifest drops it. */
+const WATER_CLIP: Partial<Record<RestStateId, { at: number; src: string }>> = {
+  SERVICE_IDLE: { at: 6.5, src: serviceLoop },
 }
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v)
@@ -592,6 +599,11 @@ export function SpatialEffects({ snapshot, manifest, reducedMotion, intensity = 
   // A held frame over water: keep the water moving (see LivingWater).
   const livingWater =
     !reducedMotion && !transition && state.kind === 'rest' && state.idle.mode === 'hold' && effects.ripples
+  const clip = WATER_CLIP[snapshot.target]
+  const waterClip =
+    livingWater && snapshot.media === 'ready' && clip && state.idle.mode === 'hold' && state.idle.at === clip.at
+      ? clip.src
+      : null
 
   const rootRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -683,7 +695,8 @@ export function SpatialEffects({ snapshot, manifest, reducedMotion, intensity = 
     <div ref={rootRef} className="flow-spatial" data-reduced={reducedMotion ? '' : undefined}>
       <div ref={stageRef} className="flow-spatial__stage">
         {children}
-        <LivingWater src={state.poster} active={livingWater} waterLine={WATER_LINE[snapshot.target] ?? 0.6} />
+        <LivingWater src={state.poster} active={livingWater && !waterClip} waterLine={WATER_LINE[snapshot.target] ?? 0.6} />
+        <WaterLoop src={waterClip ?? serviceLoop} active={waterClip !== null} />
       </div>
       <div className="flow-spatial__fx" aria-hidden="true">
         <div className="flow-spatial__mist" style={{ opacity: clamp01(effects.mist) }}>

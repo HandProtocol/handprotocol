@@ -64,6 +64,12 @@
   opacity: 0;
 }
 
+.flow .flow-spatial__water--clip {
+  display: block;
+  object-fit: cover;
+  object-position: 50% 50%;
+}
+
 .flow .flow-spatial__water[data-on] {
   opacity: 1;
   transition: opacity 1.2s ease;
@@ -155,8 +161,11 @@
     display: none;
   }
 
+  /* Lighter than the side scrims: the slab is glass here and does its own darkening. */
   .flow .flow-spatial__scrim--bottom {
     display: block;
+    background:
+      linear-gradient(0deg, rgb(6 13 14 / 0.6) 0%, rgb(6 13 14 / 0.42) 35%, rgb(6 13 14 / 0.16) 55%, transparent 70%);
   }
 }
 

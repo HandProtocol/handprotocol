@@ -10,8 +10,8 @@
  * What the film does:
  *    0.0 –  0.9  the stone cube, almost still
  *    0.9 –  6.5  the cube unfolds into the floating waterworks
- *    6.5 –  8.0  the whole structure, a slow push in            (rest: service)
- *    8.0 – 16.0  dive along the falls into the courtyard pool
+ *    6.5         the whole structure, held                      (rest: service)
+ *    6.5 – 16.0  a slow push in, then the dive along the falls into the courtyard pool
  *   16.0         the courtyard, held                            (rest: date)
  *   16.0 – 20.0  the wall folds in, stairs unfold, the pool spills over
  *   20.0 – 21.0  the waterfall chamber                          (rest: time)
@@ -192,10 +192,13 @@ export const defaultManifest: MediaManifest = {
       id: 'SERVICE_IDLE',
       kind: 'rest',
       label: 'The waterworks',
+      // Held, not looped: the building keeps changing, so a film loop jumps.
+      // WaterLoop plays a steadied cut of 5.5 to 7.9 s over this frame, in
+      // which only the water moves (scripts/water-loop).
       start: 6.5,
-      end: 8.0,
+      end: 6.54,
       rate: 0.35,
-      idle: { mode: 'loop', crossfade: 1.2 },
+      idle: { mode: 'hold', at: 6.5 },
       focal: { x: 0.52, y: 0.5 },
       mobileFocal: { x: 0.64, y: 0.42 },
       ui: { position: 'left', visible: true },
@@ -207,9 +210,9 @@ export const defaultManifest: MediaManifest = {
       id: 'SERVICE_TO_DATE',
       kind: 'transition',
       label: 'Into the courtyard',
-      start: 8.0,
+      start: 6.5,
       end: 16.0,
-      rate: 1.7,
+      rate: 2.0,
       fastRate: 3.4,
       settlesTo: 'DATE_IDLE',
       uiRevealAt: 0.8,
