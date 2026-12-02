@@ -46,7 +46,7 @@ export default async function FundersPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-start justify-between gap-4">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <p className="eyebrow">
             <span className="amber">N</span> · NURTURE · RELATIONSHIPS &amp; VOICE
