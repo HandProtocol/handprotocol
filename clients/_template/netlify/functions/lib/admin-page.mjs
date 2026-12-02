@@ -413,7 +413,7 @@ ${checklistHtml()}
     ${dockHtml(places)}
 
     <div class="savebar" id="savebar" hidden>
-      <span id="savemsg">You have unpublished changes.</span>
+      <span id="savemsg">1 change not on your site yet</span>
       <div class="row">
         <button class="btn btn--ghost btn--sm" id="discard" type="button">Discard</button>
         <button class="btn btn--primary" id="publish" type="button">Publish changes</button>

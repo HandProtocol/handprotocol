@@ -327,7 +327,11 @@ body.has-preview{overflow:hidden}
   .pay__step{padding:1rem 1rem 1rem 3.1rem}
   .pay__step::before{left:.85rem}
   .item{grid-template-columns:1fr}.item__tools{grid-auto-flow:column;justify-content:start}
-  .savebar{border-radius:var(--r-lg);flex-wrap:wrap}
+  .savebar{border-radius:var(--r-lg);flex-wrap:nowrap;gap:.5rem;padding:.45rem .45rem .45rem .85rem;width:calc(100% - 1rem);font-size:.875rem;line-height:1.25}
+  .savebar #savemsg{flex:1;min-width:0}
+  .savebar .row{flex-wrap:nowrap;gap:.4rem}
+  .savebar .btn{padding:.6rem .8rem;min-height:40px}
+  body.has-savebar .main{padding-bottom:calc(11rem + env(safe-area-inset-bottom,0px))}
   .task{padding:.9rem;gap:.7rem}
   .looks{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
   .preview__bar{flex-wrap:wrap}
@@ -403,3 +407,6 @@ body.has-preview{overflow:hidden}
 .hcard--bad{border-color:rgb(var(--bad-rgb) / .6)}
 .list li.list__fail{display:block;padding:0;border:0;background:none}
 #bkfail{margin:.8rem 0}
+/* Hours and days off save on their own: a quiet status line, no Publish */
+.instant{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:.4rem;font-size:.875rem;color:var(--ink-3)}
+.instant.is-saved{color:var(--ok)}.instant.is-bad{color:var(--bad);font-weight:600}

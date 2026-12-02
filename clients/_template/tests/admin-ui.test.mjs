@@ -58,10 +58,14 @@ async function boot(routes, hash = '#home') {
   const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ||= []).push(f); } };
   const location = { hash, search: '', host: 'example.test', hostname: 'example.test', reload() {} };
   const res = (status, data) => ({ status, ok: status < 400, json: async () => data });
-  const fetch = async (path) => {
-    const hit = routes[String(path).split('?')[0]];
+  const calls = [];
+  const fetch = async (path, opts = {}) => {
+    const body = opts.body ? JSON.parse(opts.body) : undefined;
+    calls.push({ method: opts.method || 'GET', path, body });
+    let hit = routes[String(path).split('?')[0]];
+    if (typeof hit === 'function') hit = hit(opts.method || 'GET', body);
     if (hit === undefined) return res(404, { ok: false, error: 'not stubbed: ' + path });
-    return typeof hit === 'number' ? res(hit, { ok: false, error: 'Request failed (' + hit + ')' }) : res(200, Object.assign({ ok: true }, typeof hit === 'function' ? hit() : hit));
+    return typeof hit === 'number' ? res(hit, { ok: false, error: 'Request failed (' + hit + ')' }) : res(200, Object.assign({ ok: true }, hit));
   };
   const ctx = vm.createContext({
     window: win, document: doc, location, fetch, console, setTimeout, clearTimeout, URLSearchParams, Intl, Date, JSON, Math, Promise,
@@ -75,7 +79,7 @@ async function boot(routes, hash = '#home') {
   await settle();
   const $ = (s) => doc.querySelector(s);
   const goTo = async (h) => { location.hash = h; (win.listeners.popstate || []).forEach((f) => f()); await settle(); };
-  return { $, goTo, routes };
+  return { $, goTo, routes, calls };
 }
 
 const BASE = () => ({
@@ -140,3 +144,43 @@ for (const [place, path, list] of [['editors', '/api/admin/editors', '#editorlis
     assert.ok(tryAgain(ul));
   });
 }
+
+// Words and info waits for Publish; Hours and days off (the calendar section) saves on its own.
+function contentRoutes() {
+  let published = { hero: { title: 'Hello' }, calendar: { lead: '4' } };
+  return Object.assign(BASE(), {
+    '/api/content': () => ({ site: { slug: 'test', name: 'Test' }, media: [], content: JSON.parse(JSON.stringify(published)),
+      schema: [{ key: 'hero', label: 'Top of the page', fields: [{ key: 'title', type: 'text', label: 'Title', max: 60 }] },
+        { key: 'calendar', label: 'Hours and days off', fields: [{ key: 'lead', type: 'text', label: 'Notice needed', max: 4 }] }] }),
+    '/api/admin/content': (method, body) => {
+      if (method === 'PATCH') for (const [path, v] of Object.entries(body.set)) { const [a, b] = path.split('.'); published[a] = Object.assign({}, published[a], { [b]: v }); }
+      return { content: JSON.parse(JSON.stringify(published)) };
+    },
+  });
+}
+const inputIn = ($, path) => { const form = $('#contentform'); return [...form.walk()].find((x) => x.dataset.path === path).children.find((x) => x.tagName === 'INPUT'); };
+const type = async (input, value) => { input.value = value; (input.listeners.input || []).forEach((f) => f({ target: input })); await settle(); };
+
+test('save bar: shows on Words and info with a waiting change, and only there', async () => {
+  const { $, goTo } = await boot(contentRoutes(), '#content');
+  await type(inputIn($, 'hero.title'), 'Hello there');
+  assert.equal($('#savebar').hidden, false);
+  assert.match($('#savemsg').textContent, /1 change not on your site yet/);
+  for (const place of ['#payments', '#editors', '#history', '#home']) {
+    await goTo(place);
+    assert.equal($('#savebar').hidden, true, 'no save bar on ' + place);
+  }
+  await goTo('#content');
+  assert.equal($('#savebar').hidden, false);
+});
+
+test('Hours and days off save on their own: no Publish, no save bar, a saved tick', async () => {
+  const { $, calls } = await boot(contentRoutes(), '#content/calendar');
+  await type(inputIn($, 'calendar.lead'), '24');
+  await new Promise((r) => setTimeout(r, 900));
+  const patch = calls.find((c) => c.method === 'PATCH' && c.path === '/api/admin/content');
+  assert.deepEqual(patch && patch.body, { set: { 'calendar.lead': '24' } });
+  assert.equal(calls.some((c) => c.method === 'PUT'), false, 'nothing published in full');
+  assert.equal($('#savebar').hidden, true);
+  assert.match($('#instant-calendar').textContent, /Saved/);
+});
