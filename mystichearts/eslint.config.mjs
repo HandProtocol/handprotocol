@@ -5,6 +5,10 @@ const eslintConfig = [
   ...nextVitals,
   ...nextTypescript,
   {
+    // Static export with images.unoptimized: next/image adds nothing over a plain <img> here.
+    rules: { "@next/next/no-img-element": "off" },
+  },
+  {
     ignores: [".next/**", ".next/dev/**", "next-env.d.ts", "node_modules/**", "out/**"],
   },
 ];

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
     siteName: "Mystic Hearts Healing Collective",
     title: FAIRY_BALL.title,
     description: DESCRIPTION,
-    images: ["/assets/images/fairy-ball-poster.jpg"],
+    images: ["/assets/images/hero-pergola-poster.jpg"],
   },
 };
 

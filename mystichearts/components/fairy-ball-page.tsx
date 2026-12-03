@@ -6,6 +6,10 @@ import Image from "next/image";
 import { useEffect, useState, type CSSProperties } from "react";
 import { FAIRY_BALL } from "./events";
 
+// After the night (showUntil), the page thanks people and asks how it felt instead of selling
+// tickets. Read once when the module loads: the static build and the browser agree once it is past.
+const isPast = Date.now() > Date.parse(FAIRY_BALL.showUntil);
+
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const EASE = [0.2, 0.7, 0.2, 1] as const;
@@ -110,6 +114,21 @@ export function FairyBallPage() {
             </div>
           </motion.dl>
 
+          {isPast ? (
+            <>
+              <motion.div className="fb-actions" variants={rise} initial="hidden" animate="visible" custom={0.74}>
+                <a className="btn btn-gold" href={FAIRY_BALL.feedbackHref}>
+                  <Feather size={18} aria-hidden="true" />
+                  Share how it felt
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              </motion.div>
+              <motion.p className="fb-note" variants={rise} initial="hidden" animate="visible" custom={0.82}>
+                The night has passed. Thank you to everyone who danced with us.
+              </motion.p>
+            </>
+          ) : (
+            <>
           <motion.div className="fb-actions" variants={rise} initial="hidden" animate="visible" custom={0.74}>
             {hasTickets ? (
               <a className="btn btn-gold" href={FAIRY_BALL.partifulUrl} target="_blank" rel="noopener noreferrer">
@@ -131,6 +150,8 @@ export function FairyBallPage() {
           <motion.p className="fb-note" variants={rise} initial="hidden" animate="visible" custom={0.82}>
             Everyone signs a short waiver before the night. It takes about three minutes.
           </motion.p>
+            </>
+          )}
           <motion.p className="fb-presenters" variants={rise} initial="hidden" animate="visible" custom={0.9}>
             {FAIRY_BALL.presenters}
           </motion.p>

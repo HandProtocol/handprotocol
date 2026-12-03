@@ -6,6 +6,14 @@ export const metadata: Metadata = {
   title: PRIVACY.meta.title,
   description: PRIVACY.meta.description,
   alternates: { canonical: "/privacy/" },
+  openGraph: {
+    type: "website",
+    url: "/privacy/",
+    siteName: "Mystic Hearts Healing Collective",
+    title: PRIVACY.meta.title,
+    description: PRIVACY.meta.description,
+    images: ["/assets/images/hero-pergola-poster.jpg"],
+  },
 };
 
 // /privacy: what the reflection form, Say hello and the newsletter keep, in plain words.

@@ -143,7 +143,10 @@ export const PRIVACY = {
     {
       title: "Who reads it",
       body: [
-        "Only the collective's team, and the few people who keep our booking and mail system running. A copy of reflections and newsletter sign-ups is kept in a spreadsheet in the collective's own account, so the team can read them in one place.",
+        // Add back once the Google Sheet mirror is connected (kohsi/deploy/google-sheet-mirror): "A copy of
+        // reflections and newsletter sign-ups is kept in a spreadsheet in the collective's own account, so the
+        // team can read them in one place."
+        "Only the collective's team, and the few people who keep our booking and mail system running.",
         "We never sell, rent or trade what you share.",
       ],
     },

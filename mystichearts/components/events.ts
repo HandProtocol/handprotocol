@@ -27,6 +27,8 @@ export const FAIRY_BALL = {
   // set this to `${basePath}/assets/images/fairy-ball-poster.jpg`. Empty: the drawn card shows.
   poster: "",
   waiverHref: `${basePath}/waiver/`,
+  // After the night: the page asks how it felt (the feedback page preselects the ball).
+  feedbackHref: `${basePath}/feedback/?from=fairy-ball`,
   // Happening soon shows the ball from the site itself until this moment (2am Austin time, the
   // night after), whether or not Kohsi lists it, so the homepage always leads to its page.
   showUntil: "2026-11-12T08:00:00Z",

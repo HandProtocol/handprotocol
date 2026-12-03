@@ -83,7 +83,7 @@ export function WaiverPage() {
     heading.current?.focus();
   }, [step, done]);
 
-  const published = load.state === "ready" ? load.forms : [];
+  const published = useMemo(() => (load.state === "ready" ? load.forms : []), [load]);
   const offered = REASONS.filter((reason) => !reason.needs || published.some((form) => form.key === reason.needs));
   const chosen = useMemo(() => {
     const keys = new Set(REASONS.filter((reason) => reasons.has(reason.key)).flatMap((reason) => reason.forms));

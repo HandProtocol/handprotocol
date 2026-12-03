@@ -1,0 +1,4 @@
+# Every other host this Netlify project answers on goes to the one real address (SEO audit 2026-11-30).
+https://mysticheartshealing.netlify.app/*  https://mysticheartshealing.com/:splat  301!
+https://mhh.handprotocol.org/*  https://mysticheartshealing.com/:splat  301!
+http://mhh.handprotocol.org/*  https://mysticheartshealing.com/:splat  301!
