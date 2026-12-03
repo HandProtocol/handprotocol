@@ -117,14 +117,52 @@ from = "/legacy"
 to = "/legacy/"
 status = 301
 
+# Three Hands Healing lives on 3handshealing.com (old path renamed 2026-11-15; gallery stays at /3handshealing/styles/)
 [[redirects]]
 from = "/threehandshealing"
-to = "/threehandshealing/"
+to = "https://3handshealing.com/"
 status = 301
+force = true
 
 [[redirects]]
-from = "/threehandshealing/styles"
-to = "/threehandshealing/styles/"
+from = "/threehandshealing/"
+to = "https://3handshealing.com/"
+status = 301
+force = true
+
+[[redirects]]
+from = "/threehandshealing/index.html"
+to = "https://3handshealing.com/"
+status = 301
+force = true
+
+[[redirects]]
+from = "/threehandshealing/*"
+to = "/3handshealing/:splat"
+status = 301
+force = true
+
+[[redirects]]
+from = "/3handshealing"
+to = "https://3handshealing.com/"
+status = 301
+force = true
+
+[[redirects]]
+from = "/3handshealing/"
+to = "https://3handshealing.com/"
+status = 301
+force = true
+
+[[redirects]]
+from = "/3handshealing/index.html"
+to = "https://3handshealing.com/"
+status = 301
+force = true
+
+[[redirects]]
+from = "/3handshealing/styles"
+to = "/3handshealing/styles/"
 status = 301
 
 # KC Collective (Kimberly): client site + design directions (web/kc-collective/)
@@ -469,7 +507,7 @@ status = 301
 
 # Three Hands Healing design-style portfolio — client preview, keep out of search.
 [[headers]]
-  for = "/threehandshealing/styles/*"
+  for = "/3handshealing/styles/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
 
@@ -548,7 +586,7 @@ status = 301
 # holding the day-long *.js/*.css cache above (seen 2026-09-04: fresh HTML said
 # twenty-seven styles, cached gallery.js still rendered seventeen).
 [[headers]]
-  for = "/threehandshealing/styles/*"
+  for = "/3handshealing/styles/*"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 

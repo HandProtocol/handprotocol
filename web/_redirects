@@ -11,8 +11,17 @@ http://gofundme.handprotocol.org/*   https://www.gofundme.com/f/help-hand-protoc
 /discovery              /discovery/                301
 /cafenenai              /cafenenai/                301
 /legacy                 /legacy/                   301
-/threehandshealing      /threehandshealing/         301
-/threehandshealing/styles /threehandshealing/styles/  301
+# Three Hands Healing lives on its own domain; the old /threehandshealing/
+# path (renamed 2026-11-15) and the HAND-hosted copy both send people there.
+# The design gallery stays at /3handshealing/styles/.
+/threehandshealing            https://3handshealing.com/  301!
+/threehandshealing/           https://3handshealing.com/  301!
+/threehandshealing/index.html https://3handshealing.com/  301!
+/threehandshealing/*          /3handshealing/:splat       301!
+/3handshealing                https://3handshealing.com/  301!
+/3handshealing/               https://3handshealing.com/  301!
+/3handshealing/index.html     https://3handshealing.com/  301!
+/3handshealing/styles         /3handshealing/styles/      301
 /kc-collective           /kc-collective/            301
 /kc-collective/styles    /kc-collective/styles/     301
 /kccollective            /kc-collective/            301
