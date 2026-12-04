@@ -48,10 +48,10 @@ export function BookingContainer({ booking, visible, position, onCue, express, o
   const view: BookingStep | 'boot' | 'express' = state.boot === 'ready' ? step : 'boot'
 
   // The ending outlives a reset by one fade.
-  const kept = useRef<{ result: BookingResult; service: Service } | null>(null)
+  const kept = useRef<{ result: BookingResult; service: Service; email: string } | null>(null)
   if (state.result) {
     const service = state.services.find((item) => item.key === state.result?.serviceKey) ?? state.service
-    if (service) kept.current = { result: state.result, service }
+    if (service) kept.current = { result: state.result, service, email: state.customer.email.trim() }
   }
 
   /* ---------- focus and the spoken step ---------- */
@@ -228,7 +228,7 @@ export function BookingContainer({ booking, visible, position, onCue, express, o
     } else {
       lede = 'Somewhere in infinity, we made time to meet.'
       body = kept.current ? (
-        <Confirmation result={kept.current.result} service={kept.current.service} adapter={adapter} displayZone={state.displayZone} onAgain={actions.reset} />
+        <Confirmation result={kept.current.result} service={kept.current.service} email={kept.current.email} adapter={adapter} displayZone={state.displayZone} onAgain={actions.reset} />
       ) : null
     }
   }

@@ -1030,6 +1030,12 @@
   color: var(--flow-text);
 }
 
+/* A long address must wrap inside the slab on a phone, not push it sideways. */
+.flow .flow-done__email {
+  color: var(--flow-text);
+  overflow-wrap: anywhere;
+}
+
 .flow .flow-done__details {
   border-top: 1px solid var(--flow-hair);
 }
