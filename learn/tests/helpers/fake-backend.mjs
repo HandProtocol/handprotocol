@@ -1,0 +1,291 @@
+// A faked global fetch standing in for Supabase REST (PostgREST), the
+// rate_take RPC, Telegram and Resend. No network, no real secrets: every
+// env value below is an obvious fake. Any other URL is recorded and throws.
+
+import crypto from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadCjs } from './load-cjs.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const REPO = path.resolve(HERE, '../../..');
+export const API_FILE = path.join(REPO, 'netlify/functions/learn-api.js');
+
+export const FAKE_ENV = {
+  SUPABASE_URL: 'https://fake-project.supabase.test',
+  SUPABASE_SERVICE_ROLE_KEY: 'fake-service-role-key',
+  LEARN_SESSION_SECRET: 'fake-session-secret',
+  LEARN_COACH_PASSWORD: 'fake-coach-password',
+  TELEGRAM_BOT_TOKEN: 'fake-bot-token',
+  FORUM_GROUP_ID: '-1000000000000',
+  ALERTS_TOPIC_ID: '11',
+  ACTIVITY_TOPIC_ID: '22',
+  RESEND_API_KEY: 're_fake_key',
+  EMAIL_FROM: 'HAND Test <test@handprotocol.org>',
+  EMAIL_TO_OPS: 'ops-test@handprotocol.org',
+  EMAIL_DAILY_CAP: '1000',
+};
+const CLEARED_ENV = ['DEMOS_PITCH_PASSWORD'];
+
+const STATUS_CHECK = ['in_progress', 'complete', 'stuck'];
+
+function nowIso() {
+  return new Date().toISOString();
+}
+
+function defaultsFor(table, seq) {
+  const now = nowIso();
+  switch (table) {
+    case 'course_learners':
+      return {
+        id: crypto.randomUUID(), created_at: now, last_seen_at: now, mode: 'solo',
+        course_key: 'claude-code-101', graduated_at: null, notes: null,
+      };
+    case 'course_progress':
+      return {
+        id: crypto.randomUUID(), course_key: 'claude-code-101', status: 'in_progress',
+        checkpoint: null, updated_at: now,
+      };
+    case 'course_pins':
+      return {
+        id: crypto.randomUUID(), course_key: 'claude-code-101', title: null, note: null,
+        created_at: now, resolved_at: null,
+      };
+    case 'course_events':
+      return { id: seq, created_at: now, lesson_key: null, detail: null };
+    default:
+      throw new Error(`fake supabase: unknown table ${table}`);
+  }
+}
+
+function parseQuery(search) {
+  const params = new URLSearchParams(search);
+  const filters = [];
+  let select = null;
+  let order = null;
+  let limit = null;
+  let onConflict = null;
+  for (const [k, v] of params) {
+    if (k === 'select') select = v;
+    else if (k === 'order') order = v;
+    else if (k === 'limit') limit = Number(v);
+    else if (k === 'on_conflict') onConflict = v.split(',');
+    else if (v.startsWith('eq.')) filters.push([k, v.slice(3)]);
+    else throw new Error(`fake supabase: unsupported filter ${k}=${v}`);
+  }
+  return { filters, select, order, limit, onConflict };
+}
+
+function matches(row, filters) {
+  return filters.every(([k, v]) => String(row[k]) === v);
+}
+
+function project(row, select) {
+  if (!select || select === '*') return { ...row };
+  const out = {};
+  for (const col of select.split(',')) out[col] = row[col] === undefined ? null : row[col];
+  return out;
+}
+
+function respond(status, body) {
+  if (status === 204) return new Response(null, { status });
+  const text = body === undefined ? '' : JSON.stringify(body);
+  return new Response(text, { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+export function createBackend() {
+  const backend = {
+    tables: { course_learners: [], course_progress: [], course_pins: [], course_events: [] },
+    telegram: [],
+    emails: [],
+    rateCalls: [],
+    restCalls: [],
+    unexpected: [],
+    // (bucket, key) => true (allowed) | false (over limit) | 'error' (500) | 'throw'
+    rate: () => true,
+    // (method, table) => status code to fail with, or null
+    failRest: () => null,
+    eventSeq: 1,
+  };
+
+  function checkRow(table, row) {
+    if (table === 'course_progress' && !STATUS_CHECK.includes(row.status)) {
+      return respond(400, { code: '23514', message: `status check violated: ${row.status}` });
+    }
+    return null;
+  }
+
+  function rest(method, table, search, headers, rawBody) {
+    backend.restCalls.push({ method, table, search });
+    const forced = backend.failRest(method, table);
+    if (forced) return respond(forced, { message: 'forced failure' });
+
+    const rows = backend.tables[table];
+    if (!rows) return respond(404, { message: `no table ${table}` });
+    const q = parseQuery(search);
+    const prefer = String(headers.Prefer || '');
+
+    if (method === 'GET') {
+      let out = rows.filter((r) => matches(r, q.filters));
+      if (q.order) {
+        const [col, dir] = q.order.split('.');
+        out = out.slice().sort((a, b) => (a[col] < b[col] ? -1 : a[col] > b[col] ? 1 : 0));
+        if (dir === 'desc') out.reverse();
+      }
+      if (q.limit != null) out = out.slice(0, q.limit);
+      return respond(200, out.map((r) => project(r, q.select)));
+    }
+
+    if (method === 'POST') {
+      const body = JSON.parse(rawBody);
+      const list = Array.isArray(body) ? body : [body];
+      const written = [];
+      for (const input of list) {
+        if (table === 'course_learners') {
+          const dup = rows.find((r) => r.email.toLowerCase() === String(input.email).toLowerCase());
+          if (dup) return respond(409, { code: '23505', message: 'duplicate email' });
+        }
+        const existing = q.onConflict
+          ? rows.find((r) => q.onConflict.every((c) => String(r[c]) === String(input[c])))
+          : null;
+        if (existing) {
+          if (prefer.includes('ignore-duplicates')) continue;
+          if (!prefer.includes('merge-duplicates')) {
+            return respond(409, { code: '23505', message: 'duplicate key' });
+          }
+          const next = { ...existing, ...input };
+          const bad = checkRow(table, next);
+          if (bad) return bad;
+          Object.assign(existing, input);
+          written.push(existing);
+        } else {
+          const row = { ...defaultsFor(table, backend.eventSeq), ...input };
+          if (table === 'course_events') backend.eventSeq += 1;
+          const bad = checkRow(table, row);
+          if (bad) return bad;
+          rows.push(row);
+          written.push(row);
+        }
+      }
+      if (prefer.includes('return=representation')) return respond(201, written);
+      return respond(201);
+    }
+
+    if (method === 'PATCH') {
+      const patch = JSON.parse(rawBody);
+      for (const r of rows.filter((row) => matches(row, q.filters))) Object.assign(r, patch);
+      return respond(204);
+    }
+
+    return respond(405, { message: `unsupported ${method}` });
+  }
+
+  backend.fetch = async (url, init = {}) => {
+    const u = new URL(String(url));
+    const method = (init.method || 'GET').toUpperCase();
+    const headers = init.headers || {};
+
+    if (u.origin === FAKE_ENV.SUPABASE_URL) {
+      if (u.pathname === '/rest/v1/rpc/rate_take') {
+        const b = JSON.parse(init.body);
+        backend.rateCalls.push({
+          bucket: b.p_bucket, key: b.p_key, window: b.p_window_seconds, limit: b.p_limit,
+        });
+        const verdict = backend.rate(b.p_bucket, b.p_key);
+        if (verdict === 'throw') throw new TypeError('fetch failed (fake network down)');
+        if (verdict === 'error') return respond(500, { message: 'fake rate_take error' });
+        return respond(200, verdict === true);
+      }
+      const m = u.pathname.match(/^\/rest\/v1\/([a-z_]+)$/);
+      if (m) return rest(method, m[1], u.search, headers, init.body);
+    }
+    if (u.origin === 'https://api.telegram.org') {
+      backend.telegram.push(JSON.parse(init.body));
+      return respond(200, { ok: true });
+    }
+    if (u.href === 'https://api.resend.com/emails') {
+      backend.emails.push(JSON.parse(init.body));
+      return respond(200, { id: `fake-${backend.emails.length}` });
+    }
+    backend.unexpected.push(`${method} ${u.href}`);
+    throw new Error(`unexpected network call in test: ${method} ${u.origin}${u.pathname}`);
+  };
+
+  return backend;
+}
+
+// Installs fake env + fetch, loads a fresh copy of learn-api.js, and returns
+// helpers. Call restore() in an after/afterEach hook.
+export function setup({ env = {} } = {}) {
+  const savedEnv = {};
+  const allKeys = new Set([...Object.keys(FAKE_ENV), ...CLEARED_ENV, ...Object.keys(env)]);
+  for (const k of allKeys) savedEnv[k] = process.env[k];
+  for (const k of CLEARED_ENV) delete process.env[k];
+  Object.assign(process.env, FAKE_ENV);
+  for (const [k, v] of Object.entries(env)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+
+  const backend = createBackend();
+  const savedFetch = globalThis.fetch;
+  globalThis.fetch = backend.fetch;
+  const savedWarn = console.warn;
+  const savedError = console.error;
+  const logs = [];
+  console.warn = (...a) => logs.push(['warn', a.map(String).join(' ')]);
+  console.error = (...a) => logs.push(['error', a.map(String).join(' ')]);
+
+  const api = loadCjs(API_FILE);
+
+  async function call(body, { ip = '203.0.113.7', method = 'POST', raw } = {}) {
+    const res = await api.handler({
+      httpMethod: method,
+      headers: { 'x-nf-client-connection-ip': ip },
+      body: raw !== undefined ? raw : JSON.stringify(body),
+    });
+    let json = null;
+    try {
+      json = JSON.parse(res.body);
+    } catch (_) {
+      json = null; // non-JSON body; the assertion on status will say what happened
+    }
+    return { status: res.statusCode, json, headers: res.headers };
+  }
+
+  async function signup(overrides = {}) {
+    const res = await call({
+      action: 'signup',
+      name: 'Test Learner',
+      email: `learner-${crypto.randomUUID().slice(0, 8)}@example.com`,
+      passcode: 'fake-passcode-123',
+      mode: 'solo',
+      website: '',
+      ...overrides,
+    });
+    if (res.status !== 200) throw new Error(`signup helper failed: ${res.status} ${JSON.stringify(res.json)}`);
+    return res.json;
+  }
+
+  function restore() {
+    globalThis.fetch = savedFetch;
+    console.warn = savedWarn;
+    console.error = savedError;
+    for (const [k, v] of Object.entries(savedEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+
+  return { api, backend, call, signup, restore, logs };
+}
+
+export function progressRow(backend, learnerId, lesson) {
+  return backend.tables.course_progress.find(
+    (r) => r.learner_id === learnerId && r.lesson_key === lesson
+  );
+}
+
+export function pingsMatching(backend, re) {
+  return backend.telegram.filter((m) => re.test(m.text));
+}
