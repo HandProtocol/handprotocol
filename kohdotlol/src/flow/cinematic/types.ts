@@ -3,10 +3,12 @@ import type { CinematicStateId, MediaManifest, RestStateId } from '../config/tim
 /**
  * pending  the film is still loading; posters stand in
  * ready    the film plays
- * static   posters only, by choice (reduced motion, save-data)
+ * static   posters only, by choice (the visitor's reduced motion setting)
+ * blocked  the browser would not start the film by itself (autoplay refused, or the load never began
+ *          before any tap); posters stand in and the first tap anywhere starts the film
  * failed   the film could not load or play; posters only, booking carries on
  */
-export type MediaStatus = 'pending' | 'ready' | 'static' | 'failed'
+export type MediaStatus = 'pending' | 'ready' | 'static' | 'blocked' | 'failed'
 
 export type Pace = 'cinematic' | 'fast'
 

@@ -6,7 +6,7 @@ export type MotionSetting = 'auto' | 'full' | 'reduced'
 export interface Preferences {
   /** Off until the visitor turns it on. Never plays by itself. */
   sound: boolean
-  /** auto follows prefers-reduced-motion. */
+  /** full (the default) plays the film; auto follows prefers-reduced-motion; reduced keeps to stills. */
   motion: MotionSetting
   pace: Pace
   /** True once this browser has watched the awakening. */

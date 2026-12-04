@@ -131,10 +131,11 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
   let manifest = manifestIn
   let pace: Pace = options.pace ?? 'cinematic'
   let reduced = options.reducedMotion ?? false
+  // Save-Data no longer means stills (koH wants the film on phones): it picks the lightest film instead.
   const saveData = readSaveData()
   let destroyed = false
 
-  const wantsStatic = (): boolean => reduced || saveData
+  const wantsStatic = (): boolean => reduced
 
   /* ---------- snapshot ---------- */
 
@@ -377,7 +378,9 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
           const name = (error as { name?: string } | null)?.name
           if (name === 'AbortError') return // superseded by a pause or a seek: normal
           if (!layers || (layers[0] !== layer && layers[1] !== layer)) return
-          fail()
+          // Autoplay refused (iOS Low Power Mode, a strict browser setting): posters until the first tap.
+          if (name === 'NotAllowedError') block()
+          else fail()
         })
       }
     } else if (!should && !el.paused) {
@@ -434,7 +437,7 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
   function loadFilm(): void {
     if (!els || !layers || draft.media !== 'pending') return
     if (chosenSrc === null) {
-      const shortSide = Math.min(window.innerWidth || 0, window.innerHeight || 0) || 720
+      const shortSide = saveData ? 0 : Math.min(window.innerWidth || 0, window.innerHeight || 0) || 720
       const probe = layers[0].el
       const source = pickSource(manifest.sources, shortSide, (type) => probe.canPlayType(type) !== '')
       if (!source) {
@@ -470,7 +473,7 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
         filmLoaded = true
       } else {
         commit({ loadProgress: Math.min(0.99, Math.round(loadFraction(end, need) * 100) / 100) })
-        if (!hidden && now() - lastLoadChange > LOAD_STALL_MS) fail()
+        if (!hidden && now() - lastLoadChange > LOAD_STALL_MS) stalled()
         return
       }
     }
@@ -505,6 +508,72 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     lastAdvanceAt = now()
     enterRest(draft.target)
     paint()
+  }
+
+  /* ---------- autoplay refused: posters, and the film starts on the first tap ---------- */
+
+  // A tap, click or key the page has seen. Before one, a refused play() or a load that never
+  // starts is most likely the browser waiting for a gesture (iOS Low Power Mode does both).
+  let gestured = false
+  let gestureOff: (() => void) | null = null
+  // The events a browser counts as a user activation (pointerup and touchend for touch, click, keydown).
+  const GESTURES = ['pointerup', 'touchend', 'click', 'keydown'] as const
+
+  function armGesture(): void {
+    if (gestureOff || typeof document === 'undefined') return
+    const onGesture = (event: Event): void => {
+      if (event instanceof KeyboardEvent && (event.key === 'Tab' || event.key === 'Shift')) return
+      gestured = true
+      if (draft.media === 'blocked') unblock()
+      disarmGesture()
+    }
+    for (const type of GESTURES) document.addEventListener(type, onGesture, { capture: true, passive: true })
+    gestureOff = () => {
+      for (const type of GESTURES) document.removeEventListener(type, onGesture, { capture: true })
+    }
+  }
+
+  function disarmGesture(): void {
+    gestureOff?.()
+    gestureOff = null
+  }
+
+  /** The browser will not play (or load) the film by itself yet: posters stand in, and the next tap tries again. */
+  function block(): void {
+    if (destroyed || (draft.media !== 'pending' && draft.media !== 'ready')) return
+    const wasReady = draft.media === 'ready'
+    commit({ media: 'blocked', loadProgress: 1 })
+    toPosters(wasReady)
+    publish()
+    armGesture()
+  }
+
+  /** Inside the tap: let both elements play (a muted play() then pause() is what unlocks them), then load as usual. */
+  function unblock(): void {
+    if (destroyed || draft.media !== 'blocked') return
+    if (layers) {
+      for (const layer of layers) {
+        const el = layer.el
+        el.muted = true
+        try {
+          const attempt = el.play()
+          if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {})
+          el.pause()
+        } catch {
+          /* no source yet: the gesture still counts for this element */
+        }
+      }
+    }
+    lastLoadChange = now()
+    commit({ media: 'pending', loadProgress: filmLoaded ? 1 : 0 })
+    if (els) loadFilm()
+    publish()
+  }
+
+  /** Loading went nowhere. Before any tap that may be the browser waiting for one; after a tap it is a real failure. */
+  function stalled(): void {
+    if (gestured) fail()
+    else block()
   }
 
   function fail(): void {
@@ -1079,7 +1148,7 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       reduced = next
       const media: MediaStatus = draft.media
       if (wantsStatic()) {
-        if (media === 'pending' || media === 'ready') {
+        if (media === 'pending' || media === 'ready' || media === 'blocked') {
           commit({ media: 'static', loadProgress: 1 })
           toPosters(media === 'ready')
         }
@@ -1167,6 +1236,7 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     destroy() {
       if (destroyed) return
       detach()
+      disarmGesture()
       destroyed = true
       stopPosterTravel()
       cancelAnimationFrame(raf)

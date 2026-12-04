@@ -1,19 +1,25 @@
 /**
  * Visitor preferences: one tiny external store shared by every component that
- * calls usePreferences(), persisted to localStorage and resolved against the
- * system's prefers-reduced-motion (live).
+ * calls usePreferences(), persisted to localStorage. The film plays by default ('full');
+ * only the 'auto' setting follows the system's prefers-reduced-motion (live).
  */
 import { useMemo, useSyncExternalStore } from 'react'
 import type { Pace } from '../cinematic/types'
 import type { MotionSetting, Preferences, PreferencesApi } from './types'
 
 const STORAGE_KEY = 'kohlol.flow.prefs'
-const VERSION = 1
+/**
+ * 2: the film plays by default (motion 'full'), whatever the system's reduce-motion setting says;
+ * koH's call, so phones get the film rather than stills. Version 1 stored 'auto' as its default,
+ * so a stored 'auto' from then is read as 'full'; the rest of a version 1 record is kept.
+ * 'auto' (follow the system) and 'reduced' stay one tap away in the corner controls.
+ */
+const VERSION = 2
 const REDUCE_QUERY = '(prefers-reduced-motion: reduce)'
 
 export const defaultPreferences: Preferences = {
   sound: false,
-  motion: 'auto',
+  motion: 'full',
   pace: 'cinematic',
   seenIntro: false,
   express: false,
@@ -40,6 +46,12 @@ function sanitize(raw: unknown): Preferences {
   return out
 }
 
+/** Version 1 to 2: 'auto' was the default then, so it becomes the new default; everything else carries over. */
+export function migrateV1(raw: unknown): Preferences {
+  const prefs = sanitize(raw)
+  return prefs.motion === 'auto' ? { ...prefs, motion: 'full' } : prefs
+}
+
 function storage(): Storage | null {
   try {
     return typeof window === 'undefined' ? null : window.localStorage
@@ -53,8 +65,9 @@ function readStored(): Preferences {
     const raw = storage()?.getItem(STORAGE_KEY)
     if (!raw) return { ...defaultPreferences }
     const parsed = JSON.parse(raw) as { v?: unknown; prefs?: unknown }
-    if (!parsed || parsed.v !== VERSION) return { ...defaultPreferences }
-    return sanitize(parsed.prefs)
+    if (parsed?.v === VERSION) return sanitize(parsed.prefs)
+    if (parsed?.v === 1) return migrateV1(parsed.prefs)
+    return { ...defaultPreferences }
   } catch {
     return { ...defaultPreferences }
   }
