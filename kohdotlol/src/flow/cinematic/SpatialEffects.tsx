@@ -41,7 +41,7 @@ const SCRIM_GAIN = 1.4
 const WATER_LINE: Partial<Record<RestStateId, number>> = {
   SERVICE_IDLE: 0.42,
   DATE_IDLE: 0.62,
-  TIME_IDLE: 0.6,
+  TIME_IDLE: 0.46,
   DETAILS_IDLE: 0.6,
   CONFIRMING: 0.6,
   COMPLETE_IDLE: 0.64,
