@@ -7,12 +7,14 @@ import { durationLabel } from './copy'
 interface Props {
   result: BookingResult
   service: Service
+  /** Where Kohsi sends the receipt. Empty when the visitor gave none. */
+  email: string
   adapter: BookingAdapter
   displayZone: string
   onAgain: () => void
 }
 
-export function Confirmation({ result, service, adapter, displayZone, onAgain }: Props) {
+export function Confirmation({ result, service, email, adapter, displayZone, onAgain }: Props) {
   const requested = result.status !== 'confirmed'
   const zone = zoneLabel(displayZone, result.startsAt)
 
@@ -29,12 +31,24 @@ export function Confirmation({ result, service, adapter, displayZone, onAgain }:
           <>
             <p className="flow-done__state">Your request is with koH.</p>
             <p>
+              {email ? (
+                <>
+                  A receipt is on its way to <span className="flow-done__email">{email}</span>.{' '}
+                </>
+              ) : null}
               {service.confirmNote ? `${service.confirmNote} ` : ''}
-              You will get an email when it is confirmed.
+              You will get another email when it is confirmed.
             </p>
           </>
         ) : (
-          <p className="flow-done__state">You are booked.</p>
+          <>
+            <p className="flow-done__state">You are booked.</p>
+            {email ? (
+              <p>
+                The details are on their way to <span className="flow-done__email">{email}</span>.
+              </p>
+            ) : null}
+          </>
         )}
       </div>
 
