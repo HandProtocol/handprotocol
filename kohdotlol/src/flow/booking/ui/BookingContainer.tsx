@@ -21,6 +21,12 @@ interface Props {
   onExpress: (on: boolean) => void
 }
 
+/** A field the keyboard opens for (or a select): the things that must stay in view while it is up. */
+function isTextField(target: unknown): target is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement {
+  if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement)) return false
+  return target.type !== 'radio'
+}
+
 /** Keep in step with the leave transition in flow.css. */
 const LEAVE_MS = 360
 
@@ -76,24 +82,43 @@ export function BookingContainer({ booking, visible, position, onCue, express, o
     const viewport = window.visualViewport
     const root = rootRef.current
     if (!viewport || !root) return
+    let frame = 0
     const update = () => {
       const covered = window.innerHeight - viewport.height - viewport.offsetTop
-      root.style.setProperty('--flow-keyboard', `${covered > 80 ? Math.round(covered) : 0}px`)
+      const keyboard = covered > 80
+      root.style.setProperty('--flow-keyboard', `${keyboard ? Math.round(covered) : 0}px`)
       root.style.setProperty('--flow-visible-height', `${Math.round(viewport.height)}px`)
+      // Where the visible part ends, measured in the page: the slab's ceiling under the header is counted from here.
+      root.style.setProperty('--flow-visible-bottom', `${Math.round(viewport.offsetTop + viewport.height)}px`)
+      root.toggleAttribute('data-keyboard', keyboard)
+    }
+    // The keyboard arrives after the focus that asked for it, and the slab is shorter once it has:
+    // bring the field being typed in back to the middle of what is left. Only the slab's own body moves.
+    const resized = () => {
+      update()
+      window.cancelAnimationFrame(frame)
+      frame = window.requestAnimationFrame(() => {
+        const field = document.activeElement
+        const body = root.querySelector<HTMLElement>('.flow-booking__body')
+        if (!body || !isTextField(field) || !body.contains(field)) return
+        const box = field.getBoundingClientRect()
+        const frameBox = body.getBoundingClientRect()
+        body.scrollTop += box.top + box.height / 2 - (frameBox.top + frameBox.height / 2)
+      })
     }
     update()
-    viewport.addEventListener('resize', update)
+    viewport.addEventListener('resize', resized)
     viewport.addEventListener('scroll', update)
     return () => {
-      viewport.removeEventListener('resize', update)
+      window.cancelAnimationFrame(frame)
+      viewport.removeEventListener('resize', resized)
       viewport.removeEventListener('scroll', update)
     }
   }, [])
 
   const keepInView = (event: FocusEvent<HTMLDivElement>) => {
     const target = event.target
-    if (!(target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement)) return
-    if (target.type === 'radio') return
+    if (!isTextField(target)) return
     window.setTimeout(() => target.scrollIntoView({ block: 'center', behavior: 'smooth' }), 280)
   }
 

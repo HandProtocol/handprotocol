@@ -50,6 +50,8 @@
   --flow-accent: var(--flow-water);
   --flow-accent-pale: var(--flow-water-pale);
   --flow-ink: #06181a;
+  --flow-scroll-thumb: rgb(95 198 196 / 0.42);
+  --flow-scroll-thumb-strong: rgb(169 230 224 / 0.7);
 
   --flow-display: 'Flow Display', 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
   --flow-sans: 'Flow Sans', 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif;
@@ -125,6 +127,49 @@
 .flow ::selection {
   background: var(--flow-accent);
   color: var(--flow-ink);
+}
+
+/* scroll bars: a thin line of the step's water colour, wherever something in the flow scrolls
+   (the slab's body on every step, the notes box). Two ways to say it, because a browser that is
+   given the standard properties stops reading the -webkit- rules, and its "thin" bar keeps the
+   arrow buttons: so desktop Chrome and Safari draw the 6px line below, and the standard properties
+   go to browsers without the -webkit- rules (Firefox) and to touch screens, where the bar is an
+   overlay that only takes a colour. */
+@supports not selector(::-webkit-scrollbar) {
+  .flow,
+  .flow * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--flow-scroll-thumb) transparent;
+  }
+}
+
+@media (hover: none) {
+  .flow,
+  .flow * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--flow-scroll-thumb) transparent;
+  }
+}
+
+.flow ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+  background: transparent;
+}
+
+.flow ::-webkit-scrollbar-track,
+.flow ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.flow ::-webkit-scrollbar-thumb {
+  background: var(--flow-scroll-thumb);
+  border-radius: 1px;
+}
+
+.flow ::-webkit-scrollbar-thumb:hover,
+.flow ::-webkit-scrollbar-thumb:active {
+  background: var(--flow-scroll-thumb-strong);
 }
 
 .flow .flow-sr {
@@ -235,6 +280,8 @@
 .flow .flow-booking[data-view='done'] {
   --flow-accent: var(--flow-garden);
   --flow-accent-pale: var(--flow-garden);
+  --flow-scroll-thumb: rgb(240 217 168 / 0.42);
+  --flow-scroll-thumb-strong: rgb(240 217 168 / 0.7);
 }
 
 /* the waterline: draws across on the way in, runs while something is loading, drains on the way out */
@@ -299,8 +346,6 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--flow-pad) var(--flow-pad) 22px;
-  scrollbar-width: thin;
-  scrollbar-color: rgb(217 210 192 / 0.22) transparent;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent 100%);
 }
@@ -1372,6 +1417,11 @@
     --flow-pad: 22px;
     /* glass, not a wall: on a phone the slab covers most of the film, so the film shows through it */
     --flow-slab-bg: rgb(8 20 22 / 0.58);
+    /* the strip the wordmark and the corner controls stand in (the controls are the taller: 6 + 44),
+       plus a breath. The slab never rises into it. */
+    --flow-header: calc(max(50px, env(safe-area-inset-top) + 44px) + 8px);
+    --flow-slab-gap: max(10px, env(safe-area-inset-bottom));
+    --flow-slab-share: 66svh;
   }
 
   .flow .flow-booking {
@@ -1400,7 +1450,17 @@
     width: 100%;
     max-width: 520px;
     align-self: center;
-    max-height: min(66svh, calc(var(--flow-visible-height, 100svh) - 20px));
+    /* Three ceilings, the lowest wins: its share of the screen; what the keyboard leaves in view;
+       and the header. The last one is measured in the page, not in the visible part, because that
+       is where the wordmark stands: --flow-visible-bottom is the bottom edge of what is in view
+       (BookingContainer keeps it and --flow-visible-height current from visualViewport). With the
+       keyboard up the slab used to fill the visible height less 20px, which put its top, and the
+       progress run in it, on the wordmark. */
+    max-height: min(
+      var(--flow-slab-share),
+      calc(var(--flow-visible-height, 100svh) - 20px),
+      calc(var(--flow-visible-bottom, 100svh) - var(--flow-slab-gap) - var(--flow-header))
+    );
     margin-bottom: var(--flow-keyboard, 0px);
     translate: 0 18px;
     scale: 1;
@@ -1411,6 +1471,24 @@
 
   .flow .flow-booking[data-open='true'] {
     translate: 0 0;
+  }
+
+  /* keyboard up: what is left between the header and the keys is small, so the foot tightens
+     and the field being typed in keeps as much of it as possible */
+  .flow .flow-booking[data-keyboard] .flow-booking__body {
+    padding-bottom: 12px;
+  }
+
+  .flow .flow-booking[data-keyboard] .flow-booking__foot {
+    padding-bottom: 10px;
+  }
+
+  .flow .flow-booking[data-keyboard] .flow-primary {
+    min-height: 42px;
+  }
+
+  .flow .flow-booking[data-keyboard] .flow-booking__demo {
+    display: none;
   }
 
   /* the progress run lives in this strip, so a scrolled step never slides under it */
@@ -1574,9 +1652,8 @@
 
 /* very short phones: give the film a little more room */
 @media (max-height: 660px) and (max-width: 720px) {
-  .flow .flow-booking,
-  .flow .flow-booking[data-position] {
-    max-height: min(70svh, calc(var(--flow-visible-height, 100svh) - 20px));
+  .flow {
+    --flow-slab-share: 70svh;
   }
 
   .flow .flow-heading {
