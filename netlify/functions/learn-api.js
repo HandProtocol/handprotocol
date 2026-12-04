@@ -18,6 +18,8 @@
 const crypto = require('crypto');
 const { notify, escapeHtml } = require('./_telegram.js');
 const { sendEmail } = require('./_email.js');
+// Shared pure rules (status, checkpoint merge); the browser loads the same file.
+const core = require('../../learn/lib/core.js');
 
 const COURSE_KEY = 'claude-code-101';
 
@@ -184,6 +186,14 @@ async function loadState(learnerId) {
   return { progress: progress || [], pins: pins || [] };
 }
 
+async function loadProgressRow(learnerId, lesson) {
+  const rows = await sb(
+    `/course_progress?learner_id=eq.${learnerId}&course_key=eq.${COURSE_KEY}` +
+      `&lesson_key=eq.${encodeURIComponent(lesson)}&select=status,checkpoint`
+  );
+  return rows && rows[0] ? rows[0] : null;
+}
+
 async function getLearner(learnerId) {
   const rows = await sb(`/course_learners?id=eq.${learnerId}&select=*`);
   return rows && rows[0] ? rows[0] : null;
@@ -325,15 +335,21 @@ async function actionView(learner, body) {
 async function actionProgress(learner, body) {
   const lesson = String(body.lesson || '');
   if (!LESSONS[lesson]) return json(400, { error: 'Unknown lesson.' });
-  const status = body.status === 'complete' ? 'complete' : 'in_progress';
-  const checkpoint =
-    body.checkpoint && typeof body.checkpoint === 'object' ? body.checkpoint : undefined;
+  // "stuck" has its own action so the human alert always goes out.
+  if (body.status === 'stuck' || core.nextStatus(null, body.status) === null) {
+    return json(400, { error: 'Unknown status.' });
+  }
 
-  const prevRows = await sb(
-    `/course_progress?learner_id=eq.${learner.id}&course_key=eq.${COURSE_KEY}` +
-      `&lesson_key=eq.${encodeURIComponent(lesson)}&select=status`
-  );
-  const prevStatus = prevRows && prevRows[0] ? prevRows[0].status : null;
+  const prev = await loadProgressRow(learner.id, lesson);
+  const prevStatus = prev ? prev.status : null;
+  const status = core.nextStatus(prevStatus, body.status);
+
+  let checkpoint;
+  if (body.checkpoint && typeof body.checkpoint === 'object') {
+    const merged = core.mergeCheckpoint(prev ? prev.checkpoint : null, body.checkpoint);
+    if (!merged.ok) return json(400, { error: 'Checkpoint data is too large.' });
+    checkpoint = merged.checkpoint;
+  }
 
   const row = {
     learner_id: learner.id,
@@ -384,17 +400,31 @@ async function actionStuck(learner, body) {
   if (!LESSONS[lesson]) return json(400, { error: 'Unknown lesson.' });
   const note = clip(body.note, 2000);
 
+  // Merge the note into the saved checkpoint (answers stay) and leave a
+  // complete module complete, so a later pass never re-sends "Completed".
+  const prev = await loadProgressRow(learner.id, lesson);
+  const row = {
+    learner_id: learner.id,
+    course_key: COURSE_KEY,
+    lesson_key: lesson,
+    status: core.nextStatus(prev ? prev.status : null, 'stuck'),
+    updated_at: new Date().toISOString(),
+  };
+  const merged = core.mergeCheckpoint(prev ? prev.checkpoint : null, {
+    stuck_note: note || null,
+    stuck_at: new Date().toISOString(),
+  });
+  if (merged.ok) {
+    row.checkpoint = merged.checkpoint;
+  } else {
+    // The human alert matters more than storing the note twice: the note
+    // still goes to the event log and the Telegram alert below.
+    console.warn('learn-api stuck: checkpoint over cap, note not merged', merged.bytes);
+  }
   await sb('/course_progress?on_conflict=learner_id,course_key,lesson_key', {
     method: 'POST',
     prefer: 'resolution=merge-duplicates,return=minimal',
-    body: {
-      learner_id: learner.id,
-      course_key: COURSE_KEY,
-      lesson_key: lesson,
-      status: 'stuck',
-      checkpoint: { stuck_note: note || null, stuck_at: new Date().toISOString() },
-      updated_at: new Date().toISOString(),
-    },
+    body: row,
   });
   await touchLastSeen(learner.id);
   await logEvent(learner.id, lesson, 'stuck', note ? { note } : null);
