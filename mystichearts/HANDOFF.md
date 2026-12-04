@@ -7,6 +7,17 @@ https://book.mysticheartshealing.com/ and the collective's admin at
 https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
 board is built in Kohsi but not landed.
 
+## 2026-12-04: the sheet at phone width (LIVE)
+
+koH found three faults at about 500px. All in `components/almanac/almanac.css`, phone only except the
+scroll padding; commit `e050054c5`, Netlify deploy `6b12d0727ac84226f35dbfa6`.
+- **Close over the "Come out to the land" way:** the window the words scroll in started at the leaf's top,
+  so scrolled words slid under Close. Below 960px it now starts 56px down, under Close.
+- **"Pick a time" cut off:** the booking widget scrolls its step to the window's very top (under the fade).
+  `.al-scroll` and `.al-page` carry `scroll-padding-top: 48px`.
+- **A stray "x" by "IV. Gatherings":** the calendar leaf's folio (page x), alone on the one-page phone view.
+  Folios no longer show below 960px; the open book on a wide screen keeps them.
+
 ## 2026-12-03: holes check; live work committed; privacy line held back (LIVE)
 
 - **Committed:** the edits that were live but uncommitted since 2026-11-30 (the h1, the quiet open day,
