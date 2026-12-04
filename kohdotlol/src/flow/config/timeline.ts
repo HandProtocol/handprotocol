@@ -13,14 +13,17 @@
  *    6.5         the whole structure, held                      (rest: service)
  *    6.5 – 16.0  a slow push in, then the dive along the falls into the courtyard pool
  *   16.0         the courtyard, held                            (rest: date)
- *   16.0 – 20.0  the wall folds in, stairs unfold, the pool spills over
- *   20.0 – 21.0  the waterfall chamber                          (rest: time)
- *   21.0 – 23.0  rise back to the still pool
- *   23.0 – 24.0  the still pool, the calmest second in the film (rest: details)
- *   24.0 – 31.6  a ring opens in the water, then everything grows
- *
- * The camera never fully stops, so rest loops are short, slow and dissolved.
+ *   16.0 – 20.8  the wall folds in, stairs unfold, the pool spills over
+ *   20.8         the waterfall pool, held                       (rest: time)
+ *                (the camera turns from sinking to rising here: its stillest frame)
+ *   20.8 – 23.5  rise back to the still pool
+ *   23.5         the still pool, held                           (rest: details)
+ *   23.5 – 31.6  a ring opens in the water, then everything grows
  *   31.6 – 32.0  the garden                                     (rest: complete)
+ *
+ * The camera never fully stops, so every rest state holds one frame and
+ * SpatialEffects keeps its water moving. Looping 20–21 and 23–24 made the
+ * picture bob up and down every second; koH found it nauseating (2026-12-04).
  */
 
 import video720 from '../media/flow-720.mp4?url'
@@ -246,7 +249,7 @@ export const defaultManifest: MediaManifest = {
       kind: 'transition',
       label: 'The wall folds, the pool spills over',
       start: 16.0,
-      end: 20.0,
+      end: 20.8,
       rate: 1.1,
       fastRate: 2.4,
       settlesTo: 'TIME_IDLE',
@@ -261,15 +264,16 @@ export const defaultManifest: MediaManifest = {
     TIME_IDLE: {
       id: 'TIME_IDLE',
       kind: 'rest',
-      label: 'The waterfall chamber',
-      start: 20.0,
-      end: 21.0,
+      label: 'The waterfall pool',
+      // Held, not looped: see the note at the top.
+      start: 20.8,
+      end: 20.84,
       rate: 0.35,
-      idle: { mode: 'loop', crossfade: 1.0 },
+      idle: { mode: 'hold', at: 20.8 },
       focal: { x: 0.6, y: 0.6 },
       mobileFocal: { x: 0.8, y: 0.6 },
       ui: { position: 'left', visible: true },
-      effects: { mist: 0.4, light: 0, scrim: 0.55, ripples: false },
+      effects: { mist: 0.4, light: 0, scrim: 0.55, ripples: true },
       poster: posterTime,
       next: ['TIME_TO_DETAILS'],
     },
@@ -277,8 +281,8 @@ export const defaultManifest: MediaManifest = {
       id: 'TIME_TO_DETAILS',
       kind: 'transition',
       label: 'Back to still water',
-      start: 21.0,
-      end: 23.0,
+      start: 20.8,
+      end: 23.5,
       rate: 1,
       fastRate: 2.2,
       settlesTo: 'DETAILS_IDLE',
@@ -294,10 +298,10 @@ export const defaultManifest: MediaManifest = {
       id: 'DETAILS_IDLE',
       kind: 'rest',
       label: 'The still pool',
-      start: 23.0,
-      end: 24.0,
+      start: 23.5,
+      end: 23.54,
       rate: 0.3,
-      idle: { mode: 'loop', crossfade: 0.6 },
+      idle: { mode: 'hold', at: 23.5 },
       focal: { x: 0.42, y: 0.55 },
       mobileFocal: { x: 0.4, y: 0.5 },
       ui: { position: 'right', visible: true },
@@ -310,10 +314,10 @@ export const defaultManifest: MediaManifest = {
       id: 'CONFIRMING',
       kind: 'rest',
       label: 'Waiting on the answer',
-      start: 23.0,
-      end: 24.0,
+      start: 23.5,
+      end: 23.54,
       rate: 0.3,
-      idle: { mode: 'loop', crossfade: 0.6 },
+      idle: { mode: 'hold', at: 23.5 },
       focal: { x: 0.42, y: 0.55 },
       mobileFocal: { x: 0.4, y: 0.5 },
       ui: { position: 'right', visible: true },
@@ -325,7 +329,7 @@ export const defaultManifest: MediaManifest = {
       id: 'FINAL_REVEAL',
       kind: 'transition',
       label: 'Everything flows',
-      start: 24.0,
+      start: 23.5,
       end: 31.6,
       rate: 1,
       fastRate: 1.6,
