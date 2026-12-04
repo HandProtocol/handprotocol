@@ -45,6 +45,10 @@
   if (!store.progress) store.progress = [];
   if (!store.pins) store.pins = [];
   if (!store.localProgress) store.localProgress = {}; // anonymous fallback
+  if (!Array.isArray(store.outbox)) store.outbox = []; // signed-in saves waiting to sync
+
+  // Shared rules (grading, status, checkpoint merge) from /learn/learn-core.js.
+  function core() { return window.HandLearnCore; }
 
   function signedIn() { return !!(store.token && store.learner); }
 
@@ -57,16 +61,36 @@
   }
 
   function clearSession() {
-    store = { progress: [], pins: [], localProgress: store.localProgress || {} };
+    store = {
+      progress: [], pins: [], localProgress: store.localProgress || {}, outbox: store.outbox || [],
+    };
     saveStore(store);
+  }
+
+  function queuedFor(lesson) {
+    for (var i = 0; i < store.outbox.length; i++) {
+      var e = store.outbox[i];
+      if (e.learner_id === store.learner.id && e.lesson === lesson) return e;
+    }
+    return null;
   }
 
   function progressFor(lesson) {
     if (signedIn()) {
+      var row = null;
       for (var i = 0; i < store.progress.length; i++) {
-        if (store.progress[i].lesson_key === lesson) return store.progress[i];
+        if (store.progress[i].lesson_key === lesson) { row = store.progress[i]; break; }
       }
-      return null;
+      var queued = queuedFor(lesson);
+      if (!queued || !core()) return row;
+      // Show a save that has not reached the server yet until it confirms.
+      return {
+        lesson_key: lesson,
+        status: core().nextStatus(row ? row.status : null, queued.status) || (row && row.status),
+        checkpoint: row ? row.checkpoint : null,
+        updated_at: row ? row.updated_at : null,
+        queued: true,
+      };
     }
     var local = store.localProgress[lesson];
     return local ? { lesson_key: lesson, status: local } : null;
@@ -105,6 +129,69 @@
         return json;
       });
     });
+  }
+
+  // ---------------------------------------------------------------- outbox --
+  // A signed-in save that fails (offline, server hiccup) is kept here and
+  // re-sent at the next page load and after signing in.
+
+  // The server refused the write itself; sending it again would fail again.
+  function isPermanentFailure(err) {
+    var s = err && err.status;
+    return s === 400 || s === 404 || s === 409 || s === 413;
+  }
+
+  function queueProgress(learnerId, lesson, status, checkpoint) {
+    store.outbox = core().queueProgress(store.outbox, {
+      learner_id: learnerId,
+      lesson: lesson,
+      status: status,
+      checkpoint: checkpoint,
+      queued_at: new Date().toISOString(),
+    });
+    saveStore(store);
+  }
+
+  function dropQueued(entry) {
+    // Only the exact entry sent: a newer save folded in meanwhile stays queued.
+    store.outbox = store.outbox.filter(function (e) {
+      return !(e.learner_id === entry.learner_id && e.lesson === entry.lesson &&
+        e.queued_at === entry.queued_at);
+    });
+    saveStore(store);
+  }
+
+  var flushing = null;
+  function flushOutbox() {
+    if (flushing) return flushing;
+    if (!signedIn()) return Promise.resolve();
+    var learnerId = store.learner.id;
+    var mine = store.outbox.filter(function (e) { return e.learner_id === learnerId; });
+    if (!mine.length) return Promise.resolve();
+
+    var chain = Promise.resolve();
+    mine.forEach(function (entry) {
+      chain = chain.then(function () {
+        if (!signedIn() || store.learner.id !== learnerId) return null; // signed out mid-flush
+        var data = { lesson: entry.lesson, status: entry.status };
+        if (entry.checkpoint) data.checkpoint = entry.checkpoint;
+        return api('progress', data).then(function (json) {
+          dropQueued(entry);
+          setSession(json);
+        }, function (err) {
+          if (isPermanentFailure(err)) {
+            console.warn('HAND Learn: the server refused a queued save; dropping it.', err.message);
+            dropQueued(entry);
+          }
+          // Anything else stays queued for the next page load or sign-in.
+        });
+      });
+    });
+    flushing = chain.then(function () { flushing = null; }, function (err) {
+      flushing = null;
+      console.error('HAND Learn: syncing saved progress failed.', err);
+    });
+    return flushing;
   }
 
   // -------------------------------------------------------------------- ui --
@@ -203,7 +290,12 @@
       chain = chain.then(function () {
         return api('progress', { lesson: lesson, status: 'complete' }).then(function (json) {
           setSession(json);
-        }).catch(function () {});
+        }).catch(function (err) {
+          // Queue it so the next page load retries, not only the next sign-in.
+          if (signedIn() && !isPermanentFailure(err)) {
+            queueProgress(store.learner.id, lesson, 'complete', undefined);
+          }
+        });
       });
     });
     return chain;
@@ -233,7 +325,7 @@
 
     function afterAuth(json, isNew) {
       setSession(json);
-      syncLocalProgress().then(function () {
+      syncLocalProgress().then(flushOutbox).then(function () {
         renderAccountChip();
         renderAuthState();
         renderModuleMap();
@@ -479,16 +571,22 @@
 
   function saveLessonComplete(lessonKey, checkpoint) {
     if (signedIn()) {
+      var learnerId = store.learner.id;
       return api('progress', { lesson: lessonKey, status: 'complete', checkpoint: checkpoint })
         .then(function (json) {
           setSession(json);
           renderLessonStatus(lessonKey);
           toast('Progress saved — module complete! 🎉');
         })
-        .catch(function () {
+        .catch(function (err) {
+          if (isPermanentFailure(err)) {
+            toast(err.message);
+            return;
+          }
           toast('Saved on this device; syncing failed. It will retry next visit.');
           store.localProgress[lessonKey] = 'complete';
-          saveStore(store);
+          queueProgress(learnerId, lessonKey, 'complete', checkpoint);
+          renderLessonStatus(lessonKey);
         });
     }
     store.localProgress[lessonKey] = 'complete';
@@ -517,36 +615,33 @@
 
     if (!button) return;
     button.addEventListener('click', function () {
-      var allRight = true;
+      var chosenInputs = quizzes.map(function (q) { return q.querySelector('input:checked'); });
+      var grade = core().gradeCheckpoint({
+        questions: quizzes.map(function (q, i) {
+          var chosen = chosenInputs[i];
+          return {
+            name: chosen ? chosen.name : null,
+            correct: q.getAttribute('data-correct'),
+            chosen: chosen ? chosen.value : null,
+          };
+        }),
+        checks: checks.map(function (c) { return c.checked; }),
+      });
 
-      quizzes.forEach(function (q) {
-        var correct = q.getAttribute('data-correct');
-        var chosen = q.querySelector('input:checked');
+      quizzes.forEach(function (q, i) {
+        var chosen = chosenInputs[i];
         q.classList.add('is-answered');
         q.classList.remove('is-right', 'is-wrong');
         q.querySelectorAll('label').forEach(function (l) { l.classList.remove('is-chosen'); });
-        if (!chosen) { allRight = false; q.classList.add('is-wrong'); return; }
-        chosen.closest('label').classList.add('is-chosen');
-        if (chosen.value === correct) {
-          q.classList.add('is-right');
-        } else {
-          q.classList.add('is-wrong');
-          allRight = false;
-        }
+        if (chosen) chosen.closest('label').classList.add('is-chosen');
+        q.classList.add(grade.questions[i].right ? 'is-right' : 'is-wrong');
       });
 
-      var allChecked = checks.every(function (c) { return c.checked; });
-
-      if (allRight && allChecked) {
+      if (grade.outcome === 'pass') {
         result.textContent = 'Checkpoint passed!';
         result.className = 'checkpoint__result is-pass';
-        var answers = {};
-        quizzes.forEach(function (q) {
-          var chosen = q.querySelector('input:checked');
-          if (chosen) answers[chosen.name] = chosen.value;
-        });
-        saveLessonComplete(lessonKey, { quiz: answers, tasks_done: checks.length });
-      } else if (!allChecked && allRight) {
+        saveLessonComplete(lessonKey, grade.checkpoint);
+      } else if (grade.outcome === 'retry_tasks') {
         result.textContent = 'Almost — tick off each task above once you’ve done it.';
         result.className = 'checkpoint__result is-retry';
       } else {
@@ -832,7 +927,30 @@
 
   // ------------------------------------------------------------------ boot --
 
-  document.addEventListener('DOMContentLoaded', function () {
+  // A page cached from before learn-core.js existed won't load it: fetch it
+  // here so an old page with this script still works.
+  function withCore(run) {
+    if (core()) return run();
+    var s = document.createElement('script');
+    s.src = '/learn/learn-core.js';
+    s.onload = run;
+    s.onerror = function () {
+      console.error('HAND Learn: could not load /learn/learn-core.js; checkpoints will not grade.');
+      run();
+    };
+    document.head.appendChild(s);
+  }
+
+  // Re-send saves that failed earlier, after the server state has loaded.
+  // The me/view calls on boot are best effort: a failure leaves the
+  // on-device state showing and the next load tries again.
+  function syncThenFlush(mePromise, rerender) {
+    mePromise.catch(function () {}).then(flushOutbox).then(rerender);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () { withCore(boot); });
+
+  function boot() {
     renderAccountChip();
     initCopyButtons(document);
 
@@ -845,10 +963,10 @@
 
       if (signedIn()) {
         api('view', { lesson: lessonKey }).catch(function () {});
-        api('me').then(function (json) {
+        syncThenFlush(api('me').then(function (json) {
           setSession(json);
           renderLessonStatus(lessonKey);
-        }).catch(function () {});
+        }), function () { renderLessonStatus(lessonKey); });
       }
 
       var completeBtn = document.querySelector('[data-mark-complete]');
@@ -863,15 +981,17 @@
       initAuthCard();
       renderModuleMap();
       if (signedIn()) {
-        api('me').then(function (json) {
+        syncThenFlush(api('me').then(function (json) {
           setSession(json);
           renderAuthState();
           renderModuleMap();
-        }).catch(function () {});
+        }), renderModuleMap);
       }
+    } else if (!lessonKey && signedIn()) {
+      flushOutbox();
     }
 
     if (document.body.getAttribute('data-page') === 'review') initReview();
     if (document.body.getAttribute('data-page') === 'coach') initCoach();
-  });
+  }
 })();
