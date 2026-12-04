@@ -594,6 +594,11 @@ html.is-booking { overflow: hidden; }
   border: 1px solid var(--gold-35); border-radius: 0;
   box-shadow: 0 2.5rem 6rem rgb(0 0 0 / .55);
   overscroll-behavior: contain;
+  /* One scroller: the body below the bar. A modal dialog scrolls itself by
+     default, and anything the widget left unplaced grew it into a second,
+     white scrollbar beside the body's (koH, 2026-12-03). Dark like the
+     hosted page, so the widget's own pop-ups and fields are dark too. */
+  overflow: hidden; color-scheme: dark;
 }
 .booksheet[open] { display: flex; animation: booksheet-in .35s ease both; }
 .booksheet::backdrop { background: rgb(var(--soot-rgb) / .78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
@@ -612,8 +617,20 @@ html.is-booking { overflow: hidden; }
 }
 .booksheet__close:hover { color: var(--gold); border-color: var(--gold); }
 .booksheet__body {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  position: relative; /* whatever inside is placed absolutely scrolls here, never grows the sheet */
+  scrollbar-width: thin; scrollbar-color: rgb(var(--gold-rgb) / .45) transparent;
   padding: clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem) calc(clamp(1.5rem, 3vw, 2rem) + env(safe-area-inset-bottom));
+}
+/* Chrome, Brave and Safari: a hairline thumb with no arrow buttons (the
+   standard properties above would still draw arrows there, so they step
+   aside where these rules work; Firefox keeps the thin gold bar above). */
+@supports selector(::-webkit-scrollbar) {
+  .booksheet__body { scrollbar-width: auto; scrollbar-color: auto; }
+  .booksheet__body::-webkit-scrollbar { width: 6px; height: 6px; background: transparent; }
+  .booksheet__body::-webkit-scrollbar-thumb { background: rgb(var(--gold-rgb) / .45); }
+  .booksheet__body::-webkit-scrollbar-thumb:hover { background: rgb(var(--gold-rgb) / .7); }
+  .booksheet__body::-webkit-scrollbar-button { display: none; }
 }
 .booksheet__wait { color: var(--bone-2); font-size: .95rem; }
 .booksheet kohsi-booking {
