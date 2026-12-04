@@ -101,7 +101,8 @@ export function createBackend() {
     rateCalls: [],
     restCalls: [],
     unexpected: [],
-    // (bucket, key) => true (allowed) | false (over limit) | 'error' (500) | 'throw'
+    // (bucket, key, windowSeconds, limit) => true (allowed) | false (over limit)
+    //   | 'error' (rate_take answers 500) | 'throw' (network down)
     rate: () => true,
     // (method, table) => status code to fail with, or null
     failRest: () => null,
@@ -191,7 +192,7 @@ export function createBackend() {
         backend.rateCalls.push({
           bucket: b.p_bucket, key: b.p_key, window: b.p_window_seconds, limit: b.p_limit,
         });
-        const verdict = backend.rate(b.p_bucket, b.p_key);
+        const verdict = backend.rate(b.p_bucket, b.p_key, b.p_window_seconds, b.p_limit);
         if (verdict === 'throw') throw new TypeError('fetch failed (fake network down)');
         if (verdict === 'error') return respond(500, { message: 'fake rate_take error' });
         return respond(200, verdict === true);

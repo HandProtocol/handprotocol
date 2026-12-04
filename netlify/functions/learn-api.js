@@ -9,8 +9,8 @@
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY        — required, storage
 //   LEARN_SESSION_SECRET                           — optional; falls back to a
 //                                                    derivation of the service key
-//   LEARN_COACH_PASSWORD                           — coach dashboard password;
-//                                                    falls back to DEMOS_PITCH_PASSWORD
+//   LEARN_COACH_PASSWORD                           — coach dashboard password; required
+//                                                    for the coach view (no fallback)
 //   TELEGRAM_BOT_TOKEN, FORUM_GROUP_ID,
 //   ALERTS_TOPIC_ID, ACTIVITY_TOPIC_ID             — optional pings (best effort)
 //   RESEND_API_KEY, EMAIL_FROM                     — optional welcome email
@@ -18,6 +18,7 @@
 const crypto = require('crypto');
 const { notify, escapeHtml } = require('./_telegram.js');
 const { sendEmail } = require('./_email.js');
+const { take, hashKey } = require('./_ratelimit.js');
 // Shared pure rules (status, checkpoint merge); the browser loads the same file.
 const core = require('../../learn/lib/core.js');
 
@@ -40,17 +41,56 @@ const FINAL_LESSON = '08-level-up';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const ANCHOR_RE = /^[a-z0-9][a-z0-9-]{0,120}$/i;
 
+// Durable limits via command.rate_take (_ratelimit.js). A cohort in one room
+// shares an IP, so the per-IP numbers leave plenty of room for a class.
+const MINUTE = 60;
+const LIMITS = {
+  signupIp: ['learn:signup:ip', 60 * MINUTE, 20],
+  loginEmail: ['learn:login:email', 15 * MINUTE, 8],
+  loginIp: ['learn:login:ip', 10 * MINUTE, 60],
+  coachIp: ['learn:coach:ip', 10 * MINUTE, 30],
+};
+
 // ---------------------------------------------------------------- helpers --
 
-function json(statusCode, body) {
+function json(statusCode, body, extraHeaders) {
   return {
     statusCode,
     headers: {
       'Content-Type': 'application/json',
       'Cache-Control': 'no-store',
+      ...(extraHeaders || {}),
     },
     body: JSON.stringify(body),
   };
+}
+
+function clientIp(event) {
+  const headers = event.headers || {};
+  // Netlify sets x-nf-client-connection-ip itself; callers can't spoof it.
+  return String(headers['x-nf-client-connection-ip'] || headers['client-ip'] || 'unknown')
+    .split(',')[0]
+    .trim();
+}
+
+// One hit against a limit. Returns null to proceed, or the response to send.
+// failOpen: when the counter can't be reached, proceed (true) or refuse (false).
+async function limit([bucket, windowSeconds, max], key, failOpen) {
+  const r = await take(bucket, hashKey(key), windowSeconds, max);
+  if (!r.ok) {
+    if (failOpen) return null; // deliberate: a limiter outage must not lock learners out
+    console.warn('learn-api limiter unreachable, refusing', bucket, r.reason);
+    return json(503, { error: 'Please try again in a minute.' });
+  }
+  if (!r.allowed) {
+    console.warn('learn-api rate limited', bucket);
+    return json(
+      429,
+      { error: 'Too many tries. Wait a few minutes and try again.' },
+      { 'Retry-After': String(windowSeconds) }
+    );
+  }
+  return null;
 }
 
 function clip(value, max) {
@@ -224,9 +264,12 @@ function touchLastSeen(learnerId) {
 
 // ---------------------------------------------------------------- actions --
 
-async function actionSignup(body) {
+async function actionSignup(body, ip) {
   // Honeypot: real form leaves "website" empty.
   if (clip(body.website, 10)) return json(200, { ok: true });
+
+  const limited = await limit(LIMITS.signupIp, `ip:${ip}`, true);
+  if (limited) return limited;
 
   const name = clip(body.name, 80);
   const email = clip(body.email, 160).toLowerCase();
@@ -295,12 +338,17 @@ async function actionSignup(body) {
   });
 }
 
-async function actionLogin(body) {
+async function actionLogin(body, ip) {
   const email = clip(body.email, 160).toLowerCase();
   const passcode = String(body.passcode || '');
   const fail = () => json(401, { error: 'Email or passcode didn’t match.' });
 
   if (!EMAIL_RE.test(email) || !passcode) return fail();
+  // Before the lookup and the scrypt work, so a flood costs us little.
+  const limited =
+    (await limit(LIMITS.loginIp, `ip:${ip}`, true)) ||
+    (await limit(LIMITS.loginEmail, `email:${email}`, true));
+  if (limited) return limited;
   const rows = await sb(`/course_learners?email=eq.${encodeURIComponent(email)}&select=*`);
   const learner = rows && rows[0];
   if (!learner || !verifyPasscode(passcode, learner.passcode_hash)) return fail();
@@ -482,9 +530,17 @@ async function actionUnpin(learner, body) {
   return json(200, { ok: true, ...state });
 }
 
-async function actionCoach(body) {
-  const expected = env('LEARN_COACH_PASSWORD') || env('DEMOS_PITCH_PASSWORD');
-  if (!expected) return json(503, { error: 'Coach dashboard is not configured yet.' });
+async function actionCoach(body, ip) {
+  const expected = env('LEARN_COACH_PASSWORD');
+  if (!expected) {
+    return json(503, {
+      error: 'Coach dashboard is not configured yet.',
+      code: 'coach_not_configured',
+    });
+  }
+  // Fail closed: no counter, no password guessing.
+  const limited = await limit(LIMITS.coachIp, `ip:${ip}`, false);
+  if (limited) return limited;
   if (!constantTimeEqual(String(body.password || ''), expected)) {
     return json(401, { error: 'Wrong password.' });
   }
@@ -529,11 +585,12 @@ exports.handler = async (event) => {
     return json(400, { error: 'Bad JSON.' });
   }
   const action = String(body.action || '');
+  const ip = clientIp(event);
 
   try {
-    if (action === 'signup') return await actionSignup(body);
-    if (action === 'login') return await actionLogin(body);
-    if (action === 'coach') return await actionCoach(body);
+    if (action === 'signup') return await actionSignup(body, ip);
+    if (action === 'login') return await actionLogin(body, ip);
+    if (action === 'coach') return await actionCoach(body, ip);
 
     // Everything else needs a valid session token.
     const learnerId = verifyToken(body.token);
