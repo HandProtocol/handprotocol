@@ -1,0 +1,34 @@
+import type { Pace } from '../cinematic/types'
+
+export type MotionSetting = 'auto' | 'full' | 'reduced'
+
+/** ExperiencePreferences: what the visitor chose, kept in localStorage. */
+export interface Preferences {
+  /** Off until the visitor turns it on. Never plays by itself. */
+  sound: boolean
+  /** auto follows prefers-reduced-motion. */
+  motion: MotionSetting
+  pace: Pace
+  /** True once this browser has watched the awakening. */
+  seenIntro: boolean
+  /** Skip the film: every step on one panel, the picture stays put. */
+  express: boolean
+}
+
+export interface PreferencesApi {
+  prefs: Preferences
+  /** `motion` resolved against the system setting. */
+  reducedMotion: boolean
+  set(patch: Partial<Preferences>): void
+}
+
+/** The sound layer. Every call is a no-op until the visitor has turned sound on. */
+export interface SoundApi {
+  /** Call from a click handler: browsers only start audio inside a gesture. */
+  setEnabled(on: boolean): void
+  /** The bed changes with the place: 'water' in the stone world, 'garden' after the reveal. */
+  setScene(scene: 'silent' | 'void' | 'water' | 'garden'): void
+  /** One-shot cues. */
+  cue(name: 'select' | 'advance' | 'back' | 'error' | 'bloom'): void
+  destroy(): void
+}
