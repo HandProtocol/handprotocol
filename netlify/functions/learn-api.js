@@ -40,7 +40,7 @@
 const {
   json, env, clientIp, networkOf, crossSiteRefusal, resolveCourse, legacyTabOf, translateLegacy, verifySession, sessionCurrent, getLearner, missingMigrationOf,
   actionSignup, actionLogin, actionMe, actionSignout, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
-  actionEnroll, actionBaseline, actionCoach, actionAgentLink, actionAgentTokens, actionAgentRevoke,
+  actionEnroll, actionBaseline, actionCoach, actionCoachSignout, actionAgentLink, actionAgentTokens, actionAgentRevoke,
 } = require('./_learn-shared.js');
 
 // The largest body the endpoint reads (learn-mcp.js has its own, 64 KB).
@@ -88,6 +88,7 @@ exports.handler = async (event) => {
     if (action === 'signup') return await actionSignup(body, ip, ctx);
     if (action === 'login') return await actionLogin(body, ip, ctx);
     if (action === 'coach') return await actionCoach(body, ip, ctx);
+    if (action === 'coach_signout') return await actionCoachSignout(body);
 
     // Everything else needs a valid session token.
     // A token from before session versions reads as version 0; one made

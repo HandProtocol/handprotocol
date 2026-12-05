@@ -370,3 +370,68 @@ describe('item 4: IPv6 networks and classrooms', () => {
     assert.equal(r.statusCode, 401);
   });
 });
+
+describe('item 5: the smaller items', () => {
+  test('Telegram titles carry the name once escaped, not twice', async (t) => {
+    const h = withApi(t);
+    const s = await signupAt(h, '198.51.100.90', { name: 'Tom & Jerry <b>x</b>' });
+    await h.call({ action: 'progress', v: 2, course: 'claude-code', token: s.json.token, lesson: MODS[0], status: 'complete' });
+    await h.call({ action: 'enroll', v: 2, course: 'local-audit', token: s.json.token });
+    const titles = h.backend.telegram.map((m) => m.text.split('\n')[0]).filter((l) => /Course (progress|enrollment)/.test(l));
+    assert.equal(titles.length, 2);
+    for (const l of titles) {
+      assert.ok(l.includes('Tom &amp; Jerry &lt;b&gt;x&lt;/b&gt;'), l);
+      assert.ok(!l.includes('&amp;amp;') && !l.includes('&amp;lt;'), l);
+    }
+  });
+
+  test('sign-up takes a plain address only; sign-in still finds an account made under the old check', async (t) => {
+    const h = withApi(t, { env: { RESEND_API_KEY: undefined } });
+    for (const email of ['a<victim@example.com>', '"x"@example.com', 'victim@example.com>', 'a b@example.com', 'x@localhost', 'x@exa_mple.com']) {
+      const r = await signupAt(h, '198.51.100.91', { email });
+      assert.equal(r.status, 400, email);
+    }
+    for (const email of ["o'brien@example.com", 'first.last+learn@sub.example.co.uk', 'UPPER@Example.COM']) {
+      assert.equal((await signupAt(h, '198.51.100.91', { email })).status, 200, email);
+    }
+    h.backend.tables.course_learners.push({ ...h.backend.tables.course_learners[0], id: crypto.randomUUID(), email: 'odd!name@example.com' });
+    const r = await h.call({ action: 'login', email: 'odd!name@example.com', passcode: 'river-otter-42' });
+    assert.equal(r.status, 200, 'an account made before keeps signing in');
+  });
+
+  test('coach sign-out ends every token from that password sign-in, on any device; a new sign-in works', async (t) => {
+    const h = withApi(t);
+    useStore(h);
+    const first = await h.call({ action: 'coach', v: 2, course: 'claude-code', password: 'fake-coach-password' });
+    const renewed = await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: first.json.coach_token });
+    assert.equal(renewed.status, 200);
+    const out = await h.call({ action: 'coach_signout', v: 2, coach_token: renewed.json.coach_token });
+    assert.deepEqual(out.json, { ok: true, ended: true });
+    for (const tok of [first.json.coach_token, renewed.json.coach_token]) {
+      const r = await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: tok });
+      assert.equal(r.status, 401);
+    }
+    assert.equal((await h.call({ action: 'coach_signout', v: 2, coach_token: 'nonsense' })).json.ended, false);
+    // A different second: a fresh password sign-in has its own sign-in time.
+    await new Promise((r) => setTimeout(r, 1100));
+    const again = await h.call({ action: 'coach', v: 2, course: 'claude-code', password: 'fake-coach-password' });
+    assert.equal(again.status, 200);
+    assert.equal((await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: again.json.coach_token })).status, 200);
+  });
+
+  test('coach sign-out with the store down or migration 066 missing: no 500, the token still ends by itself', async (t) => {
+    const h = withApi(t);
+    const first = await h.call({ action: 'coach', v: 2, course: 'claude-code', password: 'fake-coach-password' });
+    h.backend.rate = () => 'throw';
+    h.backend.rateCount = () => 'missing';
+    assert.deepEqual((await h.call({ action: 'coach_signout', v: 2, coach_token: first.json.coach_token })).json, { ok: true, ended: false });
+    assert.equal((await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: first.json.coach_token })).status, 200);
+  });
+
+  test('the coach page has a sign-out handler that tells the server and forgets the token', () => {
+    const src = fs.readFileSync(path.join(REPO, 'web/learn/learn.js'), 'utf8');
+    assert.match(src, /closest\('\[data-coach-signout\]'\)/);
+    assert.match(src, /api\('coach_signout', \{ coach_token: token \}\)/);
+    assert.match(src, /sessionStorage\.removeItem\(TOKEN_KEY\);\n\s+if \(token\) api\('coach_signout'/);
+  });
+});

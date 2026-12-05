@@ -145,6 +145,8 @@ const BASELINE_MAX_BYTES = 8192;
 // Durable limits via command.rate_take (_ratelimit.js). A cohort in one room
 // shares an IP, so the per-IP numbers leave plenty of room for a class.
 const MINUTE = 60;
+// How long a coach sign-out is remembered: rate_take keeps rows two days.
+const COACH_TOKEN_WINDOW_SECONDS = 2 * 24 * 60 * MINUTE;
 const LIMITS = {
   // A classroom behind one router signs up within minutes; mistakes on the
   // form (a 400) never take from it, only real tries do.
@@ -179,6 +181,9 @@ const LIMITS = {
   // Telegram alert an hour (coachAlert, inside the site alert budget).
   coachWrongAll: ['learn:coach:wrong-all', 60 * MINUTE, 100],
   coachAlert: ['learn:coach:alert', 60 * MINUTE, 1],
+  // A coach sign-out, keyed on the sign-in time every token from that
+  // password sign-in carries: those tokens stop working on any device.
+  coachSignedOut: ['learn:coach:signed-out', COACH_TOKEN_WINDOW_SECONDS, 1],
   agentLink: ['learn:agent:link', 60 * MINUTE, 10],
   // The coding-agent endpoint (learn-mcp.js), per token and per IP.
   mcpToken: ['learn:mcp:token', 10 * MINUTE, 300],
@@ -1295,7 +1300,8 @@ async function actionProgress(learner, body, ctx) {
     const alertSent = await alertSlot('complete');
     await logEvent(learner.id, course.key, lesson, 'complete', withHeld(null, alertSent));
     await deliverAlert(alertSent, 'activity', {
-      title: `📗 Course progress · ${escapeHtml(learner.name)}`,
+      // notify() escapes the title; the lines are HTML and escaped here.
+      title: `📗 Course progress · ${learner.name}`,
       lines: [`Completed: ${escapeHtml(course.lessons[lesson])}`, `Course: ${escapeHtml(course.title)}`],
     });
     if (lesson === course.final) await graduate(learner, course, lesson);
@@ -1479,7 +1485,7 @@ async function actionEnroll(learner, body, ctx) {
     const detail = door.door ? { door: door.door } : null;
     await logEvent(learner.id, course.key, null, prev ? 'door' : 'enroll', perLearner ? withHeld(detail, alertSent) : detail);
     if (perLearner) await deliverAlert(alertSent, 'activity', {
-      title: `📘 Course ${prev ? 'door' : 'enrollment'} · ${escapeHtml(learner.name)}`,
+      title: `📘 Course ${prev ? 'door' : 'enrollment'} · ${learner.name}`,
       lines: [`${prev ? 'Door changed' : 'Joined'}: ${escapeHtml(course.title)}${doorText}`],
     });
   }
@@ -1544,8 +1550,11 @@ async function actionBaseline(learner, body, ctx) {
 // Each answer renews the token for COACH_TOKEN_HOURS, but never past
 // COACH_TOKEN_MAX_DAYS from the password sign-in it came from (carried in
 // the payload), so a stolen token cannot live on by being used.
+// Two days at most: that is as long as command.rate_hits keeps a row (rate_take
+// deletes older ones), so a coach sign-out (coachSignedOut) outlives every
+// token it ends.
 const COACH_TOKEN_HOURS = 12;
-const COACH_TOKEN_MAX_DAYS = 7;
+const COACH_TOKEN_MAX_DAYS = 2;
 function coachKey(password) {
   return `${sessionSecret()}::coach::${crypto.createHash('sha256').update(password).digest('hex')}`;
 }
@@ -1602,6 +1611,33 @@ async function coachWrong() {
   });
 }
 
+// Whether the coach signed out of the sign-in this token came from. When the
+// store cannot be read the token still works (it ends by itself within
+// COACH_TOKEN_MAX_DAYS); the log says so.
+async function coachSignedOut(signedInAt) {
+  const [bucket, windowSeconds] = LIMITS.coachSignedOut;
+  const r = await rateCount(bucket, `since:${signedInAt}`, windowSeconds);
+  if (!r.ok) {
+    if (!r.missing) console.warn('learn-api coach sign-out list unreadable; token accepted');
+    return false;
+  }
+  return r.n > 0;
+}
+
+// The coach page's Sign out: every token from the same password sign-in
+// stops working, on this device and any other. { coach_token }. Always a
+// 200 (a token that is already bad has nothing to end); ended says whether
+// the server recorded it.
+async function actionCoachSignout(body) {
+  const expected = env('LEARN_COACH_PASSWORD');
+  const signedInAt = expected ? verifyCoachToken(body.coach_token, expected) : null;
+  if (signedInAt === null) return json(200, { ok: true, ended: false });
+  const [bucket, windowSeconds, max] = LIMITS.coachSignedOut;
+  const r = await take(bucket, hashKey(`since:${signedInAt}`), windowSeconds, max);
+  if (!r.ok) console.warn('learn-api coach sign-out not recorded', r.reason);
+  return json(200, { ok: true, ended: r.ok });
+}
+
 // Learners per coach page. Each page names its learners in an in.(...) list,
 // so this also keeps the request URLs short.
 const COACH_PAGE = 100;
@@ -1631,6 +1667,9 @@ async function actionCoach(body, ip, ctx) {
   }
   warnShortCoachPassword(expected);
   let signedInAt = verifyCoachToken(body.coach_token, expected);
+  if (signedInAt !== null && (await coachSignedOut(signedInAt))) {
+    return json(401, { error: 'Please sign in again.' });
+  }
   if (signedInAt === null) {
     // Fail closed: no counter, no password guessing. Per network; the
     // site-wide count of wrong ones raises an alert, never a lockout.
@@ -1847,7 +1886,7 @@ module.exports = {
   sb, sbAll, publicLearner, loadState, loadProgressRow, loadEnrollment, upsertEnrollment, parseDoor, missingMigration,
   getLearner, logEvent, touchLastSeen, graduate,
   actionSignup, actionLogin, actionMe, actionSignout, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
-  actionEnroll, actionBaseline, actionCoach,
+  actionEnroll, actionBaseline, actionCoach, actionCoachSignout, COACH_TOKEN_MAX_DAYS,
   missingMigrationOf, loadAchievements, AGENT_TOKEN_RE, AGENT_TOKENS_MAX_LIVE, AGENT_TOKEN_IDLE_DAYS, hashAgentToken, checkAgentToken,
   actionAgentLink, actionAgentTokens, actionAgentRevoke,
 };

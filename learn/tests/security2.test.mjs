@@ -333,7 +333,7 @@ describe('item 4: the coach is never locked out', () => {
     assert.equal(h.backend.telegram.filter((m) => /coach password guessing/.test(m.text)).length, 1, 'one alert');
   });
 
-  test('a coach token renews for 12 hours at a time but never past 7 days from the password', async (t) => {
+  test('a coach token renews for 12 hours at a time but never past 2 days (security3: as long as a coach sign-out is kept) from the password', async (t) => {
     const h = withApi(t);
     const first = await h.call({ action: 'coach', v: 2, course: 'claude-code', password: PW });
     const [, , since] = payloadOf(first.json.coach_token).split('.');
@@ -341,14 +341,14 @@ describe('item 4: the coach is never locked out', () => {
     assert.equal(again.status, 200);
     assert.equal(payloadOf(again.json.coach_token).split('.')[2], since, 'the sign-in time rides along');
     const now = Math.floor(Date.now() / 1000);
-    const stale = forge(`coach.${now + 3600}.${now - 7 * 86400 - 5}`);
+    const stale = forge(`coach.${now + 3600}.${now - 2 * 86400 - 5}`);
     const r = await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: stale });
     assert.equal(r.status, 401);
-    const nearly = forge(`coach.${now + 3600}.${now - 7 * 86400 + 600}`);
+    const nearly = forge(`coach.${now + 3600}.${now - 2 * 86400 + 600}`);
     const ok = await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: nearly });
     assert.equal(ok.status, 200);
     const exp = Number(payloadOf(ok.json.coach_token).split('.')[1]);
-    assert.ok(exp <= now - 7 * 86400 + 600 + 7 * 86400 + 1, 'the renewal stops at the 7-day mark');
+    assert.ok(exp <= now - 2 * 86400 + 600 + 2 * 86400 + 1, 'the renewal stops at the 2-day mark');
     const old = await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: forge(`coach.${now + 3600}`) });
     assert.equal(old.status, 200, 'a token from before keeps working');
   });

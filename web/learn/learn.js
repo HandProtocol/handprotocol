@@ -336,7 +336,7 @@
     var body = Object.assign({ action: action }, data || {});
     body.v = 2;
     if (!body.course) body.course = currentCourse;
-    if (store.token && action !== 'signup' && action !== 'login' && action !== 'coach') {
+    if (store.token && action !== 'signup' && action !== 'login' && action !== 'coach' && action !== 'coach_signout') {
       body.token = store.token;
     }
     return fetch(API, {
@@ -2577,6 +2577,25 @@
 
     var cached = sessionStorage.getItem(TOKEN_KEY);
     if (cached) load({ coach_token: cached });
+
+    // Sign out ([data-coach-signout], anywhere on the page): the server ends
+    // every token from this password sign-in, the page forgets its token and
+    // clears what it drew, so the next person at this computer sees nothing.
+    page.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-coach-signout]') : null;
+      if (!btn) return;
+      e.preventDefault();
+      var token = sessionStorage.getItem(TOKEN_KEY);
+      sessionStorage.removeItem(TOKEN_KEY);
+      if (token) api('coach_signout', { coach_token: token }).catch(function () {});
+      ['[data-coach-learners]', '[data-coach-events]', '[data-coach-summary]'].forEach(function (sel) {
+        var node = page.querySelector(sel);
+        if (node) node.innerHTML = '';
+      });
+      dash.hidden = true;
+      form.hidden = false;
+      if (form.password) form.password.value = '';
+    });
 
     // A course switcher, only when the registry has more than one course.
     function renderSwitcher() {
