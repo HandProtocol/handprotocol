@@ -1,0 +1,102 @@
+      <p style="font-size:1.0625rem">
+        Connecting a tool was the first time your work reached past your own computer.
+        This module is about staying in charge of that: where your words go, what they
+        cost, what a business must think about before customer details go in, and how to
+        run a model on your own machine when that is the better choice. HAND's view is
+        simple. Use the leading tools where they are the best choice, and keep the right
+        to leave with your work. Plan on about 40 minutes.
+      </p>
+
+      <div class="callout callout--teal">
+        <span class="callout__label">Already use a coding agent?</span>
+        <p>New here: what the training setting does and does not change, spending limits on a plan versus an API key, a five-question checklist before customer data goes into any tool, and the memory arithmetic for running a model locally. Jump to <a href="#legal-exposure">Before customer data goes in</a> and <a href="#understand-the-machine">Understanding the machine</a>. Use <strong>I know this</strong> on any section you can skip, or try the checkpoint at the bottom to test out of the module.</p>
+      </div>
+
+      <div class="callout">
+        <span class="callout__label">What "sovereign" means here</span>
+        <p>Data sovereignty: a person's or a group's control over their own data and the
+        AI they use. Who can see it, who can keep it, and whether you can take it with
+        you. That is all the word means in this course.</p>
+      </div>
+
+      <section data-pin id="where-your-words-go">
+        <h2>Where your words go</h2>
+        <p>
+          Claude Code runs on your computer, but the thinking happens on Anthropic's
+          computers. To answer you, it sends your request over the internet. That request
+          carries everything the model needs to see: what you type, what you paste, any
+          file you attach, the parts of files Claude reads in your folder, and the results
+          of any tool it uses. The answer comes back the same way. Anthropic's Claude Code
+          documentation says this plainly: the data sent includes all your prompts and the
+          model's replies, encrypted on the way.
+        </p>
+        <p>So a good habit is to assume that anything Claude can see in a session has
+        been sent to the provider. Then the questions are: how long do they keep it, and
+        may they learn from it?</p>
+
+        <h3>What the provider keeps, and whether it trains on it</h3>
+        <p>Anthropic is the worked example here, because this course is about Claude Code.
+        Other providers have their own rules, so read theirs before you use them. As of
+        today, Anthropic's own pages say:</p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th>Your account</th><th>Used to train future models?</th><th>How long it is kept</th></tr>
+          <tr><td>Personal plan (Free, Pro, Max and similar), training setting <strong>on</strong></td><td>Yes, new and resumed chats and coding sessions</td><td>Up to five years</td></tr>
+          <tr><td>Personal plan, training setting <strong>off</strong></td><td>No</td><td>About 30 days</td></tr>
+          <tr><td>Business plan (Team, Enterprise) or an API key</td><td>No by default, under the commercial terms</td><td>About 30 days as standard</td></tr>
+        </table>
+        </div>
+        <p>
+          Personal plans fall under Anthropic's consumer terms, and business plans and API
+          keys under its commercial terms. That is the biggest difference between them:
+          on a personal plan, training is a choice you make with a setting; on a business
+          plan, the terms say Anthropic may not train on your content.
+        </p>
+
+        <h3>What turning training off does, and does not do</h3>
+        <ul>
+          <li><strong>It does</strong> stop your chats and coding sessions being used for
+            future training, and shortens how long they are kept.</li>
+          <li><strong>It does not</strong> mean nothing is stored. Your conversations are
+            still kept for a while (about 30 days), and longer if a chat is flagged by
+            safety checks.</li>
+          <li><strong>It does not</strong> pull your data back out of a model that has
+            already been trained, or out of a training run already under way.</li>
+          <li><strong>It does not</strong> cover feedback you choose to send. A thumbs up
+            or down, or a report with <code>/feedback</code>, sends the conversation with
+            it, and that may be kept for years and used to improve the product.</li>
+          <li><strong>Your own computer keeps a copy too.</strong> Claude Code saves
+            session transcripts on your machine (for 30 days by default) so you can
+            resume them. Anyone with access to your computer can read them.</li>
+        </ul>
+
+        <h3>What a connector adds</h3>
+        <p>
+          When Claude uses a connected tool, your data now travels to a second company:
+          the one that runs that tool. Anthropic's privacy policy says that third party
+          receives the data directly and handles it under <em>its own</em> privacy
+          policy. So each connector is one more set of terms to read, and one more company
+          holding a copy. That is a good reason for the Connectors module's rule: connect
+          only what the job needs.
+        </p>
+
+        <h3>Try it: check your own setting</h3>
+        <ol>
+          <li><strong>Open your account settings.</strong> In the Claude app or at
+            <a href="https://claude.ai" target="_blank" rel="noopener">claude.ai</a>,
+            click your name or initials, then <strong>Settings</strong>.</li>
+          <li><strong>Find the privacy controls.</strong> Look for the section about
+            privacy or data. Inside it is a switch that mentions using your chats and
+            coding sessions to <em>improve Claude</em> (model training). Labels change
+            between versions; you are looking for the one switch about training.</li>
+          <li><strong>Decide.</strong> On is fine if you are comfortable with it; off is
+            fine too. Either way, choose on purpose. If you will ever paste customer
+            details, off is the calmer choice, and section three of this module matters
+            more than this switch.</li>
+        </ol>
+        <p>If you are on a Team or Enterprise plan, you may not see this switch: those
+        plans do not train on your content by default. Ask whoever runs the account if
+        you are not sure which plan you are on.</p>
+        <p><strong>Done when</strong> you have found the training setting (or confirmed
+        you are on a business plan) and it is set the way you chose.</p>
+      </section>
