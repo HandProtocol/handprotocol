@@ -1,6 +1,7 @@
 // The /learn/* Content-Security-Policy in netlify.toml is the site-wide
-// policy plus exactly one directive (media-src for the learn-media bucket),
-// so the two cannot drift apart.
+// policy with the Google font hosts dropped (Learn serves its own fonts from
+// /learn/fonts/) plus exactly one directive (media-src for the learn-media
+// bucket), so the two cannot drift apart.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -48,11 +49,13 @@ describe('/learn/* CSP', () => {
     }
   });
 
-  test('equals the global policy plus exactly media-src for the learn-media bucket', () => {
+  test('equals the global policy without the font hosts, plus exactly media-src for the learn-media bucket', () => {
     const g = global.values['Content-Security-Policy'];
     const l = learn[0].values['Content-Security-Policy'];
     assert.ok(g && l);
-    assert.deepEqual(directives(l), [...directives(g), EXTRA]);
+    const noFontHosts = (d) => d.replace(/ https:\/\/fonts\.(googleapis|gstatic)\.com/g, '');
+    assert.deepEqual(directives(l), [...directives(g).map(noFontHosts), EXTRA]);
+    assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(l), 'no third-party font host on Learn pages');
     assert.ok(!directives(g).some((d) => d.startsWith('media-src')), 'global has no media-src of its own');
   });
 
@@ -64,5 +67,13 @@ describe('/learn/* CSP', () => {
   test('the block parser reads values and skips comments', () => {
     const b = headerBlocks('[[headers]]\n  for = "/x/*"\n  # c\n  [headers.values]\n    A-B = "1; 2"\n');
     assert.deepEqual(b, [{ for: '/x/*', values: { 'A-B': '1; 2' } }]);
+  });
+
+  test('no Learn page or the stylesheet asks a third-party font host for anything', () => {
+    const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
+    for (const f of walk(path.join(REPO, 'web/learn')).filter((x) => /\.(html|css|js)$/.test(x))) {
+      assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /fonts\.(googleapis|gstatic)\.com/, f);
+    }
   });
 });

@@ -31,6 +31,9 @@ const OUT_DIR = 'web/learn';
 export const LESSONS_FILE = 'netlify/functions/_learn-lessons.json';
 // Hand-written files in web/learn: not generated, but stamped by content.
 export const STATIC_FILES = ['web/learn/learn.js', 'web/learn/style.css'];
+// Hand-placed files the pages use as they are: the self-hosted fonts and
+// their licences.
+export const STATIC_DIRS = ['web/learn/fonts/'];
 
 export const stamp = (content) => crypto.createHash('sha256').update(content).digest('hex').slice(0, 8);
 
@@ -342,7 +345,7 @@ export function checkOutputs(root, outputs) {
     else if (fs.readFileSync(abs, 'utf8') !== content) problems.push(`stale    ${rel}`);
   }
   for (const rel of walk(path.join(root, OUT_DIR), root)) {
-    if (!outputs.has(rel) && !STATIC_FILES.includes(rel)) problems.push(`orphan   ${rel}`);
+    if (!outputs.has(rel) && !STATIC_FILES.includes(rel) && !STATIC_DIRS.some((d) => rel.startsWith(d))) problems.push(`orphan   ${rel}`);
   }
   return problems;
 }

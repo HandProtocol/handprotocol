@@ -34,6 +34,9 @@ function wrap(text, indent) {
 const asset = (stamps, name) => `/learn/${name}?v=${stamps[name]}`;
 
 const SITE = 'https://handprotocol.org';
+// The one face the first screen's largest text is set in (every weight of
+// it: the file is variable). The others load when the page asks for them.
+export const INTER_WOFF2 = '/learn/fonts/inter/inter-latin-var.woff2';
 const OG_IMAGE = `${SITE}/assets/og.png`;
 
 // Search and share text: a description of 50 to 160 characters (whole
@@ -92,9 +95,7 @@ function head({ title, description, stamps, path = '/learn/', extra = '' }) {
   <meta property="og:url" content="${esc(url)}">
   <meta property="og:image" content="${OG_IMAGE}">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="preload" href="${INTER_WOFF2}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${asset(stamps, 'style.css')}">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">${extra}
@@ -182,7 +183,7 @@ function nav(kind, homeUrl = '/learn/') {
   <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
-        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
+        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async" fetchpriority="low">
         <span>HAND<span class="nav__logo-suffix">·learn</span></span>
       </a>
       <div class="nav__right">

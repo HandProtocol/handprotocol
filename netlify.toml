@@ -561,13 +561,15 @@ status = 301
     Content-Security-Policy = "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com; worker-src blob:;"
 
 # HAND Learn module videos play from the public learn-media bucket (Supabase
-# storage); captions stay same-origin. An override replaces the global CSP,
-# so this restates it exactly and adds media-src only. The other headers come
-# from the "/*" block. learn/tests/csp.test.mjs keeps the two in step.
+# storage); captions stay same-origin. Learn serves its own fonts from
+# /learn/fonts/, so its styles and fonts are same-origin only. An override
+# replaces the global CSP, so this restates it with the font hosts dropped
+# and adds media-src. The other headers come from the "/*" block.
+# learn/tests/csp.test.mjs keeps the two in step.
 [[headers]]
   for = "/learn/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self'; media-src 'self' https://vconmgerblqbworcqkvr.supabase.co;"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'unsafe-inline'; connect-src 'self'; media-src 'self' https://vconmgerblqbworcqkvr.supabase.co;"
 
 # Cache static assets aggressively, HTML lightly
 [[headers]]

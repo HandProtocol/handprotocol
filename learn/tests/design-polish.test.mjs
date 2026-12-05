@@ -63,3 +63,30 @@ test('nothing moves on hover when less motion is asked for', () => {
   }
   assert.match(CSS, /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition: none !important; animation: none !important;/);
 });
+
+test('fonts are served from /learn/fonts/ with their licences, small, and only Inter is preloaded', () => {
+  const faces = [...CSS.matchAll(/@font-face \{ font-family: '(Inter|JetBrains Mono|Source Serif 4)';([^}]*)\}/g)];
+  assert.deepEqual(faces.map((f) => f[1]).sort(), ['Inter', 'JetBrains Mono', 'Source Serif 4']);
+  let bytes = 0;
+  for (const [, family, body] of faces) {
+    const url = /url\('([^']+)'\) format\('woff2'\)/.exec(body);
+    assert.ok(url, `${family} is woff2`);
+    const file = path.join(REPO, 'web/learn', url[1]);
+    assert.ok(fs.existsSync(file), `${file} exists`);
+    assert.equal(fs.readFileSync(file).subarray(0, 4).toString('latin1'), 'wOF2', `${file} is a woff2 file`);
+    bytes += fs.statSync(file).size;
+    const ofl = fs.readFileSync(path.join(path.dirname(file), 'OFL.txt'), 'utf8');
+    assert.match(ofl, /SIL Open Font License, Version 1\.1/, `${family} has its licence beside it`);
+    assert.match(body, /font-display: optional/, `${family} never swaps in late`);
+  }
+  assert.ok(bytes < 200 * 1024, `all fonts together are ${bytes} bytes`);
+  // Weights the stylesheet asks for sit inside the declared ranges.
+  const used = new Set([...CSS.matchAll(/font-weight: (\d{3})/g)].map((m) => +m[1]));
+  for (const w of used) assert.ok(w >= 400 && w <= 800, `weight ${w} is in Inter's 400 to 800`);
+  for (const f of homes.concat(['web/learn/claude-code/build-the-app/index.html', 'web/learn/00-welcome/index.html', 'web/learn/review/index.html'])) {
+    const html = read(f);
+    const preloads = html.match(/<link rel="preload"[^>]*>/g) || [];
+    assert.deepEqual(preloads, ['<link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>'], f);
+    assert.ok(html.indexOf('rel="preload"') < html.indexOf('rel="stylesheet"'), `${f}: the preload comes before the stylesheet`);
+  }
+});
