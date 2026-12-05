@@ -1029,7 +1029,26 @@
     }
     var done = document.querySelector('[data-lesson-done]');
     if (done && p && p.status === 'complete') done.classList.add('is-visible');
+    renderCheckButton(!!(p && p.status === 'complete'));
     renderSkipBar(lessonKey);
+  }
+
+  // The checkpoint's main button. Until the module is complete it is the
+  // page's primary ("Complete Module 03"); once complete it is done: teal,
+  // a tick and the words ("Module 03 complete"), still pressable to check
+  // the answers again.
+  var checkLabel = null;
+  function renderCheckButton(complete) {
+    var button = document.querySelector('[data-checkpoint] [data-check]');
+    if (!button) return;
+    if (checkLabel === null) checkLabel = button.textContent;
+    if (complete === button.classList.contains('btn--done')) return;
+    button.classList.toggle('btn--done', complete);
+    button.classList.toggle('btn--primary', !complete);
+    if (!complete) { button.textContent = checkLabel; return; }
+    var m = /Module (\d+)/.exec(checkLabel);
+    button.innerHTML = TICK_SVG;
+    button.appendChild(el('span', null, m ? 'Module ' + m[1] + ' complete' : 'Module complete'));
   }
 
   // A save from the skip bar, "I know this" or the video: signed in it goes
@@ -1677,9 +1696,9 @@
             result.className = 'checkpoint__result is-retry';
             return;
           }
-          // One primary per view: the next step takes it over.
-          button.classList.remove('btn--primary');
-          button.classList.add('btn--ghost');
+          // One primary per view: the next step takes it over, and this
+          // button shows the module done.
+          renderCheckButton(true);
           showLessonDone(lessonKey, saved);
         });
       } else if (grade.outcome === 'retry_tasks') {
@@ -2856,11 +2875,26 @@
     mePromise.catch(function () {}).then(flushOutbox).then(rerender);
   }
 
+  // Smooth scrolling only for a jump the learner asks for: a link to a
+  // place on this page (On this page, Jump to the checkpoint). It goes on
+  // as the link is pressed and off once the page has arrived, so a landing
+  // from another page on #a-section, the browser's own scrolls and any
+  // script's scrollIntoView stay instant (a long glide left buttons moving
+  // under the pointer). style.css sets it only when motion is welcome.
   function armSmoothScroll() {
     var root = document.documentElement;
-    function on() { setTimeout(function () { root.classList.add('is-ready'); }, 0); }
-    if (document.readyState === 'complete') on();
-    else if (window.addEventListener) window.addEventListener('load', on);
+    if (!document.addEventListener || !window.addEventListener) return;
+    var timer = null;
+    function off() { root.classList.remove('is-gliding'); timer = null; }
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+      if (!a || a.getAttribute('href').length < 2 || e.defaultPrevented) return;
+      root.classList.add('is-gliding');
+      if (timer) clearTimeout(timer);
+      // scrollend where the browser has it; the timer covers the rest.
+      timer = setTimeout(off, 1500);
+    }, true);
+    window.addEventListener('scrollend', function () { if (timer) { clearTimeout(timer); off(); } });
   }
 
   // On a course's first module, the first pin, "I know this", the

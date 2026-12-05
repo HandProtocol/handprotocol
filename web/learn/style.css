@@ -156,11 +156,10 @@ h1, h2, h3, h4 { line-height: var(--leading-snug); }
    inline-flex, video is block): learn.js shows and hides with it. */
 [hidden] { display: none !important; }
 
-/* Smooth jumps within a page (On this page, Jump to the checkpoint), armed
-   by learn.js after load: a link from another page that lands on #a-section
-   jumps straight there, because a smooth scroll started while the page is
-   still coming in (or during the page transition) stops short of it. */
-html.is-ready { scroll-behavior: smooth; }
+/* Smooth jumps within a page (On this page, Jump to the checkpoint) only:
+   learn.js sets html.is-gliding as such a link is pressed and clears it once
+   the page has arrived. A landing from another page on #a-section, and any
+   other scroll, stays instant (set in the motion block below). */
 
 /* Controls that need the script stay out of the page without it. */
 .no-js .section-tools, .no-js .skip-bar, .no-js .stuck-fab, .no-js .door-picker,
@@ -305,7 +304,15 @@ a:hover { color: var(--color-accent-action-hover); }
 }
 .btn--quiet:hover { color: var(--color-text); background: var(--color-bg-alt); box-shadow: inset 0 0 0 1px var(--color-border); }
 .btn--block { width: 100%; }
+/* Done: the module is complete. Teal with a tick and the words; it can
+   still be pressed (to check the answers again), so it answers like one. */
+.btn--done { background: var(--color-teal-light); color: var(--color-teal-dark); border-color: transparent; }
+.btn--done:hover { background: var(--color-teal-light); color: var(--color-teal-dark); border-color: var(--color-teal); box-shadow: var(--shadow-card); }
+.btn--done svg { width: 16px; height: 16px; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
+/* A disabled button does not answer the pointer. */
+.btn--primary[disabled]:hover { background: var(--color-accent-action); box-shadow: none; }
+.btn--done[disabled]:hover { border-color: transparent; box-shadow: none; }
 .btn__arrow { display: inline-block; transition: transform var(--transition-base); }
 .btn svg { width: 16px; height: 16px; flex: none; }
 
@@ -1510,8 +1517,10 @@ html[data-door] .door-tag { display: none; }
   ::view-transition-group(page-title), ::view-transition-group(site-nav) { animation-duration: 340ms; animation-timing-function: var(--ease); }
   @keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
   @keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
-  .btn--primary:hover, .btn--ghost:hover, .door-picker__option:hover, .lesson-nav a:hover, .module-card:hover,
+  html.is-gliding { scroll-behavior: smooth; }
+  .btn--primary:hover, .btn--ghost:hover, .btn--done:hover, .door-picker__option:hover, .lesson-nav a:hover, .module-card:hover,
   .auth-card__tab:hover, .agent-tab:hover { transform: translateY(-1px); }
+  .btn[disabled]:hover, .btn[disabled]:active { transform: none; }
   /* The signature: when the course home's picture first shows, its four
      numbers arrive one after another, once (and once on the first
      module's real controls). Transform and opacity only. */
@@ -1530,7 +1539,7 @@ html[data-door] .door-tag { display: none; }
   .pin-btn:hover svg { transform: rotate(-12deg); }
   .btn:hover .btn__arrow { transform: translateX(3px); }
   .pin-btn.is-pinned:hover svg { transform: rotate(-28deg); }
-  .btn--primary:active, .btn--ghost:active, .auth-card__tab:active, .agent-tab:active { transform: translateY(1px) scale(0.98); }
+  .btn--primary:active, .btn--ghost:active, .btn--done:active, .auth-card__tab:active, .agent-tab:active { transform: translateY(1px) scale(0.98); }
   @media (min-width: 1080px) { .stuck-fab:hover { transform: translateY(-2px); } }
 }
 

@@ -65,3 +65,42 @@ test('the rail sits in .lesson-body after the skip bar, so on wide screens it st
   assert.match(css, /\.section-rail \{\s*display: block; position: absolute; top: var\(--space-6\); bottom: 0;/);
   assert.match(css, /\.section-rail__inner \{ position: sticky; top: 88px; \}/);
 });
+
+const motionBlock = (() => {
+  const i = CSS.indexOf('@media (prefers-reduced-motion: no-preference) {');
+  assert.ok(i !== -1);
+  let depth = 0;
+  for (let j = CSS.indexOf('{', i); j < CSS.length; j++) {
+    if (CSS[j] === '{') depth++;
+    else if (CSS[j] === '}' && --depth === 0) return CSS.slice(i, j + 1);
+  }
+  return '';
+})();
+
+test('Complete Module answers the pointer like Start learning: no glide leaves it moving under the pointer', () => {
+  // Cause of the dead hover in the capture: html { scroll-behavior: smooth }
+  // made every scroll (the capture's scrollIntoView too) a long glide, and the
+  // button was still moving when hovered. Now only a same-page link glides.
+  assert.doesNotMatch(noComments(CSS), /html\.is-ready \{ scroll-behavior/);
+  assert.match(motionBlock, /html\.is-gliding \{ scroll-behavior: smooth; \}/);
+  assert.doesNotMatch(noComments(CSS.replace(motionBlock, '')), /scroll-behavior: smooth/);
+  const arm = fnBody('armSmoothScroll');
+  assert.match(arm, /closest\('a\[href\^="#"\]'\)/);
+  assert.match(arm, /scrollend/);
+});
+
+test('the checkpoint button has every state: rest, hover, pressed, disabled and done', () => {
+  const css = noComments(CSS);
+  // Hover and press: the primary's lift, shadow and fill; done gets the same lift and press.
+  assert.match(css, /\.btn--primary:hover \{ background: var\(--color-accent-action-hover\);[^}]*box-shadow: var\(--shadow-card\)/);
+  assert.match(motionBlock, /\.btn--primary:hover, \.btn--ghost:hover, \.btn--done:hover,[^{]*\{ transform: translateY\(-1px\); \}/);
+  assert.match(motionBlock, /\.btn--primary:active, \.btn--ghost:active, \.btn--done:active,[^{]*\{ transform: translateY\(1px\) scale\(0\.98\); \}/);
+  assert.match(css, /\.btn--done:hover \{[^}]*box-shadow: var\(--shadow-card\)/);
+  // Disabled does not answer the pointer.
+  assert.match(css, /\.btn--primary\[disabled\]:hover \{ background: var\(--color-accent-action\); box-shadow: none; \}/);
+  assert.match(motionBlock, /\.btn\[disabled\]:hover, \.btn\[disabled\]:active \{ transform: none; \}/);
+  // Done: drawn on a pass and on load when the module is already complete.
+  assert.match(fnBody('renderLessonStatus'), /renderCheckButton\(!!\(p && p\.status === 'complete'\)\)/);
+  assert.match(fnBody('initCheckpoint'), /renderCheckButton\(true\);\n\s*showLessonDone/);
+  assert.match(fnBody('renderCheckButton'), /'Module ' \+ m\[1\] \+ ' complete'/);
+});
