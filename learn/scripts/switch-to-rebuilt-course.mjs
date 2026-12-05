@@ -41,6 +41,7 @@ export const LEGACY_TESTS = [
 ];
 
 export const RUNBOOK = [
+  'Before anything else, prove the switched tree passes: LEARN_SWITCH_SUITE=1 node --test learn/tests/*.test.mjs (it runs the whole suite on a switched copy).',
   'Apply migration 064 if it is not applied yet (command/supabase/migrations/064_course_multi.sql).',
   'Apply migration 065 (command/supabase/migrations/065_course_claude_code_remap.sql).',
   "Verify counts: enrollments under claude-code = enrollments under claude-code-101; every learner with claude-code-101 progress has claude-code rows; pins under claude-code = pins under claude-code-101.",

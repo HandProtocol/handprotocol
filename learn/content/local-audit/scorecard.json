@@ -109,7 +109,7 @@
           "id": "gbp-pin-right",
           "text": "Does the map pin sit on the business's own building?",
           "how": "Tap the address to open the map and zoom in. Yes if the pin sits on the business's own door, not the next building or the middle of the street.",
-          "fix": "Check the address in Edit profile first: the pin follows it. If the address is right and the pin is still off, edit the address again and look for the option to adjust the pin on the map.",
+          "fix": "Check the address in Edit profile first: the pin follows it. If the address is right and the pin is still off, sign in at business.google.com on a computer, choose Edit profile, then Location, and use Adjust to move the pin.",
           "module": "google-business-profile",
           "check": null,
           "urgency": "now",
@@ -548,6 +548,7 @@
           "module": "listings",
           "check": null,
           "urgency": "now",
+          "unsureCaps": false,
           "if": {
             "id": "list-bing-apple",
             "is": "y",
@@ -571,6 +572,7 @@
           "module": "listings",
           "check": null,
           "urgency": "now",
+          "unsureCaps": false,
           "if": {
             "id": "list-apple",
             "is": "y",

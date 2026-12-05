@@ -6,11 +6,18 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from './helpers/fake-backend.mjs';
+import { loadRegistry, builtCourses, courseHomePath, modulePagePath } from '../lib/registry.mjs';
 
 const read = (p) => fs.readFileSync(path.join(REPO, p), 'utf8');
 const LEARN_JS = read('web/learn/learn.js');
 const CSS = read('web/learn/style.css');
-const homes = ['web/learn/claude-code/index.html', 'web/learn/local-audit/index.html', 'web/learn/index.html'];
+// The pages come from the registry, so the tests hold before and after the
+// switch to the rebuilt course (which removes /learn/claude-code/index.html
+// and the flat /learn/00-welcome/ pages).
+const REG = loadRegistry(REPO);
+const BUILT = builtCourses(REG);
+const homes = [...new Set(['web/learn/index.html', ...BUILT.map((c) => courseHomePath(REG, c))])];
+const firstModules = BUILT.map((c) => modulePagePath(c, c.modules[0]));
 
 test('the auth tabs follow the tabs pattern: one Tab stop, arrow keys, labelled panels', () => {
   for (const f of homes) {
@@ -83,7 +90,7 @@ test('fonts are served from /learn/fonts/ with their licences, small, and only I
   // Weights the stylesheet asks for sit inside the declared ranges.
   const used = new Set([...CSS.matchAll(/font-weight: (\d{3})/g)].map((m) => +m[1]));
   for (const w of used) assert.ok(w >= 400 && w <= 800, `weight ${w} is in Inter's 400 to 800`);
-  for (const f of homes.concat(['web/learn/claude-code/build-the-app/index.html', 'web/learn/00-welcome/index.html', 'web/learn/review/index.html'])) {
+  for (const f of homes.concat(firstModules, ['web/learn/review/index.html'])) {
     const html = read(f);
     const preloads = html.match(/<link rel="preload"[^>]*>/g) || [];
     assert.deepEqual(preloads, ['<link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>'], f);
