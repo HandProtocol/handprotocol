@@ -1,22 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
   <title>Module 03 · Your first conversation · HAND Learn</title>
   <meta name="description" content="Give Claude its first real jobs, understand permission prompts and diffs, and make your first web page.">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/03-first-conversation/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 03 · Your first conversation · HAND Learn">
+  <meta property="og:description" content="Give Claude its first real jobs, understand permission prompts and diffs, and make your first web page.">
+  <meta property="og:url" content="https://handprotocol.org/learn/03-first-conversation/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
 <body data-lesson="03-first-conversation" data-course="claude-code-101">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -32,12 +42,12 @@
 
   <main id="main">
     <header class="lesson-header container container--doc">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 03 of 08</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/">Claude Code</a> <span aria-hidden="true">/</span> <span>Module 03 · 4 of 9</span>
+      </nav>
       <h1>Your first conversation</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 45 minutes</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 45 minutes</span>
         <span>🛠 Hands on keyboard: you'll make a real web page</span>
         <span class="lesson-status" data-lesson-status></span>
       </div>
@@ -67,6 +77,19 @@
     </div>
 
     <article class="lesson container container--doc">
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#first-file" data-section-link="first-file">Job one: make a page</a></li>
+            <li><a href="#iterate" data-section-link="iterate">Job two: change it</a></li>
+            <li><a href="#say-no" data-section-link="say-no">Job three: say no (on purpose)</a></li>
+            <li><a href="#ask-questions" data-section-link="ask-questions">Job four: make it teach you</a></li>
+            <li><a href="#what-just-happened" data-section-link="what-just-happened">What just happened, zoomed out</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>
 
       <p style="font-size:1.0625rem">
         Open the Claude app, go to the <strong>Code</strong> tab, and select your
@@ -76,6 +99,10 @@
 
       <section data-pin id="first-file">
         <h2>Job one: make a page</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Job one: make a page</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>Copy this in exactly as it is (there's a copy button):</p>
         <div class="prompt-card">
           <div class="prompt-card__bar">
@@ -105,6 +132,10 @@
 
       <section data-pin id="iterate">
         <h2>Job two: change it</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Job two: change it</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Nobody gets things perfect the first time — with Claude Code, you're never
           supposed to. Building happens in small rounds of <em>describe → build → look →
@@ -132,6 +163,10 @@
 
       <section data-pin id="say-no">
         <h2>Job three: say no (on purpose)</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Job three: say no (on purpose)</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           The Accept button gets all the attention, but the <strong>Reject</strong>
           button is where your power lives. Let's use it deliberately, so the first time
@@ -166,6 +201,10 @@
 
       <section data-pin id="ask-questions">
         <h2>Job four: make it teach you</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Job four: make it teach you</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Claude Code isn't just labor — it's the most patient tutor you'll ever have.
           After any change, you're allowed to ask what just happened:
@@ -186,6 +225,10 @@
 
       <section data-pin id="what-just-happened">
         <h2>What just happened, zoomed out</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: What just happened, zoomed out</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>In one sitting you used every fundamental motion of Claude Code:</p>
         <ul>
           <li><strong>Described an outcome</strong> in plain English → Claude created a file.</li>
@@ -226,7 +269,7 @@
         </div>
       </div>
 
-      <nav class="lesson-nav">
+      <nav class="lesson-nav" aria-label="Module pages">
         <a href="/learn/02-set-up/" class="lesson-nav--prev">
           <span class="lesson-nav__dir">← Previous</span>
           <span class="lesson-nav__title">Module 02 · Set up your workspace</span>
@@ -243,27 +286,26 @@
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
         Tell us what's happening in your own words: what you tried, what you expected,
         what you saw instead. A real person at HAND gets this immediately and will reach
         out.
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
-        💛 Got it. A real person has been pinged with your note and where you are in the
+      <p data-stuck-done hidden>
+        Got it. A real person has been pinged with your note and where you are in the
         course. They'll reach out soon.
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <footer class="footer">
     <div class="footer__inner container">
@@ -273,7 +315,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>

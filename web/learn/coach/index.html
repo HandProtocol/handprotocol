@@ -1,22 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
   <title>Coach view · HAND Learn</title>
   <meta name="description" content="HAND-side view of course learners: where they are, who's stuck, and what they've pinned.">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/coach/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Coach view · HAND Learn">
+  <meta property="og:description" content="HAND-side view of course learners: where they are, who's stuck, and what they've pinned.">
+  <meta property="og:url" content="https://handprotocol.org/learn/coach/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
 <body data-page="coach">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -30,17 +40,17 @@
 
   <main id="main" data-coach>
     <header class="lesson-header container">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Coach view</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/">HAND Learn</a> <span aria-hidden="true">/</span> <span>Coach view</span>
+      </nav>
       <h1>Coach view</h1>
       <div class="lesson-header__meta">
-        <span>🧑‍🏫 Who's where, who's stuck, who needs a nudge</span>
+        <span>Who's where, who's stuck, who needs a nudge</span>
       </div>
     </header>
 
     <div class="container">
-      <form data-coach-form style="max-width:380px; margin:20px 0 60px">
+      <form class="coach-form" data-coach-form>
         <div class="form-error" role="alert"></div>
         <div class="field">
           <label for="coach-pass">Coach password</label>
@@ -49,13 +59,13 @@
         <button class="btn btn--primary" type="submit">Open dashboard</button>
       </form>
 
-      <div data-coach-dash style="display:none">
+      <div data-coach-dash hidden>
         <dl class="key-value" data-coach-summary></dl>
 
-        <p class="eyebrow" style="margin:26px 0 12px">Learners</p>
+        <h2 class="eyebrow coach-section-title">Learners</h2>
         <div data-coach-learners></div>
 
-        <p class="eyebrow" style="margin:34px 0 4px">Recent activity</p>
+        <h2 class="eyebrow coach-section-title">Recent activity</h2>
         <div class="event-feed" data-coach-events></div>
       </div>
     </div>
@@ -64,12 +74,12 @@
   <footer class="footer">
     <div class="footer__inner container">
       <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
-      <span>Internal: do not share this page</span>
+      <span><a href="/learn/review/">My review list</a></span>
     </div>
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>

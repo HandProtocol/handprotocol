@@ -70,3 +70,34 @@ describe('queueAction', () => {
     assert.equal(box.length, 2);
   });
 });
+
+describe('queueAction: pins, unpins and stuck flags made while offline', () => {
+  const e = (action, data, at, learner = 'L1') => ({ action, learner_id: learner, data: { course: 'c', ...data }, at });
+  test('pin then unpin of one section leaves only the unpin, and the reverse only the pin', () => {
+    let box = core.queueAction([], e('pin', { lesson: 'a', anchor: 's1', title: 'One' }, 't1'));
+    box = core.queueAction(box, e('unpin', { lesson: 'a', anchor: 's1' }, 't2'));
+    assert.deepEqual(box, [e('unpin', { lesson: 'a', anchor: 's1' }, 't2')]);
+    box = core.queueAction(box, e('pin', { lesson: 'a', anchor: 's1', title: 'One', note: 'fuzzy' }, 't3'));
+    assert.deepEqual(box, [e('pin', { lesson: 'a', anchor: 's1', title: 'One', note: 'fuzzy' }, 't3')]);
+  });
+  test('pins of two sections, or two lessons, each keep their own entry', () => {
+    let box = core.queueAction([], e('pin', { lesson: 'a', anchor: 's1' }, 't1'));
+    box = core.queueAction(box, e('pin', { lesson: 'a', anchor: 's2' }, 't2'));
+    box = core.queueAction(box, e('unpin', { lesson: 'b', anchor: 's1' }, 't3'));
+    box = core.queueAction(box, e('pin', { lesson: 'a', anchor: 's1' }, 't4', 'L2'));
+    assert.equal(box.length, 4);
+  });
+  test('a stuck flag is one per lesson: a newer note replaces the queued one', () => {
+    let box = core.queueAction([], e('stuck', { lesson: 'a', note: 'first' }, 't1'));
+    box = core.queueAction(box, e('stuck', { lesson: 'b', note: 'other' }, 't2'));
+    box = core.queueAction(box, e('stuck', { lesson: 'a', note: 'second' }, 't3'));
+    assert.equal(box.length, 2);
+    assert.equal(box[0].data.note, 'second');
+    assert.equal(box[1].data.lesson, 'b');
+  });
+  test('a pin never folds into progress for the same lesson', () => {
+    let box = core.queueAction([], e('progress', { lesson: 'a', status: 'in_progress' }, 't1'));
+    box = core.queueAction(box, e('pin', { lesson: 'a', anchor: 's1' }, 't2'));
+    assert.deepEqual(box.map((x) => x.action), ['progress', 'pin']);
+  });
+});

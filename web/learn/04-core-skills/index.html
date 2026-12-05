@@ -1,22 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
   <title>Module 04 · The skills that matter · HAND Learn</title>
   <meta name="description" content="How to ask well, when to start fresh, plan mode, permission modes, and the handful of slash commands worth knowing.">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/04-core-skills/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 04 · The skills that matter · HAND Learn">
+  <meta property="og:description" content="How to ask well, when to start fresh, plan mode, permission modes, and the handful of slash commands worth knowing.">
+  <meta property="og:url" content="https://handprotocol.org/learn/04-core-skills/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
 <body data-lesson="04-core-skills" data-course="claude-code-101">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -32,12 +42,12 @@
 
   <main id="main">
     <header class="lesson-header container container--doc">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 04 of 08</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/">Claude Code</a> <span aria-hidden="true">/</span> <span>Module 04 · 5 of 9</span>
+      </nav>
       <h1>The skills that matter</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 40 minutes</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 40 minutes</span>
         <span>🛠 The module people pin the most, and that's fine</span>
         <span class="lesson-status" data-lesson-status></span>
       </div>
@@ -70,6 +80,21 @@
     </div>
 
     <article class="lesson container container--doc">
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#be-specific" data-section-link="be-specific">Skill 1 · Be specific about the outcome</a></li>
+            <li><a href="#small-steps" data-section-link="small-steps">Skill 2 · One thing at a time</a></li>
+            <li><a href="#fresh-sessions" data-section-link="fresh-sessions">Skill 3 · Keep sessions fresh</a></li>
+            <li><a href="#plan-mode" data-section-link="plan-mode">Skill 4 · Plan mode for anything big</a></li>
+            <li><a href="#permission-modes" data-section-link="permission-modes">Skill 5 · Know your permission modes</a></li>
+            <li><a href="#slash-commands" data-section-link="slash-commands">Your slash-command pocket reference</a></li>
+            <li><a href="#when-weird" data-section-link="when-weird">When things feel weird</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>
 
       <p style="font-size:1.0625rem">
         You know the motions. This module is technique — the small set of habits that
@@ -78,6 +103,10 @@
 
       <section data-pin id="be-specific">
         <h2>Skill 1 · Be specific about the outcome</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Skill 1 · Be specific about the outcome</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Claude can't read your mind, but it's phenomenal at reading your words — so
           spend your effort on the words. Describe <strong>what the result should look
@@ -85,11 +114,11 @@
         </p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>Vague (coin flip)</th><th>Specific (works)</th></tr>
-          <tr><td>"Make it better"</td><td>"Make the headline bigger and change the background to a soft cream"</td></tr>
-          <tr><td>"Add a contact thing"</td><td>"Add a contact section at the bottom with my email and Instagram, centered"</td></tr>
-          <tr><td>"It's broken, fix it"</td><td>"When I click the menu button on my phone, nothing opens. It should show the links."</td></tr>
-          <tr><td>"Make it professional"</td><td>"Calmer colors, more space between sections, fewer exclamation marks"</td></tr>
+          <tr class="term-table__head"><th>Vague (coin flip)</th><th>Specific (works)</th></tr>
+          <tr><td>"Make it better"</td><td data-label="Specific (works)">"Make the headline bigger and change the background to a soft cream"</td></tr>
+          <tr><td>"Add a contact thing"</td><td data-label="Specific (works)">"Add a contact section at the bottom with my email and Instagram, centered"</td></tr>
+          <tr><td>"It's broken, fix it"</td><td data-label="Specific (works)">"When I click the menu button on my phone, nothing opens. It should show the links."</td></tr>
+          <tr><td>"Make it professional"</td><td data-label="Specific (works)">"Calmer colors, more space between sections, fewer exclamation marks"</td></tr>
         </table>
         </div>
         <p>
@@ -101,6 +130,10 @@
 
       <section data-pin id="small-steps">
         <h2>Skill 2 · One thing at a time</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Skill 2 · One thing at a time</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Big requests ("build my whole site with a gallery, a shop, a blog, and a
           newsletter") make big messes — for humans too. Small requests get built,
@@ -119,6 +152,10 @@
 
       <section data-pin id="fresh-sessions">
         <h2>Skill 3 · Keep sessions fresh</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Skill 3 · Keep sessions fresh</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Everything in your conversation — every message, file change, and explanation —
           piles up in Claude's short-term memory (its <strong>context</strong>). A long,
@@ -153,6 +190,10 @@
 
       <section data-pin id="plan-mode">
         <h2>Skill 4 · Plan mode for anything big</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Skill 4 · Plan mode for anything big</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           For a small tweak, just ask. For anything that feels big — "restructure my
           whole page," "add a photo gallery" — use <strong>plan mode</strong>: Claude
@@ -175,13 +216,17 @@
 
       <section data-pin id="permission-modes">
         <h2>Skill 5 · Know your permission modes</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Skill 5 · Know your permission modes</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>The mode selector next to the send button has a few settings. The ones that matter:</p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>Mode</th><th>What it means</th><th>When</th></tr>
-          <tr><td>Manual</td><td>Asks before every change. You review each diff.</td><td>Now, and whenever you're unsure</td></tr>
-          <tr><td>Accept edits</td><td>File edits happen without asking; commands still ask.</td><td>Later, mid-flow, when reviewing every diff gets tedious</td></tr>
-          <tr><td>Plan</td><td>Read-only: explores and proposes, changes nothing.</td><td>Before anything big</td></tr>
+          <tr class="term-table__head"><th>Mode</th><th>What it means</th><th>When</th></tr>
+          <tr><td>Manual</td><td data-label="What it means">Asks before every change. You review each diff.</td><td data-label="When">Now, and whenever you're unsure</td></tr>
+          <tr><td>Accept edits</td><td data-label="What it means">File edits happen without asking; commands still ask.</td><td data-label="When">Later, mid-flow, when reviewing every diff gets tedious</td></tr>
+          <tr><td>Plan</td><td data-label="What it means">Read-only: explores and proposes, changes nothing.</td><td data-label="When">Before anything big</td></tr>
         </table>
         </div>
         <div class="callout callout--rose">
@@ -194,25 +239,33 @@
 
       <section data-pin id="slash-commands">
         <h2>Your slash-command pocket reference</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Your slash-command pocket reference</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Type <code>/</code> in the prompt box and a menu appears. These six cover 95%
           of what you'll ever need — pin this section.
         </p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>Command</th><th>What it does</th></tr>
-          <tr><td><code>/clear</code></td><td>Fresh conversation, empty memory. Use between tasks.</td></tr>
-          <tr><td><code>/plan</code></td><td>Enter plan mode — propose before building.</td></tr>
-          <tr><td><code>/init</code></td><td>Creates CLAUDE.md — a project memory file Claude reads every session (Module 08).</td></tr>
-          <tr><td><code>/usage</code></td><td>How much of your plan's allowance this session is using.</td></tr>
-          <tr><td><code>/resume</code></td><td>Reopen a past conversation you cleared.</td></tr>
-          <tr><td><code>/help</code></td><td>Lists everything else.</td></tr>
+          <tr class="term-table__head"><th>Command</th><th>What it does</th></tr>
+          <tr><td><code>/clear</code></td><td data-label="What it does">Fresh conversation, empty memory. Use between tasks.</td></tr>
+          <tr><td><code>/plan</code></td><td data-label="What it does">Enter plan mode — propose before building.</td></tr>
+          <tr><td><code>/init</code></td><td data-label="What it does">Creates CLAUDE.md — a project memory file Claude reads every session (Module 08).</td></tr>
+          <tr><td><code>/usage</code></td><td data-label="What it does">How much of your plan's allowance this session is using.</td></tr>
+          <tr><td><code>/resume</code></td><td data-label="What it does">Reopen a past conversation you cleared.</td></tr>
+          <tr><td><code>/help</code></td><td data-label="What it does">Lists everything else.</td></tr>
         </table>
         </div>
       </section>
 
       <section data-pin id="when-weird">
         <h2>When things feel weird</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: When things feel weird</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>A short decision guide for the moments something's off:</p>
         <ul>
           <li><strong>Claude is doing something you didn't want</strong> → press the stop
@@ -270,7 +323,7 @@
         </div>
       </div>
 
-      <nav class="lesson-nav">
+      <nav class="lesson-nav" aria-label="Module pages">
         <a href="/learn/03-first-conversation/" class="lesson-nav--prev">
           <span class="lesson-nav__dir">← Previous</span>
           <span class="lesson-nav__title">Module 03 · Your first conversation</span>
@@ -287,27 +340,26 @@
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
         Tell us what's happening in your own words: what you tried, what you expected,
         what you saw instead. A real person at HAND gets this immediately and will reach
         out.
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
-        💛 Got it. A real person has been pinged with your note and where you are in the
+      <p data-stuck-done hidden>
+        Got it. A real person has been pinged with your note and where you are in the
         course. They'll reach out soon.
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <footer class="footer">
     <div class="footer__inner container">
@@ -317,7 +369,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>

@@ -1,22 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Module 05 · Plan your app · HAND Learn</title>
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
+  <title>Module 05 · Plan your app · Claude Code · HAND Learn</title>
   <meta name="description" content="Pick a project you care about, write a one-page brief with Claude, and scaffold version one.">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/05-plan-your-app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 05 · Plan your app · Claude Code · HAND Learn">
+  <meta property="og:description" content="Pick a project you care about, write a one-page brief with Claude, and scaffold version one.">
+  <meta property="og:url" content="https://handprotocol.org/learn/05-plan-your-app/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
 <body data-lesson="05-plan-your-app" data-course="claude-code-101">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -32,12 +42,12 @@
 
   <main id="main">
     <header class="lesson-header container container--doc">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 05 of 08</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/">Claude Code</a> <span aria-hidden="true">/</span> <span>Module 05 · 6 of 9</span>
+      </nav>
       <h1>Plan your app</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 60 minutes</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 60 minutes</span>
         <span>🛠 By the end, version one of YOUR app exists</span>
         <span class="lesson-status" data-lesson-status></span>
       </div>
@@ -67,6 +77,19 @@
     </div>
 
     <article class="lesson container container--doc">
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#pick-project" data-section-link="pick-project">Pick your project</a></li>
+            <li><a href="#new-folder" data-section-link="new-folder">Give it a home</a></li>
+            <li><a href="#write-brief" data-section-link="write-brief">Write the brief — with Claude interviewing you</a></li>
+            <li><a href="#scaffold" data-section-link="scaffold">Scaffold version one — in plan mode</a></li>
+            <li><a href="#first-look" data-section-link="first-look">First look</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>
 
       <p style="font-size:1.0625rem">
         Practice is over. From here to the end of the course, you're building
@@ -77,6 +100,10 @@
 
       <section data-pin id="pick-project">
         <h2>Pick your project</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Pick your project</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Three proven tracks — or bring your own idea. The one rule for this course:
           keep it a <strong>website-shaped project</strong> (pages people look at and
@@ -104,6 +131,10 @@
 
       <section data-pin id="new-folder">
         <h2>Give it a home</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Give it a home</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           One project, one folder — remember? Make a fresh folder on your Desktop named
           after your project, lowercase-with-dashes: <code>rosas-tacos</code>,
@@ -115,6 +146,10 @@
 
       <section data-pin id="write-brief">
         <h2>Write the brief — with Claude interviewing you</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Write the brief — with Claude interviewing you</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Professionals never build from a blank stare; they build from a
           <strong>brief</strong> — one page saying who it's for, what it must do, and how
@@ -139,6 +174,10 @@
 
       <section data-pin id="scaffold">
         <h2>Scaffold version one — in plan mode</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Scaffold version one — in plan mode</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           A whole site is a big change, and you know what we do with big changes: plan
           mode first. Copy this in:
@@ -166,6 +205,10 @@
 
       <section data-pin id="first-look">
         <h2>First look</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: First look</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           When Claude finishes, open your project folder and double-click
           <code>index.html</code>. There it is — version one of your actual thing.
@@ -204,7 +247,7 @@
         </div>
       </div>
 
-      <nav class="lesson-nav">
+      <nav class="lesson-nav" aria-label="Module pages">
         <a href="/learn/04-core-skills/" class="lesson-nav--prev">
           <span class="lesson-nav__dir">← Previous</span>
           <span class="lesson-nav__title">Module 04 · The skills that matter</span>
@@ -221,27 +264,26 @@
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
         Tell us what's happening in your own words: what you tried, what you expected,
         what you saw instead. A real person at HAND gets this immediately and will reach
         out.
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
-        💛 Got it. A real person has been pinged with your note and where you are in the
+      <p data-stuck-done hidden>
+        Got it. A real person has been pinged with your note and where you are in the
         course. They'll reach out soon.
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <footer class="footer">
     <div class="footer__inner container">
@@ -251,7 +293,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>

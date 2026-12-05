@@ -42,6 +42,57 @@ function checkedRegistry(reg) {
 
 const read = (root, rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
+// "I know this" under every pinnable section's heading, in the page from the
+// start (learn.js only wires it), so nothing moves when the script runs. The
+// section's title rides along for screen readers after the visible words.
+const KNOW_CHECK = '<svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+export function addSectionTools(html) {
+  return html.replace(/(<section\b[^>]*\sdata-pin\b[^>]*>[\s\S]*?<(h[23])\b[^>]*>)([\s\S]*?)(<\/\2>)/g, (all, open, tag, inner, close) => {
+    const title = inner.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const indent = (/\n([ \t]*)<h[23]/.exec(all) || [, '        '])[1];
+    return `${open}${inner}${close}
+${indent}<div class="section-tools" data-section-tools>
+${indent}  <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false">${KNOW_CHECK}I know this<span class="sr-only">: ${title}</span></button>
+${indent}  <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+${indent}</div>`;
+  });
+}
+
+// On a phone a key-term table reads as stacked rows: every cell after the
+// first carries its column's name (CSS prints it before the value).
+export function labelTableCells(html) {
+  return html.replace(/(<table class="term-table"[^>]*>)([\s\S]*?)(<\/table>)/g, (all, open, body, close) => {
+    // The header row: <thead>'s, or else a first row of only <th> cells.
+    const head = /<thead>[\s\S]*?<\/thead>/.exec(body) || /<tr\b[^>]*>(?:\s*<th\b[^>]*>[\s\S]*?<\/th>)+\s*<\/tr>/.exec(body);
+    if (!head) return all;
+    const names = [...head[0].matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)]
+      .map((m) => m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().replace(/"/g, '&quot;'));
+    const before = body.slice(0, head.index);
+    const headHtml = head[0].startsWith('<thead') ? head[0] : head[0].replace(/^<tr\b/, '<tr class="term-table__head"');
+    const rows = body.slice(head.index + head[0].length).replace(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g, (row) => {
+      let i = -1;
+      return row.replace(/<(td|th)\b([^>]*)>/g, (cell, tag, attrs) => {
+        i += 1;
+        if (i === 0 || !names[i] || /data-label=/.test(attrs)) return cell;
+        return `<${tag}${attrs} data-label="${names[i]}">`;
+      });
+    });
+    return `${open}${before}${headHtml}${rows}${close}`;
+  });
+}
+
+// The course home's lesson picture shows a real section: the first one for
+// everyone in the first module after the opening one that has any.
+export function lessonSample(course, sections) {
+  const order = course.modules.map((m, i) => i).sort((a, b) => (a === 0) - (b === 0));
+  for (const i of order) {
+    const mod = course.modules[i];
+    const first = (sections[`${course.key}/${mod.key}`] || []).find((s) => !s.door);
+    if (first) return { num: moduleNum(i), title: mod.title, section: first.title };
+  }
+  return null;
+}
+
 // A checkpoint button that says "Complete this module" gets the module's
 // number from its place in the course, so reordering never leaves a stale one.
 const COMPLETE_THIS = /(<button\b[^>]*\sdata-check\b[^>]*>)(\s*)Complete this module(\s*<)/g;
@@ -162,6 +213,7 @@ export function buildOutputs(root = ROOT, registry = null) {
       let page = parsed.errors.length ? html : numberCompleteButton(markCheckpoint(html), num);
       if (doorKeys.length) page = tagDoors(page);
       if (mod.scorecard && scorecardDef) page = fillScorecard(page, scorecardDef);
+      page = labelTableCells(addSectionTools(page));
       fragments[`${course.key}/${mod.key}`] = page;
       sections[`${course.key}/${mod.key}`] = parsed.sections;
     }
@@ -252,6 +304,7 @@ export function buildOutputs(root = ROOT, registry = null) {
     // Draft courses build and are reachable by URL; only live ones are listed.
     outputs.set(courseHomePath(reg, course), renderHomePage({
       course, home: homes[course.key], stamps, baseline: baselines[course.key] || null,
+      homeUrl: homeUrls[course.key], sample: lessonSample(course, sections),
     }));
   }
   if (hasPicker(reg)) {
@@ -260,8 +313,9 @@ export function buildOutputs(root = ROOT, registry = null) {
       stamps,
     }));
   }
-  outputs.set(`${OUT_DIR}/review/index.html`, renderReviewPage({ stamps }));
-  outputs.set(`${OUT_DIR}/coach/index.html`, renderCoachPage({ stamps }));
+  const defaultHome = homeUrls[reg.defaultCourse] || '/learn/';
+  outputs.set(`${OUT_DIR}/review/index.html`, renderReviewPage({ stamps, homeUrl: defaultHome }));
+  outputs.set(`${OUT_DIR}/coach/index.html`, renderCoachPage({ stamps, homeUrl: defaultHome }));
   return outputs;
 }
 

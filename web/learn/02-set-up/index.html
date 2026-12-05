@@ -1,22 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
   <title>Module 02 · Set up your workspace · HAND Learn</title>
   <meta name="description" content="Install the Claude desktop app, sign in, create your first project folder, and take the interface tour.">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/02-set-up/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 02 · Set up your workspace · HAND Learn">
+  <meta property="og:description" content="Install the Claude desktop app, sign in, create your first project folder, and take the interface tour.">
+  <meta property="og:url" content="https://handprotocol.org/learn/02-set-up/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
 <body data-lesson="02-set-up" data-course="claude-code-101">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -32,12 +42,12 @@
 
   <main id="main">
     <header class="lesson-header container container--doc">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 02 of 08</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/">Claude Code</a> <span aria-hidden="true">/</span> <span>Module 02 · 3 of 9</span>
+      </nav>
       <h1>Set up your workspace</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 45 minutes</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 45 minutes</span>
         <span>🛠 You'll install real software today</span>
         <span class="lesson-status" data-lesson-status></span>
       </div>
@@ -68,9 +78,27 @@
     </div>
 
     <article class="lesson container container--doc">
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#before-you-start" data-section-link="before-you-start">Before you start: the account</a></li>
+            <li><a href="#install" data-section-link="install">Install the Claude desktop app</a></li>
+            <li><a href="#find-code-tab" data-section-link="find-code-tab">Find the Code tab</a></li>
+            <li><a href="#project-folder" data-section-link="project-folder">Make your practice folder</a></li>
+            <li><a href="#interface-tour" data-section-link="interface-tour">The 90-second interface tour</a></li>
+            <li><a href="#hello-claude" data-section-link="hello-claude">Say hello</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>
 
       <section data-pin id="before-you-start">
         <h2>Before you start: the account</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Before you start: the account</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Claude Code needs a <strong>Claude account with a paid plan</strong> — it's
           included in the <strong>Pro</strong> plan and up. The free plan doesn't include
@@ -93,6 +121,10 @@
 
       <section data-pin id="install">
         <h2>Install the Claude desktop app</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Install the Claude desktop app</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>The desktop app is one download — Claude Code lives inside it.</p>
         <h3>On a Mac (macOS 13 or newer)</h3>
         <ol>
@@ -122,6 +154,10 @@
 
       <section data-pin id="find-code-tab">
         <h2>Find the Code tab</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Find the Code tab</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           At the top of the Claude app you'll see tabs — <strong>Chat</strong>,
           <strong>Cowork</strong>, and <strong>Code</strong>. Chat is the familiar
@@ -138,6 +174,10 @@
 
       <section data-pin id="project-folder">
         <h2>Make your practice folder</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Make your practice folder</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Claude Code always works inside <strong>one folder you choose</strong> — its
           workshop for the session. It reads and changes things in that folder, not all
@@ -160,6 +200,10 @@
 
       <section data-pin id="interface-tour">
         <h2>The 90-second interface tour</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: The 90-second interface tour</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>You don't need to memorize this — just know what exists, so nothing surprises you:</p>
         <ul>
           <li><strong>The prompt box</strong> (bottom) — where you type instructions to
@@ -191,6 +235,10 @@
 
       <section data-pin id="hello-claude">
         <h2>Say hello</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Say hello</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Let's confirm everything works. Copy this into the prompt box and press Enter:
         </p>
@@ -238,7 +286,7 @@
         </div>
       </div>
 
-      <nav class="lesson-nav">
+      <nav class="lesson-nav" aria-label="Module pages">
         <a href="/learn/01-what-is-claude-code/" class="lesson-nav--prev">
           <span class="lesson-nav__dir">← Previous</span>
           <span class="lesson-nav__title">Module 01 · What is Claude Code?</span>
@@ -255,27 +303,26 @@
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
         Installs are the #1 place people get stuck, so you're in good company. Tell us
         what's happening (which step, what you see on screen) and a real person at HAND
         will reach out.
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
-        💛 Got it. A real person has been pinged with your note and where you are in the
+      <p data-stuck-done hidden>
+        Got it. A real person has been pinged with your note and where you are in the
         course. They'll reach out soon.
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <footer class="footer">
     <div class="footer__inner container">
@@ -285,7 +332,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>

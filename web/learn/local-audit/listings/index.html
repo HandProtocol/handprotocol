@@ -1,15 +1,25 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
   <title>Module 06 · Listings and consistency · HAND Learn</title>
   <meta name="description" content="Why the name, address and phone must match everywhere, the free listings worth having, and why paid listing packages are skipped.">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/local-audit/listings/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 06 · Listings and consistency · HAND Learn">
+  <meta property="og:description" content="Why the name, address and phone must match everywhere, the free listings worth having, and why paid listing packages are skipped.">
+  <meta property="og:url" content="https://handprotocol.org/learn/local-audit/listings/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
   <script>(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}if(!d&&s.local&&s.local[c])d=s.local[c].door;if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})("local-audit",["rep","owner"]);</script>
@@ -21,7 +31,7 @@
 <body data-lesson="listings" data-course="local-audit">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -37,15 +47,15 @@
 
   <main id="main">
     <header class="lesson-header container container--doc">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 06 of 08</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/local-audit/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/local-audit/">Digital audit</a> <span aria-hidden="true">/</span> <span>Module 06 · 7 of 9</span>
+      </nav>
       <h1>Listings and consistency</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 8 minutes</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 8 minutes</span>
         <span>📇 Short on purpose</span>
         <span class="lesson-status" data-lesson-status></span>
-        <button class="door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch" hidden>Pick your door</button>
+        <button class="btn btn--small btn--ghost door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch">Pick your door</button>
       </div>
     </header>
     <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
@@ -54,7 +64,7 @@
         <button class="door-picker__option" type="button" data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</button>
         <button class="door-picker__option" type="button" data-door-choice="owner" aria-pressed="false">I own the business</button>
       </div>
-      <p class="door-picker__status" role="status" data-door-status></p>
+      <p class="door-picker__status" data-door-status></p>
     </div>
 
 
@@ -82,7 +92,20 @@
       </nav>
     </div>
 
-    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+    <article class="lesson container container--doc">
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#listings-same-everywhere" data-section-link="listings-same-everywhere">The same name, address and phone everywhere</a></li>
+            <li><a href="#listings-bing-apple" data-section-link="listings-bing-apple">Bing Places and Apple Business</a></li>
+            <li><a href="#listings-free-directories" data-section-link="listings-free-directories">Free directories worth having</a></li>
+            <li><a href="#listings-social" data-section-link="listings-social">Social profiles are listings too</a></li>
+            <li><a href="#listings-do-not-pay" data-section-link="listings-do-not-pay">Do not pay for listing packages</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>      <p style="font-size:1.0625rem">
         A listing is any page, other than the business's own website, that shows its name
         and phone number. This module is short on purpose: listings matter, but a lot
         less than the profile and the reviews, and most of them are free.
@@ -90,6 +113,10 @@
 
       <section data-pin id="listings-same-everywhere">
         <h2>The same name, address and phone everywhere</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: The same name, address and phone everywhere</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Search engines cross-check. When Google finds the business name and phone
           number in several places and they all agree, it trusts the business more.
@@ -128,6 +155,10 @@
 
       <section data-pin id="listings-bing-apple">
         <h2>Bing Places and Apple Business</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Bing Places and Apple Business</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Two free listings are worth the effort after the Google profile is solid:
         </p>
@@ -166,6 +197,10 @@
 
       <section data-pin id="listings-free-directories">
         <h2>Free directories worth having</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Free directories worth having</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Beyond the big two, a few more places are worth ten minutes each:
         </p>
@@ -187,6 +222,10 @@
 
       <section data-pin id="listings-social">
         <h2>Social profiles are listings too</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Social profiles are listings too</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           A Facebook page, an Instagram account and a Nextdoor page all show the business's name and often its phone. Treat them as listings:
         </p>
@@ -205,6 +244,10 @@
 
       <section data-pin id="listings-do-not-pay">
         <h2>Do not pay for listing packages</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Do not pay for listing packages</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Services sell to small businesses that they will "push your listing to
           hundreds of directories". These packages usually bill every year, for as long
@@ -275,7 +318,7 @@
           <div class="lesson-done" data-lesson-done>Module complete. Your progress is saved. Next: run the audit.</div>
         </div>
       </div>
-      <nav class="lesson-nav">
+      <nav class="lesson-nav" aria-label="Module pages">
         <a href="/learn/local-audit/seo-basics/" class="lesson-nav--prev">
           <span class="lesson-nav__dir">← Previous</span>
           <span class="lesson-nav__title">Module 05 · SEO basics</span>
@@ -292,27 +335,26 @@
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
         Tell us what's happening in your own words: what you tried, what you expected,
         what you saw instead. A real person at HAND gets this immediately and will reach
         out.
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
-        💛 Got it. A real person has been pinged with your note and where you are in the
+      <p data-stuck-done hidden>
+        Got it. A real person has been pinged with your note and where you are in the
         course. They'll reach out soon.
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <footer class="footer">
     <div class="footer__inner container">
@@ -322,7 +364,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>

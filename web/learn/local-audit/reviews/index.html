@@ -1,15 +1,25 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Module 03 · Reviews · HAND Learn</title>
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
+  <title>Module 03 · Reviews · Digital audit · HAND Learn</title>
   <meta name="description" content="Why reviews matter, where the real review link comes from, how to ask and reply, and why reviews are never faked or filtered.">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/local-audit/reviews/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 03 · Reviews · Digital audit · HAND Learn">
+  <meta property="og:description" content="Why reviews matter, where the real review link comes from, how to ask and reply, and why reviews are never faked or filtered.">
+  <meta property="og:url" content="https://handprotocol.org/learn/local-audit/reviews/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
   <script>(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}if(!d&&s.local&&s.local[c])d=s.local[c].door;if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})("local-audit",["rep","owner"]);</script>
@@ -21,7 +31,7 @@
 <body data-lesson="reviews" data-course="local-audit">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -37,15 +47,15 @@
 
   <main id="main">
     <header class="lesson-header container container--doc">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 03 of 08</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/local-audit/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/local-audit/">Digital audit</a> <span aria-hidden="true">/</span> <span>Module 03 · 4 of 9</span>
+      </nav>
       <h1>Reviews</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 10 minutes</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 10 minutes</span>
         <span>⭐ Ask everyone, fake nothing</span>
         <span class="lesson-status" data-lesson-status></span>
-        <button class="door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch" hidden>Pick your door</button>
+        <button class="btn btn--small btn--ghost door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch">Pick your door</button>
       </div>
     </header>
     <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
@@ -54,7 +64,7 @@
         <button class="door-picker__option" type="button" data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</button>
         <button class="door-picker__option" type="button" data-door-choice="owner" aria-pressed="false">I own the business</button>
       </div>
-      <p class="door-picker__status" role="status" data-door-status></p>
+      <p class="door-picker__status" data-door-status></p>
     </div>
 
 
@@ -82,13 +92,30 @@
       </nav>
     </div>
 
-    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+    <article class="lesson container container--doc">
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#reviews-why" data-section-link="reviews-why">Why reviews matter</a></li>
+            <li><a href="#reviews-link" data-section-link="reviews-link">The real review link</a></li>
+            <li><a href="#reviews-asking" data-section-link="reviews-asking">Asking, and the rule about who you ask</a></li>
+            <li><a href="#reviews-replying" data-section-link="reviews-replying">Replying, including to a bad one</a></li>
+            <li><a href="#reviews-never-fake" data-section-link="reviews-never-fake">Never fake it, and never filter it</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>      <p style="font-size:1.0625rem">
         Reviews are how a stranger decides whether to trust a business. They are also
         the part of local search a small business controls the most, by simply asking.
       </p>
 
       <section data-pin id="reviews-why">
         <h2>Why reviews matter</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Why reviews matter</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Reviews on the Business Profile help decide where a business shows up in local
           search, and they are the part an owner can do the most about. They also decide
@@ -109,6 +136,10 @@
 
       <section data-pin id="reviews-link">
         <h2>The real review link</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: The real review link</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           The easiest way to get a review is to send a customer one link that opens the
           review box directly. The owner gets this link from the Business Profile. It
@@ -142,6 +173,10 @@
 
       <section data-pin id="reviews-asking">
         <h2>Asking, and the rule about who you ask</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Asking, and the rule about who you ask</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           The best time to ask is right after the job, while the customer is still
           happy, in person or by text. Keep it short and personal. For example:
@@ -182,6 +217,10 @@
 
       <section data-pin id="reviews-replying">
         <h2>Replying, including to a bad one</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Replying, including to a bad one</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Reply to every review, short and warm. It shows the next customer that someone
           is paying attention. Use the reviewer's first name if shown, thank them, and
@@ -189,11 +228,11 @@
         </p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>Kind of review</th><th>A good reply</th></tr>
-          <tr><td>Happy</td><td>"Thanks, Dana! Glad the sink is draining again. Call us any time."</td></tr>
-          <tr><td>Mixed</td><td>Thank them, say what you will do about the part that fell short, leave your direct line.</td></tr>
-          <tr><td>Bad, and true</td><td>Apologize once, say what you are doing about it, offer to talk by phone. No excuses.</td></tr>
-          <tr><td>Bad, and wrong</td><td>Stay calm. State the facts in two sentences, offer to talk offline. You are writing for the next customer, not the angry one.</td></tr>
+          <tr class="term-table__head"><th>Kind of review</th><th>A good reply</th></tr>
+          <tr><td>Happy</td><td data-label="A good reply">"Thanks, Dana! Glad the sink is draining again. Call us any time."</td></tr>
+          <tr><td>Mixed</td><td data-label="A good reply">Thank them, say what you will do about the part that fell short, leave your direct line.</td></tr>
+          <tr><td>Bad, and true</td><td data-label="A good reply">Apologize once, say what you are doing about it, offer to talk by phone. No excuses.</td></tr>
+          <tr><td>Bad, and wrong</td><td data-label="A good reply">Stay calm. State the facts in two sentences, offer to talk offline. You are writing for the next customer, not the angry one.</td></tr>
         </table>
         </div>
         <p>
@@ -215,6 +254,10 @@
 
       <section data-pin id="reviews-never-fake">
         <h2>Never fake it, and never filter it</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Never fake it, and never filter it</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Three things get a business in trouble, and none are worth it:
         </p>
@@ -293,7 +336,7 @@
           <div class="lesson-done" data-lesson-done>Module complete. Your progress is saved. Next: the website.</div>
         </div>
       </div>
-      <nav class="lesson-nav">
+      <nav class="lesson-nav" aria-label="Module pages">
         <a href="/learn/local-audit/google-business-profile/" class="lesson-nav--prev">
           <span class="lesson-nav__dir">← Previous</span>
           <span class="lesson-nav__title">Module 02 · Google Business Profile</span>
@@ -310,27 +353,26 @@
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
         Tell us what's happening in your own words: what you tried, what you expected,
         what you saw instead. A real person at HAND gets this immediately and will reach
         out.
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
-        💛 Got it. A real person has been pinged with your note and where you are in the
+      <p data-stuck-done hidden>
+        Got it. A real person has been pinged with your note and where you are in the
         course. They'll reach out soon.
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <footer class="footer">
     <div class="footer__inner container">
@@ -340,7 +382,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>

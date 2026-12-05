@@ -1,15 +1,25 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
   <title>Module 04 · What a website needs · HAND Learn</title>
-  <meta name="description" content="The short list a small business site needs: a true way to reach the business, a page that works on a phone, loads fast and is secure, its own domain, and real words and photos.">
+  <meta name="description" content="The short list a small business site needs: a true way to reach the business, a page that works on a phone, loads fast and is secure, its own domain, and...">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/local-audit/website-basics/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 04 · What a website needs · HAND Learn">
+  <meta property="og:description" content="The short list a small business site needs: a true way to reach the business, a page that works on a phone, loads fast and is secure, its own domain, and...">
+  <meta property="og:url" content="https://handprotocol.org/learn/local-audit/website-basics/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
   <script>(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}if(!d&&s.local&&s.local[c])d=s.local[c].door;if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})("local-audit",["rep","owner"]);</script>
@@ -21,7 +31,7 @@
 <body data-lesson="website-basics" data-course="local-audit">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -37,15 +47,15 @@
 
   <main id="main">
     <header class="lesson-header container container--doc">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 04 of 08</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/local-audit/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/local-audit/">Digital audit</a> <span aria-hidden="true">/</span> <span>Module 04 · 5 of 9</span>
+      </nav>
       <h1>What a website needs</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 10 minutes</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 10 minutes</span>
         <span>✅ A short checklist</span>
         <span class="lesson-status" data-lesson-status></span>
-        <button class="door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch" hidden>Pick your door</button>
+        <button class="btn btn--small btn--ghost door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch">Pick your door</button>
       </div>
     </header>
     <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
@@ -54,7 +64,7 @@
         <button class="door-picker__option" type="button" data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</button>
         <button class="door-picker__option" type="button" data-door-choice="owner" aria-pressed="false">I own the business</button>
       </div>
-      <p class="door-picker__status" role="status" data-door-status></p>
+      <p class="door-picker__status" data-door-status></p>
     </div>
 
 
@@ -84,13 +94,32 @@
       </nav>
     </div>
 
-    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+    <article class="lesson container container--doc">
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#web-job" data-section-link="web-job">The site's one job</a></li>
+            <li><a href="#web-reach" data-section-link="web-reach">1 · A way to reach you, and a true phone number</a></li>
+            <li><a href="#web-phone-works" data-section-link="web-phone-works">2 · Works on a phone</a></li>
+            <li><a href="#web-fast-secure" data-section-link="web-fast-secure">3 · Loads fast and is secure</a></li>
+            <li><a href="#web-own-domain" data-section-link="web-own-domain">4 · Your own domain</a></li>
+            <li><a href="#web-real-words" data-section-link="web-real-words">5 · Real words, real photos, nothing left over</a></li>
+            <li><a href="#web-no-site" data-section-link="web-no-site">If there is no site yet</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>      <p style="font-size:1.0625rem">
         A small business site does not need to be fancy. It needs to be true, quick and
         easy to act on from a phone. This module is the checklist for that.
       </p>
 
       <section data-pin id="web-job">
         <h2>The site's one job</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: The site's one job</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           A local business site has one job: get a person who is already interested to
           call, book, visit or write. Awards and animation do not do that job. A visitor
@@ -106,6 +135,10 @@
 
       <section data-pin id="web-reach">
         <h2>1 · A way to reach you, and a true phone number</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: 1 · A way to reach you, and a true phone number</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           The most serious problem a small business site can have is no way to contact
           or book: no phone link, email link, form or booking link anywhere. A button
@@ -159,6 +192,10 @@
 
       <section data-pin id="web-phone-works">
         <h2>2 · Works on a phone</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: 2 · Works on a phone</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Most local searches happen on a phone. A site must be set up for a small screen:
           text readable without zooming, buttons big enough for a thumb, nothing running
@@ -185,6 +222,10 @@
 
       <section data-pin id="web-fast-secure">
         <h2>3 · Loads fast and is secure</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: 3 · Loads fast and is secure</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           <strong>Loads fast:</strong> a slow page makes people give up. The usual cause
           in small sites is huge photos: a single image over about 400 KB slows the page
@@ -225,6 +266,10 @@
 
       <section data-pin id="web-own-domain">
         <h2>4 · Your own domain</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: 4 · Your own domain</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           A <strong>domain</strong> is the web address, like <code>mariasplumbing.com</code>.
           A business should own its own. A free address from a website builder
@@ -258,6 +303,10 @@
 
       <section data-pin id="web-real-words">
         <h2>5 · Real words, real photos, nothing left over</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: 5 · Real words, real photos, nothing left over</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           A visitor should read words that sound like the business and see photos of the
           real place and the real work. Three things give a site away as unfinished:
@@ -301,6 +350,10 @@
 
       <section data-pin id="web-no-site">
         <h2>If there is no site yet</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: If there is no site yet</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           A business with no website is fine to audit. A simple one-page site with a
           phone number, hours, a short description, a few real photos and the address or
@@ -355,7 +408,7 @@
           <div class="lesson-done" data-lesson-done>Module complete. Your progress is saved. Next: how search reads a page.</div>
         </div>
       </div>
-      <nav class="lesson-nav">
+      <nav class="lesson-nav" aria-label="Module pages">
         <a href="/learn/local-audit/reviews/" class="lesson-nav--prev">
           <span class="lesson-nav__dir">← Previous</span>
           <span class="lesson-nav__title">Module 03 · Reviews</span>
@@ -372,27 +425,26 @@
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
         Tell us what's happening in your own words: what you tried, what you expected,
         what you saw instead. A real person at HAND gets this immediately and will reach
         out.
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
-        💛 Got it. A real person has been pinged with your note and where you are in the
+      <p data-stuck-done hidden>
+        Got it. A real person has been pinged with your note and where you are in the
         course. They'll reach out soon.
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <footer class="footer">
     <div class="footer__inner container">
@@ -402,7 +454,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>

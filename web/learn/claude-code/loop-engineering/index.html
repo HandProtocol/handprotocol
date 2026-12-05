@@ -1,22 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
   <title>Module 08 · Loop engineering and graduation · HAND Learn</title>
   <meta name="description" content="Write a provable finish line, use /goal for long jobs, protect your work with git save points, and finish the course.">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/claude-code/loop-engineering/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 08 · Loop engineering and graduation · HAND Learn">
+  <meta property="og:description" content="Write a provable finish line, use /goal for long jobs, protect your work with git save points, and finish the course.">
+  <meta property="og:url" content="https://handprotocol.org/learn/claude-code/loop-engineering/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
 <body data-lesson="loop-engineering" data-course="claude-code">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -32,12 +42,12 @@
 
   <main id="main">
     <header class="lesson-header container container--doc">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 08 of 08 · Final module</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/claude-code/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/claude-code/">Claude Code</a> <span aria-hidden="true">/</span> <span>Module 08 · 9 of 9 · Final module</span>
+      </nav>
       <h1>Loop engineering and graduation</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 35 minutes</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 35 minutes</span>
         <span>🎓 Ends with a diploma-shaped feeling</span>
         <span class="lesson-status" data-lesson-status></span>
       </div>
@@ -70,7 +80,23 @@
       </nav>
     </div>
 
-    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+    <article class="lesson container container--doc">
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#what-a-loop-is" data-section-link="what-a-loop-is">What a loop is</a></li>
+            <li><a href="#provable-finish-line" data-section-link="provable-finish-line">A finish line it can prove</a></li>
+            <li><a href="#goal-command" data-section-link="goal-command">The /goal command</a></li>
+            <li><a href="#git" data-section-link="git">Save points (git)</a></li>
+            <li><a href="#goal-for-your-app" data-section-link="goal-for-your-app">Set a goal for your app</a></li>
+            <li><a href="#watch-a-long-job" data-section-link="watch-a-long-job">Watching a long job</a></li>
+            <li><a href="#habit-stack" data-section-link="habit-stack">The habit stack, on one card</a></li>
+            <li><a href="#whats-next" data-section-link="whats-next">Where to go from here</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>      <p style="font-size:1.0625rem">
         You've built and shipped. This last module is about big jobs: the ones that take
         many steps and that you'd like to leave running. The trick isn't to ask Claude to
         "keep going." It's to give it a <strong>finish line it can prove</strong>. Then it
@@ -92,6 +118,10 @@
 
       <section data-pin id="what-a-loop-is">
         <h2>What a loop is</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: What a loop is</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           You already run a loop by hand: look, describe a change, let Claude work, check.
           A <strong>loop</strong> for a long job means Claude does several rounds of that
@@ -107,16 +137,20 @@
 
       <section data-pin id="provable-finish-line">
         <h2>A finish line it can prove</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: A finish line it can prove</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           A good finish line is something with a clear <strong>yes or no</strong> result,
           that Claude can run and show you. Compare:
         </p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>Not provable</th><th>Provable</th></tr>
-          <tr><td>"Make the site good"</td><td>"Every line in ACCEPTANCE.md passes, and I can see the evidence for each"</td></tr>
-          <tr><td>"Fix the mobile problems"</td><td>"At phone width, no page has anything cut off, shown by a list of pages checked"</td></tr>
-          <tr><td>"Clean up the text"</td><td>"No placeholder text remains anywhere, shown by a search that finds none"</td></tr>
+          <tr class="term-table__head"><th>Not provable</th><th>Provable</th></tr>
+          <tr><td>"Make the site good"</td><td data-label="Provable">"Every line in ACCEPTANCE.md passes, and I can see the evidence for each"</td></tr>
+          <tr><td>"Fix the mobile problems"</td><td data-label="Provable">"At phone width, no page has anything cut off, shown by a list of pages checked"</td></tr>
+          <tr><td>"Clean up the text"</td><td data-label="Provable">"No placeholder text remains anywhere, shown by a search that finds none"</td></tr>
         </table>
         </div>
         <p>
@@ -129,6 +163,10 @@
 
       <section data-pin id="goal-command">
         <h2>The /goal command</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: The /goal command</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Claude Code has a command made for this. Type <code>/goal</code> followed by your
           finish line, and Claude keeps working turn after turn. After each turn a
@@ -163,6 +201,10 @@
 
       <section data-pin id="git">
         <h2>Save points (git)</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Save points (git)</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Long jobs make many changes. Ever wished you could snapshot your project when it
           works, so you could experiment fearlessly and rewind if needed? That exists. It's
@@ -188,6 +230,10 @@
 
       <section data-pin id="goal-for-your-app">
         <h2>Set a goal for your app</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Set a goal for your app</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Try it on something small and safe first. Pick a handful of lines from
           <code>ACCEPTANCE.md</code> that are currently failing, or add one new line
@@ -212,6 +258,10 @@
 
       <section data-pin id="watch-a-long-job">
         <h2>Watching a long job</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Watching a long job</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <ul>
           <li><strong>Check in early.</strong> The first minute tells you whether the goal
             is understood.</li>
@@ -230,6 +280,10 @@
 
       <section data-pin id="habit-stack">
         <h2>The habit stack, on one card</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: The habit stack, on one card</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>Everything this course tried to install, in review order:</p>
         <ul>
           <li><strong>Describe outcomes, specifically.</strong> Where, what, how it should end up.</li>
@@ -248,6 +302,10 @@
 
       <section data-pin id="whats-next">
         <h2>Where to go from here</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Where to go from here</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>Three directions, all good, all compatible:</p>
         <ul>
           <li><strong>Keep building your thing.</strong> Your NOTES.md wishlist, a
@@ -316,7 +374,7 @@
           <div class="lesson-done" data-lesson-done>Course complete! Your graduation is saved, and HAND just got the good news. Welcome to the other side.</div>
         </div>
       </div>
-      <nav class="lesson-nav">
+      <nav class="lesson-nav" aria-label="Module pages">
         <a href="/learn/claude-code/subagents/" class="lesson-nav--prev">
           <span class="lesson-nav__dir">← Previous</span>
           <span class="lesson-nav__title">Module 07 · Subagents: helpers for big jobs</span>
@@ -333,27 +391,26 @@
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
         Tell us what's happening in your own words: what you tried, what you expected,
         what you saw instead. A real person at HAND gets this immediately and will reach
         out.
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
-        💛 Got it. A real person has been pinged with your note and where you are in the
+      <p data-stuck-done hidden>
+        Got it. A real person has been pinged with your note and where you are in the
         course. They'll reach out soon.
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <footer class="footer">
     <div class="footer__inner container">
@@ -363,7 +420,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>

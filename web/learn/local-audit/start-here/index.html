@@ -1,15 +1,25 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Module 00 · Start here · HAND Learn</title>
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
+  <title>Module 00 · Start here · Digital audit · HAND Learn</title>
   <meta name="description" content="How the course works, the two doors (rep or owner), and what to have ready before you start.">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/local-audit/start-here/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 00 · Start here · Digital audit · HAND Learn">
+  <meta property="og:description" content="How the course works, the two doors (rep or owner), and what to have ready before you start.">
+  <meta property="og:url" content="https://handprotocol.org/learn/local-audit/start-here/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
   <script>(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}if(!d&&s.local&&s.local[c])d=s.local[c].door;if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})("local-audit",["rep","owner"]);</script>
@@ -21,7 +31,7 @@
 <body class="has-door-picker" data-lesson="start-here" data-course="local-audit">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -37,15 +47,15 @@
 
   <main id="main">
     <header class="lesson-header container container--doc">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 00 of 08</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/local-audit/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/local-audit/">Digital audit</a> <span aria-hidden="true">/</span> <span>Module 00 · 1 of 9</span>
+      </nav>
       <h1>Start here</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 5 minutes</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 5 minutes</span>
         <span>🚪 Pick your door</span>
         <span class="lesson-status" data-lesson-status></span>
-        <button class="door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch" hidden>Pick your door</button>
+        <button class="btn btn--small btn--ghost door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch">Pick your door</button>
       </div>
     </header>
     <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
@@ -54,10 +64,10 @@
         <button class="door-picker__option" type="button" data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</button>
         <button class="door-picker__option" type="button" data-door-choice="owner" aria-pressed="false">I own the business</button>
       </div>
-      <p class="door-picker__status" role="status" data-door-status></p>
+      <p class="door-picker__status" data-door-status></p>
     </div>
 
-    <section class="door-picker container container--doc" data-door-picker hidden aria-labelledby="door-picker-title">
+    <section class="door-picker container container--doc" data-door-picker aria-labelledby="door-picker-title">
       <div class="door-picker__card">
         <p class="eyebrow eyebrow--accent">Pick your door</p>
         <h2 id="door-picker-title">Which of these is you?</h2>
@@ -93,7 +103,19 @@
       </nav>
     </div>
 
-    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+    <article class="lesson container container--doc">
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#what-this-is" data-section-link="what-this-is">What you will be able to do</a></li>
+            <li><a href="#pick-a-door" data-section-link="pick-a-door">Pick your door</a></li>
+            <li><a href="#how-it-works" data-section-link="how-it-works">How the course works</a></li>
+            <li><a href="#what-you-need" data-section-link="what-you-need">What to have ready</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>      <p style="font-size:1.0625rem">
         Most people who need a plumber, a haircut or a taco search on their phone and
         call the first place that looks real. This course teaches you to look at one
         small local business the way those people do, find what is in the way, and turn
@@ -102,6 +124,10 @@
 
       <section data-pin id="what-this-is">
         <h2>What you will be able to do</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: What you will be able to do</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           By the end you will have run a plain <strong>digital audit</strong> (a
           check-up of how easily people can find and reach a business online) on one
@@ -126,15 +152,19 @@
 
       <section data-pin id="pick-a-door">
         <h2>Pick your door</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Pick your door</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           The lessons are the same for everyone. Two things change, depending on who you
           are, and you can switch at any time.
         </p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>Door</th><th>Who it is for</th><th>What you will use</th></tr>
-          <tr><td><strong>Rep</strong></td><td>A HAND-trained person who audits businesses and helps fix what turns up</td><td>Your phone or laptop, plus Claude Code and HAND's own audit tool</td></tr>
-          <tr><td><strong>Owner</strong></td><td>A business owner who wants to check their own business</td><td>Only your phone and free tools. Nothing to install, no Claude Code.</td></tr>
+          <tr class="term-table__head"><th>Door</th><th>Who it is for</th><th>What you will use</th></tr>
+          <tr><td><strong>Rep</strong></td><td data-label="Who it is for">A HAND-trained person who audits businesses and helps fix what turns up</td><td data-label="What you will use">Your phone or laptop, plus Claude Code and HAND's own audit tool</td></tr>
+          <tr><td><strong>Owner</strong></td><td data-label="Who it is for">A business owner who wants to check their own business</td><td data-label="What you will use">Only your phone and free tools. Nothing to install, no Claude Code.</td></tr>
         </table>
         </div>
         <p>
@@ -164,6 +194,10 @@
 
       <section data-pin id="how-it-works">
         <h2>How the course works</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: How the course works</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <ul>
           <li><strong>Pin a section.</strong> Next to each section there is a small pin.
             If something feels fuzzy, pin it and add a note about what is unclear. It
@@ -183,6 +217,10 @@
 
       <section data-pin id="what-you-need">
         <h2>What to have ready</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: What to have ready</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           You will get the most out of this course if you have one business in mind from
           the start. Choose now, even if you change your mind later.
@@ -249,7 +287,7 @@
           <div class="lesson-done" data-lesson-done>Module complete. Your progress is saved. On to how people find a business.</div>
         </div>
       </div>
-      <nav class="lesson-nav">
+      <nav class="lesson-nav" aria-label="Module pages">
         <a href="/learn/local-audit/" class="lesson-nav--prev">
           <span class="lesson-nav__dir">← Back</span>
           <span class="lesson-nav__title">Course home</span>
@@ -266,27 +304,26 @@
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
         Tell us what's happening in your own words: what you tried, what you expected,
         what you saw instead. A real person at HAND gets this immediately and will reach
         out.
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
-        💛 Got it. A real person has been pinged with your note and where you are in the
+      <p data-stuck-done hidden>
+        Got it. A real person has been pinged with your note and where you are in the
         course. They'll reach out soon.
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <footer class="footer">
     <div class="footer__inner container">
@@ -296,7 +333,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>

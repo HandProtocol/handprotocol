@@ -91,13 +91,14 @@ describe('the local-audit course', () => {
   });
   test('module pages: door picker on Start here only, a door chip and switch on every page, door blocks tagged', () => {
     const start = real.get('web/learn/local-audit/start-here/index.html');
-    assert.match(start, /<section class="door-picker container container--doc" data-door-picker hidden/);
+    // In the page from the start (no layout shift); CSS hides it without JavaScript.
+    assert.match(start, /<section class="door-picker container container--doc" data-door-picker aria-labelledby/);
     assert.match(start, /data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</);
     assert.match(start, /data-door-choice="owner" aria-pressed="false">I own the business</);
     const reviews = real.get('web/learn/local-audit/reviews/index.html');
     assert.doesNotMatch(reviews, /data-door-picker/);
     for (const page of [start, reviews]) {
-      assert.match(page, /<button class="door-chip" type="button" data-door-chip/);
+      assert.match(page, /<button class="btn btn--small btn--ghost door-chip" type="button" data-door-chip/);
       assert.match(page, /data-door-switch hidden/);
       assert.match(page, /<script>\(function\(c,k\)/);
     }
@@ -113,10 +114,9 @@ describe('the local-audit course', () => {
     const css = fs.readFileSync(path.join(REPO, 'web/learn/style.css'), 'utf8');
     assert.doesNotMatch(css, /:has\(\.door-picker/);
     assert.match(css, /\.has-door-picker \.door-chip \{ display: none; \}/);
-    const chip = /\n\.door-chip \{([^}]*)\}/.exec(css)[1];
-    assert.match(chip, /background: transparent;/);
-    assert.match(chip, /border: 1px solid var\(--color-teal\)/);
-    assert.match(css, /html\[data-door\] \.door-chip \{ background: var\(--color-teal-light\); border-color: transparent; \}/);
+    // The chip is a quiet button, not a status chip: doors are labels, never teal.
+    assert.match(css, /\.no-js [^{]*\.door-chip/);
+    assert.doesNotMatch(css, /\.door-chip[^{]*\{[^}]*--color-teal/);
   });
   test('the door picker asks who you are, not how you take the course (the sign-up form asks that)', () => {
     const home = real.get('web/learn/local-audit/index.html');
@@ -126,7 +126,7 @@ describe('the local-audit course', () => {
   });
   test('the course home has the door picker and the Start here check', () => {
     const home = real.get('web/learn/local-audit/index.html');
-    assert.match(home, /<section class="door-picker container" data-door-picker hidden/);
+    assert.match(home, /<section class="door-picker container" data-door-picker aria-labelledby/);
     assert.match(home, /data-baseline/);
     assert.match(home, /data-course="local-audit"/);
   });

@@ -1,22 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
   <title>Module 06 · Build the app and put it online · HAND Learn</title>
   <meta name="description" content="Pick a project, write a plan file, prototype it, write an acceptance list, optionally add a database and sign-in, iterate, and deploy to Netlify.">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/claude-code/build-the-app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 06 · Build the app and put it online · HAND Learn">
+  <meta property="og:description" content="Pick a project, write a plan file, prototype it, write an acceptance list, optionally add a database and sign-in, iterate, and deploy to Netlify.">
+  <meta property="og:url" content="https://handprotocol.org/learn/claude-code/build-the-app/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
 <body data-lesson="build-the-app" data-course="claude-code">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -32,12 +42,12 @@
 
   <main id="main">
     <header class="lesson-header container container--doc">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 06 of 08</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/claude-code/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/claude-code/">Claude Code</a> <span aria-hidden="true">/</span> <span>Module 06 · 7 of 9</span>
+      </nav>
       <h1>Build the app and put it online</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 2 hours, in two or three sittings</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 2 hours, in two or three sittings</span>
         <span>🚀 Ends with a link you can text a friend</span>
         <span class="lesson-status" data-lesson-status></span>
       </div>
@@ -81,7 +91,34 @@
       </nav>
     </div>
 
-    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+    <article class="lesson container container--doc">
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#pick-project" data-section-link="pick-project">Step 1 · Pick your project</a></li>
+            <li><a href="#new-folder" data-section-link="new-folder">Give it a home</a></li>
+            <li><a href="#write-brief" data-section-link="write-brief">Step 2 · The plan file, with Claude interviewing you</a></li>
+            <li><a href="#scaffold" data-section-link="scaffold">Step 3 · A quick prototype, planned first</a></li>
+            <li><a href="#first-look" data-section-link="first-look">First look</a></li>
+            <li><a href="#acceptance-list" data-section-link="acceptance-list">Step 4 · Write your acceptance list</a></li>
+            <li><a href="#database-and-sign-in" data-section-link="database-and-sign-in">Optional, skip for Tracks A and B · When your app needs to remember things</a></li>
+            <li><a href="#the-loop" data-section-link="the-loop">Step 5 · Build and improve: the loop</a></li>
+            <li><a href="#content-pass" data-section-link="content-pass">Pass 1 · Real content</a></li>
+            <li><a href="#style-pass" data-section-link="style-pass">Pass 2 · Make it feel right</a></li>
+            <li><a href="#phone-pass" data-section-link="phone-pass">Pass 3 · The phone check</a></li>
+            <li><a href="#when-broken" data-section-link="when-broken">When something breaks: the debugging script</a></li>
+            <li><a href="#show-someone" data-section-link="show-someone">Show a human</a></li>
+            <li><a href="#what-deploying-is" data-section-link="what-deploying-is">Step 6 · What "deploying" actually means</a></li>
+            <li><a href="#netlify-account" data-section-link="netlify-account">Make a Netlify account</a></li>
+            <li><a href="#the-drop" data-section-link="the-drop">The drop</a></li>
+            <li><a href="#updating" data-section-link="updating">Updating your live site</a></li>
+            <li><a href="#domains" data-section-link="domains">A word on custom domains</a></li>
+            <li><a href="#share-it" data-section-link="share-it">Share it (non-optional)</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>      <p style="font-size:1.0625rem">
         Practice is over. From here to the end of this module you're building
         <strong>your</strong> thing, something you'd want to exist even if this course
         didn't. That caring is fuel. The path: plan, a quick prototype you can look at, a
@@ -101,6 +138,10 @@
 
       <section data-pin id="pick-project">
         <h2>Step 1 · Pick your project</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Step 1 · Pick your project</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Three proven tracks, or bring your own idea. The one rule for this course: keep
           it a <strong>website-shaped project</strong> (pages people look at and click
@@ -129,6 +170,10 @@
 
       <section data-pin id="new-folder">
         <h2>Give it a home</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Give it a home</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           One project, one folder, remember? Make a fresh folder on your Desktop named
           after your project, lowercase-with-dashes: <code>rosas-tacos</code>,
@@ -146,6 +191,10 @@
 
       <section data-pin id="write-brief">
         <h2>Step 2 · The plan file, with Claude interviewing you</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Step 2 · The plan file, with Claude interviewing you</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Professionals never build from a blank stare. They build from a
           <strong>plan file</strong>: one page saying who it's for, what it must do, and
@@ -176,6 +225,10 @@
 
       <section data-pin id="scaffold">
         <h2>Step 3 · A quick prototype, planned first</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Step 3 · A quick prototype, planned first</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Next, a rough version you can <em>look at</em>. A whole site is a big change, and
           you know what we do with big changes: plan mode first. Copy this in:
@@ -204,6 +257,10 @@
 
       <section data-pin id="first-look">
         <h2>First look</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: First look</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           When Claude finishes, open your project folder and double-click
           <code>index.html</code>. There it is: the first look at your actual thing. Parts
@@ -229,6 +286,10 @@
 
       <section data-pin id="acceptance-list">
         <h2>Step 4 · Write your acceptance list</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Step 4 · Write your acceptance list</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Claude says "done" when the work <em>looks</em> done. If it has nothing to check
           against, "looks done" is all it has. So before the full build, write down what
@@ -237,11 +298,11 @@
         </p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>Vague</th><th>Checkable</th></tr>
-          <tr><td>"Works on phones"</td><td>"At phone width, nothing is cut off and every button is easy to tap"</td></tr>
-          <tr><td>"Has my info"</td><td>"My real phone number and hours appear, and the number is a tap-to-call link"</td></tr>
-          <tr><td>"Looks finished"</td><td>"No placeholder text or placeholder photos are left anywhere"</td></tr>
-          <tr><td>"Links work"</td><td>"Every menu item scrolls to the right section"</td></tr>
+          <tr class="term-table__head"><th>Vague</th><th>Checkable</th></tr>
+          <tr><td>"Works on phones"</td><td data-label="Checkable">"At phone width, nothing is cut off and every button is easy to tap"</td></tr>
+          <tr><td>"Has my info"</td><td data-label="Checkable">"My real phone number and hours appear, and the number is a tap-to-call link"</td></tr>
+          <tr><td>"Looks finished"</td><td data-label="Checkable">"No placeholder text or placeholder photos are left anywhere"</td></tr>
+          <tr><td>"Links work"</td><td data-label="Checkable">"Every menu item scrolls to the right section"</td></tr>
         </table>
         </div>
         <p>
@@ -272,6 +333,10 @@ My list:
 
       <section data-pin id="database-and-sign-in">
         <h2>Optional, skip for Tracks A and B · When your app needs to remember things</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Optional, skip for Tracks A and B · When your app needs to remember things</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           <strong>Skip this section for Tracks A and B.</strong> A page that only shows
           information needs no database. But if your app has to <em>remember</em> things
@@ -309,6 +374,10 @@ My list:
 
       <section data-pin id="the-loop">
         <h2>Step 5 · Build and improve: the loop</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Step 5 · Build and improve: the loop</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>Everything from here is one loop, run many times:</p>
         <ol>
           <li><strong>Look</strong> at your app in the browser.</li>
@@ -335,6 +404,10 @@ My list:
 
       <section data-pin id="content-pass">
         <h2>Pass 1 · Real content</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Pass 1 · Real content</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Placeholder text is where first projects go to die, so replace it early. Real
           words, real hours, real menu, your actual story. Content prompts that work:
@@ -357,6 +430,10 @@ My list:
 
       <section data-pin id="style-pass">
         <h2>Pass 2 · Make it feel right</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Pass 2 · Make it feel right</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           You don't need design vocabulary. You need references and mood words. Claude
           translates:
@@ -376,6 +453,10 @@ My list:
 
       <section data-pin id="phone-pass">
         <h2>Pass 3 · The phone check</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Pass 3 · The phone check</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Most of your visitors will be on phones. You can check without owning one:
         </p>
@@ -400,6 +481,10 @@ My list:
 
       <section data-pin id="when-broken">
         <h2>When something breaks: the debugging script</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: When something breaks: the debugging script</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Something <em>will</em> break. That is not a sign you're failing. It's a sign
           you're building. The skill is reporting it well. Claude can't see your screen
@@ -433,6 +518,10 @@ My list:
 
       <section data-pin id="show-someone">
         <h2>Show a human</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Show a human</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Before you go online, show your app to one person, over a shoulder or as a
           screenshot. Watch where they get confused; ask what they'd tap first. You'll
@@ -450,6 +539,10 @@ My list:
 
       <section data-pin id="what-deploying-is">
         <h2>Step 6 · What "deploying" actually means</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Step 6 · What "deploying" actually means</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Right now your app lives only on your computer. When your laptop sleeps, your
           app is unreachable. <strong>Deploying</strong> just means copying your files to
@@ -467,6 +560,10 @@ My list:
 
       <section data-pin id="netlify-account">
         <h2>Make a Netlify account</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Make a Netlify account</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <ol>
           <li>Go to <a href="https://app.netlify.com/signup" target="_blank" rel="noopener">app.netlify.com/signup</a>.</li>
           <li>Sign up with your email.</li>
@@ -486,6 +583,10 @@ My list:
 
       <section data-pin id="the-drop">
         <h2>The drop</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: The drop</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           This is the part people don't believe until they do it. First one safety rule:
           <strong>anything you put online is public</strong>, so only the website's own
@@ -537,6 +638,10 @@ My list:
 
       <section data-pin id="updating">
         <h2>Updating your live site</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Updating your live site</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Your site is a <em>copy</em> of your files. Editing with Claude doesn't change
           the live version until you deploy again. The update loop:
@@ -558,6 +663,10 @@ My list:
 
       <section data-pin id="domains">
         <h2>A word on custom domains</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: A word on custom domains</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Want <code>rosastacos.com</code> instead of <code>.netlify.app</code>? That's a
           <strong>domain</strong>, the one part of this that costs money (a yearly fee
@@ -569,6 +678,10 @@ My list:
 
       <section data-pin id="share-it">
         <h2>Share it (non-optional)</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Share it (non-optional)</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Send the link to one person who will be happy for you. If you built Track B,
           send it to the person it's for, and maybe have a camera ready. This step is in
@@ -638,7 +751,7 @@ My list:
           <div class="lesson-done" data-lesson-done>Module complete. You are live on the internet.</div>
         </div>
       </div>
-      <nav class="lesson-nav">
+      <nav class="lesson-nav" aria-label="Module pages">
         <a href="/learn/claude-code/skills/" class="lesson-nav--prev">
           <span class="lesson-nav__dir">← Previous</span>
           <span class="lesson-nav__title">Module 05 · Skills: write a process once</span>
@@ -655,27 +768,26 @@ My list:
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
         Debugging is where everyone earns their stripes, and where help matters most.
         Use the three-line script if you can: what you did, what you expected, what
         happened instead. A real person at HAND will reach out.
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
-        💛 Got it. A real person has been pinged with your note and where you are in the
+      <p data-stuck-done hidden>
+        Got it. A real person has been pinged with your note and where you are in the
         course. They'll reach out soon.
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <footer class="footer">
     <div class="footer__inner container">
@@ -685,7 +797,7 @@ My list:
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>

@@ -24,13 +24,36 @@ const legacy = (rel) => gitShow(REPO, LEGACY_REF, rel);
 
 const CHECKPOINT_ID = / id="checkpoint"(?= class="checkpoint" data-checkpoint>)/g;
 
+// The design round (fix/learn-design): head tags, chrome markup and the
+// controls the build now puts in the page instead of learn.js.
+export const IN_ARTICLE = [
+  /\n\s*<nav class="section-rail"[\s\S]*?<\/nav>/g,
+  /\n\s*<div class="section-tools" data-section-tools>[\s\S]*?\n\s*<\/div>/g,
+  / data-label="[^"]*"/g,
+  / class="term-table__head"/g,
+];
+const DESIGN_ROUND = [
+  { what: 'head: boot script (no-js, signed-in), color-scheme, canonical, share tags',
+    strip: /\n {2}<script>\(function\(d\)[^\n]*<\/script>|\n {2}<meta name="color-scheme"[^\n]*|\n {2}<link rel="canonical"[^\n]*|\n {2}<meta property="og:[^\n]*|\n {2}<meta name="twitter:card"[^\n]*/g },
+  { what: 'head: <html class="no-js">, titles under 60 and descriptions of 50 to 160 characters, font weights trimmed to the ones used',
+    mask: /<html lang="en"( class="no-js")?>|<title>[^<]*<\/title>|<meta name="description" content="[^"]*">|<link href="https:\/\/fonts\.googleapis\.com\/css2[^"]*" rel="stylesheet">/g },
+  { what: 'landmarks are named; crumbs are a nav naming the course; meta row icons are SVG, not emoji',
+    mask: /<nav class="nav"( aria-label="Site")?>|<div class="lesson-header__crumbs">[\s\S]*?<\/div>|<nav class="lesson-header__crumbs"[\s\S]*?<\/nav>|<span>(⏱ |<svg[\s\S]*?<\/svg>)[^<]*<\/span>|<span>(📌 |🧑‍🏫 )?(Everything you pinned, in one place|Who's where, who's stuck, who needs a nudge)<\/span>/g },
+  { what: 'the stuck dialog is a <dialog>; the stuck-done copy has no emoji',
+    mask: /<div class="modal-backdrop" data-stuck-modal>[\s\S]*?<\/div>\s*<\/div>\s*<\/div>|<dialog class="modal"[\s\S]*?<\/dialog>/g },
+  { what: 'built-in controls and the rail inside the article',
+    strip: new RegExp(IN_ARTICLE.map((r) => r.source).join('|'), 'g') },
+  { what: 'course home: hero picture, meta list, auth card and coach chrome without inline styles, review lede class, loading note',
+    mask: /<main id="main">(?=\s*<header class="hero)[\s\S]*?<\/main>|<main id="main">(?=[\s\S]{0,800}<h1>My review list<\/h1>)[\s\S]*?<\/main>|<main id="main" data-coach>[\s\S]*?<\/main>/g },
+];
+
 // Every way a built page may differ from the hand-written page at LEGACY_REF.
 // Each entry: what it is, and how the comparison neutralises it.
 export const DECLARED_DIFFERENCES = [
   { what: 'asset tags: stylesheet and scripts carry ?v=<sha256 prefix>; registry.js and learn-core.js load before learn.js',
     mask: /<link rel="stylesheet" href="\/learn\/style\.css(\?v=[0-9a-f]{8})?">|<script src="\/learn\/[a-z-]+\.js(\?v=[0-9a-f]{8})?" defer><\/script>/g },
   { what: 'lesson nav is generated: same links and labels, titles are the full module titles',
-    mask: /<nav class="lesson-nav">[\s\S]*?<\/nav>/g },
+    mask: /<nav class="lesson-nav"[^>]*>[\s\S]*?<\/nav>/g },
   { what: 'page titles use " · " (or ": " on the home page) instead of an em dash',
     fix: [[' — HAND Learn</title>', ' · HAND Learn</title>'], ['<title>HAND Learn — ', '<title>HAND Learn: ']] },
   { what: 'chrome and home copy: em dashes rewritten (registry strings, stuck modal, home prose)',
@@ -41,7 +64,7 @@ export const DECLARED_DIFFERENCES = [
       ['Start learning — it\'s free', 'Start learning, it\'s free'],
       ['team@handprotocol.org</a> — a human will', 'team@handprotocol.org</a>. A human will'],
       ['pinned while learning — the "I sort of get it" list', 'pinned while learning: the "I sort of get it" list'],
-      ['Internal — do not share this page', 'Internal: do not share this page'],
+      ['Internal — do not share this page', '<a href="/learn/review/">My review list</a>'],
     ] },
   { what: 'coach password hint removed (Phase 0, already on this branch)',
     fix: [['<p class="field__hint">Same operator credentials as the demos portfolio, unless a dedicated LEARN_COACH_PASSWORD is set.</p>', '']] },
@@ -53,6 +76,7 @@ export const DECLARED_DIFFERENCES = [
     strip: /\n    <div class="lesson-tools container container--doc">[\s\S]*?\n    <\/div>\n/g },
   { what: 'the checkpoint element carries id="checkpoint" for the section list and test-out (Phase 3)',
     strip: CHECKPOINT_ID },
+  ...DESIGN_ROUND,
 ];
 
 function comparable(html, applyFixes) {
@@ -84,7 +108,9 @@ describe('round trip against the hand-written pages', () => {
     test(`${mod.key}: article body is unchanged`, () => {
       const before = legacy(rel);
       // Only the declared checkpoint id is added inside the article.
-      assert.equal(norm(sliceArticle(outputs.get(rel)).replace(CHECKPOINT_ID, '')), norm(sliceArticle(before)));
+      let built = sliceArticle(outputs.get(rel)).replace(CHECKPOINT_ID, '');
+      for (const r of IN_ARTICLE) built = built.replace(r, '');
+      assert.equal(norm(built), norm(sliceArticle(before)));
       assert.equal((sliceArticle(outputs.get(rel)).match(CHECKPOINT_ID) || []).length, 1);
     });
     test(`${mod.key}: the rest of the page differs only as declared`, () => {
@@ -93,7 +119,7 @@ describe('round trip against the hand-written pages', () => {
       assert.ok(a === b, firstDiff(a, b));
     });
     test(`${mod.key}: lesson nav keeps its links and labels`, () => {
-      const nav = (html) => /<nav class="lesson-nav">([\s\S]*?)<\/nav>/.exec(html)[1];
+      const nav = (html) => /<nav class="lesson-nav"[^>]*>([\s\S]*?)<\/nav>/.exec(html)[1];
       const links = (html) => [...nav(html).matchAll(/<a href="([^"]+)" class="([^"]+)">\s*<span class="lesson-nav__dir">([^<]+)<\/span>/g)]
         .map((m) => m.slice(1).join(' '));
       assert.deepEqual(links(outputs.get(rel)), links(legacy(rel)));
@@ -126,11 +152,12 @@ describe('round trip against the hand-written pages', () => {
 });
 
 describe('generated chrome', () => {
-  test('crumbs read "Module N of M" from registry order; the final module says so', () => {
+  test('crumbs name the course and count modules the human way; the final module says so', () => {
     course.modules.forEach((mod, i) => {
       const html = outputs.get(modulePagePath(course, mod));
       const final = mod.key === course.final ? ' · Final module' : '';
-      assert.ok(html.includes(`<span>Module ${moduleNum(i)} of 08${final}</span>`), mod.key);
+      assert.ok(html.includes(`<span>Module ${moduleNum(i)} · ${i + 1} of ${course.modules.length}${final}</span>`), mod.key);
+      assert.ok(html.includes(`<a href="/learn/">${course.short}</a>`), mod.key);
       assert.ok(html.includes(`<body data-lesson="${mod.key}" data-course="${course.key}">`));
     });
   });
@@ -159,7 +186,7 @@ describe('generated chrome', () => {
   });
   test('home page counts and module map come from the registry', () => {
     const html = outputs.get('web/learn/index.html');
-    assert.ok(html.includes('<span>📚 9 modules</span>'));
+    assert.ok(html.includes('<li>9 modules</li>'));
     assert.ok(html.includes('<span data-progress-label>0 of 9 modules complete</span>'));
     assert.ok(html.includes('<h2>Nine modules, one real app at the end</h2>'));
     const cards = [...html.matchAll(/<a class="module-card" data-lesson="([^"]+)" href="([^"]+)">/g)].map((m) => [m[1], m[2]]);

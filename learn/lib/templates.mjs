@@ -8,7 +8,7 @@ export const DEFAULT_STUCK_INTRO =
   "Tell us what's happening in your own words: what you tried, what you expected, " +
   'what you saw instead. A real person at HAND gets this immediately and will reach out.';
 export const DEFAULT_STUCK_DONE =
-  '💛 Got it. A real person has been pinged with your note and where you are in the ' +
+  'Got it. A real person has been pinged with your note and where you are in the ' +
   "course. They'll reach out soon.";
 
 const NUMBER_WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
@@ -33,18 +33,68 @@ function wrap(text, indent) {
 
 const asset = (stamps, name) => `/learn/${name}?v=${stamps[name]}`;
 
-function head({ title, description, stamps, extra = '' }) {
+const SITE = 'https://handprotocol.org';
+const OG_IMAGE = `${SITE}/assets/og.png`;
+
+// Search and share text: a description of 50 to 160 characters (whole
+// sentences when they fit, else cut at a word), a title under 60.
+export function fitDescription(text, fallback = 'A free HAND Learn course, with a real person at HAND one button away.') {
+  let t = String(text || '').replace(/\s+/g, ' ').trim();
+  if (t.length > 160) {
+    const sentences = t.match(/[^.!?]+[.!?]+/g) || [];
+    let out = '';
+    for (const s of sentences) {
+      if ((out + s).trim().length > 160) break;
+      out += s;
+    }
+    out = out.trim();
+    if (out.length < 50) {
+      out = t.slice(0, 157);
+      out = `${out.slice(0, out.lastIndexOf(' ')).replace(/[,;:]$/, '')}...`;
+    }
+    t = out;
+  }
+  if (t.length < 50) t = `${t} ${fallback}`.trim().slice(0, 160);
+  return t;
+}
+
+export function fitTitle(parts) {
+  const list = parts.filter(Boolean);
+  while (list.length > 1 && list.join(' · ').length >= 60) list.splice(list.length - 2, 1);
+  return list.join(' · ');
+}
+
+// The no-js class comes off before first paint, and html.signed-in goes on
+// when this browser holds a session, so neither the script-only controls
+// nor the signed-in card arrive late and push the page about.
+const BOOT_SCRIPT = '(function(d){d.className=d.className.replace(/\\bno-js\\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));' +
+  'if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);';
+
+// path: the page's URL path (canonical and og:url).
+function head({ title, description, stamps, path = '/learn/', extra = '' }) {
+  const desc = fitDescription(description);
+  const url = `${SITE}${path}`;
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>${BOOT_SCRIPT}</script>
   <title>${esc(title)}</title>
-  <meta name="description" content="${esc(description)}">
+  <meta name="description" content="${esc(desc)}">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="${esc(url)}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="${esc(title)}">
+  <meta property="og:description" content="${esc(desc)}">
+  <meta property="og:url" content="${esc(url)}">
+  <meta property="og:image" content="${OG_IMAGE}">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="${asset(stamps, 'style.css')}">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">${extra}
@@ -84,7 +134,7 @@ ${pad}</div>`;
 
 function doorPicker(course, docWidth) {
   return `
-    <section class="door-picker container${docWidth ? ' container--doc' : ''}" data-door-picker hidden aria-labelledby="door-picker-title">
+    <section class="door-picker container${docWidth ? ' container--doc' : ''}" data-door-picker aria-labelledby="door-picker-title">
       <div class="door-picker__card">
         <p class="eyebrow eyebrow--accent">Pick your door</p>
         <h2 id="door-picker-title">Which of these is you?</h2>
@@ -102,7 +152,7 @@ function doorSwitch(course) {
     <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
       <p class="door-switch__lead">Pick the door that fits you. A few boxes change; the lessons stay the same.</p>
 ${doorOptions(course, 6)}
-      <p class="door-picker__status" role="status" data-door-status></p>
+      <p class="door-picker__status" data-door-status></p>
     </div>
 `;
 }
@@ -120,16 +170,16 @@ const NAV_LINKS = {
     '<span class="nav__account" data-account-chip></span>',
   ],
   review: [
-    '<a class="nav__link" href="/learn/">Course home</a>',
+    '<a class="nav__link" href="HOME">Course home</a>',
     '<span class="nav__account" data-account-chip></span>',
   ],
-  coach: ['<a class="nav__link" href="/learn/">Course home</a>'],
+  coach: ['<a class="nav__link" href="HOME">Course home</a>'],
 };
 
 function nav(kind, homeUrl = '/learn/') {
   return `  <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -146,7 +196,7 @@ const FOOTER_RIGHT = {
   lesson: '<a href="/learn/review/">My review list</a>',
   home: '<a href="/learn/review/">My review list</a> · <a href="/learn/coach/">Coach view</a>',
   review: '<a href="/learn/">Course home</a>',
-  coach: 'Internal: do not share this page',
+  coach: '<a href="/learn/review/">My review list</a>',
 };
 
 function footer(kind, stamps) {
@@ -165,24 +215,35 @@ function footer(kind, stamps) {
 `;
 }
 
-function crumbs(label) {
-  return `      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>${label}</span>
-      </div>`;
+// course: { short, home } or null. The first crumb goes to the course home
+// too, while /learn/ may be another course.
+function crumbs(label, course = null) {
+  const home = course ? course.home : '/learn/';
+  const mid = course ? ` <span aria-hidden="true">/</span> <a href="${home}">${esc(course.short)}</a>` : '';
+  return `      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="${home}">HAND Learn</a>${mid} <span aria-hidden="true">/</span> <span>${label}</span>
+      </nav>`;
 }
 
-function lessonHeader(course, index) {
+const CLOCK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76V6h6v4.76a2 2 0 0 0 1.11 1.79l1.78.9A2 2 0 0 1 19 15.24V17H5v-1.76a2 2 0 0 1 1.11-1.79l1.78-.9A2 2 0 0 0 9 10.76z"/><path d="M8 3h8"/></svg>';
+
+// Emoji stay out of the chrome (DESIGN: icons are inline SVG): a chip from
+// the registry loses any leading emoji.
+const stripEmoji = (s) => String(s).replace(/^[\p{Extended_Pictographic}\u200d\ufe0f\s]+/u, '');
+
+function lessonHeader(course, index, homeUrl) {
   const mod = course.modules[index];
-  const last = course.modules.length - 1;
-  const label = `Module ${moduleNum(index)} of ${moduleNum(last)}${mod.key === course.final ? ' · Final module' : ''}`;
+  const label = `Module ${moduleNum(index)} · ${index + 1} of ${course.modules.length}${mod.key === course.final ? ' · Final module' : ''}`;
   return `    <header class="lesson-header container container--doc">
-${crumbs(label)}
+${crumbs(label, { short: course.short || course.title, home: homeUrl })}
       <h1>${esc(mod.title)}</h1>
       <div class="lesson-header__meta">
-        <span>⏱ ${esc(mod.minutesLabel)}</span>
+        <span>${CLOCK_SVG}${esc(mod.minutesLabel)}</span>
         <span>${esc(mod.tagline)}</span>
         <span class="lesson-status" data-lesson-status></span>${course.doors && course.doors.length ? `
-        <button class="door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch" hidden>Pick your door</button>` : ''}
+        <button class="btn btn--small btn--ghost door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch">Pick your door</button>` : ''}
       </div>
     </header>`;
 }
@@ -198,7 +259,7 @@ function lessonNav(course, index, homeUrl) {
   const prev = course.modules[index - 1];
   const next = course.modules[index + 1];
   const label = (i) => `Module ${moduleNum(i)} · ${esc(course.modules[i].title)}`;
-  return `      <nav class="lesson-nav">
+  return `      <nav class="lesson-nav" aria-label="Module pages">
 ${prev
     ? navLink('lesson-nav--prev', moduleUrl(course, prev), '← Previous', label(index - 1))
     : navLink('lesson-nav--prev', homeUrl, '← Back', 'Course home')}
@@ -213,24 +274,23 @@ function stuckModal(mod) {
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
 ${wrap(mod.stuckIntro || DEFAULT_STUCK_INTRO, 8)}
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
+      <p data-stuck-done hidden>
 ${wrap(mod.stuckDone || DEFAULT_STUCK_DONE, 8)}
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>`;
+  </dialog>`;
 }
 
 // Skip ahead, above the lesson body: skip for now, jump to the checkpoint
@@ -240,8 +300,7 @@ function lessonTools(mod, sections) {
   const jump = mod.testOut
     ? '\n          <a class="btn btn--small btn--ghost" href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</a>'
     : '';
-  const items = [...sections, { id: 'checkpoint', title: 'Checkpoint' }].map((s) =>
-    `            <li${s.door ? ` data-door="${esc(s.door)}"` : ''}><a href="#${esc(s.id)}" data-section-link="${esc(s.id)}">${escText(s.title)}</a></li>`).join('\n');
+  const items = sectionItems(sections, 12);
   return `
     <div class="lesson-tools container container--doc">
       <div class="skip-bar" data-skip-bar>
@@ -261,6 +320,25 @@ ${items}
       </nav>
     </div>
 `;
+}
+
+function sectionItems(sections, indent) {
+  const pad = ' '.repeat(indent);
+  return [...sections, { id: 'checkpoint', title: 'Checkpoint' }].map((s) =>
+    `${pad}<li${s.door ? ` data-door="${esc(s.door)}"` : ''}><a href="#${esc(s.id)}" data-section-link="${esc(s.id)}">${escText(s.title)}</a></li>`).join('\n');
+}
+
+// The same list beside the lesson on wide screens (CSS shows one or the other).
+function sectionRail(sections) {
+  return `
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+${sectionItems(sections, 12)}
+          </ol>
+        </div>
+      </nav>`;
 }
 
 // video: null, or { src, poster, captions, transcript: [paragraph html] }.
@@ -286,18 +364,19 @@ const hasDoors = (course) => !!(course.doors && course.doors.length);
 export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/', sections = [], video = null }) {
   const mod = course.modules[index];
   return `${head({
-    title: `Module ${moduleNum(index)} · ${mod.title} · HAND Learn`,
+    title: fitTitle([`Module ${moduleNum(index)} · ${mod.title}`, course.short, 'HAND Learn']),
     description: mod.summary,
     stamps,
+    path: moduleUrl(course, mod),
     extra: doorExtra(course),
   })}
 <body${hasDoors(course) && index === 0 ? ' class="has-door-picker"' : ''} data-lesson="${esc(mod.key)}" data-course="${esc(course.key)}">
 ${nav('lesson', homeUrl)}
 
   <main id="main">
-${lessonHeader(course, index)}${hasDoors(course) ? doorSwitch(course) : ''}${hasDoors(course) && index === 0 ? doorPicker(course, true) : ''}
+${lessonHeader(course, index, homeUrl)}${hasDoors(course) ? doorSwitch(course) : ''}${hasDoors(course) && index === 0 ? doorPicker(course, true) : ''}
 ${lessonTools(mod, sections)}${videoSlot(video)}
-    <article class="lesson container container--doc">${fragment}${lessonNav(course, index, homeUrl)}
+    <article class="lesson container container--doc">${sectionRail(sections)}${fragment}${lessonNav(course, index, homeUrl)}
     </article>
   </main>
 
@@ -309,9 +388,9 @@ ${footer('lesson', stamps)}`;
 function authCard(course) {
   return `      <div class="auth-card" data-auth-card>
         <div class="auth-card__forms">
-          <div class="auth-card__tabs" role="tablist">
-            <button class="auth-card__tab is-active" data-auth-tab="signup" type="button">Create account</button>
-            <button class="auth-card__tab" data-auth-tab="login" type="button">Sign in</button>
+          <div class="auth-card__tabs" role="group" aria-label="Create an account or sign in">
+            <button class="auth-card__tab is-active" data-auth-tab="signup" type="button" aria-pressed="true">Create account</button>
+            <button class="auth-card__tab" data-auth-tab="login" type="button" aria-pressed="false">Sign in</button>
           </div>
 
           <form data-auth-panel="signup" data-signup-form novalidate>
@@ -339,14 +418,14 @@ function authCard(course) {
             <div class="hp" aria-hidden="true">
               <label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
             </div>
-            <button class="btn btn--primary" type="submit" style="width:100%">Start learning, it's free</button>
-            <p class="field__hint" style="margin-top:10px">
+            <button class="btn btn--primary btn--block" type="submit">Start learning, it's free</button>
+            <p class="field__hint">
               We use this to save your progress and to know when you need a hand.
               No spam, ever.
             </p>
           </form>
 
-          <form data-auth-panel="login" data-login-form style="display:none" novalidate>
+          <form data-auth-panel="login" data-login-form hidden novalidate>
             <div class="form-error" role="alert"></div>
             <div class="field">
               <label for="li-email">Email</label>
@@ -356,8 +435,8 @@ function authCard(course) {
               <label for="li-pass">Passcode</label>
               <input id="li-pass" name="passcode" type="password" autocomplete="current-password" required>
             </div>
-            <button class="btn btn--primary" type="submit" style="width:100%">Sign in</button>
-            <p class="field__hint" style="margin-top:10px">
+            <button class="btn btn--primary btn--block" type="submit">Sign in</button>
+            <p class="field__hint">
               Forgot your passcode? Press "I'm stuck" on any lesson or email
               <a href="mailto:team@handprotocol.org">team@handprotocol.org</a>. A human will sort you out.
             </p>
@@ -366,10 +445,13 @@ function authCard(course) {
 
         <div class="auth-card__signed">
           <p class="eyebrow eyebrow--accent">Signed in</p>
-          <h3 style="margin:8px 0 6px">Welcome back, <span data-signed-name>friend</span> 👋</h3>
-          <p style="font-size:0.9063rem; color:var(--color-text-secondary); margin-bottom:18px" data-signed-mode></p>
-          <a class="btn btn--primary" data-resume-link href="${moduleUrl(course, course.modules[0])}" style="width:100%">Start the course →</a>
-          <button class="btn btn--quiet" data-signout type="button" style="width:100%; margin-top:8px">Sign out</button>
+          <h3>Welcome back, <span data-signed-name>friend</span></h3>
+          <p class="auth-card__mode" data-signed-mode></p>
+          <a class="btn btn--primary btn--block" data-resume-link href="${moduleUrl(course, course.modules[0])}">Start the course →</a>
+          <div class="auth-card__out">
+            <button class="btn btn--quiet" data-signout type="button">Sign out</button>
+            <button class="btn btn--quiet" data-signout-all type="button">Sign out on every device</button>
+          </div>
         </div>
       </div>`;
 }
@@ -386,9 +468,8 @@ function moduleMap(course) {
         </a>`).join('\n');
   return `    <section class="modules container" id="modules">
       <div class="modules__head">
-        <p class="eyebrow">The course</p>
         <h2>${NUMBER_WORDS[n] || n} modules, ${esc(course.mapTagline)}</h2>
-        <div class="course-progress" data-course-progress>
+        <div class="course-progress" data-course-progress aria-hidden="true">
           <div class="course-progress__bar"><div class="course-progress__fill"></div></div>
           <span data-progress-label>0 of ${n} modules complete</span>
         </div>
@@ -398,6 +479,12 @@ function moduleMap(course) {
 ${cards}
       </div>
     </section>`;
+}
+
+// "about two minutes" in the intro becomes " · About two minutes" in the eyebrow.
+function baselineMinutes(intro) {
+  const m = /about (\w+(?: and a half)?) minutes?/i.exec(String(intro || ''));
+  return m ? ` · About ${m[1]} minutes` : '';
 }
 
 // The "Start here" check on a course home (courses with baseline: true).
@@ -415,7 +502,7 @@ ${opts}
   return `
     <section class="baseline container" id="start-here" data-baseline>
       <div class="baseline__card">
-        <p class="eyebrow eyebrow--accent">Start here · About 3 minutes</p>
+        <p class="eyebrow eyebrow--accent">Start here${baselineMinutes(def.intro)}</p>
         <h2>What do you already know?</h2>
 ${wrap(def.intro, 8).replace(/^ {8}/, '        <p class="baseline__intro">')}</p>
         <p class="baseline__privacy">Your answers are visible to the HAND coach who supports you.</p>
@@ -432,26 +519,66 @@ ${qs}
 
 // home: { hero, about } slots from learn/content/<course>/home.html.
 // baseline: the course's baseline.json when it has baseline: true, else null.
-export function renderHomePage({ course, home, stamps, baseline = null }) {
-  const chips = [`📚 ${course.modules.length} modules`, ...(course.homeChips || [])];
+// A true, small picture of what a lesson is here, drawn from the lesson's
+// own pieces: a real section of the course with its pin and "I know this",
+// a checkpoint, and the "I'm stuck" button. Numbers key it to the list.
+// sample: { num, title, section } from the course's first module with a section.
+function lessonFigure(sample) {
+  if (!sample) return '';
+  return `
+      <figure class="lesson-figure" aria-labelledby="lesson-figure-key">
+        <div class="lesson-figure__page" aria-hidden="true">
+          <p class="lesson-figure__crumb">Module ${esc(sample.num)} · ${esc(sample.title)}</p>
+          <div class="lesson-figure__head">
+            <span class="lesson-figure__h">${esc(sample.section)}</span>
+            <span class="lesson-figure__pin">${PIN_SVG}<i class="lesson-figure__n">1</i></span>
+          </div>
+          <span class="lesson-figure__know">${CHECK_SVG} I know this<i class="lesson-figure__n">2</i></span>
+          <span class="lesson-figure__line"></span>
+          <span class="lesson-figure__line"></span>
+          <span class="lesson-figure__line"></span>
+          <div class="lesson-figure__check">
+            <span class="eyebrow">Checkpoint</span>
+            <span class="lesson-figure__answer"></span>
+            <span class="lesson-figure__answer is-right">${CHECK_SVG}<i class="lesson-figure__n">3</i></span>
+          </div>
+          <span class="lesson-figure__stuck"><span class="stuck-fab__dot"></span> I'm stuck<i class="lesson-figure__n">4</i></span>
+        </div>
+        <figcaption>
+          <p class="sr-only">What every lesson gives you:</p>
+          <ol class="lesson-figure__key" id="lesson-figure-key">
+            <li>Pin a section to come back to</li>
+            <li>Mark what you know and move on</li>
+            <li>A short checkpoint ends each module</li>
+            <li>A real person at HAND, one tap away</li>
+          </ol>
+        </figcaption>
+      </figure>`;
+}
+
+export function renderHomePage({ course, home, stamps, baseline = null, homeUrl = '/learn/', sample = null }) {
+  const chips = [`${course.modules.length} modules`, ...(course.homeChips || []).map(stripEmoji)];
   return `${head({
-    title: `HAND Learn: ${course.title}`,
+    title: fitTitle([course.title, 'HAND Learn']),
     description: course.summary,
     stamps,
+    path: homeUrl,
     extra: doorExtra(course),
   })}
 <body data-page="home" data-course="${esc(course.key)}">
 ${nav('home')}
 
   <main id="main">
-    <header class="hero container">
-${home.hero}      <div class="hero__meta">
-${chips.map((c) => `        <span>${esc(c)}</span>`).join('\n')}
-      </div>
+    <header class="hero container${sample ? ' hero--split' : ''}">
+      <div class="hero__text">
+${home.hero}      <ul class="hero__meta">
+${chips.map((c) => `        <li>${esc(c)}</li>`).join('\n')}
+      </ul>
+      </div>${lessonFigure(sample)}
     </header>
 ${hasDoors(course) ? doorPicker(course, false) : ''}
     <section class="container auth-wrap" id="join">
-      <div>
+      <div class="about">
 ${home.about}      </div>
 
 ${authCard(course)}
@@ -478,6 +605,7 @@ export function renderPickerPage({ courses, stamps }) {
     title: 'HAND Learn: free courses with a human behind them',
     description: 'Free HAND Protocol courses. Pick one to start: your progress saves, and a real person at HAND has your back.',
     stamps,
+    path: '/learn/',
   })}
 <body data-page="picker">
 ${nav('home')}
@@ -485,7 +613,7 @@ ${nav('home')}
   <main id="main">
     <header class="hero container">
       <p class="eyebrow eyebrow--accent">HAND Protocol courses · Free</p>
-      <h1 class="hero__title" style="margin-top:14px">Pick a course</h1>
+      <h1 class="hero__title">Pick a course</h1>
       <p class="hero__lede">
         Each course is free, saves your progress, and comes with a real person at HAND
         one button away. One account works for every course.
@@ -502,58 +630,62 @@ ${cards}
 ${footer('home', stamps)}`;
 }
 
-export function renderReviewPage({ stamps }) {
+export function renderReviewPage({ stamps, homeUrl = '/learn/' }) {
   return `${head({
     title: 'My review list · HAND Learn',
-    description: "Everything you've pinned for review across the course, in one place.",
+    description: "Everything you've pinned for review across the course, in one place: come back to it alone or with your HAND guide.",
     stamps,
+    path: '/learn/review/',
   })}
 <body data-page="review">
-${nav('review')}
+${nav('review', homeUrl)}
 
   <main id="main">
     <header class="lesson-header container container--doc">
 ${crumbs('My review list')}
       <h1>My review list</h1>
       <div class="lesson-header__meta">
-        <span>📌 Everything you pinned, in one place</span>
+        <span>Everything you pinned, in one place</span>
       </div>
     </header>
 
     <div class="container container--doc">
-      <p style="color:var(--color-text-secondary); font-size:1.0313rem; line-height:1.75; margin-top:10px">
+      <p class="page-lede">
         These are the sections you pinned while learning: the "I sort of get it" list.
         Revisit them on your own, or bring this page to your HAND guide and work through
         it together. Click any title to jump straight back to that section. When one
         finally clicks, hit <strong>Reviewed it ✓</strong> and enjoy the tiny victory.
       </p>
-      <div class="pin-list" data-pin-list></div>
+      <div class="pin-list" data-pin-list>
+        <div class="empty-note"><p>Loading your pins.</p></div>
+      </div>
     </div>
   </main>
 
 ${footer('review', stamps)}`;
 }
 
-export function renderCoachPage({ stamps }) {
+export function renderCoachPage({ stamps, homeUrl = '/learn/' }) {
   return `${head({
     title: 'Coach view · HAND Learn',
     description: "HAND-side view of course learners: where they are, who's stuck, and what they've pinned.",
     stamps,
+    path: '/learn/coach/',
   })}
 <body data-page="coach">
-${nav('coach')}
+${nav('coach', homeUrl)}
 
   <main id="main" data-coach>
     <header class="lesson-header container">
 ${crumbs('Coach view')}
       <h1>Coach view</h1>
       <div class="lesson-header__meta">
-        <span>🧑‍🏫 Who's where, who's stuck, who needs a nudge</span>
+        <span>Who's where, who's stuck, who needs a nudge</span>
       </div>
     </header>
 
     <div class="container">
-      <form data-coach-form style="max-width:380px; margin:20px 0 60px">
+      <form class="coach-form" data-coach-form>
         <div class="form-error" role="alert"></div>
         <div class="field">
           <label for="coach-pass">Coach password</label>
@@ -562,13 +694,13 @@ ${crumbs('Coach view')}
         <button class="btn btn--primary" type="submit">Open dashboard</button>
       </form>
 
-      <div data-coach-dash style="display:none">
+      <div data-coach-dash hidden>
         <dl class="key-value" data-coach-summary></dl>
 
-        <p class="eyebrow" style="margin:26px 0 12px">Learners</p>
+        <h2 class="eyebrow coach-section-title">Learners</h2>
         <div data-coach-learners></div>
 
-        <p class="eyebrow" style="margin:34px 0 4px">Recent activity</p>
+        <h2 class="eyebrow coach-section-title">Recent activity</h2>
         <div class="event-feed" data-coach-events></div>
       </div>
     </div>

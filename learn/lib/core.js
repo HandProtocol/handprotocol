@@ -608,10 +608,16 @@
     return out;
   }
 
+  // Pin and unpin of one section share a target (the newer one wins whole);
+  // a stuck flag is one per lesson, like progress.
+  function isPinAction(action) { return action === 'pin' || action === 'unpin'; }
   function sameTarget(a, b) {
-    return a.learner_id === b.learner_id && a.action === b.action &&
-      a.data.course === b.data.course &&
-      (a.action !== 'progress' || a.data.lesson === b.data.lesson);
+    if (a.learner_id !== b.learner_id || a.data.course !== b.data.course) return false;
+    if (isPinAction(a.action) && isPinAction(b.action)) {
+      return a.data.lesson === b.data.lesson && a.data.anchor === b.data.anchor;
+    }
+    return a.action === b.action &&
+      ((a.action !== 'progress' && a.action !== 'stuck') || a.data.lesson === b.data.lesson);
   }
 
   // Adds a write to the v2 outbox (an array); returns a new array. One entry
@@ -624,6 +630,10 @@
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (!isPlainObject(e) || !isPlainObject(e.data) || !sameTarget(e, entry)) continue;
+      if (isPinAction(entry.action)) {
+        list[i] = { action: entry.action, learner_id: entry.learner_id, data: entry.data, at: entry.at || e.at };
+        return list;
+      }
       var data = {};
       var k;
       for (k in e.data) if (Object.prototype.hasOwnProperty.call(e.data, k)) data[k] = e.data[k];

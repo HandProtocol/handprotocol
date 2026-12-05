@@ -1,15 +1,25 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
   <title>Module 08 · From audit to action · HAND Learn</title>
   <meta name="description" content="Turn the audit into a short plan: the fix order, who does what, a 30-day plan, and how to know it worked.">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/local-audit/audit-to-action/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 08 · From audit to action · HAND Learn">
+  <meta property="og:description" content="Turn the audit into a short plan: the fix order, who does what, a 30-day plan, and how to know it worked.">
+  <meta property="og:url" content="https://handprotocol.org/learn/local-audit/audit-to-action/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
   <script>(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}if(!d&&s.local&&s.local[c])d=s.local[c].door;if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})("local-audit",["rep","owner"]);</script>
@@ -21,7 +31,7 @@
 <body data-lesson="audit-to-action" data-course="local-audit">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -37,15 +47,15 @@
 
   <main id="main">
     <header class="lesson-header container container--doc">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 08 of 08 · Final module</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/local-audit/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/local-audit/">Digital audit</a> <span aria-hidden="true">/</span> <span>Module 08 · 9 of 9 · Final module</span>
+      </nav>
       <h1>From audit to action</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 12 minutes</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 12 minutes</span>
         <span>🗓 A 30-day plan</span>
         <span class="lesson-status" data-lesson-status></span>
-        <button class="door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch" hidden>Pick your door</button>
+        <button class="btn btn--small btn--ghost door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch">Pick your door</button>
       </div>
     </header>
     <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
@@ -54,7 +64,7 @@
         <button class="door-picker__option" type="button" data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</button>
         <button class="door-picker__option" type="button" data-door-choice="owner" aria-pressed="false">I own the business</button>
       </div>
-      <p class="door-picker__status" role="status" data-door-status></p>
+      <p class="door-picker__status" data-door-status></p>
     </div>
 
 
@@ -82,24 +92,41 @@
       </nav>
     </div>
 
-    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+    <article class="lesson container container--doc">
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#action-fix-order" data-section-link="action-fix-order">The fix order</a></li>
+            <li><a href="#action-who" data-section-link="action-who">Who does what</a></li>
+            <li><a href="#action-30-days" data-section-link="action-30-days">A 30-day plan</a></li>
+            <li><a href="#action-know-it-worked" data-section-link="action-know-it-worked">How to know it worked</a></li>
+            <li><a href="#action-talk-to-owner" data-section-link="action-talk-to-owner">Talking with an owner about the findings</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>      <p style="font-size:1.0625rem">
         An audit that stays in a drawer helps nobody. This last module turns what you
         found into a short plan someone can actually follow.
       </p>
 
       <section data-pin id="action-fix-order">
         <h2>The fix order</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: The fix order</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Not every "No" is equally urgent. Fix in this order, the same order the
           scorecard gives its fix list:
         </p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>Order</th><th>What it covers</th><th>Why</th></tr>
-          <tr><td><strong>1. Fix first: can lose a caller today</strong></td><td>Not on Google Maps, or not verified; a wrong or missing phone number anywhere; wrong hours or address; no way to get in touch from the site; a site you cannot read on a phone</td><td>Someone who wants to call cannot, or turns up at a locked door.</td></tr>
-          <tr><td><strong>2. Next: trust</strong></td><td>Few or old reviews, no replies; no real photos; leftover placeholder text; a "Not secure" warning; a slow site</td><td>People find the business but choose someone else.</td></tr>
-          <tr><td><strong>3. Then: reach</strong></td><td>No website yet; the title and place words; the profile's name and category; Bing and Apple Maps; the name spelled the same everywhere</td><td>More people find the business.</td></tr>
-          <tr><td><strong>4. When there is time</strong></td><td>The description under the title, Search Console, extra directories, small tidy-ups</td><td>Nice to have. Do not let it block the first three.</td></tr>
+          <tr class="term-table__head"><th>Order</th><th>What it covers</th><th>Why</th></tr>
+          <tr><td><strong>1. Fix first: can lose a caller today</strong></td><td data-label="What it covers">Not on Google Maps, or not verified; a wrong or missing phone number anywhere; wrong hours or address; no way to get in touch from the site; a site you cannot read on a phone</td><td data-label="Why">Someone who wants to call cannot, or turns up at a locked door.</td></tr>
+          <tr><td><strong>2. Next: trust</strong></td><td data-label="What it covers">Few or old reviews, no replies; no real photos; leftover placeholder text; a "Not secure" warning; a slow site</td><td data-label="Why">People find the business but choose someone else.</td></tr>
+          <tr><td><strong>3. Then: reach</strong></td><td data-label="What it covers">No website yet; the title and place words; the profile's name and category; Bing and Apple Maps; the name spelled the same everywhere</td><td data-label="Why">More people find the business.</td></tr>
+          <tr><td><strong>4. When there is time</strong></td><td data-label="What it covers">The description under the title, Search Console, extra directories, small tidy-ups</td><td data-label="Why">Nice to have. Do not let it block the first three.</td></tr>
         </table>
         </div>
         <p>
@@ -125,6 +152,10 @@
 
       <section data-pin id="action-who">
         <h2>Who does what</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Who does what</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Every item on the list belongs to someone: the <strong>owner</strong>, or a
           <strong>helper</strong> (a staff member, a friend, whoever runs the website, or
@@ -132,11 +163,11 @@
         </p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>Owner's job</th><th>The helper's job</th></tr>
-          <tr><td>Confirms facts: phone, hours, area, services</td><td>Asks for them and writes them down exactly</td></tr>
-          <tr><td>Proves they run the business (verification)</td><td>Prepares the category, photos and description first</td></tr>
-          <tr><td>Asks customers for reviews and replies to them</td><td>Sets up the link and the habit, and drafts replies for the owner to approve</td></tr>
-          <tr><td>Owns the accounts and the domain</td><td>Fixes the website, the titles, the data and the redirects</td></tr>
+          <tr class="term-table__head"><th>Owner's job</th><th>The helper's job</th></tr>
+          <tr><td>Confirms facts: phone, hours, area, services</td><td data-label="The helper's job">Asks for them and writes them down exactly</td></tr>
+          <tr><td>Proves they run the business (verification)</td><td data-label="The helper's job">Prepares the category, photos and description first</td></tr>
+          <tr><td>Asks customers for reviews and replies to them</td><td data-label="The helper's job">Sets up the link and the habit, and drafts replies for the owner to approve</td></tr>
+          <tr><td>Owns the accounts and the domain</td><td data-label="The helper's job">Fixes the website, the titles, the data and the redirects</td></tr>
         </table>
         </div>
         <p>
@@ -167,17 +198,21 @@
 
       <section data-pin id="action-30-days">
         <h2>A 30-day plan</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: A 30-day plan</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Copy this shape and fill it with the items from your scorecard. Keep it to what
           can really happen in a month.
         </p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>When</th><th>Focus</th><th>Typical items</th></tr>
-          <tr><td>Week 1</td><td>Be findable and reachable</td><td>Claim and verify the profile. Fix name, phone, hours. Put a phone link on the site.</td></tr>
-          <tr><td>Week 2</td><td>Start reviews</td><td>Copy the review link. Ask five recent customers. Reply to every existing review.</td></tr>
-          <tr><td>Week 3</td><td>Fix the page</td><td>Title, description, city in the words, a sitemap, Search Console, remove leftover text. No website yet? Use the week to start a simple one-page site, or to add photos and replies on the profile.</td></tr>
-          <tr><td>Week 4</td><td>Match everything</td><td>Bing Places, Apple Business, social profiles with the same facts. Re-check the scorecard.</td></tr>
+          <tr class="term-table__head"><th>When</th><th>Focus</th><th>Typical items</th></tr>
+          <tr><td>Week 1</td><td data-label="Focus">Be findable and reachable</td><td data-label="Typical items">Claim and verify the profile. Fix name, phone, hours. Put a phone link on the site.</td></tr>
+          <tr><td>Week 2</td><td data-label="Focus">Start reviews</td><td data-label="Typical items">Copy the review link. Ask five recent customers. Reply to every existing review.</td></tr>
+          <tr><td>Week 3</td><td data-label="Focus">Fix the page</td><td data-label="Typical items">Title, description, city in the words, a sitemap, Search Console, remove leftover text. No website yet? Use the week to start a simple one-page site, or to add photos and replies on the profile.</td></tr>
+          <tr><td>Week 4</td><td data-label="Focus">Match everything</td><td data-label="Typical items">Bing Places, Apple Business, social profiles with the same facts. Re-check the scorecard.</td></tr>
         </table>
         </div>
         <p>
@@ -197,6 +232,10 @@
 
       <section data-pin id="action-know-it-worked">
         <h2>How to know it worked</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: How to know it worked</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Write down the starting numbers <strong>before</strong> you fix anything. Then
           look again at 30 days and at 90. Three numbers tell most of the story:
@@ -233,6 +272,10 @@
 
       <section data-pin id="action-talk-to-owner">
         <h2>Talking with an owner about the findings</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Talking with an owner about the findings</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <div data-door="rep"><span class="door-tag">Rep door</span>
           <p>
             The owner is busy and probably a bit wary. They did not ask for a lecture.
@@ -376,7 +419,7 @@
           <div class="lesson-done" data-lesson-done>Course complete. Your progress is saved. You can now audit a local business and turn it into a plan.</div>
         </div>
       </div>
-      <nav class="lesson-nav">
+      <nav class="lesson-nav" aria-label="Module pages">
         <a href="/learn/local-audit/run-the-audit/" class="lesson-nav--prev">
           <span class="lesson-nav__dir">← Previous</span>
           <span class="lesson-nav__title">Module 07 · Run the audit</span>
@@ -393,27 +436,26 @@
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
         Tell us what's happening in your own words: what you tried, what you expected,
         what you saw instead. A real person at HAND gets this immediately and will reach
         out.
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
-        💛 Got it. A real person has been pinged with your note and where you are in the
+      <p data-stuck-done hidden>
+        Got it. A real person has been pinged with your note and where you are in the
         course. They'll reach out soon.
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <footer class="footer">
     <div class="footer__inner container">
@@ -423,7 +465,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>

@@ -1,22 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
   <title>Module 03 · Context: keeping Claude sharp · HAND Learn</title>
   <meta name="description" content="What the context window is, why long sessions get worse, and how clearing, compacting, resuming and a short CLAUDE.md keep sessions sharp.">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/claude-code/context/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 03 · Context: keeping Claude sharp · HAND Learn">
+  <meta property="og:description" content="What the context window is, why long sessions get worse, and how clearing, compacting, resuming and a short CLAUDE.md keep sessions sharp.">
+  <meta property="og:url" content="https://handprotocol.org/learn/claude-code/context/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
 <body data-lesson="context" data-course="claude-code">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -32,12 +42,12 @@
 
   <main id="main">
     <header class="lesson-header container container--doc">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 03 of 08</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/claude-code/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/claude-code/">Claude Code</a> <span aria-hidden="true">/</span> <span>Module 03 · 4 of 9</span>
+      </nav>
       <h1>Context: keeping Claude sharp</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 25 minutes</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 25 minutes</span>
         <span>🧠 Keep Claude's desk clear</span>
         <span class="lesson-status" data-lesson-status></span>
       </div>
@@ -69,7 +79,22 @@
       </nav>
     </div>
 
-    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+    <article class="lesson container container--doc">
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#context-window" data-section-link="context-window">The context window, in plain words</a></li>
+            <li><a href="#long-sessions-worse" data-section-link="long-sessions-worse">Why long sessions get worse</a></li>
+            <li><a href="#fresh-sessions" data-section-link="fresh-sessions">Habit 1 · Keep sessions fresh</a></li>
+            <li><a href="#compact-and-resume" data-section-link="compact-and-resume">Habit 2 · Compact and resume</a></li>
+            <li><a href="#claude-md" data-section-link="claude-md">Habit 3 · Project memory (CLAUDE.md), kept lean</a></li>
+            <li><a href="#research-files" data-section-link="research-files">Habit 4 · Put research in a file, not in the chat</a></li>
+            <li><a href="#slash-commands" data-section-link="slash-commands">Your slash-command pocket reference</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>      <p style="font-size:1.0625rem">
         Claude Code has a short-term memory, and it's the single most important thing to
         manage. Learn to keep it tidy and Claude stays sharp, fast, and easy on your
         plan's allowance. Plan on about 25 minutes.
@@ -84,6 +109,10 @@
 
       <section data-pin id="context-window">
         <h2>The context window, in plain words</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: The context window, in plain words</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Everything Claude knows about <em>this session</em> sits in one working space
           called the <strong>context window</strong>. Think of a desk. Your instructions,
@@ -103,6 +132,10 @@
 
       <section data-pin id="long-sessions-worse">
         <h2>Why long sessions get worse</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Why long sessions get worse</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           A cluttered desk makes for slower, sloppier work. In a long session, old
           conversation crowds out the files Claude needs next, and every new message
@@ -125,6 +158,10 @@
 
       <section data-pin id="fresh-sessions">
         <h2>Habit 1 · Keep sessions fresh</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Habit 1 · Keep sessions fresh</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           The simplest cure is one habit: <strong>new task, new session</strong>. Two ways
           to do it:
@@ -156,6 +193,10 @@
 
       <section data-pin id="compact-and-resume">
         <h2>Habit 2 · Compact and resume</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Habit 2 · Compact and resume</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Sometimes you want to keep going without wiping everything. That's what
           <strong>compacting</strong> is for: Claude replaces the long conversation with a
@@ -180,6 +221,10 @@
 
       <section data-pin id="claude-md">
         <h2>Habit 3 · Project memory (CLAUDE.md), kept lean</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Habit 3 · Project memory (CLAUDE.md), kept lean</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Remember how each new session starts fresh? There's one exception: a file
           called <code>CLAUDE.md</code> in your project folder, which Claude reads at the
@@ -229,6 +274,10 @@
 
       <section data-pin id="research-files">
         <h2>Habit 4 · Put research in a file, not in the chat</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Habit 4 · Put research in a file, not in the chat</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           When Claude researches something big (how a feature could work, what a folder
           contains), the reading itself fills your desk. A cleaner pattern: have it write
@@ -251,25 +300,29 @@
 
       <section data-pin id="slash-commands">
         <h2>Your slash-command pocket reference</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Your slash-command pocket reference</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Type <code>/</code> in the prompt box and a menu appears. These cover almost
           everything you'll need. Pin this section.
         </p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>Command</th><th>What it does</th></tr>
-          <tr><td><code>/clear</code></td><td>Fresh conversation, empty memory. Use between tasks.</td></tr>
-          <tr><td><code>/compact</code></td><td>Squeeze a long conversation into a summary and keep going.</td></tr>
-          <tr><td><code>/context</code></td><td>Show what is using your context space.</td></tr>
-          <tr><td><code>/resume</code></td><td>Reopen a past conversation.</td></tr>
-          <tr><td><code>/rename</code></td><td>Give the session a name you'll recognise.</td></tr>
-          <tr><td><code>/rewind</code></td><td>Go back to an earlier point in the session (code, chat, or both).</td></tr>
-          <tr><td><code>/plan</code></td><td>Enter plan mode: propose before building.</td></tr>
-          <tr><td><code>/init</code></td><td>Create a starter CLAUDE.md for the project.</td></tr>
-          <tr><td><code>/memory</code></td><td>Open and edit your CLAUDE.md files.</td></tr>
-          <tr><td><code>/model</code> and <code>/effort</code></td><td>Choose the model and how hard it thinks.</td></tr>
-          <tr><td><code>/usage</code></td><td>Show session cost, your plan's usage limits, and activity.</td></tr>
-          <tr><td><code>/help</code></td><td>Lists everything else.</td></tr>
+          <tr class="term-table__head"><th>Command</th><th>What it does</th></tr>
+          <tr><td><code>/clear</code></td><td data-label="What it does">Fresh conversation, empty memory. Use between tasks.</td></tr>
+          <tr><td><code>/compact</code></td><td data-label="What it does">Squeeze a long conversation into a summary and keep going.</td></tr>
+          <tr><td><code>/context</code></td><td data-label="What it does">Show what is using your context space.</td></tr>
+          <tr><td><code>/resume</code></td><td data-label="What it does">Reopen a past conversation.</td></tr>
+          <tr><td><code>/rename</code></td><td data-label="What it does">Give the session a name you'll recognise.</td></tr>
+          <tr><td><code>/rewind</code></td><td data-label="What it does">Go back to an earlier point in the session (code, chat, or both).</td></tr>
+          <tr><td><code>/plan</code></td><td data-label="What it does">Enter plan mode: propose before building.</td></tr>
+          <tr><td><code>/init</code></td><td data-label="What it does">Create a starter CLAUDE.md for the project.</td></tr>
+          <tr><td><code>/memory</code></td><td data-label="What it does">Open and edit your CLAUDE.md files.</td></tr>
+          <tr><td><code>/model</code> and <code>/effort</code></td><td data-label="What it does">Choose the model and how hard it thinks.</td></tr>
+          <tr><td><code>/usage</code></td><td data-label="What it does">Show session cost, your plan's usage limits, and activity.</td></tr>
+          <tr><td><code>/help</code></td><td data-label="What it does">Lists everything else.</td></tr>
         </table>
         </div>
       </section>
@@ -321,7 +374,7 @@
           <div class="lesson-done" data-lesson-done>Module complete. Saved to your progress.</div>
         </div>
       </div>
-      <nav class="lesson-nav">
+      <nav class="lesson-nav" aria-label="Module pages">
         <a href="/learn/claude-code/prompting/" class="lesson-nav--prev">
           <span class="lesson-nav__dir">← Previous</span>
           <span class="lesson-nav__title">Module 02 · Prompting: your first conversation</span>
@@ -338,27 +391,26 @@
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
         Tell us what's happening in your own words: what you tried, what you expected,
         what you saw instead. A real person at HAND gets this immediately and will reach
         out.
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
-        💛 Got it. A real person has been pinged with your note and where you are in the
+      <p data-stuck-done hidden>
+        Got it. A real person has been pinged with your note and where you are in the
         course. They'll reach out soon.
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <footer class="footer">
     <div class="footer__inner container">
@@ -368,7 +420,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>

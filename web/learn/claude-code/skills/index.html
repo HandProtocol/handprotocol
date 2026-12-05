@@ -1,22 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
   <title>Module 05 · Skills: write a process once · HAND Learn</title>
   <meta name="description" content="Write a SKILL.md file, run it by name, improve it, and install skills from others with care.">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/claude-code/skills/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 05 · Skills: write a process once · HAND Learn">
+  <meta property="og:description" content="Write a SKILL.md file, run it by name, improve it, and install skills from others with care.">
+  <meta property="og:url" content="https://handprotocol.org/learn/claude-code/skills/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
 <body data-lesson="skills" data-course="claude-code">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -32,12 +42,12 @@
 
   <main id="main">
     <header class="lesson-header container container--doc">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 05 of 08</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/claude-code/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/claude-code/">Claude Code</a> <span aria-hidden="true">/</span> <span>Module 05 · 6 of 9</span>
+      </nav>
       <h1>Skills: write a process once</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 25 minutes</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 25 minutes</span>
         <span>📝 Write a routine once, run it by name</span>
         <span class="lesson-status" data-lesson-status></span>
       </div>
@@ -69,7 +79,22 @@
       </nav>
     </div>
 
-    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+    <article class="lesson container container--doc">
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#what-a-skill-is" data-section-link="what-a-skill-is">What a skill is</a></li>
+            <li><a href="#where-skills-live" data-section-link="where-skills-live">Where skills live</a></li>
+            <li><a href="#write-your-first-skill" data-section-link="write-your-first-skill">Write your first skill</a></li>
+            <li><a href="#use-and-fix-a-skill" data-section-link="use-and-fix-a-skill">Use it, then improve it</a></li>
+            <li><a href="#skill-worked-example" data-section-link="skill-worked-example">Worked example: a skill for a chore you repeat</a></li>
+            <li><a href="#skills-from-others" data-section-link="skills-from-others">Skills other people made</a></li>
+            <li><a href="#skill-or-claude-md" data-section-link="skill-or-claude-md">Skill or CLAUDE.md?</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>      <p style="font-size:1.0625rem">
         Have you ever explained the same routine to Claude for the third time? A
         <strong>skill</strong> is how you write a process down once so it's followed
         every time. In this module you write one you'll use on the app you build in the next module. Plan on about 25 minutes.
@@ -85,6 +110,10 @@
 
       <section data-pin id="what-a-skill-is">
         <h2>What a skill is</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: What a skill is</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           A skill is a folder containing one text file named <code>SKILL.md</code>. The
           file holds instructions for a particular job: "how we check a page before
@@ -106,12 +135,16 @@
 
       <section data-pin id="where-skills-live">
         <h2>Where skills live</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Where skills live</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>There are two places you'll use, and which you choose decides who gets the skill:</p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>Kind</th><th>Folder</th><th>Available in</th></tr>
-          <tr><td>Personal</td><td><code>~/.claude/skills/skill-name/SKILL.md</code></td><td>All your projects on this computer</td></tr>
-          <tr><td>Project</td><td><code>.claude/skills/skill-name/SKILL.md</code> inside the project</td><td>That project only (and anyone you share it with)</td></tr>
+          <tr class="term-table__head"><th>Kind</th><th>Folder</th><th>Available in</th></tr>
+          <tr><td>Personal</td><td data-label="Folder"><code>~/.claude/skills/skill-name/SKILL.md</code></td><td data-label="Available in">All your projects on this computer</td></tr>
+          <tr><td>Project</td><td data-label="Folder"><code>.claude/skills/skill-name/SKILL.md</code> inside the project</td><td data-label="Available in">That project only (and anyone you share it with)</td></tr>
         </table>
         </div>
         <p>
@@ -124,6 +157,10 @@
 
       <section data-pin id="write-your-first-skill">
         <h2>Write your first skill</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Write your first skill</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           A skill is just plain writing with a small header. Here is a complete one for a
           website like yours:
@@ -169,6 +206,10 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
 
       <section data-pin id="use-and-fix-a-skill">
         <h2>Use it, then improve it</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Use it, then improve it</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>Two ways to run a skill:</p>
         <ul>
           <li><strong>By name:</strong> type <code>/check-my-page</code> at the start of your message.</li>
@@ -197,6 +238,10 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
 
       <section data-pin id="skill-worked-example">
         <h2>Worked example: a skill for a chore you repeat</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Worked example: a skill for a chore you repeat</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Say a taco shop's site needs its weekly special changed every Monday (swap in any
           chore you repeat on your own site). You
@@ -224,6 +269,10 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
 
       <section data-pin id="skills-from-others">
         <h2>Skills other people made</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Skills other people made</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           You don't have to write everything. People share skills, usually bundled inside
           a <strong>plugin</strong>. In the desktop app, click <strong>+</strong> and
@@ -245,13 +294,17 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
 
       <section data-pin id="skill-or-claude-md">
         <h2>Skill or CLAUDE.md?</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Skill or CLAUDE.md?</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>A quick way to choose where something goes:</p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>If it is...</th><th>Put it in</th></tr>
-          <tr><td>A rule that applies to <em>everything</em> in the project ("explain things plainly," "no frameworks")</td><td>CLAUDE.md</td></tr>
-          <tr><td>A routine for <em>one kind of job</em> ("proof the site," "write the weekly update")</td><td>A skill</td></tr>
-          <tr><td>Something you want to guarantee every time, no exceptions</td><td>Neither. Ask a helper to set up an automatic check, since text instructions are followed most of the time, not every time</td></tr>
+          <tr class="term-table__head"><th>If it is...</th><th>Put it in</th></tr>
+          <tr><td>A rule that applies to <em>everything</em> in the project ("explain things plainly," "no frameworks")</td><td data-label="Put it in">CLAUDE.md</td></tr>
+          <tr><td>A routine for <em>one kind of job</em> ("proof the site," "write the weekly update")</td><td data-label="Put it in">A skill</td></tr>
+          <tr><td>Something you want to guarantee every time, no exceptions</td><td data-label="Put it in">Neither. Ask a helper to set up an automatic check, since text instructions are followed most of the time, not every time</td></tr>
         </table>
         </div>
         <p>
@@ -307,7 +360,7 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
           <div class="lesson-done" data-lesson-done>Module complete. Saved to your progress.</div>
         </div>
       </div>
-      <nav class="lesson-nav">
+      <nav class="lesson-nav" aria-label="Module pages">
         <a href="/learn/claude-code/connectors/" class="lesson-nav--prev">
           <span class="lesson-nav__dir">← Previous</span>
           <span class="lesson-nav__title">Module 04 · Connectors: reach your other tools</span>
@@ -324,27 +377,26 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
         Tell us what's happening in your own words: what you tried, what you expected,
         what you saw instead. A real person at HAND gets this immediately and will reach
         out.
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
-        💛 Got it. A real person has been pinged with your note and where you are in the
+      <p data-stuck-done hidden>
+        Got it. A real person has been pinged with your note and where you are in the
         course. They'll reach out soon.
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <footer class="footer">
     <div class="footer__inner container">
@@ -354,7 +406,7 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>

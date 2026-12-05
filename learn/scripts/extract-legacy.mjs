@@ -50,7 +50,7 @@ const lineStart = (html, i) => html.lastIndexOf('\n', i) + 1;
 // that opens the lesson nav.
 export function sliceArticle(html) {
   const open = one(html, /<article class="lesson container container--doc">/, 'lesson article');
-  const nav = one(html, /<nav class="lesson-nav">/, 'lesson nav');
+  const nav = one(html, /<nav class="lesson-nav"[^>]*>/, 'lesson nav');
   return html.slice(open.index + open[0].length, lineStart(html, nav.index));
 }
 

@@ -264,7 +264,7 @@ describe('checkpoint wiring', () => {
     await settle();
     dom.button.handlers.click();
     await settle();
-    assert.equal(dom.result.textContent, 'Checkpoint passed!');
+    assert.equal(dom.result.textContent, 'Checkpoint passed.');
     const sent = page.calls.find((c) => c.action === 'progress');
     // The old client's body, plus v and course.
     assert.deepEqual(sent, {
@@ -470,7 +470,7 @@ describe('enroll and baseline against an old or new server', () => {
     const r1 = await page.ctx.HandLearnClient.enroll(FX, 'owner');
     const r2 = await page.ctx.HandLearnClient.saveBaseline(FX, { answers: { q1: 'a' }, known: [], start: 'start' });
     assert.deepEqual([r1.queued, r2.queued], [true, true]);
-    assert.equal(page.toasts.length, 0, 'no error shown');
+    assert.equal(page.toasts.filter((n) => n.textContent).length, 0, 'no error shown');
     assert.deepEqual(page.store().outbox.map((e) => [e.action, e.data.course]), [['enroll', FX], ['baseline', FX]]);
 
     const next = bootPage({ storage, registryJs, bodyAttrs: { 'data-page': 'review' }, respond: () => okState() });
@@ -687,7 +687,7 @@ describe('skip ahead and the Start here check (Phase 3)', () => {
     const sent = page.calls.find((c) => c.action === 'progress');
     assert.equal(sent.status, 'complete');
     assert.deepEqual(sent.checkpoint, { quiz: { q1: 'b', q2: 'c' }, tasks_done: 0, via: 'testout' });
-    assert.equal(result.textContent, 'Checkpoint passed. You tested out of this module!');
+    assert.equal(result.textContent, 'Checkpoint passed. You tested out of this module.');
   });
 
   test('a module without testOut never saves via testout, even after a jump', async () => {
@@ -1128,7 +1128,7 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     await settle();
     dom.button.handlers.click();
     await settle();
-    assert.equal(dom.result.textContent, 'Checkpoint passed!');
+    assert.equal(dom.result.textContent, 'Checkpoint passed.');
     assert.ok(!dom.quizzes[4].classList.has('is-wrong'), 'the owner question is not marked');
     const saved = page.store().local[LA].lessons['audit-to-action'];
     assert.equal(saved.status, 'complete');
@@ -1196,7 +1196,7 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     const fixes = stubEl({ hidden: true }); const fixList = list(); fixes.querySelector = () => fixList;
     const unsure = stubEl({ hidden: true }); const unsureList = list(); unsure.querySelector = () => unsureList;
     const nodes = {
-      '[data-scorecard-total]': stubEl(), '[data-scorecard-areas]': list(), '[data-scorecard-fixes]': fixes,
+      '[data-scorecard-total]': stubEl(), '[data-scorecard-total-note]': stubEl(), '[data-scorecard-areas]': list(), '[data-scorecard-fixes]': fixes,
       '[data-scorecard-unsure]': unsure, '[data-scorecard-result]': stubEl({ hidden: true }),
       '[data-scorecard-saved]': stubEl(), '[data-scorecard-biz]': stubEl({ value: '' }), '[data-scorecard-date]': stubEl({ value: '' }),
     };
@@ -1217,7 +1217,9 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     assert.equal(nodes['[data-scorecard-result]'].hidden, false);
     // The first question is "on Google Maps?": a No there makes the profile and
     // review questions wait, so fewer are open, and it can lose a caller today.
-    assert.match(nodes['[data-scorecard-total]'].textContent, /^Score: 0 out of 100 so far, with 1 of 19 questions answered\. One thing can lose a caller today: it is at the top of the list\.$/);
+    // The score on its own line; under it, calmly, what to do first.
+    assert.equal(nodes['[data-scorecard-total]'].textContent, 'Score: 0 out of 100 so far');
+    assert.equal(nodes['[data-scorecard-total-note]'].textContent, '1 of 19 questions answered. One thing can lose a caller today: fix it first.');
     assert.equal(fixes.hidden, false);
     assert.equal(fixList.children.length, 1);
     radios[5].checked = true; // second: Not sure
@@ -1254,7 +1256,7 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     const fixes = stubEl({ hidden: true, querySelector: (sel) => (sel === 'ol' ? fixList : null) });
     const areasList = stubEl({ innerHTML: '', children: [], appendChild(n) { this.children.push(n); } });
     const nodes = {
-      '[data-scorecard-total]': stubEl(), '[data-scorecard-areas]': areasList, '[data-scorecard-fixes]': fixes,
+      '[data-scorecard-total]': stubEl(), '[data-scorecard-total-note]': stubEl(), '[data-scorecard-areas]': areasList, '[data-scorecard-fixes]': fixes,
       '[data-scorecard-unsure]': stubEl({ hidden: true }), '[data-scorecard-result]': stubEl({ hidden: true }),
     };
     const box = stubEl({
@@ -1282,13 +1284,14 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     assert.equal(itemNodes['gbp-service-area'].hidden, true, 'a shop skips the service-area question');
     assert.equal(itemNodes['gbp-address-right'].hidden, false);
     assert.equal(notes.reach.textContent, '5 questions here do not apply to this business, so they are skipped and do not count.');
-    assert.match(nodes['[data-scorecard-total]'].textContent, /^Score: 7\d out of 100\. One thing can lose a caller today: it is at the top of the list\./);
+    assert.match(nodes['[data-scorecard-total]'].textContent, /^Score: 7\d out of 100$/);
+    assert.match(nodes['[data-scorecard-total-note]'].textContent, /^One thing can lose a caller today: fix it first\./);
     // The areas list says which areas do not apply instead of scoring them 0.
     assert.ok(page.created.some((n) => n.textContent === 'does not apply to this business, so it is left out of the score'));
     // Fixes: the wrong profile number under "Fix first", then the site.
     assert.equal(fixes.hidden, false);
     assert.equal(fixList.children.length, 2);
-    const headings = page.created.filter((n) => n.className === 'scorecard__level').map((n) => n.textContent);
+    const headings = page.created.filter((n) => /^scorecard__level\b/.test(n.className || '')).map((n) => n.textContent);
     assert.deepEqual(headings, ['Fix first: these can lose a caller today', 'Then: these help more people find the business']);
     assert.ok(page.created.some((n) => n.textContent === 'Is the phone number on the profile the business\'s real number?'));
   });
@@ -1356,7 +1359,7 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     const [bo, cy] = learnersOut.map((n) => n.innerHTML);
     assert.match(bo, /<span class="badge badge--door">Owner door<\/span>/);
     assert.match(cy, /<span class="badge badge--no-door">No door yet<\/span>/);
-    assert.match(bo, /<details class="learner-card__scorecard"><summary>📋 Audit scorecard: <strong>\d+ of 100<\/strong> · 30 of 30 answered<\/summary>/);
+    assert.match(bo, /<details class="learner-card__scorecard"><summary>Audit scorecard: <strong>\d+ of 100<\/strong> · 30 of 30 answered<\/summary>/);
     assert.match(bo, /Business: Taco &lt;Stand&gt; · Date: 2026-12-05 · To find out: 1/);
     assert.match(bo, /<li>Google Business Profile: 88 of 100 \(7 yes, 0 no, 1 not sure, of 8\)<\/li>/);
     assert.doesNotMatch(cy, /learner-card__scorecard/);
@@ -1577,9 +1580,9 @@ describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
     nodes['[data-coach-form]'].handlers.submit({ preventDefault() {} });
     await settle();
     const [bo, cy] = learnersOut.map((n) => n.innerHTML);
-    assert.match(bo, /<details class="learner-card__real"><summary>🛠 Done for real: <strong>1 of 19<\/strong>, reported by the learner’s coding agent<\/summary>/);
+    assert.match(bo, /<details class="learner-card__real"><summary>Done for real: <strong>1 of 19<\/strong>, reported by the learner’s coding agent<\/summary>/);
     assert.match(bo, /<li><strong>Made your first web page<\/strong> \([^)]*\): “Opened &lt;hello\.html&gt;”<\/li>/);
-    assert.match(cy, /🛠 Done for real: 0 of 19/);
+    assert.match(cy, /Done for real: 0 of 19/);
     assert.doesNotMatch(cy, /<details class="learner-card__real"/);
   });
 });

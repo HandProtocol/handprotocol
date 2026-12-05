@@ -280,14 +280,21 @@
           renderAccountChip();
         }
         if (!res.ok) {
-          var err = new Error(json.error || 'Request failed');
+          // The server's own words when it sent some; otherwise say what
+          // happened and what to do, never "Request failed".
+          var err = new Error(json.error || (res.status >= 500 || !json.error ? UNREACHABLE : 'Something went wrong. Try again.'));
           err.status = res.status;
           throw err;
         }
         return json;
       });
+    }, function () {
+      var err = new Error(UNREACHABLE);
+      err.status = 0;
+      throw err;
     });
   }
+  var UNREACHABLE = 'Could not reach HAND Learn just now. Check your connection and try again in a minute. Nothing you typed is lost.';
 
   // ---------------------------------------------------------------- outbox --
   // A signed-in save that fails (offline, server hiccup) is kept here and
@@ -375,6 +382,11 @@
     return node;
   }
 
+  // Bars fill by scaling (transform), never by animating their width.
+  function setScale(node, fraction) {
+    if (node && node.style) node.style.transform = 'scaleX(' + Math.max(0, Math.min(1, fraction)) + ')';
+  }
+
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -383,12 +395,15 @@
 
   var toastNode = null;
   var toastTimer = null;
-  function toast(message) {
-    if (!toastNode) {
+  function ensureToast() {
+    if (!toastNode && document.body) {
       toastNode = el('div', 'toast');
       toastNode.setAttribute('role', 'status');
       document.body.appendChild(toastNode);
     }
+  }
+  function toast(message) {
+    ensureToast();
     toastNode.textContent = message;
     toastNode.classList.add('is-visible');
     clearTimeout(toastTimer);
@@ -518,11 +533,14 @@
     var panels = card.querySelectorAll('[data-auth-panel]');
     tabs.forEach(function (tab) {
       tab.addEventListener('click', function () {
-        tabs.forEach(function (t) { t.classList.remove('is-active'); });
-        tab.classList.add('is-active');
+        tabs.forEach(function (t) {
+          t.classList.toggle('is-active', t === tab);
+          t.setAttribute('aria-pressed', t === tab ? 'true' : 'false');
+        });
         panels.forEach(function (p) {
-          p.style.display = p.getAttribute('data-auth-panel') === tab.getAttribute('data-auth-tab')
-            ? '' : 'none';
+          var on = p.getAttribute('data-auth-panel') === tab.getAttribute('data-auth-tab');
+          p.hidden = !on;
+          p.style.display = '';
         });
       });
     });
@@ -625,6 +643,9 @@
     var card = document.querySelector('[data-auth-card]');
     if (!card) return;
     card.classList.toggle('is-signed-in', signedIn());
+    // The head script guessed from storage before first paint; now it is known.
+    var root = document.documentElement;
+    if (root && root.classList) root.classList.toggle('signed-in', signedIn());
     if (signedIn()) {
       var nameNode = card.querySelector('[data-signed-name]');
       if (nameNode) nameNode.textContent = store.learner.name;
@@ -699,12 +720,12 @@
       var pct = Math.round((completed / total) * 100);
       wrap.classList.toggle('is-visible', completed > 0 || counts.skipped > 0 || signedIn());
       var fill = wrap.querySelector('.course-progress__fill');
-      if (fill) fill.style.width = pct + '%';
+      if (fill) setScale(fill, pct / 100);
       var label = wrap.querySelector('[data-progress-label]');
       if (label) {
         // Skipped is never counted as complete; it is named beside the count.
         label.textContent = completed === total
-          ? 'All ' + total + ' modules complete. You did it! 🎓'
+          ? 'All ' + total + ' modules complete. You did it!'
           : completed + ' of ' + total + ' modules complete' +
             (counts.skipped ? ', ' + counts.skipped + ' skipped for now' : '');
       }
@@ -780,31 +801,31 @@
           setPinned(true);
           noteWrap.classList.add('is-visible');
           noteInput.focus();
-          api('pin', { lesson: lessonKey, anchor: anchor, title: title })
+          sendOrQueue('pin', { course: currentCourse, lesson: lessonKey, anchor: anchor, title: title })
             .then(function (json) {
-              setSession(json);
               renderSectionMarks(lessonKey);
-              toast('Pinned for review. Find it under “My review list.”');
-            })
-            .catch(function () { setPinned(false); toast('Could not save that pin. Try again.'); });
+              toast(json && json.queued
+                ? 'Pinned on this page. It reaches your review list once HAND Learn is back.'
+                : 'Pinned for review. Find it under “My review list.”');
+            }, function (err) { setPinned(false); toast(err.message || 'Could not save that pin. Try again.'); });
         } else {
           setPinned(false);
           noteWrap.classList.remove('is-visible');
-          api('unpin', { lesson: lessonKey, anchor: anchor })
-            .then(function (json) { setSession(json); renderSectionMarks(lessonKey); toast('Marked as reviewed. Nice.'); })
-            .catch(function () { setPinned(true); });
+          sendOrQueue('unpin', { course: currentCourse, lesson: lessonKey, anchor: anchor })
+            .then(function (json) {
+              renderSectionMarks(lessonKey);
+              toast(json && json.queued ? 'Marked as reviewed. It syncs once HAND Learn is back.' : 'Marked as reviewed. Nice.');
+            }, function (err) { setPinned(true); toast(err.message || 'Could not update that pin. Try again.'); });
         }
       });
 
       function saveNote() {
         if (!signedIn()) return;
-        api('pin', { lesson: lessonKey, anchor: anchor, title: title, note: noteInput.value })
+        sendOrQueue('pin', { course: currentCourse, lesson: lessonKey, anchor: anchor, title: title, note: noteInput.value })
           .then(function (json) {
-            setSession(json);
             noteWrap.classList.remove('is-visible');
-            toast('Note saved with your pin.');
-          })
-          .catch(function () { toast('Could not save the note. Try again.'); });
+            toast(json && json.queued ? 'Note kept. It reaches your review list once HAND Learn is back.' : 'Note saved with your pin.');
+          }, function (err) { toast(err.message || 'Could not save the note. Try again.'); });
       }
       noteSave.addEventListener('click', saveNote);
       noteInput.addEventListener('keydown', function (e) {
@@ -860,6 +881,8 @@
     });
   }
 
+  // Resolves with where the save went: 'server', 'queued', 'device' or
+  // 'refused' (the server said no; its words are in .message).
   function saveLessonComplete(lessonKey, checkpoint) {
     if (signedIn()) {
       var learnerId = store.learner.id;
@@ -867,23 +890,57 @@
         .then(function (json) {
           setSession(json);
           renderLessonStatus(lessonKey);
-          toast('Progress saved. Module complete! 🎉');
+          return { where: 'server' };
         })
         .catch(function (err) {
-          if (isPermanentFailure(err)) {
-            toast(err.message);
-            return;
-          }
-          toast('Saved on this device; syncing failed. It will retry next visit.');
+          if (isPermanentFailure(err)) return { where: 'refused', message: err.message };
           markLocal(currentCourse, lessonKey, 'complete', checkpoint);
           queueProgress(learnerId, currentCourse, lessonKey, 'complete', checkpoint);
           renderLessonStatus(lessonKey);
+          return { where: 'queued' };
         });
     }
     markLocal(currentCourse, lessonKey, 'complete', checkpoint);
     renderLessonStatus(lessonKey);
-    toast('Marked complete on this device. Create a free account to save it properly.');
-    return Promise.resolve();
+    return Promise.resolve({ where: 'device' });
+  }
+
+  // The one completion moment: the box says where it saved and the next
+  // step is its button. Focus moves to it so it is read out once.
+  var TICK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function showLessonDone(lessonKey, saved) {
+    var done = document.querySelector('[data-lesson-done]');
+    if (!done) return;
+    var words = {
+      server: 'Module complete. Saved to your progress.',
+      queued: 'Module complete. Saved on this device; it syncs once HAND Learn is back.',
+      device: 'Module complete on this device.',
+    }[saved.where] || 'Module complete.';
+    var next = nextLessonAfter(lessonKey);
+    var course = courseByKey(currentCourse);
+    done.innerHTML = '';
+    var line = el('p', 'lesson-done__line');
+    var tick = el('span', 'lesson-done__tick');
+    tick.innerHTML = TICK_SVG;
+    line.appendChild(tick);
+    line.appendChild(el('span', null, words));
+    done.appendChild(line);
+    var actions = el('div', 'lesson-done__actions');
+    var go = el('a', 'btn btn--primary', next ? 'Next: Module ' + next.num + ' · ' + next.title + ' ' : 'Back to the course home ');
+    go.appendChild(el('span', 'btn__arrow', '→'));
+    go.href = next ? next.url : (course ? course.home : '/learn/');
+    actions.appendChild(go);
+    if (saved.where === 'device') {
+      var join = el('a', 'btn btn--quiet', 'Save it with a free account');
+      join.href = (course ? course.home : '/learn/') + '#join';
+      actions.appendChild(join);
+    }
+    done.appendChild(actions);
+    done.setAttribute('role', 'status');
+    done.setAttribute('tabindex', '-1');
+    done.classList.add('is-visible', 'is-new');
+    if (done.focus) done.focus({ preventScroll: true });
+    if (done.scrollIntoView) done.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
   }
 
   // ----------------------------------------------------------------- doors --
@@ -1083,21 +1140,29 @@
     var total = box.querySelector('[data-scorecard-total]');
     if (total) {
       var line = '';
+      var notes = [];
       if (!r.answered) line = 'Answer a question to see the score.';
       else {
-        line = 'Score: ' + r.total + ' out of 100' +
-          (r.complete ? '.' : ' so far, with ' + r.answered + ' of ' + r.of + ' questions answered.');
-        if (r.best > r.total) {
-          line += ' It could be up to ' + r.best + ' once you find out the ' +
-            (r.unsure === 1 ? 'one not-sure answer.' : r.unsure + ' not-sure answers.');
-        }
+        line = 'Score: ' + r.total + ' out of 100' + (r.complete ? '' : ' so far');
+        if (!r.complete) notes.push(r.answered + ' of ' + r.of + ' questions answered.');
         if (r.urgent) {
-          line += ' ' + (r.urgent === 1 ? 'One thing' : r.urgent + ' things') +
-            ' can lose a caller today: ' + (r.urgent === 1 ? 'it is' : 'they are') + ' at the top of the list.';
-          if (r.capped) line += ' Until ' + (r.urgent === 1 ? 'it is' : 'they are') + ' fixed, the score stops at ' + r.total + '.';
+          notes.push((r.urgent === 1 ? 'One thing' : r.urgent + ' things') +
+            ' can lose a caller today: fix ' + (r.urgent === 1 ? 'it' : 'them') + ' first.' +
+            (r.capped ? ' Until then the score stops at ' + r.total + '.' : ''));
+        }
+        if (r.best > r.total) {
+          notes.push('It could be up to ' + r.best + ' once you find out the ' +
+            (r.unsure === 1 ? 'one not-sure answer.' : r.unsure + ' not-sure answers.'));
         }
       }
       total.textContent = line;
+      var note = box.querySelector('[data-scorecard-total-note]');
+      if (!note && total.parentNode) {
+        note = el('p', 'scorecard__total-note');
+        note.setAttribute('data-scorecard-total-note', '');
+        total.parentNode.insertBefore(note, total.nextSibling);
+      }
+      if (note) note.textContent = notes.join(' ');
     }
     var areas = box.querySelector('[data-scorecard-areas]');
     if (areas) {
@@ -1112,6 +1177,13 @@
           li.appendChild(el('strong', null, area.title + ': ' + a.score + ' of 100'));
           li.appendChild(el('span', null, ' (' + a.yes + ' of ' + a.of + ' yes' +
             (a.unsure ? ', ' + a.unsure + ' not sure' : '') + ')'));
+          // A quiet bar: the words carry the judgement, the bar the shape.
+          var meter = el('span', 'scorecard__meter');
+          meter.setAttribute('aria-hidden', 'true');
+          var fillNode = el('i');
+          setScale(fillNode, a.score / 100);
+          meter.appendChild(fillNode);
+          li.appendChild(meter);
         }
         areas.appendChild(li);
       });
@@ -1127,10 +1199,11 @@
         var titles = {};
         scorecardLevels(def).forEach(function (lv) { titles[lv.key] = lv.title; });
         var lastLevel = null;
+        var urgentKey = (scorecardLevels(def)[0] || {}).key;
         r.fixes.forEach(function (f) {
           var li = el('li');
           if (f.urgency && f.urgency !== lastLevel && titles[f.urgency]) {
-            li.appendChild(el('h5', 'scorecard__level', titles[f.urgency]));
+            li.appendChild(el('h5', 'scorecard__level' + (f.urgency === urgentKey ? ' scorecard__level--now' : ''), titles[f.urgency]));
           }
           lastLevel = f.urgency;
           li.appendChild(el('strong', null, f.text));
@@ -1272,6 +1345,7 @@
     });
 
     if (!button) return;
+    if (result) result.setAttribute('role', 'status');
     renderScorecardGate(lessonKey);
     button.addEventListener('click', function () {
       // The capstone completes only once every scorecard question has an answer.
@@ -1303,8 +1377,14 @@
         q.classList.add('is-answered');
         q.classList.remove('is-right', 'is-wrong');
         q.querySelectorAll('label').forEach(function (l) { l.classList.remove('is-chosen'); });
-        if (chosen) chosen.closest('label').classList.add('is-chosen');
+        q.querySelectorAll('.quiz-q__mark').forEach(function (m) { if (m.parentNode) m.parentNode.removeChild(m); });
         q.classList.add(grade.questions[i].right ? 'is-right' : 'is-wrong');
+        // Right and wrong in words as well as colour.
+        if (chosen) {
+          var label = chosen.closest('label');
+          label.classList.add('is-chosen');
+          label.appendChild(el('span', 'quiz-q__mark', grade.questions[i].right ? 'Right' : 'Not this one'));
+        }
       });
 
       if (grade.outcome === 'pass') {
@@ -1312,9 +1392,21 @@
         // by test-out, and the coach sees it that way.
         var viaTestOut = testOutArmed && canTestOut(lessonKey) && statusOf(currentCourse, lessonKey) !== 'complete';
         if (viaTestOut) grade.checkpoint.via = 'testout';
-        result.textContent = viaTestOut ? 'Checkpoint passed. You tested out of this module!' : 'Checkpoint passed!';
+        result.textContent = viaTestOut ? 'Checkpoint passed. You tested out of this module.' : 'Checkpoint passed.';
         result.className = 'checkpoint__result is-pass';
-        saveLessonComplete(lessonKey, grade.checkpoint);
+        button.disabled = true;
+        saveLessonComplete(lessonKey, grade.checkpoint).then(function (saved) {
+          button.disabled = false;
+          if (saved.where === 'refused') {
+            result.textContent = saved.message;
+            result.className = 'checkpoint__result is-retry';
+            return;
+          }
+          // One primary per view: the next step takes it over.
+          button.classList.remove('btn--primary');
+          button.classList.add('btn--ghost');
+          showLessonDone(lessonKey, saved);
+        });
       } else if (grade.outcome === 'retry_tasks') {
         result.textContent = 'Almost there. Tick off each task above once you’ve done it.';
         result.className = 'checkpoint__result is-retry';
@@ -1427,10 +1519,8 @@
 
   // Marks on the "On this page" list: sections known or pinned.
   function renderSectionMarks(lessonKey) {
-    var list = document.querySelector('[data-section-list]');
-    if (!list) return;
     var known = knownSections(lessonKey);
-    list.querySelectorAll('[data-section-link]').forEach(function (a) {
+    document.querySelectorAll('[data-section-list] [data-section-link]').forEach(function (a) {
       var id = a.getAttribute('data-section-link');
       var marks = [];
       if (known.indexOf(id) !== -1) marks.push('known');
@@ -1442,24 +1532,28 @@
     });
   }
 
+  // Two copies of the list: folded above the lesson, and a rail beside it
+  // on wide screens (CSS shows one). Both are built into the page, closed;
+  // the script only marks where you are.
   function initSectionList(lessonKey) {
-    var list = document.querySelector('[data-section-list]');
-    if (!list) return;
-    var details = list.querySelector('details');
-    // Open on wide screens; on a phone it starts as one tap-to-open line.
-    if (details && window.matchMedia && window.matchMedia('(min-width: 900px)').matches) details.open = true;
-    var links = Array.prototype.slice.call(list.querySelectorAll('[data-section-link]'));
-    var targets = links.map(function (a) { return document.getElementById(a.getAttribute('data-section-link')); });
+    var links = Array.prototype.slice.call(document.querySelectorAll('[data-section-list] [data-section-link]'));
+    if (!links.length) return;
+    var ids = [];
+    links.forEach(function (a) {
+      var id = a.getAttribute('data-section-link');
+      if (ids.indexOf(id) === -1) ids.push(id);
+    });
+    var targets = ids.map(function (id) { return document.getElementById(id); });
 
     var ticking = false;
     function highlight() {
       ticking = false;
-      var current = -1;
+      var current = null;
       for (var i = 0; i < targets.length; i++) {
-        if (targets[i] && !isHidden(targets[i]) && targets[i].getBoundingClientRect().top <= 120) current = i;
+        if (targets[i] && !isHidden(targets[i]) && targets[i].getBoundingClientRect().top <= 120) current = ids[i];
       }
-      links.forEach(function (a, i) {
-        if (i === current) a.setAttribute('aria-current', 'location');
+      links.forEach(function (a) {
+        if (a.getAttribute('data-section-link') === current) a.setAttribute('aria-current', 'location');
         else a.removeAttribute('aria-current');
       });
     }
@@ -1489,19 +1583,24 @@
       var title = heading ? heading.textContent.trim() : anchor;
       if (heading) heading.classList.add('section-head');
 
-      var tools = el('div', 'section-tools');
-      var know = el('button', 'btn btn--small btn--ghost', 'I know this');
-      know.type = 'button';
-      know.setAttribute('aria-pressed', 'false');
-      know.setAttribute('aria-label', 'I know “' + title + '”');
-      var open = el('button', 'btn btn--small btn--quiet', 'Open');
-      open.type = 'button';
-      open.setAttribute('aria-expanded', 'false');
-      open.hidden = true;
-      tools.appendChild(know);
-      tools.appendChild(open);
-      if (heading) heading.insertAdjacentElement('afterend', tools);
-      else section.insertBefore(tools, section.firstChild);
+      var tools = section.querySelector('[data-section-tools]');
+      var know = tools && tools.querySelector('[data-know]');
+      var open = tools && tools.querySelector('[data-know-open]');
+      if (!know || !open) {
+        tools = el('div', 'section-tools');
+        know = el('button', 'btn btn--small btn--quiet', 'I know this');
+        know.type = 'button';
+        know.setAttribute('aria-pressed', 'false');
+        know.appendChild(el('span', 'sr-only', ': ' + title));
+        open = el('button', 'btn btn--small btn--quiet', 'Open');
+        open.type = 'button';
+        open.setAttribute('aria-expanded', 'false');
+        open.hidden = true;
+        tools.appendChild(know);
+        tools.appendChild(open);
+        if (heading) heading.insertAdjacentElement('afterend', tools);
+        else section.insertBefore(tools, section.firstChild);
+      }
 
       function show(isKnown, collapsed) {
         know.setAttribute('aria-pressed', isKnown ? 'true' : 'false');
@@ -1721,49 +1820,69 @@
     var backdrop = document.querySelector('[data-stuck-modal]');
     if (!fab || !backdrop) return;
 
+    var dialog = backdrop;
     var textarea = backdrop.querySelector('textarea');
     var send = backdrop.querySelector('[data-stuck-send]');
     var cancel = backdrop.querySelector('[data-stuck-cancel]');
     var intro = backdrop.querySelector('[data-stuck-intro]');
     var doneMsg = backdrop.querySelector('[data-stuck-done]');
 
+    // A <dialog> opened with showModal() keeps focus inside, makes the page
+    // behind it inert, closes on Escape and gives focus back to the button.
+    var join = null;
+    function show(node, on) { if (node) { node.hidden = !on; node.style.display = ''; } }
     function open() {
-      backdrop.classList.add('is-open');
       if (signedIn()) {
-        intro.style.display = '';
-        doneMsg.style.display = 'none';
-        textarea.focus();
+        show(intro, true); show(textarea, true); show(send, true); show(doneMsg, false);
+        if (join) show(join, false);
       } else {
         intro.textContent =
-          'To send a stuck flag to a real human, create a free account first (it’s how we know who to help). Head to the course home, sign up, and come right back.';
-        textarea.style.display = 'none';
-        send.style.display = 'none';
+          'To send a stuck flag to a real human, create a free account first: it’s how we know who to help. It takes a minute, and you come straight back here.';
+        show(textarea, false); show(send, false);
+        if (!join) {
+          var course = courseByKey(currentCourse);
+          join = el('a', 'btn btn--primary', 'Create a free account');
+          join.href = (course ? course.home : '/learn/') + '#join';
+          send.parentNode.appendChild(join);
+        }
+        show(join, true);
       }
+      if (dialog.showModal && !dialog.open) dialog.showModal();
+      else dialog.setAttribute('open', '');
+      if (signedIn()) textarea.focus();
     }
-    function close() { backdrop.classList.remove('is-open'); }
+    function close() {
+      if (dialog.close && dialog.open) dialog.close();
+      else dialog.removeAttribute('open');
+    }
 
     fab.addEventListener('click', open);
     cancel.addEventListener('click', close);
-    backdrop.addEventListener('click', function (e) { if (e.target === backdrop) close(); });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') close();
+    // A click on the backdrop (outside the box) closes it.
+    dialog.addEventListener('click', function (e) {
+      if (e.target !== dialog) return;
+      var r = dialog.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) close();
     });
 
+    function sent() {
+      show(intro, false); show(textarea, false); show(send, false); show(doneMsg, true);
+      renderLessonStatus(lessonKey);
+      cancel.focus();
+    }
     send.addEventListener('click', function () {
       send.disabled = true;
-      api('stuck', { lesson: lessonKey, note: textarea.value })
+      sendOrQueue('stuck', { course: currentCourse, lesson: lessonKey, note: textarea.value })
         .then(function (json) {
-          setSession(json);
-          intro.style.display = 'none';
-          textarea.style.display = 'none';
-          send.style.display = 'none';
-          doneMsg.style.display = '';
-          renderLessonStatus(lessonKey);
+          if (json && json.queued) {
+            doneMsg.textContent = 'Kept on this device: HAND Learn could not be reached just now. ' +
+              'It goes to a real person the moment it can, and you can also email team@handprotocol.org.';
+          }
+          sent();
+        }, function (err) {
+          toast(err.message || 'Could not send that. Check your connection and try again.');
         })
-        .catch(function () {
-          toast('Could not send that. Check your connection and try again.');
-        })
-        .finally(function () { send.disabled = false; });
+        .then(function () { send.disabled = false; });
     });
   }
 
@@ -1898,9 +2017,11 @@
   }
 
   function copyText(btn, text) {
+    var label = btn.getAttribute('data-label') || btn.textContent;
+    btn.setAttribute('data-label', label);
     var done = function () {
       btn.textContent = 'Copied ✓';
-      setTimeout(function () { btn.textContent = 'Copy'; }, 1800);
+      setTimeout(function () { btn.textContent = label; }, 1800);
     };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
     else done();
@@ -2028,14 +2149,22 @@
 
     function render() {
       listNode.innerHTML = '';
+      var course = courseByKey(currentCourse);
+      var home = course ? course.home : '/learn/';
       if (!signedIn()) {
-        listNode.innerHTML =
-          '<div class="empty-note">Sign in on the <a href="/learn/">course home</a> to see your pinned review topics.</div>';
+        listNode.innerHTML = '<div class="empty-note"><p class="empty-note__title">Sign in to see your pins</p>' +
+          '<p>Pins are saved with your account, so they are here on any device.</p>' +
+          '<div class="empty-note__actions"><a class="btn btn--primary" href="' + esc(home) + '#join">Sign in or create an account</a></div></div>';
         return;
       }
       if (!store.pins.length) {
-        listNode.innerHTML =
-          '<div class="empty-note">No pins yet. On any lesson, click the pin next to a section heading to save it here for review.</div>';
+        var first = firstOpenLesson();
+        var lesson = first ? lessonFor(currentCourse, first) : null;
+        listNode.innerHTML = '<div class="empty-note"><div class="empty-note__picture">' + PIN_SVG + '</div>' +
+          '<p class="empty-note__title">No pins yet</p>' +
+          '<p>On any lesson, press the pin beside a section heading. That section lands here, ready to revisit alone or with your HAND guide.</p>' +
+          '<div class="empty-note__actions"><a class="btn btn--primary" href="' + esc(lesson ? lesson.url : home) + '">' +
+          esc(lesson ? 'Go to Module ' + lesson.num + ' · ' + lesson.title : 'Go to the course') + '</a></div></div>';
         return;
       }
 
@@ -2083,17 +2212,14 @@
       groups.forEach(function (pins, gi) {
         if (groups.length > 1) {
           var c = courseByKey(pins[0].course_key);
-          var title = el('p', 'eyebrow eyebrow--accent', c ? c.title : pins[0].course_key);
-          title.style.margin = gi ? '40px 0 10px' : '0 0 10px';
+          var title = el('h2', 'eyebrow eyebrow--accent pin-group-title', c ? c.title : pins[0].course_key);
           listNode.appendChild(title);
         }
         var open = pins.filter(function (p) { return !p.resolved_at; });
         var resolved = pins.filter(function (p) { return p.resolved_at; });
         open.forEach(function (p) { listNode.appendChild(row(p)); });
         if (resolved.length) {
-          var h = el('p', 'eyebrow', 'Already reviewed');
-          h.style.margin = '26px 0 10px';
-          listNode.appendChild(h);
+          listNode.appendChild(el('h2', 'eyebrow pin-group-title', 'Already reviewed'));
           resolved.forEach(function (p) { listNode.appendChild(row(p)); });
         }
       });
@@ -2143,13 +2269,13 @@
     function load(auth) {
       fetchAll(auth)
         .then(function (json) {
-          form.style.display = 'none';
-          dash.style.display = '';
+          form.hidden = true;
+          dash.hidden = false;
           renderDash(json);
         })
         .catch(function (err) {
           if (auth.coach_token) sessionStorage.removeItem(TOKEN_KEY);
-          form.style.display = '';
+          form.hidden = false;
           var box = form.querySelector('.form-error');
           box.textContent = auth.coach_token && err.status === 401 ? 'Please enter the password again.' : err.message;
           box.classList.add('is-visible');
@@ -2171,9 +2297,8 @@
       if (courses.length < 2 || !summary || !summary.parentNode) return;
       var wrap = page.querySelector('[data-coach-course]');
       if (!wrap) {
-        wrap = el('div', 'field');
+        wrap = el('div', 'field coach-course');
         wrap.setAttribute('data-coach-course', '');
-        wrap.style.maxWidth = '380px';
         summary.parentNode.insertBefore(wrap, summary);
       }
       wrap.innerHTML = '<label for="coach-course">Course</label><select id="coach-course">' +
@@ -2249,12 +2374,13 @@
         if (!saved) return '';
         var sc = core().normalizeScorecard(saved, scDef);
         var r = core().scoreScorecard(scDef, sc.a);
-        return '<details class="learner-card__scorecard"><summary>📋 Audit scorecard: <strong>' + r.total +
+        return '<details class="learner-card__scorecard"><summary>Audit scorecard: <strong>' + r.total +
           ' of 100</strong> · ' + r.answered + ' of ' + r.of + ' answered</summary>' +
           '<p>Business: ' + esc(sc.biz || 'not given') + ' · Date: ' + esc(sc.date || 'not given') +
           (r.unsure ? ' · To find out: ' + r.unsure : '') + '</p><ul>' +
           scDef.areas.map(function (area, i) {
             var a = r.areas[i];
+            if (a.applies === false) return '<li>' + esc(area.title) + ': does not apply</li>';
             return '<li>' + esc(area.title) + ': ' + a.score + ' of 100 (' + a.yes + ' yes, ' + a.no + ' no, ' +
               a.unsure + ' not sure, of ' + a.of + ')</li>';
           }).join('') + '</ul></details>';
@@ -2273,8 +2399,8 @@
         (course ? course.modules : []).forEach(function (m) {
           (m.achievements || []).forEach(function (a) { titles[a.key] = a.title; });
         });
-        if (!rows.length) return '<br>🛠 Done for real: 0 of ' + tally.total;
-        return '<details class="learner-card__real"><summary>🛠 Done for real: <strong>' + tally.done + ' of ' +
+        if (!rows.length) return '<br>Done for real: 0 of ' + tally.total;
+        return '<details class="learner-card__real"><summary>Done for real: <strong>' + tally.done + ' of ' +
           tally.total + '</strong>, reported by the learner\u2019s coding agent</summary><ul>' +
           rows.map(function (a) {
             return '<li><strong>' + esc(titles[a.achievement_key] || a.achievement_key) + '</strong> (' +
@@ -2325,7 +2451,12 @@
       cardsNode.innerHTML = '';
       renderLegend(cardsNode);
       if (!learners.length) {
-        cardsNode.innerHTML = '<div class="empty-note">No learners yet. Share https://handprotocol.org/learn/ to get the first one in.</div>';
+        var courseHome = 'https://handprotocol.org' + (course ? course.home : '/learn/');
+        cardsNode.innerHTML = '<div class="empty-note"><p class="empty-note__title">No learners in this course yet</p>' +
+          '<p>Send someone the course link. They show up here the moment they create an account.</p>' +
+          '<div class="empty-note__actions"><button class="btn btn--primary" type="button" data-copy-course>Copy the course link</button></div></div>';
+        var copyCourse = cardsNode.querySelector('[data-copy-course]');
+        copyCourse.addEventListener('click', function () { copyText(copyCourse, courseHome); });
       }
 
       learners.forEach(function (l) {
@@ -2341,7 +2472,7 @@
             ? '<span class="badge badge--door">' + esc(doorTag(enrolledHere.door)) + '</span>'
             : '<span class="badge badge--no-door">No door yet</span>';
         }
-        if (l.graduated_at) badges += '<span class="badge badge--done">Graduated 🎓</span>';
+        if (l.graduated_at) badges += '<span class="badge badge--done">Graduated</span>';
         if (stuck.length) badges += '<span class="badge badge--stuck">Stuck</span>';
         else if (isQuiet(l)) badges += '<span class="badge badge--quiet">Quiet ' + relTime(l.last_seen_at) + '</span>';
 
@@ -2358,13 +2489,13 @@
         var enr = enrolled && enrolled[l.id];
         if (enr && enr.baseline) {
           var b = core().baselineSummary(enr.baseline, lessonsOf(coachCourse).map(function (x) { return x.key; }));
-          detail += '<br>🧭 Baseline: knows ' + b.known + ' of ' + b.total + ', suggested start: <strong>' +
+          detail += '<br>Baseline: knows ' + b.known + ' of ' + b.total + ', suggested start: <strong>' +
             esc(b.start ? lessonTitle(coachCourse, b.start) : 'none') + '</strong>' +
             (enr.baseline_at ? ' (' + esc(new Date(enr.baseline_at).toLocaleDateString()) + ')' : '');
         }
         stuck.forEach(function (k) {
           var note = prog[k].checkpoint && prog[k].checkpoint.stuck_note;
-          detail += '<br>🆘 Stuck on <strong>' + esc(lessonTitle(coachCourse, k)) + '</strong>' +
+          detail += '<br>Stuck on <strong>' + esc(lessonTitle(coachCourse, k)) + '</strong>' +
             (note ? ': “' + esc(note) + '”' : '');
         });
         detail += scorecardDetails(prog);
@@ -2373,7 +2504,7 @@
         var openPins = (pinsByLearner[l.id] || []).filter(function (p) { return !p.resolved_at; });
         var pinsHtml = openPins.length
           ? '<ul class="learner-card__pins">' + openPins.map(function (p) {
-              return '<li>📌 ' + esc(p.title || p.anchor) + ' <em>(' +
+              return '<li>Pinned: ' + esc(p.title || p.anchor) + ' <em>(' +
                 esc(lessonTitle(coachCourse, p.lesson_key)) + ')</em>' +
                 (p.note ? ': “' + esc(p.note) + '”' : '') + '</li>';
             }).join('') + '</ul>'
@@ -2392,11 +2523,7 @@
       // Event feed
       var feed = page.querySelector('[data-coach-events]');
       feed.innerHTML = '';
-      var ICONS = {
-        signup: '🎒', login: '🔑', lesson_view: '👀', complete: '📗',
-        stuck: '🆘', unstuck: '💪', pin: '📌', unpin: '✅', graduated: '🎓',
-        skipped: '⏭', enroll: '📘', door: '🚪', baseline: '🧭',
-      };
+
       data.events.slice(0, 60).forEach(function (ev) {
         var who = byId[ev.learner_id] ? byId[ev.learner_id].name : 'Someone';
         var row = el('div', 'event-row');
@@ -2404,7 +2531,7 @@
         var lesson = ev.lesson_key ? ' · ' + lessonTitle(ev.course_key || coachCourse, ev.lesson_key) : '';
         var note = ev.detail && ev.detail.note ? ': “' + ev.detail.note + '”' : '';
         row.innerHTML = '<time>' + esc(relTime(ev.created_at)) + '</time><span>' +
-          (ICONS[ev.kind] || '·') + ' <strong>' + esc(who) + '</strong> ' +
+          '<strong>' + esc(who) + '</strong> ' +
           esc(what + lesson + note) + '</span>';
         feed.appendChild(row);
       });
@@ -2456,6 +2583,7 @@
       }
     }
     renderAccountChip();
+    ensureToast();
     initCopyButtons(document);
 
     var lessonKey = document.body.getAttribute('data-lesson');
@@ -2489,7 +2617,14 @@
       var completeBtn = document.querySelector('[data-mark-complete]');
       if (completeBtn) {
         completeBtn.addEventListener('click', function () {
-          saveLessonComplete(lessonKey, { manual: true });
+          // A page from before checkpoints: the toast says where it saved.
+          saveLessonComplete(lessonKey, { manual: true }).then(function (saved) {
+            toast({
+              server: 'Progress saved. Module complete.',
+              queued: 'Saved on this device; syncing failed. It will retry next visit.',
+              device: 'Marked complete on this device. Create a free account to keep it on every device.',
+            }[saved.where] || saved.message || 'Could not save that. Try again.');
+          });
         });
       }
     }

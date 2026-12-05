@@ -1,22 +1,32 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
   <title>Module 02 · Prompting: your first conversation · HAND Learn</title>
   <meta name="description" content="Make your first web page, learn permission modes, plan mode, stopping, queuing and rewinding, and choose a model and effort level.">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/claude-code/prompting/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 02 · Prompting: your first conversation · HAND Learn">
+  <meta property="og:description" content="Make your first web page, learn permission modes, plan mode, stopping, queuing and rewinding, and choose a model and effort level.">
+  <meta property="og:url" content="https://handprotocol.org/learn/claude-code/prompting/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css?v=ba6c804e">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=07d7b546">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
 <body data-lesson="prompting" data-course="claude-code">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
         <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
@@ -32,12 +42,12 @@
 
   <main id="main">
     <header class="lesson-header container container--doc">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 02 of 08</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/claude-code/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/claude-code/">Claude Code</a> <span aria-hidden="true">/</span> <span>Module 02 · 3 of 9</span>
+      </nav>
       <h1>Prompting: your first conversation</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 35 minutes</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 35 minutes</span>
         <span>🛠 Hands on keyboard: you'll make a real web page</span>
         <span class="lesson-status" data-lesson-status></span>
       </div>
@@ -74,7 +84,27 @@
       </nav>
     </div>
 
-    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+    <article class="lesson container container--doc">
+      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#first-file" data-section-link="first-file">Job one: make a page</a></li>
+            <li><a href="#iterate" data-section-link="iterate">Job two: change it</a></li>
+            <li><a href="#say-no" data-section-link="say-no">Job three: say no (on purpose)</a></li>
+            <li><a href="#ask-questions" data-section-link="ask-questions">Job four: make it teach you</a></li>
+            <li><a href="#what-just-happened" data-section-link="what-just-happened">What just happened, zoomed out</a></li>
+            <li><a href="#be-specific" data-section-link="be-specific">Skill 1 · Be specific about the outcome</a></li>
+            <li><a href="#small-steps" data-section-link="small-steps">Skill 2 · One thing at a time</a></li>
+            <li><a href="#plan-mode" data-section-link="plan-mode">Skill 3 · Plan mode for anything big</a></li>
+            <li><a href="#permission-modes" data-section-link="permission-modes">Skill 4 · Know your permission modes</a></li>
+            <li><a href="#steer-and-input" data-section-link="steer-and-input">Later: typing and steering tricks</a></li>
+            <li><a href="#model-and-effort" data-section-link="model-and-effort">Later: choose the model and the effort</a></li>
+            <li><a href="#when-weird" data-section-link="when-weird">When things feel weird</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>      <p style="font-size:1.0625rem">
         Open Claude Code in your <code>claude-practice</code> folder. In this module you
         make your first page, watch the permission system work, say "no" on purpose, and
         pick up the handful of habits that separate fighting the AI from flowing with it.
@@ -91,6 +121,10 @@
 
       <section data-pin id="first-file">
         <h2>Job one: make a page</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Job one: make a page</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>First, check the permission mode under the prompt box says <strong>Manual</strong>. Then copy this in exactly as it is (there's a copy button):</p>
         <div class="prompt-card">
           <div class="prompt-card__bar">
@@ -120,6 +154,10 @@
 
       <section data-pin id="iterate">
         <h2>Job two: change it</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Job two: change it</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Nobody gets things perfect the first time, and with Claude Code you're never
           supposed to. Building happens in small rounds of <em>describe, build, look,
@@ -147,6 +185,10 @@
 
       <section data-pin id="say-no">
         <h2>Job three: say no (on purpose)</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Job three: say no (on purpose)</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           The approve button gets all the attention, but the <strong>decline</strong>
           button is where your power lives. Let's use it deliberately, so the first time
@@ -182,6 +224,10 @@
 
       <section data-pin id="ask-questions">
         <h2>Job four: make it teach you</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Job four: make it teach you</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Claude Code isn't just labor. It's the most patient tutor you'll ever have.
           After any change, you're allowed to ask what just happened:
@@ -201,6 +247,10 @@
 
       <section data-pin id="what-just-happened">
         <h2>What just happened, zoomed out</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: What just happened, zoomed out</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>In one sitting you used every fundamental motion of Claude Code:</p>
         <ul>
           <li><strong>Described an outcome</strong> in plain English, and Claude created a file.</li>
@@ -217,6 +267,10 @@
 
       <section data-pin id="be-specific">
         <h2>Skill 1 · Be specific about the outcome</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Skill 1 · Be specific about the outcome</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Claude can't read your mind, but it's excellent at reading your words, so spend
           your effort on the words. Describe <strong>what the result should look
@@ -226,11 +280,11 @@
         </p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>Vague (coin flip)</th><th>Specific (works)</th></tr>
-          <tr><td>"Make it better"</td><td>"Make the headline bigger and change the background to a soft cream"</td></tr>
-          <tr><td>"Add a contact thing"</td><td>"Add a contact section at the bottom with my email and Instagram, centered"</td></tr>
-          <tr><td>"It's broken, fix it"</td><td>"When I click the menu button on my phone, nothing opens. It should show the links."</td></tr>
-          <tr><td>"Make it professional"</td><td>"Calmer colors, more space between sections, fewer exclamation marks"</td></tr>
+          <tr class="term-table__head"><th>Vague (coin flip)</th><th>Specific (works)</th></tr>
+          <tr><td>"Make it better"</td><td data-label="Specific (works)">"Make the headline bigger and change the background to a soft cream"</td></tr>
+          <tr><td>"Add a contact thing"</td><td data-label="Specific (works)">"Add a contact section at the bottom with my email and Instagram, centered"</td></tr>
+          <tr><td>"It's broken, fix it"</td><td data-label="Specific (works)">"When I click the menu button on my phone, nothing opens. It should show the links."</td></tr>
+          <tr><td>"Make it professional"</td><td data-label="Specific (works)">"Calmer colors, more space between sections, fewer exclamation marks"</td></tr>
         </table>
         </div>
         <p>
@@ -242,6 +296,10 @@
 
       <section data-pin id="small-steps">
         <h2>Skill 2 · One thing at a time</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Skill 2 · One thing at a time</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           Big requests ("build my whole site with a gallery, a shop, a blog, and a
           newsletter") make big messes, for humans too. Small requests get built,
@@ -260,6 +318,10 @@
 
       <section data-pin id="plan-mode">
         <h2>Skill 3 · Plan mode for anything big</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Skill 3 · Plan mode for anything big</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           For a small tweak, just ask. For anything that feels big ("restructure my whole
           page," "add a photo gallery"), use <strong>plan mode</strong>: Claude researches
@@ -310,14 +372,18 @@
 
       <section data-pin id="permission-modes">
         <h2>Skill 4 · Know your permission modes</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Skill 4 · Know your permission modes</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>The mode selector has a few settings. The ones that matter:</p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>Mode</th><th>What it means</th><th>When</th></tr>
-          <tr><td>Manual</td><td>Asks before edits and commands. You review each diff.</td><td>Now, and whenever you're unsure</td></tr>
-          <tr><td>Accept edits</td><td>File edits happen without asking; other things still ask.</td><td>Later, mid-flow, when reviewing every diff gets tedious</td></tr>
-          <tr><td>Plan</td><td>Read-only: explores and proposes, changes nothing.</td><td>Before anything big</td></tr>
-          <tr><td>Auto</td><td>A separate safety checker reviews each action instead of you, and blocks risky ones.</td><td>Once you trust the flow and want fewer interruptions</td></tr>
+          <tr class="term-table__head"><th>Mode</th><th>What it means</th><th>When</th></tr>
+          <tr><td>Manual</td><td data-label="What it means">Asks before edits and commands. You review each diff.</td><td data-label="When">Now, and whenever you're unsure</td></tr>
+          <tr><td>Accept edits</td><td data-label="What it means">File edits happen without asking; other things still ask.</td><td data-label="When">Later, mid-flow, when reviewing every diff gets tedious</td></tr>
+          <tr><td>Plan</td><td data-label="What it means">Read-only: explores and proposes, changes nothing.</td><td data-label="When">Before anything big</td></tr>
+          <tr><td>Auto</td><td data-label="What it means">A separate safety checker reviews each action instead of you, and blocks risky ones.</td><td data-label="When">Once you trust the flow and want fewer interruptions</td></tr>
         </table>
         </div>
         <p>
@@ -335,16 +401,20 @@
 
       <section data-pin id="steer-and-input">
         <h2>Later: typing and steering tricks</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Later: typing and steering tricks</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p><em>Optional. Skim it now and come back when you need it.</em> A handful of controls make long prompts and mid-task corrections easy. Where the key differs between the desktop app and the terminal, both are listed.</p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>You want to</th><th>Do this</th></tr>
-          <tr><td>Write a long prompt on several lines</td><td>Desktop: try <kbd>Shift</kbd> + <kbd>Enter</kbd>; if it sends the message instead, write your text elsewhere and paste it in. Terminal: type <code>\</code> then press Enter, or press <kbd>Ctrl</kbd> + <kbd>J</kbd>. Pasting a block of text also works.</td></tr>
-          <tr><td>Show Claude a screenshot</td><td>Desktop: the <strong>+</strong> button, or drag the picture in. Terminal: copy the image, then <kbd>Ctrl</kbd> + <kbd>V</kbd> (<kbd>Alt</kbd> + <kbd>V</kbd> on Windows).</td></tr>
-          <tr><td>Stop Claude mid-task</td><td>The stop button, or <kbd>Esc</kbd>. Claude keeps the work done so far.</td></tr>
-          <tr><td>Add a thought while it works</td><td>Type it and press Enter. It's queued and sent when Claude reaches a good moment.</td></tr>
-          <tr><td>Park a half-written prompt</td><td>Terminal: <kbd>Ctrl</kbd> + <kbd>S</kbd> stashes what you typed and clears the box; press it again on an empty box to bring it back.</td></tr>
-          <tr><td>Go back to an earlier point</td><td>Type <code>/rewind</code> (terminal: or press <kbd>Esc</kbd> twice on an empty box). Look for a list of earlier prompts to pick from.</td></tr>
+          <tr class="term-table__head"><th>You want to</th><th>Do this</th></tr>
+          <tr><td>Write a long prompt on several lines</td><td data-label="Do this">Desktop: try <kbd>Shift</kbd> + <kbd>Enter</kbd>; if it sends the message instead, write your text elsewhere and paste it in. Terminal: type <code>\</code> then press Enter, or press <kbd>Ctrl</kbd> + <kbd>J</kbd>. Pasting a block of text also works.</td></tr>
+          <tr><td>Show Claude a screenshot</td><td data-label="Do this">Desktop: the <strong>+</strong> button, or drag the picture in. Terminal: copy the image, then <kbd>Ctrl</kbd> + <kbd>V</kbd> (<kbd>Alt</kbd> + <kbd>V</kbd> on Windows).</td></tr>
+          <tr><td>Stop Claude mid-task</td><td data-label="Do this">The stop button, or <kbd>Esc</kbd>. Claude keeps the work done so far.</td></tr>
+          <tr><td>Add a thought while it works</td><td data-label="Do this">Type it and press Enter. It's queued and sent when Claude reaches a good moment.</td></tr>
+          <tr><td>Park a half-written prompt</td><td data-label="Do this">Terminal: <kbd>Ctrl</kbd> + <kbd>S</kbd> stashes what you typed and clears the box; press it again on an empty box to bring it back.</td></tr>
+          <tr><td>Go back to an earlier point</td><td data-label="Do this">Type <code>/rewind</code> (terminal: or press <kbd>Esc</kbd> twice on an empty box). Look for a list of earlier prompts to pick from.</td></tr>
         </table>
         </div>
         <p>
@@ -358,6 +428,10 @@
 
       <section data-pin id="model-and-effort">
         <h2>Later: choose the model and the effort</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Later: choose the model and the effort</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>
           <em>Optional.</em> Two dials trade speed and usage for care: the model picker
           (or <code>/model</code>) and the effort level (<code>/effort</code>, from
@@ -369,6 +443,10 @@
 
       <section data-pin id="when-weird">
         <h2>When things feel weird</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: When things feel weird</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
         <p>A short decision guide for the moments something's off:</p>
         <ul>
           <li><strong>Claude is doing something you didn't want.</strong> Press the stop
@@ -441,7 +519,7 @@
           <div class="lesson-done" data-lesson-done>Module complete. Saved to your progress.</div>
         </div>
       </div>
-      <nav class="lesson-nav">
+      <nav class="lesson-nav" aria-label="Module pages">
         <a href="/learn/claude-code/setup/" class="lesson-nav--prev">
           <span class="lesson-nav__dir">← Previous</span>
           <span class="lesson-nav__title">Module 01 · Set up your workspace</span>
@@ -458,27 +536,26 @@
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <div class="modal-backdrop" data-stuck-modal>
-    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
-      <h3>Stuck? That's normal. Let's fix it.</h3>
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
         Tell us what's happening in your own words: what you tried, what you expected,
         what you saw instead. A real person at HAND gets this immediately and will reach
         out.
       </p>
       <div class="field">
-        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
-      <p data-stuck-done style="display:none">
-        💛 Got it. A real person has been pinged with your note and where you are in the
+      <p data-stuck-done hidden>
+        Got it. A real person has been pinged with your note and where you are in the
         course. They'll reach out soon.
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
       </div>
-    </div>
-  </div>
+  </dialog>
 
   <footer class="footer">
     <div class="footer__inner container">
@@ -488,7 +565,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
-  <script src="/learn/learn.js?v=aab103fc" defer></script>
+  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
+  <script src="/learn/learn.js?v=1518d2fc" defer></script>
 </body>
 </html>
