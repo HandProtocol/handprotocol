@@ -129,8 +129,14 @@ const BASELINE_MAX_BYTES = 8192;
 const MINUTE = 60;
 const LIMITS = {
   signupIp: ['learn:signup:ip', 60 * MINUTE, 20],
-  loginEmail: ['learn:login:email', 15 * MINUTE, 8],
+  // Sign-in, three ways, all fail closed. Per network; per email from one
+  // network (so one stranger runs out on their own network, not the
+  // learner's); per email from everywhere, set above what one network can
+  // send in its window (4 x 8 = 32 an hour), so one stranger can never lock
+  // a learner out, while guessing stays at 40 tries an hour at most.
   loginIp: ['learn:login:ip', 10 * MINUTE, 60],
+  loginEmailNet: ['learn:login:email-net', 15 * MINUTE, 8],
+  loginEmail: ['learn:login:email', 60 * MINUTE, 40],
   coachIp: ['learn:coach:ip', 10 * MINUTE, 30],
   agentLink: ['learn:agent:link', 60 * MINUTE, 10],
   // The coding-agent endpoint (learn-mcp.js), per token and per IP.
@@ -143,7 +149,21 @@ const LIMITS = {
   stuckModule: ['learn:alert:stuck', 60 * MINUTE, 1],
   stuckLearner: ['learn:alert:stuck-learner', 60 * MINUTE, 5],
   enrollPing: ['learn:alert:enroll', 60 * MINUTE, 1],
+  // Every write a signed-in learner makes (views, saves, stuck, pins, doors,
+  // baseline, check-offs), site and agent together. A real learner makes a
+  // few dozen an hour, a sign-in sync a few dozen more; a script meets it in
+  // seconds. Fail open: a limiter outage must not lose a learner's work.
+  learnerWrites: ['learn:writes', 60 * MINUTE, 400],
 };
+
+// Rows a learner may keep where a cap is natural (pins; agent tokens are
+// AGENT_TOKENS_MAX_LIVE below).
+const PINS_MAX = 200;
+
+// One write against the learner's budget: null to go on, or the 429.
+function writeBudget(learner) {
+  return limit(LIMITS.learnerWrites, `learner:${learner.id}`, true);
+}
 
 // Whether an alert may go out under a limit. failOpen: send it when the
 // counter cannot be read (a cry for help matters more than a quiet group).
@@ -336,6 +356,25 @@ function hashPasscode(passcode) {
   const salt = crypto.randomBytes(16);
   const hash = crypto.scryptSync(passcode, salt, 64);
   return `s2$${salt.toString('hex')}$${hash.toString('hex')}`;
+}
+
+// A sign-in for an email with no account still does the scrypt work, against
+// this throwaway hash, so the answer takes as long as a wrong passcode does.
+let dummyHash = null;
+function dummyPasscodeHash() {
+  if (!dummyHash) dummyHash = hashPasscode(crypto.randomBytes(12).toString('hex'));
+  return dummyHash;
+}
+
+// The passcodes guessed first. Six characters is the floor; these are refused.
+const WEAK_PASSCODES = new Set([
+  '123456', '1234567', '12345678', '123456789', '1234567890', '123123', '654321', '121212', '112233',
+  '123321', '696969', 'abcdef', 'abc123', 'qwerty', 'qwerty123', 'qwertyuiop', 'password', 'password1',
+  'passcode', 'iloveyou', 'letmein', '1q2w3e', '1q2w3e4r', 'asdfgh', 'zxcvbn', 'monkey', 'dragon',
+]);
+function weakPasscode(passcode) {
+  const p = String(passcode).toLowerCase();
+  return WEAK_PASSCODES.has(p) || /^(.)\1+$/.test(p);
 }
 
 function verifyPasscode(passcode, stored) {
@@ -571,7 +610,8 @@ async function actionSignup(body, ip, ctx) {
   // Honeypot: real form leaves "website" empty.
   if (clip(body.website, 10)) return json(200, { ok: true });
 
-  const limited = await limit(LIMITS.signupIp, `ip:${ip}`, true);
+  // Fail closed: no counter, no sign-ups (each one can send email).
+  const limited = await limit(LIMITS.signupIp, `ip:${ip}`, false);
   if (limited) return limited;
 
   const course = ctx.course;
@@ -585,6 +625,9 @@ async function actionSignup(body, ip, ctx) {
   if (!EMAIL_RE.test(email)) return json(400, { error: 'That email doesn’t look right.' });
   if (passcode.length < 6) {
     return json(400, { error: 'Pick a passcode of at least 6 characters.' });
+  }
+  if (weakPasscode(passcode)) {
+    return json(400, { error: 'That passcode is one of the first ones people guess. Pick another.' });
   }
   if (!door.ok) return json(400, { error: 'Unknown door.' });
 
@@ -663,14 +706,18 @@ async function actionLogin(body, ip, ctx) {
   const fail = () => json(401, { error: 'Email or passcode didn’t match.' });
 
   if (!EMAIL_RE.test(email) || !passcode) return fail();
-  // Before the lookup and the scrypt work, so a flood costs us little.
+  // Before the lookup and the scrypt work, so a flood costs us little. Fail
+  // closed: with no counter, guessing would have no bound at all.
   const limited =
-    (await limit(LIMITS.loginIp, `ip:${ip}`, true)) ||
-    (await limit(LIMITS.loginEmail, `email:${email}`, true));
+    (await limit(LIMITS.loginIp, `ip:${ip}`, false)) ||
+    (await limit(LIMITS.loginEmailNet, `email:${email}|net:${ip}`, false)) ||
+    (await limit(LIMITS.loginEmail, `email:${email}`, false));
   if (limited) return limited;
   const rows = await sb(`/course_learners?email=eq.${encodeURIComponent(email)}&select=*`);
   const learner = rows && rows[0];
-  if (!learner || !verifyPasscode(passcode, learner.passcode_hash)) return fail();
+  // The same work and the same answer whether or not the email has an account.
+  const ok = verifyPasscode(passcode, learner ? learner.passcode_hash : dummyPasscodeHash());
+  if (!learner || !ok) return fail();
 
   await touchLastSeen(learner.id);
   await logEvent(learner.id, ctx.course.key, null, 'login', null);
@@ -685,6 +732,8 @@ async function actionMe(learner, ctx) {
 }
 
 async function actionView(learner, body, ctx) {
+  const overBudget = await writeBudget(learner);
+  if (overBudget) return overBudget;
   const course = ctx.course;
   const lesson = String(body.lesson || '');
   if (!course.lessons[lesson]) return json(400, { error: 'Unknown lesson.' });
@@ -734,6 +783,8 @@ async function graduate(learner, course, lesson) {
 }
 
 async function actionProgress(learner, body, ctx) {
+  const overBudget = await writeBudget(learner);
+  if (overBudget) return overBudget;
   const course = ctx.course;
   const lesson = String(body.lesson || '');
   if (!course.lessons[lesson]) return json(400, { error: 'Unknown lesson.' });
@@ -797,6 +848,8 @@ async function actionProgress(learner, body, ctx) {
 }
 
 async function actionStuck(learner, body, ctx) {
+  const overBudget = await writeBudget(learner);
+  if (overBudget) return overBudget;
   const course = ctx.course;
   const lesson = String(body.lesson || '');
   if (!course.lessons[lesson]) return json(400, { error: 'Unknown lesson.' });
@@ -857,31 +910,53 @@ async function actionStuck(learner, body, ctx) {
 }
 
 async function actionPin(learner, body, ctx) {
+  const overBudget = await writeBudget(learner);
+  if (overBudget) return overBudget;
   const course = ctx.course;
   const lesson = String(body.lesson || '');
   if (!course.lessons[lesson]) return json(400, { error: 'Unknown lesson.' });
   const anchor = clip(body.anchor, 120);
   if (!ANCHOR_RE.test(anchor)) return json(400, { error: 'Bad section anchor.' });
 
-  await sb('/course_pins?on_conflict=learner_id,course_key,lesson_key,anchor', {
-    method: 'POST',
-    prefer: 'resolution=merge-duplicates,return=minimal',
-    body: {
-      learner_id: learner.id,
-      course_key: course.key,
-      lesson_key: lesson,
-      anchor,
-      title: clip(body.title, 200) || null,
-      note: clip(body.note, 1000) || null,
-      resolved_at: null,
-    },
-  });
+  const pin = {
+    learner_id: learner.id,
+    course_key: course.key,
+    lesson_key: lesson,
+    anchor,
+    title: clip(body.title, 200) || null,
+    note: clip(body.note, 1000) || null,
+    resolved_at: null,
+  };
+  // At most PINS_MAX rows a learner. A new pin past that takes over the
+  // oldest unpinned row; with none unpinned it is refused.
+  const mine = (await sb(
+    `/course_pins?learner_id=eq.${learner.id}&select=id,course_key,lesson_key,anchor,resolved_at` +
+      `&order=created_at.asc&limit=${PINS_MAX + 1}`
+  )) || [];
+  const exists = mine.some((p) => p.course_key === course.key && p.lesson_key === lesson && p.anchor === anchor);
+  if (!exists && mine.length >= PINS_MAX) {
+    const spare = mine.find((p) => p.resolved_at);
+    if (!spare) return json(409, { error: `You have ${PINS_MAX} pinned sections. Unpin a few on the review page first.` });
+    await sb(`/course_pins?id=eq.${spare.id}&learner_id=eq.${learner.id}`, {
+      method: 'PATCH',
+      prefer: 'return=minimal',
+      body: { ...pin, created_at: new Date().toISOString() },
+    });
+  } else {
+    await sb('/course_pins?on_conflict=learner_id,course_key,lesson_key,anchor', {
+      method: 'POST',
+      prefer: 'resolution=merge-duplicates,return=minimal',
+      body: pin,
+    });
+  }
   await logEvent(learner.id, course.key, lesson, 'pin', { anchor });
   const state = await loadState(learner.id, ctx);
   return json(200, { ok: true, ...state });
 }
 
 async function actionUnpin(learner, body, ctx) {
+  const overBudget = await writeBudget(learner);
+  if (overBudget) return overBudget;
   const course = ctx.course;
   const lesson = String(body.lesson || '');
   const anchor = clip(body.anchor, 120);
@@ -901,6 +976,8 @@ async function actionUnpin(learner, body, ctx) {
 // Joins a course (or changes the door into it). No email: one account, and
 // the daily email cap is shared with every other form on the site.
 async function actionEnroll(learner, body, ctx) {
+  const overBudget = await writeBudget(learner);
+  if (overBudget) return overBudget;
   const course = ctx.course;
   const door = parseDoor(body.door, course);
   if (!door.ok) return json(400, { error: 'Unknown door.' });
@@ -937,6 +1014,8 @@ function isAnswerValue(v) {
 // The start-of-course answers: { answers: { <key>: value }, known: [module keys],
 // start: module key }. Stored on the enrollment; the UI comes in a later phase.
 async function actionBaseline(learner, body, ctx) {
+  const overBudget = await writeBudget(learner);
+  if (overBudget) return overBudget;
   const course = ctx.course;
   if (!course.baseline) return json(400, { error: 'This course has no baseline.' });
 
@@ -1107,11 +1186,21 @@ async function actionAgentLink(learner, body, ctx) {
     return json(409, { error: `You have ${AGENT_TOKENS_MAX_LIVE} agents connected. Disconnect one first.` });
   }
   const token = newAgentToken();
-  const rows = await sb('/course_agent_tokens', {
-    method: 'POST',
-    prefer: 'return=representation',
-    body: { learner_id: learner.id, token_hash: hashAgentToken(token), label },
-  });
+  let rows;
+  try {
+    rows = await sb('/course_agent_tokens', {
+      method: 'POST',
+      prefer: 'return=representation',
+      body: { learner_id: learner.id, token_hash: hashAgentToken(token), label },
+    });
+  } catch (err) {
+    // Two requests at once both passed the count above; the database's own
+    // cap (migration 066 trigger course_agent_tokens_cap) refused this one.
+    if (/course_agent_tokens_cap/.test(String(err.message))) {
+      return json(409, { error: `You have ${AGENT_TOKENS_MAX_LIVE} agents connected. Disconnect one first.` });
+    }
+    throw err;
+  }
   const row = rows && rows[0];
   if (!row) return json(500, { error: 'Could not make a code. Try again.' });
   await logEvent(learner.id, ctx.course.key, null, 'agent_link', label ? { label } : null);
@@ -1140,7 +1229,7 @@ async function actionAgentRevoke(learner, body, ctx) {
 
 module.exports = {
   registry, RETIRED, COURSES, LEGACY_COURSE, courseHomeUrl, resolveCourse, legacyTabOf, translateLegacy,
-  courseSummaries, LIMITS, json, clientIp, lowerHeaders, networkOf, allowedOrigins, crossSiteRefusal, limit, clip,
+  courseSummaries, LIMITS, PINS_MAX, writeBudget, json, clientIp, lowerHeaders, networkOf, allowedOrigins, crossSiteRefusal, limit, clip,
   cleanName, greetingName, sendLearnEmail, env, signToken, verifyToken, constantTimeEqual,
   sb, sbAll, publicLearner, loadState, loadProgressRow, loadEnrollment, upsertEnrollment, parseDoor, missingMigration,
   getLearner, logEvent, touchLastSeen, graduate,

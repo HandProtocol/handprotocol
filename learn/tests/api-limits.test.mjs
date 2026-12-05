@@ -30,7 +30,7 @@ const IP = '198.51.100.20';
 const learnerReads = (h) =>
   h.backend.restCalls.filter((c) => c.method === 'GET' && c.table === 'course_learners').length;
 
-describe('signup limit (per IP, 20 an hour, fail open)', () => {
+describe('signup limit (per network, 20 an hour, fail closed)', () => {
   test('uses the right bucket, window and limit, with a hashed key', async (t) => {
     const h = withApi(t);
     await h.call({ action: 'signup', name: 'A', email: 'a@example.com', passcode: 'fake-pass-1' }, { ip: IP });
@@ -55,31 +55,35 @@ describe('signup limit (per IP, 20 an hour, fail open)', () => {
     assert.equal(other.status, 200);
   });
   for (const failure of ['error', 'throw']) {
-    test(`limiter ${failure} lets the signup through`, async (t) => {
+    test(`limiter ${failure} refuses the signup (each one can send email)`, async (t) => {
       const h = withApi(t);
       h.backend.rate = (bucket) => (bucket.startsWith('learn:') ? failure : true);
       const r = await h.call({ action: 'signup', name: 'A', email: 'open@example.com', passcode: 'fake-pass-1' }, { ip: IP });
-      assert.equal(r.status, 200);
+      assert.equal(r.status, 503);
+      assert.equal(h.backend.tables.course_learners.length, 0);
     });
   }
 });
 
-describe('login limits (8 per email per 15 min, 60 per IP per 10 min, fail open)', () => {
+describe('login limits (8 per email per network per 15 min, 40 per email an hour, 60 per network per 10 min, fail closed)', () => {
   test('buckets, windows and limits', async (t) => {
     const h = withApi(t);
     await h.call({ action: 'login', email: 'a@example.com', passcode: 'fake-pass-1' }, { ip: IP });
+    const byEmailNet = h.backend.rateCalls.find((c) => c.bucket === 'learn:login:email-net');
     const byEmail = h.backend.rateCalls.find((c) => c.bucket === 'learn:login:email');
     const byIp = h.backend.rateCalls.find((c) => c.bucket === 'learn:login:ip');
-    assert.deepEqual([byEmail.window, byEmail.limit], [900, 8]);
+    assert.deepEqual([byEmailNet.window, byEmailNet.limit], [900, 8]);
+    assert.deepEqual([byEmail.window, byEmail.limit], [3600, 40]);
     assert.deepEqual([byIp.window, byIp.limit], [600, 60]);
     assert.ok(!byEmail.key.includes('a@example.com'));
+    assert.ok(!byEmailNet.key.includes('a@example.com'));
   });
-  test('the 9th try for one email is a 429 before any lookup or passcode check', async (t) => {
+  test('the 9th try for one email from one network is a 429 before any lookup or passcode check', async (t) => {
     const h = withApi(t);
     await h.signup({ email: 'target@example.com', passcode: 'fake-pass-1' });
     h.backend.rate = countingLimiter();
     for (let i = 0; i < 8; i++) {
-      const r = await h.call({ action: 'login', email: 'target@example.com', passcode: 'wrong-pass' }, { ip: `198.51.100.${i + 1}` });
+      const r = await h.call({ action: 'login', email: 'target@example.com', passcode: 'wrong-pass' }, { ip: '198.51.100.50' });
       assert.equal(r.status, 401);
     }
     const before = learnerReads(h);
@@ -98,12 +102,12 @@ describe('login limits (8 per email per 15 min, 60 per IP per 10 min, fail open)
     }
     assert.equal((await h.call({ action: 'login', email: 'p61@example.com', passcode: 'x' }, { ip: IP })).status, 429);
   });
-  test('limiter down lets a right passcode sign in', async (t) => {
+  test('limiter down refuses sign-in, right passcode or not (unbounded guessing otherwise)', async (t) => {
     const h = withApi(t);
     await h.signup({ email: 'open@example.com', passcode: 'fake-pass-1' });
     h.backend.rate = (bucket) => (bucket.startsWith('learn:') ? 'throw' : true);
     const r = await h.call({ action: 'login', email: 'open@example.com', passcode: 'fake-pass-1' });
-    assert.equal(r.status, 200);
+    assert.equal(r.status, 503);
   });
   test('a malformed email is refused without spending the limiter', async (t) => {
     const h = withApi(t);

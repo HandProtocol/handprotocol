@@ -214,3 +214,142 @@ describe('alert floods (finding 2)', () => {
     assert.match(texts[1], /Do not send it again/);
   });
 });
+
+describe('write limits (finding 3)', () => {
+  test('every signed-in write takes from one per-learner budget (400 an hour); a script meets it, other learners do not', async (t) => {
+    const h = withApi(t);
+    h.backend.rate = countingLimiter();
+    const s = await h.signup({ v: 2, course: 'claude-code' });
+    let first429 = null;
+    for (let i = 0; i < 420 && first429 === null; i++) {
+      const r = await h.call({ action: 'view', v: 2, course: 'claude-code', token: s.token, lesson: 'setup' });
+      if (r.status === 429) first429 = i;
+    }
+    assert.equal(first429, 400);
+    const call = h.backend.rateCalls.find((c) => c.bucket === 'learn:writes');
+    assert.equal(call.window, 3600);
+    assert.equal(call.limit, 400);
+    for (const body of [
+      { action: 'progress', lesson: 'setup', status: 'in_progress' },
+      { action: 'stuck', lesson: 'setup' },
+      { action: 'pin', lesson: 'setup', anchor: 'a1' },
+      { action: 'unpin', lesson: 'setup', anchor: 'a1' },
+      { action: 'enroll' },
+    ]) {
+      const r = await h.call({ v: 2, course: 'claude-code', token: s.token, ...body });
+      assert.equal(r.status, 429, body.action);
+    }
+    // Reads are not writes.
+    assert.equal((await h.call({ action: 'me', v: 2, token: s.token })).status, 200);
+    const other = await h.signup({ v: 2, course: 'claude-code' });
+    assert.equal((await h.call({ action: 'view', v: 2, course: 'claude-code', token: other.token, lesson: 'setup' })).status, 200);
+  });
+
+  test('the write budget fails open: a limiter outage never loses a save', async (t) => {
+    const h = withApi(t);
+    const s = await h.signup({ v: 2, course: 'claude-code' });
+    h.backend.rate = (bucket) => (bucket === 'learn:writes' ? 'throw' : true);
+    const r = await h.call({ action: 'progress', v: 2, course: 'claude-code', token: s.token, lesson: 'setup', status: 'complete' });
+    assert.equal(r.status, 200);
+  });
+
+  test('pins are capped at 200 rows a learner; past that a new pin reuses an unpinned row or is refused', async (t) => {
+    const h = withApi(t);
+    const s = await h.signup({ v: 2, course: 'claude-code' });
+    const pin = (anchor, extra = {}) => h.call({ action: 'pin', v: 2, course: 'claude-code', token: s.token, lesson: 'setup', anchor, ...extra });
+    for (let i = 0; i < 200; i++) assert.equal((await pin(`a${i}`)).status, 200);
+    const over = await pin('one-more');
+    assert.equal(over.status, 409);
+    assert.match(over.json.error, /200 pinned sections/);
+    // Re-pinning one that exists is fine.
+    assert.equal((await pin('a5', { note: 'still fine' })).status, 200);
+    await h.call({ action: 'unpin', v: 2, course: 'claude-code', token: s.token, lesson: 'setup', anchor: 'a7' });
+    const reuse = await pin('one-more', { note: 'new' });
+    assert.equal(reuse.status, 200);
+    const rows = h.backend.tables.course_pins.filter((p) => p.learner_id === s.learner.id);
+    assert.equal(rows.length, 200);
+    assert.ok(rows.some((p) => p.anchor === 'one-more' && !p.resolved_at && p.note === 'new'));
+    assert.ok(!rows.some((p) => p.anchor === 'a7'));
+  });
+
+  test('ten agent_link calls at once leave at most five live tokens (the database cap), each extra a 409', async (t) => {
+    const h = withApi(t);
+    const s = await h.signup({ v: 2 });
+    const rs = await Promise.all(Array.from({ length: 10 }, () => h.call({ action: 'agent_link', v: 2, token: s.token })));
+    const live = h.backend.tables.course_agent_tokens.filter((r) => !r.revoked_at).length;
+    assert.equal(live, 5);
+    assert.deepEqual(rs.map((r) => r.status).sort(), [...Array(5).fill(200), ...Array(5).fill(409)]);
+  });
+});
+
+describe('sign-in (finding 4)', () => {
+  test('one stranger on one network cannot lock the learner out: the learner signs in from their own network', async (t) => {
+    const h = withApi(t);
+    await h.signup({ email: 'owner@example.com', passcode: 'fake-pass-1' });
+    h.backend.rate = countingLimiter();
+    // The stranger spends everything their network may send for this email, four windows' worth.
+    for (let i = 0; i < 40; i++) await h.call({ action: 'login', email: 'owner@example.com', passcode: `bad-${i}` }, { ip: '10.0.0.1' });
+    const real = await h.call({ action: 'login', email: 'owner@example.com', passcode: 'fake-pass-1' }, { ip: '10.9.9.9' });
+    assert.equal(real.status, 200);
+  });
+
+  test('guessing from many networks stops at 40 tries an hour for one email', async (t) => {
+    const h = withApi(t);
+    await h.signup({ email: 'owner@example.com', passcode: 'fake-pass-1' });
+    h.backend.rate = countingLimiter();
+    const codes = [];
+    for (let i = 0; i < 45; i++) codes.push((await h.call({ action: 'login', email: 'owner@example.com', passcode: `bad-${i}` }, { ip: `10.0.${i}.1` })).status);
+    assert.equal(codes.filter((c) => c === 401).length, 40);
+    assert.equal(codes[44], 429);
+  });
+
+  test('an IPv6 host rotating addresses inside its /64 is one network', async (t) => {
+    const h = withApi(t);
+    await h.signup({ email: 'owner@example.com', passcode: 'fake-pass-1' });
+    h.backend.rate = countingLimiter();
+    const codes = [];
+    for (let i = 0; i < 10; i++) codes.push((await h.call({ action: 'login', email: 'owner@example.com', passcode: 'bad-pass' }, { ip: `2001:db8:1:2::${(i + 1).toString(16)}` })).status);
+    assert.deepEqual(codes.slice(7), [401, 429, 429]);
+  });
+
+  for (const failure of ['error', 'throw']) {
+    test(`limiter ${failure}: sign-in, sign-up and coach all refuse (fail closed)`, async (t) => {
+      const h = withApi(t);
+      await h.signup({ email: 'weak@example.com', passcode: 'fake-pass-1' });
+      h.backend.rate = (bucket) => (bucket.startsWith('learn:') ? failure : true);
+      assert.equal((await h.call({ action: 'login', email: 'weak@example.com', passcode: 'fake-pass-1' })).status, 503);
+      assert.equal((await h.call({ action: 'signup', name: 'A', email: 'n@example.com', passcode: 'fake-pass-1' })).status, 503);
+      assert.equal((await h.call({ action: 'coach', password: 'fake-coach-password' })).status, 503);
+    });
+  }
+
+  test('an unknown email and a wrong passcode get the same answer and do the same scrypt work', async (t) => {
+    const h = withApi(t);
+    await h.signup({ email: 'owner@example.com', passcode: 'fake-pass-1' });
+    const time = async (email) => {
+      const t0 = process.hrtime.bigint();
+      const r = await h.call({ action: 'login', email, passcode: 'wrong-pass' }, { ip: `10.1.${Math.floor(Math.random() * 250)}.1` });
+      return { r, ms: Number(process.hrtime.bigint() - t0) / 1e6 };
+    };
+    const known = [];
+    const unknown = [];
+    for (let i = 0; i < 5; i++) {
+      known.push(await time('owner@example.com'));
+      unknown.push(await time(`nobody${i}@example.com`));
+    }
+    assert.deepEqual(known[0].r.json, unknown[0].r.json);
+    assert.equal(known[0].r.status, unknown[0].r.status);
+    const med = (xs) => xs.map((x) => x.ms).sort((a, b) => a - b)[2];
+    // Before: about 90 ms vs under 1 ms. Now both do scrypt.
+    assert.ok(med(unknown) > med(known) / 3, `unknown ${med(unknown)} ms vs known ${med(known)} ms`);
+  });
+
+  test('the passcodes guessed first are refused at sign-up', async (t) => {
+    const h = withApi(t);
+    for (const passcode of ['123456', 'password', 'qwerty', 'aaaaaaa', 'Password']) {
+      const r = await h.call({ action: 'signup', name: 'A', email: 'w@example.com', passcode });
+      assert.equal(r.status, 400, passcode);
+    }
+    assert.equal((await h.call({ action: 'signup', name: 'A', email: 'w@example.com', passcode: 'my own words' })).status, 200);
+  });
+});

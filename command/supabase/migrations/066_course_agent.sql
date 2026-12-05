@@ -50,3 +50,30 @@ revoke all on command.course_agent_tokens from anon, authenticated;
 revoke all on command.course_achievements from anon, authenticated;
 grant select, insert, update, delete on command.course_agent_tokens to service_role;
 grant select, insert, update, delete on command.course_achievements to service_role;
+
+-- At most 5 live (not revoked) tokens per learner, held by the database so
+-- two requests at once cannot both pass a count made in the app. The lock is
+-- per learner and lasts until the inserting transaction ends, so a second
+-- insert for the same learner waits, then counts the first one. The app's
+-- own check (AGENT_TOKENS_MAX_LIVE in _learn-shared.js, the same 5) answers
+-- first; this is the backstop, and its message names it so the app can tell.
+create or replace function command.course_agent_tokens_cap()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('course_agent_tokens:' || new.learner_id::text));
+  if (select count(*) from command.course_agent_tokens t
+      where t.learner_id = new.learner_id and t.revoked_at is null) >= 5 then
+    raise exception 'course_agent_tokens_cap: at most 5 live tokens per learner';
+  end if;
+  return new;
+end
+$$;
+
+revoke all on function command.course_agent_tokens_cap() from public, anon, authenticated;
+
+create or replace trigger course_agent_tokens_cap
+  before insert on command.course_agent_tokens
+  for each row execute function command.course_agent_tokens_cap();

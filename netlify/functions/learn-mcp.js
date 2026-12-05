@@ -430,6 +430,7 @@ async function toolCheckOff(learner, args) {
   const note = args.note.trim();
   const already = doneAchievements(state, course)[ach.key];
   if (!already) {
+    unwrap((await shared.writeBudget(learner)) || { statusCode: 200, body: '{}' });
     await upsertEnrollment(learner.id, course.key, {}, { ignore: true });
     await sb('/course_achievements?on_conflict=learner_id,course_key,achievement_key', {
       method: 'POST',

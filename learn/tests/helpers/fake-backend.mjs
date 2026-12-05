@@ -218,6 +218,12 @@ export function createBackend() {
         if (table === 'course_agent_tokens' && rows.some((r) => r.token_hash === input.token_hash)) {
           return respond(409, { code: '23505', message: 'duplicate token_hash' });
         }
+        // The course_agent_tokens_cap trigger (migration 066; migration-066.test
+        // keeps the number equal to the app's).
+        if (table === 'course_agent_tokens' &&
+            rows.filter((r) => r.learner_id === input.learner_id && !r.revoked_at).length >= 5) {
+          return respond(400, { code: 'P0001', message: 'course_agent_tokens_cap: at most 5 live tokens per learner' });
+        }
         const existing = q.onConflict
           ? rows.find((r) => q.onConflict.every((c) => String(r[c]) === String(input[c])))
           : null;

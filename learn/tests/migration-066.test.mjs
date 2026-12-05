@@ -9,7 +9,10 @@ import { REPO, createBackend } from './helpers/fake-backend.mjs';
 
 const FILE = path.join(REPO, 'command/supabase/migrations/066_course_agent.sql');
 const SQL = fs.readFileSync(FILE, 'utf8');
-const code = SQL.replace(/--[^\n]*/g, '').replace(/\s+/g, ' ').toLowerCase();
+// A function body ($$ ... $$) holds semicolons of its own: kept aside.
+const BODIES = [];
+const code = SQL.replace(/--[^\n]*/g, '').replace(/\$\$[\s\S]*?\$\$/g, (b) => { BODIES.push(b); return '$$body$$'; })
+  .replace(/\s+/g, ' ').toLowerCase();
 const statements = code.split(';').map((s) => s.trim()).filter(Boolean);
 
 function table(name) {
@@ -64,11 +67,23 @@ describe('066_course_agent.sql', () => {
 
   test('every statement is safe to run twice', () => {
     for (const s of statements) {
-      if (s.startsWith('create')) assert.match(s, /^create (table|index) if not exists /, s.slice(0, 80));
+      if (s.startsWith('create')) assert.match(s, /^create (table|index) if not exists |^create or replace (function|trigger) /, s.slice(0, 80));
       else assert.match(s, /^(alter table [a-z_.]+ enable row level security|revoke all|grant select)/, s.slice(0, 80));
     }
     // "on delete cascade" and the service role's grant are the only deletes.
     assert.doesNotMatch(code.replace(/on delete cascade/g, '').replace(/grant select, insert, update, delete/g, ''), /\b(drop|delete|update|truncate)\b/);
+  });
+
+  test('the database holds the 5-live-token cap, under a per-learner lock, with the app\'s number', async () => {
+    const { loadCjs } = await import('./helpers/load-cjs.mjs');
+    const shared = loadCjs(path.join(REPO, 'netlify/functions/_learn-shared.js'));
+    assert.match(code, /create or replace trigger course_agent_tokens_cap before insert on command\.course_agent_tokens for each row execute function command\.course_agent_tokens_cap\(\)/);
+    const body = BODIES.join('\n');
+    assert.match(body, /pg_advisory_xact_lock\(hashtext\('course_agent_tokens:' \|\| new\.learner_id::text\)\)/);
+    assert.match(body, /revoked_at is null\) >= (\d+)/);
+    assert.equal(Number(/revoked_at is null\) >= (\d+)/.exec(body)[1]), shared.AGENT_TOKENS_MAX_LIVE);
+    assert.match(body, /raise exception 'course_agent_tokens_cap/);
+    assert.match(code, /revoke all on function command\.course_agent_tokens_cap\(\) from public, anon, authenticated/);
   });
 
   test('the fake backend knows both tables and the source check', () => {
