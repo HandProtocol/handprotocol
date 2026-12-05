@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 04 · Connectors: reach your other tools · HAND Learn</title>
+  <meta name="description" content="Connect Claude Code to another tool through a connector (MCP), see how Claude uses it, and learn when a CLI is the better choice.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=93d4ef92">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+</head>
+<body data-lesson="connectors" data-course="claude-code">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
+        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/claude-code/">Course home</a>
+        <a class="nav__link" href="/learn/review/">My review list</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+      <div class="lesson-header__crumbs">
+        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 04 of 08</span>
+      </div>
+      <h1>Connectors: reach your other tools</h1>
+      <div class="lesson-header__meta">
+        <span>⏱ About 20 minutes</span>
+        <span>🔌 Reach the tools you already use</span>
+        <span class="lesson-status" data-lesson-status></span>
+      </div>
+    </header>
+
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+          <a class="btn btn--small btn--ghost" href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</a>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#what-connectors-are" data-section-link="what-connectors-are">What a connector is</a></li>
+            <li><a href="#add-a-connector" data-section-link="add-a-connector">Add a connector</a></li>
+            <li><a href="#connector-practice" data-section-link="connector-practice">Try it: make Claude use the tool</a></li>
+            <li><a href="#connector-worked-example" data-section-link="connector-worked-example">Worked example: one tool, start to finish</a></li>
+            <li><a href="#cli-or-mcp" data-section-link="cli-or-mcp">Connector or command-line tool?</a></li>
+            <li><a href="#connector-safety" data-section-link="connector-safety">Connect carefully</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
+    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+        So far Claude has only worked on files in your folder. Connectors let it reach
+        into the other tools you use, such as your documents, notes, or calendar, so it
+        can read from them and act in them. This module connects one tool, safely.
+      </p>
+
+      <p>Prefer to watch first? This module follows the "Connectors, MCPs and CLIs" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=686s" rel="noopener" target="_blank">watch from 11:26</a>.</p>
+
+      <section data-pin id="what-connectors-are">
+        <h2>What a connector is</h2>
+        <p>
+          Imagine Claude is a capable assistant sitting in a room with only your project
+          folder in it. A <strong>connector</strong> is a door to another room: your
+          documents, your project tracker, your team chat. Behind each door are a few
+          specific things Claude is allowed to do, like "search documents" or "add a
+          task."
+        </p>
+        <p>
+          The technical name for the standard way these doors work is <strong>MCP</strong>
+          (Model Context Protocol). You'll see "MCP server" in the docs and menus. It just
+          means "a service that offers Claude a set of tools." In the desktop app they're
+          called <strong>connectors</strong>.
+        </p>
+        <p>
+          Why bother? Because the information Claude needs often isn't in your folder.
+          The menu is in a shared document. The customer list is in a spreadsheet. A
+          connector lets Claude read it directly instead of you copy-pasting.
+        </p>
+      </section>
+
+      <section data-pin id="add-a-connector">
+        <h2>Add a connector</h2>
+        <h3>In the desktop app</h3>
+        <ol>
+          <li>Click the <strong>+</strong> next to the prompt box.</li>
+          <li>Choose <strong>Add connectors</strong>, or <strong>Connectors</strong>
+            and then <strong>Browse connectors</strong>. If you don't see either, click
+            <strong>Customize</strong> or <strong>Plugins</strong> in the sidebar and look
+            for the <strong>Connectors</strong> tab. Menu names change between versions,
+            so you are looking for the place that lists tools you can connect.</li>
+          <li>Pick one tool you already use and follow its sign-in. Your browser opens to
+            that tool, you approve access, and you come back.</li>
+        </ol>
+        <p>
+          To review or disconnect later, go to the same <strong>Connectors</strong> tab (if there is none, look in the <strong>Your plugins</strong> section).
+        </p>
+        <h3>In the terminal</h3>
+        <p>
+          If you installed the terminal version, you add a connector from a normal
+          terminal window (not inside Claude) with one line. This example adds a free,
+          public search tool for Claude Code's own documentation, which needs no
+          sign-in:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Run in your terminal, not inside Claude</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>claude mcp add --transport http claude-code-docs https://code.claude.com/docs/mcp</pre>
+        </div>
+        <ol>
+          <li>Type <code>claude mcp list</code>. You want to see <strong>Connected</strong> next to the name.</li>
+          <li>Start Claude with <code>claude</code>, then type <code>/mcp</code> to see and manage your connections. A tool that needs sign-in shows <strong>Needs authentication</strong>; select it and choose <strong>Authenticate</strong>.</li>
+          <li>To remove it later, run <code>claude mcp remove claude-code-docs</code>.</li>
+        </ol>
+      </section>
+
+      <section data-pin id="connector-practice">
+        <h2>Try it: make Claude use the tool</h2>
+        <p>
+          Connecting isn't useful until Claude uses the door. Ask for something that
+          needs it, and name the tool so you can see the answer came from there:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code, then adjust the tool and request</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Use the [name of your connector] to find [one specific thing it has: a document title, a recent task, tomorrow's events] and tell me what you found. Don't change anything.</pre>
+        </div>
+        <p>
+          The first time, Claude asks permission to use the tool. Read it, then approve.
+          In the conversation, the tool call is labeled with the connector's name. That
+          label is how you confirm the answer really came from the connected tool and not
+          from Claude's general knowledge.
+        </p>
+        <p><strong>Done when</strong> you've seen a labeled tool call and an answer based on your own data (or the docs example).</p>
+      </section>
+
+      <section data-pin id="connector-worked-example">
+        <h2>Worked example: one tool, start to finish</h2>
+        <p>
+          Here is the whole path once, with the free documentation tool from earlier
+          (named <code>claude-code-docs</code>), so you know what "working" looks like.
+        </p>
+        <ol>
+          <li><strong>Connect.</strong> In a normal terminal window, run the
+            <code>claude mcp add</code> line from the terminal steps above.</li>
+          <li><strong>Check.</strong> Run <code>claude mcp list</code>. The tool's row
+            should say <strong>Connected</strong>. Inside Claude Code, <code>/mcp</code>
+            shows the same list, and a tool that still needs a sign-in says
+            <strong>Needs authentication</strong>.</li>
+          <li><strong>Ask.</strong> In a session, type: <em>Use the claude-code-docs
+            connector to look up what the /compact command does, and explain it in two
+            plain sentences. Don't change any files.</em></li>
+          <li><strong>Look for proof.</strong> Claude asks permission the first time.
+            Approve it, then find the line in the conversation that names the connector.
+            Your answer should match what the official docs say about compacting. If
+            there is no such line, Claude answered from memory, so ask again and insist
+            on the connector.</li>
+        </ol>
+        <p>
+          You never typed a web address or searched. You named the tool, and Claude
+          opened the door. Real tools like a calendar or a document store work the same
+          way, plus one sign-in in your browser.
+        </p>
+      </section>
+
+      <section data-pin id="cli-or-mcp">
+        <h2>Connector or command-line tool?</h2>
+        <p>
+          Some services offer <em>both</em> a connector and a <strong>CLI</strong>
+          (command-line interface: a program Claude can run in the terminal, such as
+          GitHub's <code>gh</code>). When a service has both, the CLI is usually the
+          easier way in. Two reasons:
+        </p>
+        <ul>
+          <li><strong>It costs less context.</strong> A connected tool's name and
+            instructions sit on Claude's desk in every session, even when unused. A CLI
+            only shows up when Claude runs it.</li>
+          <li><strong>Claude already knows how to use common ones.</strong> For a command
+            it hasn't seen, pointing it at the tool's built-in help is enough.</li>
+        </ul>
+        <p>
+          Use a connector when there's <strong>no CLI</strong>, which is common for
+          office-style apps. A good rule: prefer the CLI if one exists and you're
+          comfortable installing it, otherwise connect.
+        </p>
+        <div class="callout callout--teal">
+          <span class="callout__label">Housekeeping</span>
+          <p>Every connected tool adds a little to your context desk. Disconnect the ones
+          you aren't using (in <code>/mcp</code>, or the Connectors tab) rather than
+          collecting them.</p>
+        </div>
+      </section>
+
+      <section data-pin id="connector-safety">
+        <h2>Connect carefully</h2>
+        <p>
+          A connector gives Claude real reach into real accounts. Treat that like handing
+          someone a key:
+        </p>
+        <ul>
+          <li><strong>Connect only what the job needs.</strong> Not your whole company
+            drive for a small task.</li>
+          <li><strong>Prefer read-only first.</strong> Ask it to look before you let it
+            change things, and keep permission prompts on (Manual mode) while you learn
+            what each tool can do.</li>
+          <li><strong>Only add tools from sources you trust.</strong> A connector is
+            software that runs with your access. If you don't know who made it, don't
+            install it.</li>
+          <li><strong>Never paste a password or secret key into the chat.</strong> Sign-in
+            happens in your browser. If a tool asks for a token, ask your HAND contact
+            first.</li>
+        </ul>
+      </section>
+
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
+        <div class="checkpoint__head">
+          <p class="eyebrow eyebrow--accent">Checkpoint</p>
+          <h2>Connected</h2>
+        </div>
+        <div class="checkpoint__body">
+          <div class="check-list">
+            <label><input type="checkbox"> I connected one tool (desktop connector, or the docs example in the terminal)</label>
+            <label><input type="checkbox"> I saw it listed as connected</label>
+            <label><input type="checkbox"> Claude used it, and I saw the labeled tool call</label>
+            <label><input type="checkbox"> I know where to go to disconnect it</label>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">1 · A service offers both a connector and a command-line tool. Which is usually the easier choice, and why?</p>
+            <label><input type="radio" name="q1" value="a"> The connector, because it loads nothing</label>
+            <label><input type="radio" name="q1" value="b"> The command-line tool, because it adds nothing to the context desk until Claude runs it</label>
+            <label><input type="radio" name="q1" value="c"> Neither. They never work together</label>
+            <p class="quiz-q__why">Connected tools are described in every session even if unused. A CLI only costs space when it runs.</p>
+          </div>
+          <div class="quiz-q" data-correct="c">
+            <p class="quiz-q__text">2 · A tool you want has no command-line version. What do you do?</p>
+            <label><input type="radio" name="q2" value="a"> Give up on it</label>
+            <label><input type="radio" name="q2" value="b"> Paste your password into the chat</label>
+            <label><input type="radio" name="q2" value="c"> Use a connector for it, and sign in through your browser</label>
+            <p class="quiz-q__why">Connectors exist for exactly this. Sign-in happens in the browser, never in the chat.</p>
+          </div>
+          <div class="quiz-q" data-correct="a">
+            <p class="quiz-q__text">3 · How can you confirm an answer came from the connected tool?</p>
+            <label><input type="radio" name="q3" value="a"> The tool call in the conversation is labeled with the connector's name</label>
+            <label><input type="radio" name="q3" value="b"> Claude says so, so it must be true</label>
+            <label><input type="radio" name="q3" value="c"> You can't tell</label>
+            <p class="quiz-q__why">Look at the labeled call. Trust, then verify.</p>
+          </div>
+          <div class="checkpoint__actions">
+            <button class="btn btn--primary" data-check type="button">Complete Module 04</button>
+            <span class="checkpoint__result"></span>
+          </div>
+          <div class="lesson-done" data-lesson-done>Module complete. Saved to your progress.</div>
+        </div>
+      </div>
+      <nav class="lesson-nav">
+        <a href="/learn/claude-code/context/" class="lesson-nav--prev">
+          <span class="lesson-nav__dir">← Previous</span>
+          <span class="lesson-nav__title">Module 03 · Context: keeping Claude sharp</span>
+        </a>
+        <a href="/learn/claude-code/skills/" class="lesson-nav--next">
+          <span class="lesson-nav__dir">Next →</span>
+          <span class="lesson-nav__title">Module 05 · Skills: write a process once</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <button class="stuck-fab" data-stuck-fab type="button">
+    <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
+  </button>
+
+  <div class="modal-backdrop" data-stuck-modal>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
+      <h3>Stuck? That's normal. Let's fix it.</h3>
+      <p data-stuck-intro>
+        Tell us what's happening in your own words: what you tried, what you expected,
+        what you saw instead. A real person at HAND gets this immediately and will reach
+        out.
+      </p>
+      <div class="field">
+        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+      </div>
+      <p data-stuck-done style="display:none">
+        💛 Got it. A real person has been pinged with your note and where you are in the
+        course. They'll reach out soon.
+      </p>
+      <div class="modal__actions">
+        <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/review/">My review list</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=9b48624d" defer></script>
+  <script src="/learn/learn-core.js?v=b2b1bff3" defer></script>
+  <script src="/learn/learn.js?v=c0bbd261" defer></script>
+</body>
+</html>

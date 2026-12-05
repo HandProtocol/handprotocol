@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 08 · Loop engineering and graduation · HAND Learn</title>
+  <meta name="description" content="Write a provable finish line, use /goal for long jobs, protect your work with git save points, and finish the course.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=93d4ef92">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+</head>
+<body data-lesson="loop-engineering" data-course="claude-code">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
+        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/claude-code/">Course home</a>
+        <a class="nav__link" href="/learn/review/">My review list</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+      <div class="lesson-header__crumbs">
+        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 08 of 08 · Final module</span>
+      </div>
+      <h1>Loop engineering and graduation</h1>
+      <div class="lesson-header__meta">
+        <span>⏱ About 30 minutes</span>
+        <span>🎓 Ends with a diploma-shaped feeling</span>
+        <span class="lesson-status" data-lesson-status></span>
+      </div>
+    </header>
+
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+          <a class="btn btn--small btn--ghost" href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</a>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#what-a-loop-is" data-section-link="what-a-loop-is">What a loop is</a></li>
+            <li><a href="#provable-finish-line" data-section-link="provable-finish-line">A finish line it can prove</a></li>
+            <li><a href="#goal-command" data-section-link="goal-command">The /goal command</a></li>
+            <li><a href="#goal-for-your-app" data-section-link="goal-for-your-app">Set a goal for your app</a></li>
+            <li><a href="#git" data-section-link="git">Save points (git)</a></li>
+            <li><a href="#watch-a-long-job" data-section-link="watch-a-long-job">Watching a long job</a></li>
+            <li><a href="#habit-stack" data-section-link="habit-stack">The habit stack, on one card</a></li>
+            <li><a href="#whats-next" data-section-link="whats-next">Where to go from here</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
+    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+        You've built and shipped. This last module is about big jobs: the ones that take
+        many steps and that you'd like to leave running. The trick isn't to ask Claude to
+        "keep going." It's to give it a <strong>finish line it can prove</strong>. Then it
+        talks honestly about what's next.
+      </p>
+
+      <p>Prefer to watch first? This module follows the "Loop engineering" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=1543s" rel="noopener" target="_blank">watch from 25:43</a>.</p>
+
+      <section data-pin id="what-a-loop-is">
+        <h2>What a loop is</h2>
+        <p>
+          You already run a loop by hand: look, describe a change, let Claude work, check.
+          A <strong>loop</strong> for a long job means Claude does several rounds of that
+          on its own: change something, check the result, see what's still wrong, change
+          again, until a stated end.
+        </p>
+        <p>
+          The danger of an unattended loop is that Claude decides it's finished when the
+          work merely <em>looks</em> finished. The fix is in how you define the end, not in
+          nagging.
+        </p>
+      </section>
+
+      <section data-pin id="provable-finish-line">
+        <h2>A finish line it can prove</h2>
+        <p>
+          A good finish line is something with a clear <strong>yes or no</strong> result,
+          that Claude can run and show you. Compare:
+        </p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th>Not provable</th><th>Provable</th></tr>
+          <tr><td>"Make the site good"</td><td>"Every line in ACCEPTANCE.md passes, and I can see the evidence for each"</td></tr>
+          <tr><td>"Fix the mobile problems"</td><td>"At phone width, no page has anything cut off, shown by a list of pages checked"</td></tr>
+          <tr><td>"Clean up the text"</td><td>"No placeholder text remains anywhere, shown by a search that finds none"</td></tr>
+        </table>
+        </div>
+        <p>
+          Your acceptance list from the build module is exactly this. It's why we wrote it
+          before building. Whatever the check is, ask for <strong>evidence</strong>: the
+          command it ran and what it printed, or the screenshot. "All done" on its own
+          proves nothing.
+        </p>
+      </section>
+
+      <section data-pin id="goal-command">
+        <h2>The /goal command</h2>
+        <p>
+          Claude Code has a command made for this. Type <code>/goal</code> followed by your
+          finish line, and Claude keeps working turn after turn. After each turn a
+          <em>separate</em> checker reads what Claude has shown and decides: not yet met
+          (keep going), met (stop), or impossible (stop and say why).
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">The shape of a goal</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>/goal Every check in ACCEPTANCE.md passes. For each one, show what you looked at and what you saw. Don't change anything outside the project folder. Stop after 20 turns if it isn't done.</pre>
+        </div>
+        <p>A strong goal has three parts:</p>
+        <ul>
+          <li><strong>One measurable end.</strong> A list passing, a count reaching zero.</li>
+          <li><strong>How to prove it.</strong> "Show the evidence" or the command to run.</li>
+          <li><strong>Limits that matter.</strong> What must not change, and a cap such as
+            "stop after 20 turns" so it can't run forever.</li>
+        </ul>
+        <p>
+          Remember the checker can only judge what Claude has put in the conversation. It
+          doesn't open files itself. That's why "show the evidence" belongs in the goal.
+        </p>
+        <p>
+          <code>/goal</code> alone shows the current goal and its status.
+          <code>/goal clear</code> removes it. Compare <code>/loop</code>, which repeats a
+          prompt on a <em>timer</em> instead of toward a finish line. Use a goal when
+          "done" matters more than "every ten minutes."
+        </p>
+      </section>
+
+      <section data-pin id="goal-for-your-app">
+        <h2>Set a goal for your app</h2>
+        <p>
+          Try it on something small and safe first. Pick a handful of lines from
+          <code>ACCEPTANCE.md</code> that are currently failing, or add one new line
+          ("every image has a short description"). Then:
+        </p>
+        <ol>
+          <li>Make sure your save point exists (see "Save points" below), so you can undo.</li>
+          <li>Type <code>/goal</code> with your finish line, using the shape above.</li>
+          <li>Watch the first couple of turns. If Claude drifts, press <kbd>Esc</kbd> and redirect.</li>
+          <li>When the goal is met, open the app yourself and check at least two lines by eye.</li>
+        </ol>
+        <p><strong>Done when</strong> the checker says the goal is met and you've confirmed two checks yourself.</p>
+        <div class="callout">
+          <span class="callout__label">Permissions still apply</span>
+          <p>A goal doesn't change your permission mode. In <strong>Manual</strong> mode,
+          Claude still asks before each action, so you'll need to be there to approve. To
+          let a goal run unattended you'd switch to Auto mode, where a safety checker
+          reviews actions for you. Do that only on a project with a save point, and not
+          yet on anything connected to real accounts.</p>
+        </div>
+      </section>
+
+      <section data-pin id="git">
+        <h2>Save points (git)</h2>
+        <p>
+          Long jobs make many changes. Ever wished you could snapshot your project when it
+          works, so you could experiment fearlessly and rewind if needed? That exists. It's
+          called <strong>git</strong>, and it's the save-point system developers
+          everywhere use. The reputation is "hard"; the reality with Claude is one prompt:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code, in your project folder</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Set up git in this project and make a first commit called "version 1, live on the internet". Then explain in two sentences what you just did. From now on, whenever I say "save a checkpoint", commit the current state with a short description of what changed.</pre>
+        </div>
+        <p>
+          From then on your workflow grows exactly one phrase: after anything you like,
+          say <em>"save a checkpoint."</em> If an experiment goes sideways:
+          <em>"take us back to the last checkpoint."</em> You never have to learn git
+          commands. You just have to remember save points exist. They are also stronger
+          than rewind alone, because rewind only covers what Claude edited itself.
+        </p>
+      </section>
+
+      <section data-pin id="watch-a-long-job">
+        <h2>Watching a long job</h2>
+        <ul>
+          <li><strong>Check in early.</strong> The first minute tells you whether the goal
+            is understood.</li>
+          <li><strong>Read the checker's reason.</strong> Each round, the goal status
+            shows why it said "not yet." That's your window into what Claude is working on.</li>
+          <li><strong>Mind your allowance.</strong> Long jobs use a lot, and the checker adds
+            a little on top. If you hit a usage limit, the goal pauses and picks up when it
+            resets.</li>
+          <li><strong>Clear it if it's wrong.</strong> <code>/goal clear</code>, rewrite a tighter
+            finish line, start again. Two bad rounds means the goal needs work, not more
+            rounds.</li>
+          <li><strong>Always look yourself.</strong> A proved goal is evidence, not a
+            substitute for your eyes.</li>
+        </ul>
+      </section>
+
+      <section data-pin id="habit-stack">
+        <h2>The habit stack, on one card</h2>
+        <p>Everything this course tried to install, in review order:</p>
+        <ul>
+          <li><strong>Describe outcomes, specifically.</strong> Where, what, how it should end up.</li>
+          <li><strong>One change at a time.</strong> Describe, build, look, repeat.</li>
+          <li><strong>Look at everything.</strong> Trust, then verify. "Done!" means "check me."</li>
+          <li><strong>New task, new session.</strong> <code>/clear</code> is a reset button, not a loss. Keep CLAUDE.md lean.</li>
+          <li><strong>Plan before big changes.</strong> Proposals are free.</li>
+          <li><strong>Write the checks first.</strong> A list of yes-or-no lines you can prove.</li>
+          <li><strong>Hand reading to helpers.</strong> Keep your own session clear.</li>
+          <li><strong>Bug reports in three lines.</strong> Did / expected / instead, plus screenshots.</li>
+          <li><strong>Save checkpoints.</strong> Experiment fearlessly, rewind freely.</li>
+          <li><strong>Stuck quietly is the only mistake.</strong> Humans are a button away.</li>
+        </ul>
+        <p>Pin this section. It's the whole course on one card. The short version: give it a plan, check its work against a list you wrote, and keep its context clean.</p>
+      </section>
+
+      <section data-pin id="whats-next">
+        <h2>Where to go from here</h2>
+        <p>Three directions, all good, all compatible:</p>
+        <ul>
+          <li><strong>Keep building your thing.</strong> Your NOTES.md wishlist, a
+            second page, a custom domain, that feature you weren't "allowed" to build in
+            the course (a form! a map!). Ask Claude, with plan mode, how it would add it.</li>
+          <li><strong>Build for your people.</strong> Someone in your life runs
+            something that deserves a decent website, and you now make those. Repeat the
+            build module with their project; it'll take a third of the time.</li>
+          <li><strong>Build with HAND.</strong> HAND Protocol exists to put skills like
+            your new one to work for communities that need them: real projects, real
+            people, hands helping hands. Reply to your welcome email or tell your guide
+            you want in, and we'll find where your hands fit.</li>
+        </ul>
+        <blockquote class="pullquote">
+          You didn't just learn a tool. You changed what "I'm not technical" means when
+          you say it. You can't quite say it anymore.
+        </blockquote>
+      </section>
+
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
+        <div class="checkpoint__head">
+          <p class="eyebrow eyebrow--accent">Final checkpoint</p>
+          <h2>Graduation</h2>
+          <p>Completing this saves your graduation, and yes, the humans at HAND get a
+          little notification and cheer. Loudly.</p>
+        </div>
+        <div class="checkpoint__body">
+          <div class="check-list">
+            <label><input type="checkbox"> Git is set up and I made my first checkpoint commit</label>
+            <label><input type="checkbox"> I set a <code>/goal</code> with a finish line I could prove, and checked the result myself</label>
+            <label><input type="checkbox"> I reviewed my pinned sections (or confirmed my <a href="/learn/review/">review list</a> is empty)</label>
+            <label><input type="checkbox"> I know my next project (even roughly)</label>
+          </div>
+          <div class="quiz-q" data-correct="c">
+            <p class="quiz-q__text">1 · Which finish line works best for a long, unattended job?</p>
+            <label><input type="radio" name="q1" value="a"> "Make the site really nice"</label>
+            <label><input type="radio" name="q1" value="b"> "Keep going until you feel done"</label>
+            <label><input type="radio" name="q1" value="c"> "Every check in ACCEPTANCE.md passes, shown with evidence, or stop after 20 turns"</label>
+            <p class="quiz-q__why">One measurable end, a way to prove it, and a limit.</p>
+          </div>
+          <div class="quiz-q" data-correct="a">
+            <p class="quiz-q__text">2 · The goal checker says "met," but a page looks wrong to you. What now?</p>
+            <label><input type="radio" name="q2" value="a"> Trust your eyes: tell Claude what you see and tighten the checks so they'd have caught it</label>
+            <label><input type="radio" name="q2" value="b"> Trust the checker; your eyes are wrong</label>
+            <label><input type="radio" name="q2" value="c"> Delete the project</label>
+            <p class="quiz-q__why">The checker only sees what Claude showed it. Improve the list, and always look yourself.</p>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">3 · Last question. Six months from now, something you build breaks in a way you've never seen. What do you do?</p>
+            <label><input type="radio" name="q3" value="a"> Accept that it was fun while it lasted</label>
+            <label><input type="radio" name="q3" value="b"> Three-line bug report to Claude, screenshot attached, rewind to a checkpoint if needed, and ask a human if I'm still stuck</label>
+            <label><input type="radio" name="q3" value="c"> Buy a new computer</label>
+            <p class="quiz-q__why">That's a builder's answer. Congratulations, graduate.</p>
+          </div>
+          <div class="checkpoint__actions">
+            <button class="btn btn--primary" data-check type="button">Graduate</button>
+            <span class="checkpoint__result"></span>
+          </div>
+          <div class="lesson-done" data-lesson-done>Course complete! Your graduation is saved, and HAND just got the good news. Welcome to the other side.</div>
+        </div>
+      </div>
+      <nav class="lesson-nav">
+        <a href="/learn/claude-code/subagents/" class="lesson-nav--prev">
+          <span class="lesson-nav__dir">← Previous</span>
+          <span class="lesson-nav__title">Module 07 · Subagents: helpers for big jobs</span>
+        </a>
+        <a href="/learn/claude-code/" class="lesson-nav--next">
+          <span class="lesson-nav__dir">Finish →</span>
+          <span class="lesson-nav__title">Back to course home</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <button class="stuck-fab" data-stuck-fab type="button">
+    <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
+  </button>
+
+  <div class="modal-backdrop" data-stuck-modal>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
+      <h3>Stuck? That's normal. Let's fix it.</h3>
+      <p data-stuck-intro>
+        Tell us what's happening in your own words: what you tried, what you expected,
+        what you saw instead. A real person at HAND gets this immediately and will reach
+        out.
+      </p>
+      <div class="field">
+        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+      </div>
+      <p data-stuck-done style="display:none">
+        💛 Got it. A real person has been pinged with your note and where you are in the
+        course. They'll reach out soon.
+      </p>
+      <div class="modal__actions">
+        <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/review/">My review list</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=9b48624d" defer></script>
+  <script src="/learn/learn-core.js?v=b2b1bff3" defer></script>
+  <script src="/learn/learn.js?v=c0bbd261" defer></script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HAND Learn: Build your first app with Claude Code</title>
+  <meta name="description" content="A free, human-backed course for technical newbies: learn Claude Code from zero and build a real app you can put online. Your progress saves, and a real person at HAND has your back.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=93d4ef92">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+</head>
+<body data-page="home" data-course="claude-code">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
+        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/review/">My review list</a>
+        <a class="nav__link" href="/" title="HAND Protocol main site">handprotocol.org</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="hero container">
+      <p class="eyebrow eyebrow--accent">A HAND Protocol course · Free</p>
+      <h1 class="hero__title" style="margin-top:14px">Build your first app with <em>Claude&nbsp;Code</em></h1>
+      <p class="hero__lede">
+        You don't need to be a programmer. If you can describe what you want in plain
+        English, Claude Code can build it with you, and this course teaches you how to
+        work with it, from installing it to putting something real on the internet and
+        handing it longer jobs.
+      </p>
+      <div class="hero__meta">
+        <span>📚 9 modules</span>
+        <span>⏱ About 5 hours in all, at your own pace</span>
+        <span>🧑‍🤝‍🧑 A real human has your back</span>
+        <span>📌 Pin anything to review later</span>
+      </div>
+    </header>
+
+    <section class="container auth-wrap" id="join">
+      <div>
+        <p class="eyebrow">How this course works</p>
+        <h2 style="margin:8px 0 18px; letter-spacing:-0.022em">Made to be walked through, or walked alone</h2>
+        <p style="color:var(--color-text-secondary); font-size:1.0313rem; line-height:1.75; margin-bottom:14px">
+          <strong>Guided:</strong> a HAND human walks the course with you: on a call, in
+          person, or over messages. They can see where you are and where you got stuck,
+          so you never have to explain from scratch.
+        </p>
+        <p style="color:var(--color-text-secondary); font-size:1.0313rem; line-height:1.75; margin-bottom:14px">
+          <strong>Self-serve:</strong> everything is written so you can do it alone, at
+          your own pace. Your progress saves automatically. And on every lesson there's an
+          <strong>"I'm stuck"</strong> button. Press it and a real person at HAND gets a
+          ping and reaches out.
+        </p>
+        <p style="color:var(--color-text-secondary); font-size:1.0313rem; line-height:1.75">
+          <strong>Pin for review:</strong> next to every section there's a little pin.
+          Not 100% sure about something? Pin it, add a note about what feels fuzzy, and
+          it lands on your personal review list to revisit, with a human or on your own.
+        </p>
+        <blockquote class="pullquote">Nobody builds alone. That's the whole point of HAND.</blockquote>
+      </div>
+
+      <div class="auth-card" data-auth-card>
+        <div class="auth-card__forms">
+          <div class="auth-card__tabs" role="tablist">
+            <button class="auth-card__tab is-active" data-auth-tab="signup" type="button">Create account</button>
+            <button class="auth-card__tab" data-auth-tab="login" type="button">Sign in</button>
+          </div>
+
+          <form data-auth-panel="signup" data-signup-form novalidate>
+            <div class="form-error" role="alert"></div>
+            <div class="field">
+              <label for="su-name">Your name</label>
+              <input id="su-name" name="name" type="text" autocomplete="name" required maxlength="80" placeholder="What should we call you?">
+            </div>
+            <div class="field">
+              <label for="su-email">Email</label>
+              <input id="su-email" name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@example.com">
+            </div>
+            <div class="field">
+              <label for="su-pass">Choose a passcode</label>
+              <input id="su-pass" name="passcode" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
+              <p class="field__hint">Just for this course. Don't reuse an important password.</p>
+            </div>
+            <div class="field">
+              <label for="su-mode">How are you taking the course?</label>
+              <select id="su-mode" name="mode">
+                <option value="guided">With a HAND guide (someone is helping me)</option>
+                <option value="solo">On my own, at my own pace</option>
+              </select>
+            </div>
+            <div class="hp" aria-hidden="true">
+              <label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+            </div>
+            <button class="btn btn--primary" type="submit" style="width:100%">Start learning, it's free</button>
+            <p class="field__hint" style="margin-top:10px">
+              We use this to save your progress and to know when you need a hand.
+              No spam, ever.
+            </p>
+          </form>
+
+          <form data-auth-panel="login" data-login-form style="display:none" novalidate>
+            <div class="form-error" role="alert"></div>
+            <div class="field">
+              <label for="li-email">Email</label>
+              <input id="li-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+            </div>
+            <div class="field">
+              <label for="li-pass">Passcode</label>
+              <input id="li-pass" name="passcode" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="btn btn--primary" type="submit" style="width:100%">Sign in</button>
+            <p class="field__hint" style="margin-top:10px">
+              Forgot your passcode? Press "I'm stuck" on any lesson or email
+              <a href="mailto:team@handprotocol.org">team@handprotocol.org</a>. A human will sort you out.
+            </p>
+          </form>
+        </div>
+
+        <div class="auth-card__signed">
+          <p class="eyebrow eyebrow--accent">Signed in</p>
+          <h3 style="margin:8px 0 6px">Welcome back, <span data-signed-name>friend</span> 👋</h3>
+          <p style="font-size:0.9063rem; color:var(--color-text-secondary); margin-bottom:18px" data-signed-mode></p>
+          <a class="btn btn--primary" data-resume-link href="/learn/claude-code/start-here/" style="width:100%">Start the course →</a>
+          <button class="btn btn--quiet" data-signout type="button" style="width:100%; margin-top:8px">Sign out</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="baseline container" id="start-here" data-baseline>
+      <div class="baseline__card">
+        <p class="eyebrow eyebrow--accent">Start here · About 3 minutes</p>
+        <h2>What do you already know?</h2>
+        <p class="baseline__intro">Ten quick questions, about two minutes. Nothing is graded. Answer honestly and
+        we will point out the modules you can skim or skip. "Not sure" is a good answer:
+        it tells us where to start.</p>
+        <p class="baseline__privacy">Your answers are visible to the HAND coach who supports you.</p>
+        <button class="btn btn--primary" type="button" data-baseline-start aria-expanded="false" aria-controls="baseline-form">Take the Start here check</button>
+        <form class="baseline__form" id="baseline-form" data-baseline-form hidden novalidate>
+          <fieldset class="baseline__q">
+            <legend>1 · Have you installed Claude Code (the desktop app or the terminal version) and run a prompt in a project folder?</legend>
+            <label><input type="radio" name="b1" value="a"> Yes, it's installed and I've used it</label>
+            <label><input type="radio" name="b1" value="b"> No, not yet</label>
+            <label><input type="radio" name="b1" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>2 · What does plan mode do?</legend>
+            <label><input type="radio" name="b2" value="a"> Claude researches and proposes a plan without changing your files</label>
+            <label><input type="radio" name="b2" value="b"> Claude builds everything at once, faster</label>
+            <label><input type="radio" name="b2" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>3 · Have you used /clear, /compact or /resume to manage a long session?</legend>
+            <label><input type="radio" name="b3" value="a"> Yes, I use them</label>
+            <label><input type="radio" name="b3" value="b"> No, or I only know the names</label>
+            <label><input type="radio" name="b3" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>4 · What belongs in a CLAUDE.md file?</legend>
+            <label><input type="radio" name="b4" value="a"> Only what Claude can't work out by reading the project, kept short</label>
+            <label><input type="radio" name="b4" value="b"> Everything about the project, as long as possible</label>
+            <label><input type="radio" name="b4" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>5 · Have you connected Claude Code to another tool (a connector, MCP server, or command-line tool)?</legend>
+            <label><input type="radio" name="b5" value="a"> Yes, at least one</label>
+            <label><input type="radio" name="b5" value="b"> No, not yet</label>
+            <label><input type="radio" name="b5" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>6 · Have you written or installed a skill (a SKILL.md file)?</legend>
+            <label><input type="radio" name="b6" value="a"> Yes</label>
+            <label><input type="radio" name="b6" value="b"> No, or I don't know what that is</label>
+            <label><input type="radio" name="b6" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>7 · Before building something with Claude, do you write down yes-or-no checks for what "done" means?</legend>
+            <label><input type="radio" name="b7" value="a"> Yes, I write an acceptance list first</label>
+            <label><input type="radio" name="b7" value="b"> No, I go by how it looks</label>
+            <label><input type="radio" name="b7" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>8 · Have you put something you built with Claude Code online, at a real link?</legend>
+            <label><input type="radio" name="b8" value="a"> Yes</label>
+            <label><input type="radio" name="b8" value="b"> No, not yet</label>
+            <label><input type="radio" name="b8" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>9 · Why would you hand a big reading job to a subagent?</legend>
+            <label><input type="radio" name="b9" value="a"> It reads on its own context desk and returns only a short summary, keeping your session clear</label>
+            <label><input type="radio" name="b9" value="b"> Subagents are free and never wrong</label>
+            <label><input type="radio" name="b9" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>10 · Have you used /goal (or another way) to give Claude a finish line it can prove for a long job?</legend>
+            <label><input type="radio" name="b10" value="a"> Yes</label>
+            <label><input type="radio" name="b10" value="b"> No, I just tell it to keep going</label>
+            <label><input type="radio" name="b10" value="c"> Not sure</label>
+          </fieldset>
+          <button class="btn btn--primary" type="submit">See where to start</button>
+        </form>
+        <div class="baseline__result" data-baseline-result tabindex="-1" hidden></div>
+      </div>
+    </section>
+
+    <section class="modules container" id="modules">
+      <div class="modules__head">
+        <p class="eyebrow">The course</p>
+        <h2>Nine modules, one real app at the end</h2>
+        <div class="course-progress" data-course-progress>
+          <div class="course-progress__bar"><div class="course-progress__fill"></div></div>
+          <span data-progress-label>0 of 9 modules complete</span>
+        </div>
+      </div>
+
+      <div class="module-list">
+        <a class="module-card" data-lesson="start-here" href="/learn/claude-code/start-here/">
+          <span class="module-card__num">00</span>
+          <span>
+            <span class="module-card__title">Start here: what you'll build and how this works</span>
+            <span class="module-card__desc">What you'll build, how pins and the I'm stuck button work, and what Claude Code actually is.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="setup" href="/learn/claude-code/setup/">
+          <span class="module-card__num">01</span>
+          <span>
+            <span class="module-card__title">Set up your workspace</span>
+            <span class="module-card__desc">Install Claude Code on a Mac or Windows computer, sign in, open your first project folder, and say hello.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="prompting" href="/learn/claude-code/prompting/">
+          <span class="module-card__num">02</span>
+          <span>
+            <span class="module-card__title">Prompting: your first conversation</span>
+            <span class="module-card__desc">Make a first page, use permission prompts, plan mode and rewind, and learn to ask in ways that get good results.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="context" href="/learn/claude-code/context/">
+          <span class="module-card__num">03</span>
+          <span>
+            <span class="module-card__title">Context: keeping Claude sharp</span>
+            <span class="module-card__desc">Understand Claude's short-term memory, and use clear, compact, resume and a lean CLAUDE.md to keep it clean.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="connectors" href="/learn/claude-code/connectors/">
+          <span class="module-card__num">04</span>
+          <span>
+            <span class="module-card__title">Connectors: reach your other tools</span>
+            <span class="module-card__desc">Connect Claude Code to one of your work tools, and learn when a command-line tool beats a connector.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="skills" href="/learn/claude-code/skills/">
+          <span class="module-card__num">05</span>
+          <span>
+            <span class="module-card__title">Skills: write a process once</span>
+            <span class="module-card__desc">Write a skill so a routine is followed every time, and learn how to use skills other people made safely.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="build-the-app" href="/learn/claude-code/build-the-app/">
+          <span class="module-card__num">06</span>
+          <span>
+            <span class="module-card__title">Build the app and put it online</span>
+            <span class="module-card__desc">Plan, prototype, write an acceptance list, build and improve your app, then put it online with a real link.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="subagents" href="/learn/claude-code/subagents/">
+          <span class="module-card__num">07</span>
+          <span>
+            <span class="module-card__title">Subagents: helpers for big jobs</span>
+            <span class="module-card__desc">Hand reading and checking jobs to helpers so your own session stays clear, and run several side by side.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="loop-engineering" href="/learn/claude-code/loop-engineering/">
+          <span class="module-card__num">08</span>
+          <span>
+            <span class="module-card__title">Loop engineering and graduation</span>
+            <span class="module-card__desc">Give Claude a finish line it can prove, run a long job with /goal, set up save points, and graduate.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/review/">My review list</a> · <a href="/learn/coach/">Coach view</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=9b48624d" defer></script>
+  <script src="/learn/learn-core.js?v=b2b1bff3" defer></script>
+  <script src="/learn/learn.js?v=c0bbd261" defer></script>
+</body>
+</html>

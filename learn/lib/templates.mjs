@@ -582,7 +582,8 @@ ${footer('coach', stamps)}`;
 // homeUrls: { <course key>: course home URL }.
 // baselines: { <course key>: baseline.json for the browser } (baseline: true only).
 // scorecards: { <course key>: scorecard.json for the browser } (a module with scorecard: true).
-export function renderRegistryJs(reg, sectionsByModule, homeUrls, baselines = {}, scorecards = {}) {
+// achievements: { <course key>: { <module key>: [{ key, title, how }] } } (courses with achievements.json).
+export function renderRegistryJs(reg, sectionsByModule, homeUrls, baselines = {}, scorecards = {}, achievements = {}) {
   const data = {
     defaultCourse: reg.defaultCourse,
     legacyDefaultCourse: reg.legacyDefaultCourse,
@@ -606,6 +607,7 @@ export function renderRegistryJs(reg, sectionsByModule, homeUrls, baselines = {}
         testOut: m.testOut === true,
         ...(m.scorecard ? { scorecard: true } : {}),
         video: m.video || null,
+        ...(achievements[c.key] && achievements[c.key][m.key] ? { achievements: achievements[c.key][m.key] } : {}),
         sections: sectionsByModule[`${c.key}/${m.key}`] || [],
       })),
     })),

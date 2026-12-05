@@ -93,6 +93,6 @@ describe('two live courses', () => {
   test('pages: nine + home for each real course, two + home for the fixture, picker, review, coach', (t) => {
     const out = buildOutputs(fixtureRoot(t, { live: true }));
     const pages = [...out.keys()].filter((k) => k.endsWith('.html'));
-    assert.equal(pages.length, 9 + 1 + 9 + 1 + 2 + 1 + 3);
+    assert.equal(pages.length, 9 + 1 + 9 + 1 + 9 + 1 + 2 + 1 + 3);
   });
 });

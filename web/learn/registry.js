@@ -1024,6 +1024,761 @@ window.HAND_LEARN = {
           ]
         }
       ]
+    },
+    {
+      "key": "claude-code",
+      "slug": "claude-code",
+      "title": "Build your first app with Claude Code",
+      "short": "Claude Code",
+      "status": "draft",
+      "home": "/learn/claude-code/",
+      "doors": null,
+      "baseline": true,
+      "baselineDef": {
+        "intro": "Ten quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+        "questions": [
+          {
+            "id": "b1",
+            "module": "setup",
+            "text": "Have you installed Claude Code (the desktop app or the terminal version) and run a prompt in a project folder?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Yes, it's installed and I've used it"
+              },
+              {
+                "value": "b",
+                "label": "No, not yet"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b2",
+            "module": "prompting",
+            "text": "What does plan mode do?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Claude researches and proposes a plan without changing your files"
+              },
+              {
+                "value": "b",
+                "label": "Claude builds everything at once, faster"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b3",
+            "module": "context",
+            "text": "Have you used /clear, /compact or /resume to manage a long session?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Yes, I use them"
+              },
+              {
+                "value": "b",
+                "label": "No, or I only know the names"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b4",
+            "module": "context",
+            "text": "What belongs in a CLAUDE.md file?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Only what Claude can't work out by reading the project, kept short"
+              },
+              {
+                "value": "b",
+                "label": "Everything about the project, as long as possible"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b5",
+            "module": "connectors",
+            "text": "Have you connected Claude Code to another tool (a connector, MCP server, or command-line tool)?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Yes, at least one"
+              },
+              {
+                "value": "b",
+                "label": "No, not yet"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b6",
+            "module": "skills",
+            "text": "Have you written or installed a skill (a SKILL.md file)?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Yes"
+              },
+              {
+                "value": "b",
+                "label": "No, or I don't know what that is"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b7",
+            "module": "build-the-app",
+            "text": "Before building something with Claude, do you write down yes-or-no checks for what \"done\" means?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Yes, I write an acceptance list first"
+              },
+              {
+                "value": "b",
+                "label": "No, I go by how it looks"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b8",
+            "module": "build-the-app",
+            "text": "Have you put something you built with Claude Code online, at a real link?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Yes"
+              },
+              {
+                "value": "b",
+                "label": "No, not yet"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b9",
+            "module": "subagents",
+            "text": "Why would you hand a big reading job to a subagent?",
+            "options": [
+              {
+                "value": "a",
+                "label": "It reads on its own context desk and returns only a short summary, keeping your session clear"
+              },
+              {
+                "value": "b",
+                "label": "Subagents are free and never wrong"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b10",
+            "module": "loop-engineering",
+            "text": "Have you used /goal (or another way) to give Claude a finish line it can prove for a long job?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Yes"
+              },
+              {
+                "value": "b",
+                "label": "No, I just tell it to keep going"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          }
+        ]
+      },
+      "final": "loop-engineering",
+      "modules": [
+        {
+          "key": "start-here",
+          "num": "00",
+          "title": "Start here: what you'll build and how this works",
+          "url": "/learn/claude-code/start-here/",
+          "testOut": true,
+          "video": null,
+          "sections": [
+            {
+              "id": "who-this-is-for",
+              "title": "Who this course is for"
+            },
+            {
+              "id": "what-youll-build",
+              "title": "What you'll actually build"
+            },
+            {
+              "id": "guided-or-solo",
+              "title": "Two ways to take it: guided or solo"
+            },
+            {
+              "id": "how-the-course-works",
+              "title": "The three buttons that make this course different"
+            },
+            {
+              "id": "what-you-need",
+              "title": "What you'll need"
+            },
+            {
+              "id": "chatbot-vs-claude-code",
+              "title": "Claude the chatbot vs. Claude Code"
+            },
+            {
+              "id": "what-it-can-do",
+              "title": "What it can do"
+            },
+            {
+              "id": "what-it-cant-do",
+              "title": "What it can't do (and where it struggles)"
+            },
+            {
+              "id": "safety-model",
+              "title": "Why it's safe to let it work: permissions"
+            },
+            {
+              "id": "words-youll-hear",
+              "title": "Ten words you'll hear constantly"
+            }
+          ]
+        },
+        {
+          "key": "setup",
+          "num": "01",
+          "title": "Set up your workspace",
+          "url": "/learn/claude-code/setup/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "installed-claude-code",
+              "title": "Installed Claude Code",
+              "how": "Claude Code (desktop app or terminal) is installed and you are signed in with a paid plan."
+            },
+            {
+              "key": "first-prompt-ran",
+              "title": "Ran your first prompt",
+              "how": "You opened a project folder and Claude answered your hello message."
+            }
+          ],
+          "sections": [
+            {
+              "id": "before-you-start",
+              "title": "Before you start: the account"
+            },
+            {
+              "id": "install",
+              "title": "Install the Claude desktop app"
+            },
+            {
+              "id": "find-code-tab",
+              "title": "Find the Code tab"
+            },
+            {
+              "id": "project-folder",
+              "title": "Make your practice folder"
+            },
+            {
+              "id": "interface-tour",
+              "title": "The 90-second interface tour"
+            },
+            {
+              "id": "hello-claude",
+              "title": "Say hello"
+            },
+            {
+              "id": "terminal-way",
+              "title": "The terminal way (optional)"
+            },
+            {
+              "id": "see-your-files",
+              "title": "See your files in an editor"
+            }
+          ]
+        },
+        {
+          "key": "prompting",
+          "num": "02",
+          "title": "Prompting: your first conversation",
+          "url": "/learn/claude-code/prompting/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "made-first-page",
+              "title": "Made your first web page",
+              "how": "hello.html exists in your folder and opens in your browser."
+            },
+            {
+              "key": "declined-a-change",
+              "title": "Declined a change on purpose",
+              "how": "You rejected a proposed edit and confirmed the file stayed untouched."
+            },
+            {
+              "key": "used-plan-mode",
+              "title": "Used plan mode",
+              "how": "You entered plan mode, read the plan, and approved or changed it before any building."
+            }
+          ],
+          "sections": [
+            {
+              "id": "first-file",
+              "title": "Job one: make a page"
+            },
+            {
+              "id": "iterate",
+              "title": "Job two: change it"
+            },
+            {
+              "id": "say-no",
+              "title": "Job three: say no (on purpose)"
+            },
+            {
+              "id": "ask-questions",
+              "title": "Job four: make it teach you"
+            },
+            {
+              "id": "what-just-happened",
+              "title": "What just happened, zoomed out"
+            },
+            {
+              "id": "be-specific",
+              "title": "Skill 1 · Be specific about the outcome"
+            },
+            {
+              "id": "small-steps",
+              "title": "Skill 2 · One thing at a time"
+            },
+            {
+              "id": "plan-mode",
+              "title": "Skill 3 · Plan mode for anything big"
+            },
+            {
+              "id": "permission-modes",
+              "title": "Skill 4 · Know your permission modes"
+            },
+            {
+              "id": "steer-and-input",
+              "title": "Typing and steering tricks"
+            },
+            {
+              "id": "model-and-effort",
+              "title": "Skill 5 · Choose the model and the effort"
+            },
+            {
+              "id": "when-weird",
+              "title": "When things feel weird"
+            }
+          ]
+        },
+        {
+          "key": "context",
+          "num": "03",
+          "title": "Context: keeping Claude sharp",
+          "url": "/learn/claude-code/context/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "cleared-a-session",
+              "title": "Started a task fresh",
+              "how": "You ran /clear (or opened a new session) between two tasks."
+            },
+            {
+              "key": "wrote-lean-claude-md",
+              "title": "Wrote a lean CLAUDE.md",
+              "how": "Your project has a CLAUDE.md you reviewed and trimmed to what Claude cannot work out itself."
+            }
+          ],
+          "sections": [
+            {
+              "id": "context-window",
+              "title": "The context window, in plain words"
+            },
+            {
+              "id": "long-sessions-worse",
+              "title": "Why long sessions get worse"
+            },
+            {
+              "id": "fresh-sessions",
+              "title": "Habit 1 · Keep sessions fresh"
+            },
+            {
+              "id": "compact-and-resume",
+              "title": "Habit 2 · Compact and resume"
+            },
+            {
+              "id": "claude-md",
+              "title": "Habit 3 · Project memory (CLAUDE.md), kept lean"
+            },
+            {
+              "id": "research-files",
+              "title": "Habit 4 · Put research in a file, not in the chat"
+            },
+            {
+              "id": "slash-commands",
+              "title": "Your slash-command pocket reference"
+            }
+          ]
+        },
+        {
+          "key": "connectors",
+          "num": "04",
+          "title": "Connectors: reach your other tools",
+          "url": "/learn/claude-code/connectors/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "connected-a-tool",
+              "title": "Connected one tool",
+              "how": "A connector or MCP server shows as connected in the Connectors tab or in /mcp."
+            },
+            {
+              "key": "used-a-connector",
+              "title": "Had Claude use a connected tool",
+              "how": "You saw a tool call labeled with the connector's name and an answer from it."
+            }
+          ],
+          "sections": [
+            {
+              "id": "what-connectors-are",
+              "title": "What a connector is"
+            },
+            {
+              "id": "add-a-connector",
+              "title": "Add a connector"
+            },
+            {
+              "id": "connector-practice",
+              "title": "Try it: make Claude use the tool"
+            },
+            {
+              "id": "connector-worked-example",
+              "title": "Worked example: one tool, start to finish"
+            },
+            {
+              "id": "cli-or-mcp",
+              "title": "Connector or command-line tool?"
+            },
+            {
+              "id": "connector-safety",
+              "title": "Connect carefully"
+            }
+          ]
+        },
+        {
+          "key": "skills",
+          "num": "05",
+          "title": "Skills: write a process once",
+          "url": "/learn/claude-code/skills/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "wrote-a-skill",
+              "title": "Wrote a skill",
+              "how": "A SKILL.md file exists in a skills folder and you read it through."
+            },
+            {
+              "key": "ran-a-skill",
+              "title": "Ran a skill by name",
+              "how": "You typed the skill's slash command and it ran its steps."
+            }
+          ],
+          "sections": [
+            {
+              "id": "what-a-skill-is",
+              "title": "What a skill is"
+            },
+            {
+              "id": "where-skills-live",
+              "title": "Where skills live"
+            },
+            {
+              "id": "write-your-first-skill",
+              "title": "Write your first skill"
+            },
+            {
+              "id": "use-and-fix-a-skill",
+              "title": "Use it, then improve it"
+            },
+            {
+              "id": "skill-worked-example",
+              "title": "Worked example: a skill for a chore you repeat"
+            },
+            {
+              "id": "skills-from-others",
+              "title": "Skills other people made"
+            },
+            {
+              "id": "skill-or-claude-md",
+              "title": "Skill or CLAUDE.md?"
+            }
+          ]
+        },
+        {
+          "key": "build-the-app",
+          "num": "06",
+          "title": "Build the app and put it online",
+          "url": "/learn/claude-code/build-the-app/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "wrote-plan-file",
+              "title": "Wrote a plan file",
+              "how": "BRIEF.md exists and reflects what you want to build."
+            },
+            {
+              "key": "wrote-acceptance-list",
+              "title": "Wrote an acceptance list",
+              "how": "ACCEPTANCE.md has yes-or-no checks you wrote or approved."
+            },
+            {
+              "key": "app-is-online",
+              "title": "Put your app online",
+              "how": "Your app is live at a real link and you opened it on your phone."
+            }
+          ],
+          "sections": [
+            {
+              "id": "pick-project",
+              "title": "Step 1 · Pick your project"
+            },
+            {
+              "id": "new-folder",
+              "title": "Give it a home"
+            },
+            {
+              "id": "write-brief",
+              "title": "Step 2 · The plan file, with Claude interviewing you"
+            },
+            {
+              "id": "scaffold",
+              "title": "Step 3 · A quick prototype, planned first"
+            },
+            {
+              "id": "first-look",
+              "title": "First look"
+            },
+            {
+              "id": "acceptance-list",
+              "title": "Step 4 · Write your acceptance list"
+            },
+            {
+              "id": "database-and-sign-in",
+              "title": "Optional · When your app needs to remember things"
+            },
+            {
+              "id": "the-loop",
+              "title": "Step 5 · Build and improve: the loop"
+            },
+            {
+              "id": "content-pass",
+              "title": "Pass 1 · Real content"
+            },
+            {
+              "id": "style-pass",
+              "title": "Pass 2 · Make it feel right"
+            },
+            {
+              "id": "phone-pass",
+              "title": "Pass 3 · The phone check"
+            },
+            {
+              "id": "when-broken",
+              "title": "When something breaks: the debugging script"
+            },
+            {
+              "id": "show-someone",
+              "title": "Show a human"
+            },
+            {
+              "id": "what-deploying-is",
+              "title": "Step 6 · What \"deploying\" actually means"
+            },
+            {
+              "id": "netlify-account",
+              "title": "Make a Netlify account"
+            },
+            {
+              "id": "the-drop",
+              "title": "The drop"
+            },
+            {
+              "id": "updating",
+              "title": "Updating your live site"
+            },
+            {
+              "id": "domains",
+              "title": "A word on custom domains"
+            },
+            {
+              "id": "share-it",
+              "title": "Share it (non-optional)"
+            }
+          ]
+        },
+        {
+          "key": "subagents",
+          "num": "07",
+          "title": "Subagents: helpers for big jobs",
+          "url": "/learn/claude-code/subagents/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "ran-a-subagent",
+              "title": "Ran a subagent",
+              "how": "You had a helper do a read-only job and a short report came back."
+            },
+            {
+              "key": "ran-parallel-subagents",
+              "title": "Ran helpers side by side",
+              "how": "You ran two or three subagents in parallel and Claude combined their reports."
+            },
+            {
+              "key": "used-built-in-helper",
+              "title": "Used a built-in helper",
+              "how": "You had the built-in Explore helper do a read-only search and read its short report."
+            }
+          ],
+          "sections": [
+            {
+              "id": "what-a-subagent-is",
+              "title": "What a subagent is"
+            },
+            {
+              "id": "when-to-hand-off",
+              "title": "When to hand a job off"
+            },
+            {
+              "id": "run-one-helper",
+              "title": "Run your first helper"
+            },
+            {
+              "id": "helper-worked-example",
+              "title": "Worked example: one research job, one report"
+            },
+            {
+              "id": "run-several",
+              "title": "Run several side by side"
+            },
+            {
+              "id": "watch-and-stop-helpers",
+              "title": "Watching and stopping helpers"
+            },
+            {
+              "id": "helper-costs",
+              "title": "The honest costs, and making your own"
+            }
+          ]
+        },
+        {
+          "key": "loop-engineering",
+          "num": "08",
+          "title": "Loop engineering and graduation",
+          "url": "/learn/claude-code/loop-engineering/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "set-save-point",
+              "title": "Made a save point",
+              "how": "Git is set up in your project and you made a first checkpoint commit."
+            },
+            {
+              "key": "set-provable-goal",
+              "title": "Set a provable finish line",
+              "how": "You ran /goal with a measurable end, a way to prove it, and a limit, and the goal was met."
+            }
+          ],
+          "sections": [
+            {
+              "id": "what-a-loop-is",
+              "title": "What a loop is"
+            },
+            {
+              "id": "provable-finish-line",
+              "title": "A finish line it can prove"
+            },
+            {
+              "id": "goal-command",
+              "title": "The /goal command"
+            },
+            {
+              "id": "goal-for-your-app",
+              "title": "Set a goal for your app"
+            },
+            {
+              "id": "git",
+              "title": "Save points (git)"
+            },
+            {
+              "id": "watch-a-long-job",
+              "title": "Watching a long job"
+            },
+            {
+              "id": "habit-stack",
+              "title": "The habit stack, on one card"
+            },
+            {
+              "id": "whats-next",
+              "title": "Where to go from here"
+            }
+          ]
+        }
+      ]
     }
   ]
 };

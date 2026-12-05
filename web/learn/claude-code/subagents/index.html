@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 07 · Subagents: helpers for big jobs · HAND Learn</title>
+  <meta name="description" content="What subagents are, when to use them, how to run one or several in parallel, how to watch and stop them, and what they cost.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=93d4ef92">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+</head>
+<body data-lesson="subagents" data-course="claude-code">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
+        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/claude-code/">Course home</a>
+        <a class="nav__link" href="/learn/review/">My review list</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+      <div class="lesson-header__crumbs">
+        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 07 of 08</span>
+      </div>
+      <h1>Subagents: helpers for big jobs</h1>
+      <div class="lesson-header__meta">
+        <span>⏱ About 25 minutes</span>
+        <span>🔍 Hand off the reading, keep your desk clear</span>
+        <span class="lesson-status" data-lesson-status></span>
+      </div>
+    </header>
+
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+          <a class="btn btn--small btn--ghost" href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</a>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#what-a-subagent-is" data-section-link="what-a-subagent-is">What a subagent is</a></li>
+            <li><a href="#when-to-hand-off" data-section-link="when-to-hand-off">When to hand a job off</a></li>
+            <li><a href="#run-one-helper" data-section-link="run-one-helper">Run your first helper</a></li>
+            <li><a href="#helper-worked-example" data-section-link="helper-worked-example">Worked example: one research job, one report</a></li>
+            <li><a href="#run-several" data-section-link="run-several">Run several side by side</a></li>
+            <li><a href="#watch-and-stop-helpers" data-section-link="watch-and-stop-helpers">Watching and stopping helpers</a></li>
+            <li><a href="#helper-costs" data-section-link="helper-costs">The honest costs, and making your own</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
+    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+        Remember the context desk? Some jobs need a lot of reading before they can be
+        answered. Instead of piling all that reading on your desk, you can send a helper
+        to read it and bring back a short report. Those helpers are called
+        <strong>subagents</strong>.
+      </p>
+
+      <p>Prefer to watch first? This module follows the "Subagents" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=1478s" rel="noopener" target="_blank">watch from 24:38</a>.</p>
+
+      <section data-pin id="what-a-subagent-is">
+        <h2>What a subagent is</h2>
+        <p>
+          A subagent is a separate Claude that Claude Code starts for one job. It has its
+          <strong>own</strong> context window, its own desk. All the messy work (searching,
+          opening many files, reading long pages) happens on <em>its</em> desk. When it's
+          finished, only a <strong>summary</strong> comes back to yours.
+        </p>
+        <p>
+          That's the whole idea: the helper does the reading, and your session stays
+          clear.
+        </p>
+        <p>
+          Claude Code already has a few built in. <strong>Explore</strong> is a fast
+          searcher that can look at files but can't change them. <strong>Plan</strong> is
+          the researcher that gathers background while you're in plan mode.
+          <strong>General-purpose</strong> handles multi-step jobs that include making
+          changes. Claude often calls these on its own when a task is broad.
+        </p>
+      </section>
+
+      <section data-pin id="when-to-hand-off">
+        <h2>When to hand a job off</h2>
+        <p>Good jobs for a helper:</p>
+        <ul>
+          <li><strong>Read-heavy questions.</strong> "Where do I mention opening hours across the whole site?"</li>
+          <li><strong>Checks that don't need your conversation.</strong> A fresh pair of eyes reviewing the pages.</li>
+          <li><strong>Side research</strong> you don't want cluttering the main thread.</li>
+        </ul>
+        <p>Poor jobs for a helper:</p>
+        <ul>
+          <li>A tiny question about something already in your chat. Just ask Claude, or use
+            <code>/btw</code> for a quick side question that isn't added to the history.</li>
+          <li>Jobs where the details matter to you as they happen. A helper returns a
+            summary, and summaries lose detail.</li>
+        </ul>
+      </section>
+
+      <section data-pin id="run-one-helper">
+        <h2>Run your first helper</h2>
+        <p>
+          You don't need special syntax. Ask in plain words and name the helper idea. Try
+          this in your app's project:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Use a subagent to read every page in this project and report back in under 12 lines: any facts that disagree between pages (hours, prices, names, phone numbers), and any placeholder text left. The subagent should only read, not change any files.</pre>
+        </div>
+        <p>
+          You'll see Claude start the helper, work for a while, and return with a short
+          report. Notice what <strong>didn't</strong> happen: your conversation didn't fill
+          up with every file the helper opened.
+        </p>
+        <p>
+          Asking for "only read, not change" is a good habit. Edits a subagent makes are
+          not covered by rewind, so use read-only helpers for research and keep the
+          building in your main session.
+        </p>
+        <p><strong>Done when</strong> a short report came back and you can say what the helper looked at.</p>
+      </section>
+
+      <section data-pin id="helper-worked-example">
+        <h2>Worked example: one research job, one report</h2>
+        <p>
+          Your shop's opening hours might appear on several pages, and you suspect they
+          don't all agree. Searching is a pure reading job, so hand it to a helper.
+          Claude Code has a built-in read-only helper for this called Explore. Type:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Use the Explore subagent to find every place in this project that mentions our opening hours. Report back as a short list: the file, and the hours it shows. Say whether they all match. Don't change anything.</pre>
+        </div>
+        <p>
+          <strong>What you'll see:</strong> a line in the conversation showing the
+          helper's name and a short task description while it works.
+          <strong>What comes back:</strong> a short list, for example "home page: 11 to 9;
+          contact page: 11 to 8; footer: 11 to 9. They don't all match."
+        </p>
+        <p>
+          <strong>Why your main session stays clean:</strong> the helper starts with its
+          own empty desk, opens as many files as it needs, and sends back only its
+          summary. Your conversation holds the list, not every page it read. Then, in your
+          main session, say which hours are right and ask Claude to fix the stragglers.
+        </p>
+      </section>
+
+      <section data-pin id="run-several">
+        <h2>Run several side by side</h2>
+        <p>
+          When jobs are independent, you can run helpers at the same time, each on its own
+          desk:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Use three separate subagents in parallel, all read-only: one reviews the wording on every page for mistakes, one checks the site at phone width and lists anything cut off, and one checks that every link and button goes somewhere. Each reports back in under 10 lines. Then combine the three reports into one list of fixes, most important first.</pre>
+        </div>
+        <p>
+          Three small reports come back instead of three long investigations. Claude
+          merges them for you.
+        </p>
+        <p>
+          A good test for whether jobs belong in parallel: <em>does one need the other's
+          answer first?</em> If yes, run them in order. If no, run them side by side.
+        </p>
+      </section>
+
+      <section data-pin id="watch-and-stop-helpers">
+        <h2>Watching and stopping helpers</h2>
+        <p>
+          Helpers can run in the <strong>foreground</strong> (your chat waits for them) or
+          in the <strong>background</strong> (you keep working). Either way you can see
+          what's running:
+        </p>
+        <ul>
+          <li><strong>Desktop app:</strong> open the <strong>Background tasks</strong>
+            pane (from the side panel or the <strong>⋮</strong> menu once something is
+            running). Click an entry to see its output or stop it.</li>
+          <li><strong>Terminal:</strong> type <code>/tasks</code> to list background work,
+            and press <kbd>Ctrl</kbd> + <kbd>B</kbd> to send a running task to the
+            background.</li>
+        </ul>
+        <p>
+          If a background helper needs permission for something, the question appears in
+          your main chat and says which helper is asking. Read it as carefully as any
+          other prompt.
+        </p>
+      </section>
+
+      <section data-pin id="helper-costs">
+        <h2>The honest costs, and making your own</h2>
+        <ul>
+          <li><strong>Helpers use your allowance.</strong> Each makes its own requests,
+            which count toward the same usage limits. Three helpers cost roughly three
+            times the thinking. Use them for jobs worth it.</li>
+          <li><strong>Reports can still be long.</strong> Always ask for a length limit, as
+            in the prompts above.</li>
+          <li><strong>Smaller models suit simple jobs.</strong> A helper that just reads can
+            use a smaller, quicker model and save your limit.</li>
+        </ul>
+        <p>
+          Later, you can make a permanent helper with its own instructions, such as a
+          "page reviewer" that always checks your acceptance list. Just ask:
+          <em>"Create a read-only subagent called page-reviewer that checks the site
+          against ACCEPTANCE.md and reports what fails."</em> Claude saves it in a
+          <code>.claude/agents</code> folder in your project, and it's available from
+          then on.
+        </p>
+      </section>
+
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
+        <div class="checkpoint__head">
+          <p class="eyebrow eyebrow--accent">Checkpoint</p>
+          <h2>Helpers check</h2>
+        </div>
+        <div class="checkpoint__body">
+          <div class="check-list">
+            <label><input type="checkbox"> I ran one subagent on a read-only job and got a short report</label>
+            <label><input type="checkbox"> I ran two or three at once and Claude combined the results</label>
+            <label><input type="checkbox"> I found where to see running helpers (Background tasks pane or <code>/tasks</code>)</label>
+            <label><input type="checkbox"> I told every helper to be read-only and how long its report may be</label>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">1 · Why use a subagent for a big reading job?</p>
+            <label><input type="radio" name="q1" value="a"> It's free</label>
+            <label><input type="radio" name="q1" value="b"> The reading happens on its own context desk, and only a short summary lands on yours</label>
+            <label><input type="radio" name="q1" value="c"> It never makes mistakes</label>
+            <p class="quiz-q__why">The main benefit is a clean session, not a free or perfect result.</p>
+          </div>
+          <div class="quiz-q" data-correct="c">
+            <p class="quiz-q__text">2 · Which jobs fit "run side by side"?</p>
+            <label><input type="radio" name="q2" value="a"> Step two needs the answer from step one</label>
+            <label><input type="radio" name="q2" value="b"> Two helpers editing the same file</label>
+            <label><input type="radio" name="q2" value="c"> Independent checks, like wording, phone layout, and links</label>
+            <p class="quiz-q__why">If one job needs the other's result, run them in order. Independent jobs can share the clock.</p>
+          </div>
+          <div class="quiz-q" data-correct="a">
+            <p class="quiz-q__text">3 · A friend says helpers are free because they have their own desk. What's the catch?</p>
+            <label><input type="radio" name="q3" value="a"> They still count toward your plan's usage limits</label>
+            <label><input type="radio" name="q3" value="b"> They only work on weekends</label>
+            <label><input type="radio" name="q3" value="c"> There is no catch</label>
+            <p class="quiz-q__why">Separate desks keep your session clean, but each helper still does real work that counts against your allowance.</p>
+          </div>
+          <div class="checkpoint__actions">
+            <button class="btn btn--primary" data-check type="button">Complete Module 07</button>
+            <span class="checkpoint__result"></span>
+          </div>
+          <div class="lesson-done" data-lesson-done>Module complete. Saved to your progress.</div>
+        </div>
+      </div>
+      <nav class="lesson-nav">
+        <a href="/learn/claude-code/build-the-app/" class="lesson-nav--prev">
+          <span class="lesson-nav__dir">← Previous</span>
+          <span class="lesson-nav__title">Module 06 · Build the app and put it online</span>
+        </a>
+        <a href="/learn/claude-code/loop-engineering/" class="lesson-nav--next">
+          <span class="lesson-nav__dir">Next →</span>
+          <span class="lesson-nav__title">Module 08 · Loop engineering and graduation</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <button class="stuck-fab" data-stuck-fab type="button">
+    <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
+  </button>
+
+  <div class="modal-backdrop" data-stuck-modal>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
+      <h3>Stuck? That's normal. Let's fix it.</h3>
+      <p data-stuck-intro>
+        Tell us what's happening in your own words: what you tried, what you expected,
+        what you saw instead. A real person at HAND gets this immediately and will reach
+        out.
+      </p>
+      <div class="field">
+        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+      </div>
+      <p data-stuck-done style="display:none">
+        💛 Got it. A real person has been pinged with your note and where you are in the
+        course. They'll reach out soon.
+      </p>
+      <div class="modal__actions">
+        <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/review/">My review list</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=9b48624d" defer></script>
+  <script src="/learn/learn-core.js?v=b2b1bff3" defer></script>
+  <script src="/learn/learn.js?v=c0bbd261" defer></script>
+</body>
+</html>

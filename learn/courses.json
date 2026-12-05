@@ -261,6 +261,187 @@
           "video": null
         }
       ]
+    },
+    {
+      "key": "claude-code",
+      "slug": "claude-code",
+      "status": "draft",
+      "doors": null,
+      "baseline": true,
+      "title": "Build your first app with Claude Code",
+      "short": "Claude Code",
+      "summary": "A free, human-backed course for technical newbies: learn Claude Code from zero and build a real app you can put online. Your progress saves, and a real person at HAND has your back.",
+      "final": "loop-engineering",
+      "mapTagline": "one real app at the end",
+      "homeChips": [
+        "⏱ About 5 hours in all, at your own pace",
+        "🧑‍🤝‍🧑 A real human has your back",
+        "📌 Pin anything to review later"
+      ],
+      "modules": [
+        {
+          "key": "start-here",
+          "title": "Start here: what you'll build and how this works",
+          "desc": "What you'll build, how pins and the I'm stuck button work, and what Claude Code actually is.",
+          "summary": "What you will build in this course, how progress, pins and human help work, and what Claude Code is and is not.",
+          "minutes": 12,
+          "minutesLabel": "About 12 minutes",
+          "tagline": "🛠 Nothing to install yet",
+          "stuckIntro": "Tell us what's happening in your own words: what you tried, what you expected, what you saw instead. A real person at HAND gets this immediately and will reach out. Meanwhile: take a breath, maybe a walk. You're doing fine.",
+          "stuckDone": "💛 Got it. A real person has been pinged with your note and where you are in the course. They'll reach out soon. This lesson is now marked \"stuck\" so nobody forgets about you.",
+          "testOut": true,
+          "video": null
+        },
+        {
+          "key": "setup",
+          "title": "Set up your workspace",
+          "desc": "Install Claude Code on a Mac or Windows computer, sign in, open your first project folder, and say hello.",
+          "summary": "Install the Claude desktop app (or the terminal version) on macOS or Windows, sign in, open a project folder and run a first prompt.",
+          "minutes": 30,
+          "minutesLabel": "About 30 minutes",
+          "tagline": "🛠 You'll install real software today",
+          "stuckIntro": "Installs are the #1 place people get stuck, so you're in good company. Tell us what's happening (which step, what you see on screen) and a real person at HAND will reach out.",
+          "testOut": true,
+          "watch": {
+            "label": "AI LABS: Claude Code tutorial",
+            "url": "https://www.youtube.com/watch?v=Cm-aOd5qSyY",
+            "seconds": 43
+          },
+          "video": null
+        },
+        {
+          "key": "prompting",
+          "title": "Prompting: your first conversation",
+          "desc": "Make a first page, use permission prompts, plan mode and rewind, and learn to ask in ways that get good results.",
+          "summary": "Make your first web page, learn permission modes, plan mode, stopping, queuing and rewinding, and choose a model and effort level.",
+          "minutes": 40,
+          "minutesLabel": "About 40 minutes",
+          "tagline": "🛠 Hands on keyboard: you'll make a real web page",
+          "testOut": true,
+          "watch": {
+            "label": "AI LABS: Claude Code tutorial",
+            "url": "https://www.youtube.com/watch?v=Cm-aOd5qSyY",
+            "seconds": 237
+          },
+          "video": null
+        },
+        {
+          "key": "context",
+          "title": "Context: keeping Claude sharp",
+          "desc": "Understand Claude's short-term memory, and use clear, compact, resume and a lean CLAUDE.md to keep it clean.",
+          "summary": "What the context window is, why long sessions get worse, and how clearing, compacting, resuming and a short CLAUDE.md keep sessions sharp.",
+          "minutes": 25,
+          "minutesLabel": "About 25 minutes",
+          "tagline": "🧠 Keep Claude's desk clear",
+          "testOut": true,
+          "watch": {
+            "label": "AI LABS: Claude Code tutorial",
+            "url": "https://www.youtube.com/watch?v=Cm-aOd5qSyY",
+            "seconds": 484
+          },
+          "video": null
+        },
+        {
+          "key": "connectors",
+          "title": "Connectors: reach your other tools",
+          "desc": "Connect Claude Code to one of your work tools, and learn when a command-line tool beats a connector.",
+          "summary": "Connect Claude Code to another tool through a connector (MCP), see how Claude uses it, and learn when a CLI is the better choice.",
+          "minutes": 20,
+          "minutesLabel": "About 20 minutes",
+          "tagline": "🔌 Reach the tools you already use",
+          "testOut": true,
+          "watch": {
+            "label": "AI LABS: Claude Code tutorial",
+            "url": "https://www.youtube.com/watch?v=Cm-aOd5qSyY",
+            "seconds": 686
+          },
+          "video": null
+        },
+        {
+          "key": "skills",
+          "title": "Skills: write a process once",
+          "desc": "Write a skill so a routine is followed every time, and learn how to use skills other people made safely.",
+          "summary": "Write a SKILL.md file, run it by name, improve it, and install skills from others with care.",
+          "minutes": 25,
+          "minutesLabel": "About 25 minutes",
+          "tagline": "📝 Write a routine once, run it by name",
+          "testOut": true,
+          "watch": {
+            "label": "AI LABS: Claude Code tutorial",
+            "url": "https://www.youtube.com/watch?v=Cm-aOd5qSyY",
+            "seconds": 794
+          },
+          "video": null
+        },
+        {
+          "key": "build-the-app",
+          "title": "Build the app and put it online",
+          "desc": "Plan, prototype, write an acceptance list, build and improve your app, then put it online with a real link.",
+          "summary": "Pick a project, write a plan file, prototype it, write an acceptance list, optionally add a database and sign-in, iterate, and deploy to Netlify.",
+          "minutes": 100,
+          "minutesLabel": "About 100 minutes",
+          "tagline": "🚀 Ends with a link you can text a friend",
+          "stuckIntro": "Debugging is where everyone earns their stripes, and where help matters most. Use the three-line script if you can: what you did, what you expected, what happened instead. A real person at HAND will reach out.",
+          "testOut": true,
+          "watch": {
+            "label": "AI LABS: Claude Code tutorial",
+            "url": "https://www.youtube.com/watch?v=Cm-aOd5qSyY",
+            "seconds": 852
+          },
+          "video": null
+        },
+        {
+          "key": "subagents",
+          "title": "Subagents: helpers for big jobs",
+          "desc": "Hand reading and checking jobs to helpers so your own session stays clear, and run several side by side.",
+          "summary": "What subagents are, when to use them, how to run one or several in parallel, how to watch and stop them, and what they cost.",
+          "minutes": 25,
+          "minutesLabel": "About 25 minutes",
+          "tagline": "🔍 Hand off the reading, keep your desk clear",
+          "testOut": true,
+          "watch": {
+            "label": "AI LABS: Claude Code tutorial",
+            "url": "https://www.youtube.com/watch?v=Cm-aOd5qSyY",
+            "seconds": 1478
+          },
+          "video": null
+        },
+        {
+          "key": "loop-engineering",
+          "title": "Loop engineering and graduation",
+          "desc": "Give Claude a finish line it can prove, run a long job with /goal, set up save points, and graduate.",
+          "summary": "Write a provable finish line, use /goal for long jobs, protect your work with git save points, and finish the course.",
+          "minutes": 30,
+          "minutesLabel": "About 30 minutes",
+          "tagline": "🎓 Ends with a diploma-shaped feeling",
+          "testOut": true,
+          "watch": {
+            "label": "AI LABS: Claude Code tutorial",
+            "url": "https://www.youtube.com/watch?v=Cm-aOd5qSyY",
+            "seconds": 1543
+          },
+          "video": null
+        }
+      ],
+      "legacy": {
+        "course": "claude-code-101",
+        "lessons": {
+          "00-welcome": "start-here",
+          "01-what-is-claude-code": "start-here",
+          "02-set-up": "setup",
+          "03-first-conversation": "prompting",
+          "04-core-skills": "prompting",
+          "05-plan-your-app": "build-the-app",
+          "06-build-and-iterate": "build-the-app",
+          "07-put-it-online": "build-the-app",
+          "08-level-up": "loop-engineering"
+        },
+        "anchors": {
+          "fresh-sessions": "context",
+          "slash-commands": "context",
+          "claude-md": "context"
+        }
+      }
     }
   ]
 }

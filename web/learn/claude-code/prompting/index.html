@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 02 · Prompting: your first conversation · HAND Learn</title>
+  <meta name="description" content="Make your first web page, learn permission modes, plan mode, stopping, queuing and rewinding, and choose a model and effort level.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=93d4ef92">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+</head>
+<body data-lesson="prompting" data-course="claude-code">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
+        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/claude-code/">Course home</a>
+        <a class="nav__link" href="/learn/review/">My review list</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+      <div class="lesson-header__crumbs">
+        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 02 of 08</span>
+      </div>
+      <h1>Prompting: your first conversation</h1>
+      <div class="lesson-header__meta">
+        <span>⏱ About 40 minutes</span>
+        <span>🛠 Hands on keyboard: you'll make a real web page</span>
+        <span class="lesson-status" data-lesson-status></span>
+      </div>
+    </header>
+
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+          <a class="btn btn--small btn--ghost" href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</a>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#first-file" data-section-link="first-file">Job one: make a page</a></li>
+            <li><a href="#iterate" data-section-link="iterate">Job two: change it</a></li>
+            <li><a href="#say-no" data-section-link="say-no">Job three: say no (on purpose)</a></li>
+            <li><a href="#ask-questions" data-section-link="ask-questions">Job four: make it teach you</a></li>
+            <li><a href="#what-just-happened" data-section-link="what-just-happened">What just happened, zoomed out</a></li>
+            <li><a href="#be-specific" data-section-link="be-specific">Skill 1 · Be specific about the outcome</a></li>
+            <li><a href="#small-steps" data-section-link="small-steps">Skill 2 · One thing at a time</a></li>
+            <li><a href="#plan-mode" data-section-link="plan-mode">Skill 3 · Plan mode for anything big</a></li>
+            <li><a href="#permission-modes" data-section-link="permission-modes">Skill 4 · Know your permission modes</a></li>
+            <li><a href="#steer-and-input" data-section-link="steer-and-input">Typing and steering tricks</a></li>
+            <li><a href="#model-and-effort" data-section-link="model-and-effort">Skill 5 · Choose the model and the effort</a></li>
+            <li><a href="#when-weird" data-section-link="when-weird">When things feel weird</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
+    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+        Open Claude Code in your <code>claude-practice</code> folder. In this module you
+        make your first page, watch the permission system work, say "no" on purpose, and
+        pick up the handful of habits that separate fighting the AI from flowing with it.
+      </p>
+
+      <p>Prefer to watch first? This module follows the "Prompting" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=237s" rel="noopener" target="_blank">watch from 3:57</a>.</p>
+
+      <section data-pin id="first-file">
+        <h2>Job one: make a page</h2>
+        <p>First, check the permission mode under the prompt box says <strong>Manual</strong>. Then copy this in exactly as it is (there's a copy button):</p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Create a file called hello.html: a simple, cheerful web page that says "I made this with my own hands (and Claude's)". Give it a soft cream background, one big friendly headline, and today's date. Keep everything in this one file.</pre>
+        </div>
+        <p>Now <strong>watch what happens</strong>, because this is the core rhythm of everything:</p>
+        <ol>
+          <li>Claude thinks for a moment and announces what it's going to do.</li>
+          <li>It <strong>pauses and asks permission</strong> to create the file, showing
+            you the content it wants to write. This is the permission prompt from the
+            Start Here module, live.</li>
+          <li>Read it. You'll be surprised how much of it makes sense. Then approve it.</li>
+          <li>Claude confirms, and <code>hello.html</code> now exists in your folder.
+            Not in a chat window. On your computer.</li>
+        </ol>
+        <p>
+          <strong>Look at your creation:</strong> open the <code>claude-practice</code>
+          folder on your Desktop and double-click <code>hello.html</code>. It opens in
+          your web browser. That's a real web page and you just shipped it to an audience
+          of one. It counts.
+        </p>
+        <p><strong>Done when</strong> <code>hello.html</code> shows your headline in a browser.</p>
+      </section>
+
+      <section data-pin id="iterate">
+        <h2>Job two: change it</h2>
+        <p>
+          Nobody gets things perfect the first time, and with Claude Code you're never
+          supposed to. Building happens in small rounds of <em>describe, build, look,
+          adjust</em>. Try one:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Nice! Now make the headline much bigger, add my name under it (my name is ____), and put a warm orange line under the headline.</pre>
+        </div>
+        <p>
+          Fill in your name before you send it. This time Claude <em>edits</em> the
+          existing file, and the permission prompt shows a <strong>diff</strong>: red
+          lines are being removed, green lines are being added. You don't need to
+          understand every symbol. The shape of it tells the story.
+        </p>
+        <p>
+          Approve, then <strong>refresh the page in your browser</strong> (the circular
+          arrow, or Ctrl+R / Cmd+R). Your change is live. This
+          <em>edit, approve, refresh</em> loop is exactly how you'll build your real app.
+        </p>
+      </section>
+
+      <section data-pin id="say-no">
+        <h2>Job three: say no (on purpose)</h2>
+        <p>
+          The approve button gets all the attention, but the <strong>decline</strong>
+          button is where your power lives. Let's use it deliberately, so the first time
+          is calm and not mid-crisis:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Change the page's background to bright neon green.</pre>
+        </div>
+        <p>
+          When the permission prompt appears, <strong>decline it</strong> (the
+          Reject or No choice; in the terminal, <kbd>Esc</kbd> also declines). Your file
+          is completely untouched (refresh the browser and check), and Claude doesn't
+          sulk. Tell it:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Let's keep the cream background. Sorry, I was testing the reject button. You passed.</pre>
+        </div>
+        <div class="callout">
+          <span class="callout__label">Remember this feeling</span>
+          <p>Nothing happened until you allowed it. You can decline any change, stop any
+          task, and nothing breaks. Claude Code moves fast, but
+          <strong>you hold the keys</strong>.</p>
+        </div>
+      </section>
+
+      <section data-pin id="ask-questions">
+        <h2>Job four: make it teach you</h2>
+        <p>
+          Claude Code isn't just labor. It's the most patient tutor you'll ever have.
+          After any change, you're allowed to ask what just happened:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Open hello.html and walk me through it like I've never seen code: what are the main parts of this file, and what does each one do? Keep it short and friendly.</pre>
+        </div>
+        <p>
+          You never need to feel dumb asking. The learners who grow fastest ask "explain
+          that" constantly. Make it a reflex.
+        </p>
+      </section>
+
+      <section data-pin id="what-just-happened">
+        <h2>What just happened, zoomed out</h2>
+        <p>In one sitting you used every fundamental motion of Claude Code:</p>
+        <ul>
+          <li><strong>Described an outcome</strong> in plain English, and Claude created a file.</li>
+          <li><strong>Reviewed a diff</strong> and approved an edit.</li>
+          <li><strong>Declined a change</strong> and redirected, staying in charge.</li>
+          <li><strong>Asked for an explanation</strong>, turning work into learning.</li>
+        </ul>
+        <p>
+          Everything from here on, including the whole app you'll build, is these four
+          motions repeated with more interesting material. The rest of this module is
+          technique.
+        </p>
+      </section>
+
+      <section data-pin id="be-specific">
+        <h2>Skill 1 · Be specific about the outcome</h2>
+        <p>
+          Claude can't read your mind, but it's excellent at reading your words, so spend
+          your effort on the words. Describe <strong>what the result should look
+          like</strong>, not just that you want one. If you already have the thing Claude
+          needs, hand it over instead of describing it: type <code>@</code> and a file
+          name to pull a file into your message, or paste a screenshot.
+        </p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th>Vague (coin flip)</th><th>Specific (works)</th></tr>
+          <tr><td>"Make it better"</td><td>"Make the headline bigger and change the background to a soft cream"</td></tr>
+          <tr><td>"Add a contact thing"</td><td>"Add a contact section at the bottom with my email and Instagram, centered"</td></tr>
+          <tr><td>"It's broken, fix it"</td><td>"When I click the menu button on my phone, nothing opens. It should show the links."</td></tr>
+          <tr><td>"Make it professional"</td><td>"Calmer colors, more space between sections, fewer exclamation marks"</td></tr>
+        </table>
+        </div>
+        <p>
+          A useful trick: describe it like you're texting a friend who's good at this
+          stuff. You'd naturally include <em>where</em>, <em>what</em>, and <em>what it
+          should end up like</em>. That's the whole skill.
+        </p>
+      </section>
+
+      <section data-pin id="small-steps">
+        <h2>Skill 2 · One thing at a time</h2>
+        <p>
+          Big requests ("build my whole site with a gallery, a shop, a blog, and a
+          newsletter") make big messes, for humans too. Small requests get built,
+          checked, and confirmed in a tight loop:
+        </p>
+        <ul>
+          <li>Ask for <strong>one change</strong>.</li>
+          <li>Look at the result.</li>
+          <li>Then the next one.</li>
+        </ul>
+        <p>
+          Ten small rounds beat one giant round every time. It's faster overall, and when
+          something goes wrong you know exactly which step caused it.
+        </p>
+      </section>
+
+      <section data-pin id="plan-mode">
+        <h2>Skill 3 · Plan mode for anything big</h2>
+        <p>
+          For a small tweak, just ask. For anything that feels big ("restructure my whole
+          page," "add a photo gallery"), use <strong>plan mode</strong>: Claude researches
+          and <strong>proposes a plan without touching your files</strong>. You read the
+          plan in plain English, adjust it, and only then let it build.
+        </p>
+        <ul>
+          <li><strong>How to enter it:</strong> choose <strong>Plan</strong> in the
+            permission mode selector, or start your message with <code>/plan</code>
+            followed by your request. In the terminal, <kbd>Shift</kbd> + <kbd>Tab</kbd>
+            cycles through the modes.</li>
+          <li><strong>What you'll see:</strong> a written plan and a question about how to
+            proceed. Options include approving it (and choosing how much to be asked
+            during the build), or "No, keep planning" so you can say "change step 3
+            first."</li>
+        </ul>
+        <p>
+          Measure twice, cut once, except the measuring is free and takes ninety seconds.
+        </p>
+      </section>
+
+      <section data-pin id="permission-modes">
+        <h2>Skill 4 · Know your permission modes</h2>
+        <p>The mode selector has a few settings. The ones that matter:</p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th>Mode</th><th>What it means</th><th>When</th></tr>
+          <tr><td>Manual</td><td>Asks before edits and commands. You review each diff.</td><td>Now, and whenever you're unsure</td></tr>
+          <tr><td>Accept edits</td><td>File edits happen without asking; other things still ask.</td><td>Later, mid-flow, when reviewing every diff gets tedious</td></tr>
+          <tr><td>Plan</td><td>Read-only: explores and proposes, changes nothing.</td><td>Before anything big</td></tr>
+          <tr><td>Auto</td><td>A separate safety checker reviews each action instead of you, and blocks risky ones.</td><td>Once you trust the flow and want fewer interruptions</td></tr>
+        </table>
+        </div>
+        <p>
+          Auto mode is newer, and it isn't offered everywhere: it depends on your plan
+          and setup. The official docs also say terminal sessions may <em>start</em> in
+          it, so glance at the mode label before your first message.
+        </p>
+        <div class="callout callout--rose">
+          <span class="callout__label">One warning</span>
+          <p>You may also see a "Bypass permissions" option that skips all asking.
+          Leave it alone. It's meant for isolated, throwaway environments. You lose your
+          training wheels <em>and</em> your brakes.</p>
+        </div>
+      </section>
+
+      <section data-pin id="steer-and-input">
+        <h2>Typing and steering tricks</h2>
+        <p>A handful of controls make long prompts and mid-task corrections easy. Where the key differs between the desktop app and the terminal, both are listed.</p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th>You want to</th><th>Do this</th></tr>
+          <tr><td>Write a long prompt on several lines</td><td>Desktop: the docs do not list a line-break key, so try <kbd>Shift</kbd> + <kbd>Enter</kbd> and, if it sends instead, paste your text in already written. Terminal: type <code>\</code> then press Enter, or press <kbd>Ctrl</kbd> + <kbd>J</kbd>. Pasting a block of text also works.</td></tr>
+          <tr><td>Show Claude a screenshot</td><td>Desktop: the <strong>+</strong> button, or drag the picture in. Terminal: copy the image, then <kbd>Ctrl</kbd> + <kbd>V</kbd> (<kbd>Alt</kbd> + <kbd>V</kbd> on Windows).</td></tr>
+          <tr><td>Stop Claude mid-task</td><td>The stop button, or <kbd>Esc</kbd>. Claude keeps the work done so far.</td></tr>
+          <tr><td>Add a thought while it works</td><td>Type it and press Enter. It's queued and sent when Claude reaches a good moment.</td></tr>
+          <tr><td>Park a half-written prompt</td><td>Terminal: <kbd>Ctrl</kbd> + <kbd>S</kbd> stashes what you typed and clears the box; press it again on an empty box to bring it back.</td></tr>
+          <tr><td>Go back to an earlier point</td><td>Type <code>/rewind</code> (terminal: or press <kbd>Esc</kbd> twice on an empty box). Look for a list of earlier prompts to pick from.</td></tr>
+        </table>
+        </div>
+        <p>
+          <strong>Rewind</strong> opens a list of your earlier prompts. Pick one and choose
+          to restore the code, the conversation, or both. It's a safety net for "that last
+          idea was a mistake," and it makes bold experiments cheap. Two limits: it only
+          undoes changes Claude made with its file tools, and it is no substitute for the
+          save points you'll set up in the final module.
+        </p>
+      </section>
+
+      <section data-pin id="model-and-effort">
+        <h2>Skill 5 · Choose the model and the effort</h2>
+        <p>
+          Two dials control how much thinking Claude does, and both trade speed and usage
+          for care:
+        </p>
+        <ul>
+          <li><strong>The model.</strong> Claude comes in sizes. The larger models think
+            harder on tough problems and use your plan's allowance faster. The smaller ones
+            are quicker and lighter for routine jobs. Change it with the model picker, or
+            type <code>/model</code>.</li>
+          <li><strong>The effort level.</strong> Type <code>/effort</code> to set how long
+            Claude thinks before answering. Levels run from <code>low</code> up to
+            <code>max</code>, with a sensible middle as the usual default.</li>
+        </ul>
+        <p>
+          A good rule: leave both alone while you're learning. Turn effort <em>up</em> for
+          a stubborn bug or a tricky change where details are easy to miss. Turn it
+          <em>down</em> for quick back-and-forth like brainstorming. Save the very top for
+          hard problems you want it to chew on alone, because on everyday jobs it tends to
+          overthink.
+        </p>
+      </section>
+
+      <section data-pin id="when-weird">
+        <h2>When things feel weird</h2>
+        <p>A short decision guide for the moments something's off:</p>
+        <ul>
+          <li><strong>Claude is doing something you didn't want.</strong> Press the stop
+            button. Then say what you actually wanted. No harm done.</li>
+          <li><strong>The result looks wrong.</strong> Describe the gap: "I expected X,
+            I'm seeing Y." That sentence is 90% of debugging (the build module goes
+            deeper).</li>
+          <li><strong>Claude seems confused or is going in circles.</strong> If you've
+            corrected the same thing twice and it's still wrong, don't try a third time.
+            Type <code>/clear</code> and re-ask with fresher, more specific words. A fresh
+            session with a good prompt beats a long session with a tired one.</li>
+          <li><strong>You're confused.</strong> Ask Claude to explain, pin the section of
+            this course that's fuzzy, or press <strong>I'm stuck</strong>. All three
+            are winning moves.</li>
+        </ul>
+      </section>
+
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
+        <div class="checkpoint__head">
+          <p class="eyebrow eyebrow--accent">Checkpoint</p>
+          <h2>Did the reps</h2>
+        </div>
+        <div class="checkpoint__body">
+          <div class="check-list">
+            <label><input type="checkbox"> <code>hello.html</code> exists and opens in my browser</label>
+            <label><input type="checkbox"> I approved an edit after reading its diff</label>
+            <label><input type="checkbox"> I declined a change on purpose and the file stayed untouched</label>
+            <label><input type="checkbox"> I asked Claude to explain the file to me</label>
+            <label><input type="checkbox"> I used plan mode (the selector or <code>/plan</code>) and read the plan before approving</label>
+          </div>
+          <div class="quiz-q" data-correct="c">
+            <p class="quiz-q__text">1 · In a diff, what do the green and red lines mean?</p>
+            <label><input type="radio" name="q1" value="a"> Green is code that works, red is code with errors</label>
+            <label><input type="radio" name="q1" value="b"> Green is Claude's code, red is my code</label>
+            <label><input type="radio" name="q1" value="c"> Green is being added, red is being removed</label>
+            <p class="quiz-q__why">A diff is a before/after: red = taken out, green = put in. Reading the shape of diffs gets comfortable fast.</p>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">2 · Which request will get the best result?</p>
+            <label><input type="radio" name="q2" value="a"> "Make my page cooler"</label>
+            <label><input type="radio" name="q2" value="b"> "Make the photos bigger and put them in two columns on desktop"</label>
+            <label><input type="radio" name="q2" value="c"> "Do whatever a professional would do"</label>
+            <p class="quiz-q__why">Specific outcome, specific place. Claude is only as good as the target you give it.</p>
+          </div>
+          <div class="quiz-q" data-correct="c">
+            <p class="quiz-q__text">3 · You want to add a whole new photo-gallery section, a big change. First move?</p>
+            <label><input type="radio" name="q3" value="a"> Ask it to just build everything and hope</label>
+            <label><input type="radio" name="q3" value="b"> Learn JavaScript first</label>
+            <label><input type="radio" name="q3" value="c"> Plan mode: get a proposal, read it, then approve</label>
+            <p class="quiz-q__why">Plan mode explores without touching files. Review the approach before any building starts.</p>
+          </div>
+          <div class="quiz-q" data-correct="a">
+            <p class="quiz-q__text">4 · Claude is mid-task doing something that looks wrong. You should...</p>
+            <label><input type="radio" name="q4" value="a"> Press stop (or Esc), then say what you expected instead</label>
+            <label><input type="radio" name="q4" value="b"> Let it finish, because interrupting is rude</label>
+            <label><input type="radio" name="q4" value="c"> Close your laptop</label>
+            <p class="quiz-q__why">Stopping is always allowed, and Claude keeps what it did so far. Interrupt early, redirect clearly.</p>
+          </div>
+          <div class="checkpoint__actions">
+            <button class="btn btn--primary" data-check type="button">Complete Module 02</button>
+            <span class="checkpoint__result"></span>
+          </div>
+          <div class="lesson-done" data-lesson-done>Module complete. Saved to your progress.</div>
+        </div>
+      </div>
+      <nav class="lesson-nav">
+        <a href="/learn/claude-code/setup/" class="lesson-nav--prev">
+          <span class="lesson-nav__dir">← Previous</span>
+          <span class="lesson-nav__title">Module 01 · Set up your workspace</span>
+        </a>
+        <a href="/learn/claude-code/context/" class="lesson-nav--next">
+          <span class="lesson-nav__dir">Next →</span>
+          <span class="lesson-nav__title">Module 03 · Context: keeping Claude sharp</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <button class="stuck-fab" data-stuck-fab type="button">
+    <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
+  </button>
+
+  <div class="modal-backdrop" data-stuck-modal>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
+      <h3>Stuck? That's normal. Let's fix it.</h3>
+      <p data-stuck-intro>
+        Tell us what's happening in your own words: what you tried, what you expected,
+        what you saw instead. A real person at HAND gets this immediately and will reach
+        out.
+      </p>
+      <div class="field">
+        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+      </div>
+      <p data-stuck-done style="display:none">
+        💛 Got it. A real person has been pinged with your note and where you are in the
+        course. They'll reach out soon.
+      </p>
+      <div class="modal__actions">
+        <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/review/">My review list</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=9b48624d" defer></script>
+  <script src="/learn/learn-core.js?v=b2b1bff3" defer></script>
+  <script src="/learn/learn.js?v=c0bbd261" defer></script>
+</body>
+</html>

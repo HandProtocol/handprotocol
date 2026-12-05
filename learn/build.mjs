@@ -11,8 +11,9 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
   loadRegistry, moduleNum, modulePagePath, fragmentPath, liveCourses, hasPicker, courseHomeUrl, courseHomePath,
-  baselinePath, captionsPath, captionsUrl, scorecardPath, TEST_OUT_MIN_QUESTIONS,
+  baselinePath, captionsPath, captionsUrl, scorecardPath, achievementsPath, watchHref, TEST_OUT_MIN_QUESTIONS,
 } from './lib/registry.mjs';
+import { validateAchievements, achievementsForBrowser } from './lib/achievements.mjs';
 import { parseFragment, markCheckpoint, quizCountsByDoor, tagDoors } from './lib/fragment.mjs';
 import { validateBaseline, baselineForBrowser } from './lib/baseline.mjs';
 import { validateScorecard, scorecardForBrowser, fillScorecard, SCORECARD_SLOT } from './lib/scorecard.mjs';
@@ -29,6 +30,15 @@ export const STATIC_FILES = ['web/learn/learn.js', 'web/learn/style.css'];
 export const stamp = (content) => crypto.createHash('sha256').update(content).digest('hex').slice(0, 8);
 
 const read = (root, rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+
+// A checkpoint button that says "Complete this module" gets the module's
+// number from its place in the course, so reordering never leaves a stale one.
+const COMPLETE_THIS = /(<button\b[^>]*\sdata-check\b[^>]*>)(\s*)Complete this module(\s*<)/g;
+export function numberCompleteButton(html, num) {
+  return html.replace(COMPLETE_THIS, (m, open, pre, post) => `${open}${pre}Complete Module ${num}${post}`);
+}
+
+const escAttr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
 export function parseHome(html) {
   const slots = {};
@@ -50,6 +60,7 @@ export function buildOutputs(root = ROOT) {
   const videos = {};
   const baselines = {};
   const scorecards = {};
+  const achievements = {};
 
   for (const course of reg.courses) {
     const ids = new Map();
@@ -111,6 +122,10 @@ export function buildOutputs(root = ROOT) {
       for (const [, n] of html.matchAll(/>\s*Complete Module (\d+)\s*</g)) {
         if (n !== num) errors.push(`${rel}: the button says "Complete Module ${n}", but ${mod.key} is Module ${num}`);
       }
+      // The fragment's own watch-along link must point where the registry says.
+      if (mod.watch && !html.includes(`href="${escAttr(watchHref(mod.watch))}"`)) {
+        errors.push(`${rel}: has no link to ${watchHref(mod.watch)} (watch in the registry); the two must agree`);
+      }
       if (!mod.scorecard && (slots || /\sdata-scorecard[\s>=]/.test(html))) errors.push(`${rel}: has a scorecard slot, but module ${mod.key} has no scorecard: true`);
       if (mod.video) {
         if (!fs.existsSync(path.join(root, vttRel))) {
@@ -129,7 +144,7 @@ export function buildOutputs(root = ROOT) {
           };
         }
       }
-      let page = parsed.errors.length ? html : markCheckpoint(html);
+      let page = parsed.errors.length ? html : numberCompleteButton(markCheckpoint(html), num);
       if (doorKeys.length) page = tagDoors(page);
       if (mod.scorecard && scorecardDef) page = fillScorecard(page, scorecardDef);
       fragments[`${course.key}/${mod.key}`] = page;
@@ -156,6 +171,17 @@ export function buildOutputs(root = ROOT) {
       known.add('baseline.json');
       errors.push(`${baseRel}: course ${course.key} has baseline: false; set it to true to use this file`);
     }
+    const achRel = achievementsPath(course);
+    if (fs.existsSync(path.join(root, achRel))) {
+      known.add('achievements.json');
+      let def = null;
+      try { def = JSON.parse(read(root, achRel)); } catch (err) { errors.push(`${achRel}: could not be read: ${err.message}`); }
+      if (def) {
+        const problems = validateAchievements(def, course);
+        problems.forEach((e) => errors.push(`${achRel}: ${e}`));
+        if (!problems.length) achievements[course.key] = achievementsForBrowser(def, course);
+      }
+    }
     const dir = path.join(root, 'learn/content', course.key);
     if (fs.existsSync(dir)) {
       for (const f of fs.readdirSync(dir)) {
@@ -168,7 +194,7 @@ export function buildOutputs(root = ROOT) {
   const outputs = new Map();
   const core = read(root, 'learn/lib/core.js');
   const homeUrls = Object.fromEntries(reg.courses.map((c) => [c.key, courseHomeUrl(reg, c)]));
-  const registryJs = renderRegistryJs(reg, sections, homeUrls, baselines, scorecards);
+  const registryJs = renderRegistryJs(reg, sections, homeUrls, baselines, scorecards, achievements);
   const stamps = {
     'style.css': stamp(read(root, 'web/learn/style.css')),
     'learn.js': stamp(read(root, 'web/learn/learn.js')),

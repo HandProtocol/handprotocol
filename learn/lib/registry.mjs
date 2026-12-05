@@ -18,6 +18,9 @@ export const VIDEO_ID_RE = /^[a-z0-9][a-z0-9-]{0,60}$/;
 // Test-out ("Jump to the checkpoint") needs a real quiz: a checklist alone is
 // the learner's own word.
 export const TEST_OUT_MIN_QUESTIONS = 2;
+// A section id, as fragment.mjs reads it from <section data-pin id="...">.
+const SECTION_ID_RE = /^[a-z0-9][a-z0-9-]{0,60}$/;
+const HTTPS_URL_RE = /^https:\/\/[^\s"'<>]+$/;
 
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 
@@ -92,6 +95,17 @@ export function validateRegistry(reg) {
       if (!Number.isInteger(m.minutes) || m.minutes <= 0) errors.push(`${mw}: minutes must be a positive whole number`);
       if (m.testOut !== undefined && typeof m.testOut !== 'boolean') errors.push(`${mw}: testOut must be true or false`);
       if (m.scorecard !== undefined && typeof m.scorecard !== 'boolean') errors.push(`${mw}: scorecard must be true or false`);
+      // A chapter of an outside video that follows this module; the fragment
+      // carries the link (watchHref), and the build checks the two agree.
+      if (m.watch !== undefined) {
+        const w = m.watch;
+        if (!w || typeof w !== 'object' || Array.isArray(w)) errors.push(`${mw}: watch must be { label, url, seconds }`);
+        else {
+          if (!isText(w.label)) errors.push(`${mw}: watch.label is required`);
+          if (typeof w.url !== 'string' || !HTTPS_URL_RE.test(w.url)) errors.push(`${mw}: watch.url must be an https URL`);
+          if (!Number.isInteger(w.seconds) || w.seconds < 0) errors.push(`${mw}: watch.seconds must be a whole number, 0 or more`);
+        }
+      }
       if (m.video !== undefined && m.video !== null) {
         if (typeof m.video !== 'string' || !VIDEO_ID_RE.test(m.video)) {
           errors.push(`${mw}: video must be null or an id of lowercase letters, digits and hyphens`);
@@ -117,6 +131,13 @@ export function validateRegistry(reg) {
     }
   });
 
+  // legacy: how an older course's lessons and section ids map onto this one
+  // (used when learners move over from it). Checked once every course is known.
+  reg.courses.forEach((c) => {
+    if (!c || typeof c !== 'object' || c.legacy === undefined) return;
+    errors.push(...validateLegacy(reg, c));
+  });
+
   for (const [key, owner] of flatKeys) {
     if (slugs.has(key) && !reg.courses.some((c) => c.key === owner && c.slug === key)) {
       errors.push(`course ${owner} module ${key}: clashes with a course slug at /learn/${key}/`);
@@ -139,6 +160,45 @@ export function validateRegistry(reg) {
     errors.push('registry: legacyDefaultCourse must name one of the courses');
   }
   return errors;
+}
+
+function validateLegacy(reg, c) {
+  const where = `course ${c.key} legacy`;
+  const L = c.legacy;
+  const isMap = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  if (!isMap(L)) return [`${where}: must be { course, lessons, anchors }`];
+  const errors = [];
+  const keys = new Set((Array.isArray(c.modules) ? c.modules : []).map((m) => m && m.key));
+  const old = reg.courses.find((o) => o && o.key === L.course);
+  if (!isText(L.course) || !old || L.course === c.key) {
+    errors.push(`${where}: course must name another course in the registry`);
+  }
+  if (!isMap(L.lessons)) errors.push(`${where}: lessons must map each old module key to a module key`);
+  else {
+    for (const [from, to] of Object.entries(L.lessons)) {
+      if (!keys.has(to)) errors.push(`${where}: lessons.${from} is "${to}", not a module of ${c.key}`);
+    }
+    if (old && Array.isArray(old.modules)) {
+      const oldKeys = old.modules.map((m) => m && m.key);
+      for (const k of oldKeys) if (!(k in L.lessons)) errors.push(`${where}: lessons has no entry for ${old.key} module ${k}`);
+      for (const k of Object.keys(L.lessons)) if (!oldKeys.includes(k)) errors.push(`${where}: lessons.${k} is not a module of ${old.key}`);
+    }
+  }
+  if (L.anchors !== undefined) {
+    if (!isMap(L.anchors)) errors.push(`${where}: anchors must map a section id to a module key`);
+    else {
+      for (const [id, to] of Object.entries(L.anchors)) {
+        if (!SECTION_ID_RE.test(id)) errors.push(`${where}: anchors key "${id}" is not a section id`);
+        if (!keys.has(to)) errors.push(`${where}: anchors.${id} is "${to}", not a module of ${c.key}`);
+      }
+    }
+  }
+  return errors;
+}
+
+// The link a fragment carries for a module's watch: the video at its chapter.
+export function watchHref(watch) {
+  return `${watch.url}${watch.url.includes('?') ? '&' : '?'}t=${watch.seconds}s`;
 }
 
 export function loadRegistry(root) {
@@ -195,6 +255,10 @@ export function fragmentPath(course, mod) {
 
 export function baselinePath(course) {
   return `learn/content/${course.key}/baseline.json`;
+}
+
+export function achievementsPath(course) {
+  return `learn/content/${course.key}/achievements.json`;
 }
 
 export function scorecardPath(course) {
