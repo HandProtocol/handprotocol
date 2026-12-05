@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Coach view — HAND Learn</title>
+  <title>Coach view · HAND Learn</title>
   <meta name="description" content="HAND-side view of course learners: where they are, who's stuck, and what they've pinned.">
   <meta name="robots" content="noindex">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css">
+  <link rel="stylesheet" href="/learn/style.css?v=75ba5470">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
@@ -50,7 +50,7 @@
       </form>
 
       <div data-coach-dash style="display:none">
-        <div class="coach-summary" data-coach-summary></div>
+        <dl class="key-value" data-coach-summary></dl>
 
         <p class="eyebrow" style="margin:26px 0 12px">Learners</p>
         <div data-coach-learners></div>
@@ -64,11 +64,12 @@
   <footer class="footer">
     <div class="footer__inner container">
       <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
-      <span>Internal — do not share this page</span>
+      <span>Internal: do not share this page</span>
     </div>
   </footer>
 
-  <script src="/learn/learn-core.js" defer></script>
-  <script src="/learn/learn.js" defer></script>
+  <script src="/learn/registry.js?v=f2dab0d6" defer></script>
+  <script src="/learn/learn-core.js?v=d3cf5851" defer></script>
+  <script src="/learn/learn.js?v=90a7d76f" defer></script>
 </body>
 </html>

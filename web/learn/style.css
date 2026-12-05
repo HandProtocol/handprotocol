@@ -326,8 +326,11 @@ a:hover { color: var(--color-accent-action-hover); }
 
 .pullquote {
   font-family: var(--font-serif); font-style: italic; font-size: 1.25rem;
-  color: var(--color-text); border-left: 3px solid var(--color-accent);
-  padding: 4px 0 4px 20px; margin: 24px 0;
+  color: var(--color-text); margin: 28px 0 24px;
+}
+.pullquote::before {
+  content: ""; display: block; width: 40px; height: 2px;
+  background: var(--color-accent); margin-bottom: 14px;
 }
 
 /* Pin buttons — every pinnable section gets one next to its heading. */
@@ -355,8 +358,8 @@ a:hover { color: var(--color-accent-action-hover); }
 
 /* Callouts */
 .callout {
-  border: 1px solid var(--color-border); border-left: 3px solid var(--color-accent);
-  background: var(--color-bg-warm); border-radius: 0 var(--radius) var(--radius) 0;
+  border: 1px solid var(--color-accent-light);
+  background: var(--color-bg-warm); border-radius: var(--radius);
   padding: 16px 20px; margin: 20px 0;
 }
 .callout p:last-child, .callout ul:last-child { margin-bottom: 0; }
@@ -365,9 +368,9 @@ a:hover { color: var(--color-accent-action-hover); }
   letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-accent-hover);
   display: block; margin-bottom: 7px;
 }
-.callout--teal { border-left-color: var(--color-teal); background: #F6FBFA; }
+.callout--teal { border-color: var(--color-teal-light); background: #F6FBFA; }
 .callout--teal .callout__label { color: var(--color-teal-dark); }
-.callout--rose { border-left-color: var(--color-rose); background: #FDF7FA; }
+.callout--rose { border-color: var(--color-rose-light); background: #FDF7FA; }
 .callout--rose .callout__label { color: var(--color-rose); }
 
 /* Copyable prompt cards */
@@ -555,16 +558,13 @@ a:hover { color: var(--color-accent-action-hover); }
 
 /* ------------------------------------------------------------ coach page -- */
 
-.coach-summary {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px; margin: 24px 0;
+.key-value { margin: 24px 0; max-width: 380px; font-size: 0.9375rem; }
+.key-value__row {
+  display: flex; justify-content: space-between; gap: 16px;
+  padding: 7px 0; border-bottom: 1px solid var(--color-border-light);
 }
-.stat-tile {
-  border: 1px solid var(--color-border); border-radius: var(--radius);
-  padding: 14px 18px; background: var(--color-bg);
-}
-.stat-tile__num { font-size: 1.75rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-.stat-tile__label { font-size: 0.75rem; color: var(--color-text-muted); font-weight: 600; }
+.key-value dt { color: var(--color-text-secondary); }
+.key-value dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .learner-card {
   border: 1px solid var(--color-border); border-radius: var(--radius-lg);

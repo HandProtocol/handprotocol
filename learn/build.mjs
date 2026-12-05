@@ -1,0 +1,169 @@
+#!/usr/bin/env node
+// Builds the HAND Learn pages in web/learn from learn/courses.json and the
+// fragments in learn/content. The output is committed; Netlify does not build.
+//
+//   node learn/build.mjs           write web/learn
+//   node learn/build.mjs --check   exit 1 and list files that are stale, missing or orphaned
+
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { loadRegistry, defaultCourse, modulePagePath, fragmentPath } from './lib/registry.mjs';
+import { parseFragment } from './lib/fragment.mjs';
+import {
+  renderModulePage, renderHomePage, renderReviewPage, renderCoachPage, renderRegistryJs,
+} from './lib/templates.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT_DIR = 'web/learn';
+// Hand-written files in web/learn: not generated, but stamped by content.
+export const STATIC_FILES = ['web/learn/learn.js', 'web/learn/style.css'];
+
+export const stamp = (content) => crypto.createHash('sha256').update(content).digest('hex').slice(0, 8);
+
+const read = (root, rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+
+export function parseHome(html) {
+  const slots = {};
+  const parts = html.split(/^<!-- slot:([a-z]+) -->\n/m);
+  for (let i = 1; i < parts.length; i += 2) slots[parts[i]] = parts[i + 1];
+  for (const name of ['hero', 'about']) {
+    if (slots[name] === undefined) throw new Error(`home.html has no <!-- slot:${name} --> block`);
+  }
+  return slots;
+}
+
+// Returns Map(relative path -> content) of every generated file.
+export function buildOutputs(root = ROOT) {
+  const reg = loadRegistry(root);
+  const errors = [];
+  const fragments = {};
+  const sections = {};
+
+  for (const course of reg.courses) {
+    const ids = new Map();
+    const known = new Set(['home.html']);
+    for (const mod of course.modules) {
+      const rel = fragmentPath(course, mod);
+      known.add(path.basename(rel));
+      if (!fs.existsSync(path.join(root, rel))) { errors.push(`${rel}: missing`); continue; }
+      const html = read(root, rel);
+      const parsed = parseFragment(html);
+      parsed.errors.forEach((e) => errors.push(`${rel}: ${e}`));
+      for (const s of parsed.sections) {
+        if (ids.has(s.id) && ids.get(s.id) !== mod.key) {
+          errors.push(`${rel}: section id "${s.id}" is also used in ${ids.get(s.id)} (ids are unique per course)`);
+        }
+        ids.set(s.id, mod.key);
+      }
+      fragments[`${course.key}/${mod.key}`] = html;
+      sections[`${course.key}/${mod.key}`] = parsed.sections;
+    }
+    const dir = path.join(root, 'learn/content', course.key);
+    if (fs.existsSync(dir)) {
+      for (const f of fs.readdirSync(dir)) {
+        if (!known.has(f)) errors.push(`learn/content/${course.key}/${f}: not a module in the registry`);
+      }
+    }
+  }
+  const main = defaultCourse(reg);
+  const homeRel = `learn/content/${main.key}/home.html`;
+  let home = null;
+  try { home = parseHome(read(root, homeRel)); } catch (err) { errors.push(`${homeRel}: ${err.message}`); }
+  if (errors.length) throw new Error(`HAND Learn build failed:\n  - ${errors.join('\n  - ')}`);
+
+  const outputs = new Map();
+  const core = read(root, 'learn/lib/core.js');
+  const registryJs = renderRegistryJs(reg, sections);
+  const stamps = {
+    'style.css': stamp(read(root, 'web/learn/style.css')),
+    'learn.js': stamp(read(root, 'web/learn/learn.js')),
+    'learn-core.js': stamp(core),
+    'registry.js': stamp(registryJs),
+  };
+  outputs.set(`${OUT_DIR}/learn-core.js`, core);
+  outputs.set(`${OUT_DIR}/registry.js`, registryJs);
+
+  for (const course of reg.courses) {
+    course.modules.forEach((mod, index) => {
+      outputs.set(modulePagePath(course, mod), renderModulePage({
+        course, index, fragment: fragments[`${course.key}/${mod.key}`], stamps,
+      }));
+    });
+  }
+  outputs.set(`${OUT_DIR}/index.html`, renderHomePage({ course: main, home, stamps }));
+  outputs.set(`${OUT_DIR}/review/index.html`, renderReviewPage({ stamps }));
+  outputs.set(`${OUT_DIR}/coach/index.html`, renderCoachPage({ stamps }));
+  return outputs;
+}
+
+function walk(dir, base, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, ent.name);
+    if (ent.isDirectory()) walk(abs, base, out);
+    else out.push(path.relative(base, abs).split(path.sep).join('/'));
+  }
+  return out;
+}
+
+// Lists what differs between the committed tree and a fresh build.
+export function checkOutputs(root, outputs) {
+  const problems = [];
+  for (const [rel, content] of outputs) {
+    const abs = path.join(root, rel);
+    if (!fs.existsSync(abs)) problems.push(`missing  ${rel}`);
+    else if (fs.readFileSync(abs, 'utf8') !== content) problems.push(`stale    ${rel}`);
+  }
+  for (const rel of walk(path.join(root, OUT_DIR), root)) {
+    if (!outputs.has(rel) && !STATIC_FILES.includes(rel)) problems.push(`orphan   ${rel}`);
+  }
+  return problems;
+}
+
+export function writeOutputs(root, outputs) {
+  const written = [];
+  for (const [rel, content] of outputs) {
+    const abs = path.join(root, rel);
+    if (fs.existsSync(abs) && fs.readFileSync(abs, 'utf8') === content) continue;
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, content);
+    written.push(rel);
+  }
+  return written;
+}
+
+function main(argv) {
+  const rootAt = argv.indexOf('--root');
+  const root = rootAt !== -1 ? path.resolve(argv[rootAt + 1]) : ROOT;
+  let outputs;
+  try {
+    outputs = buildOutputs(root);
+  } catch (err) {
+    console.error(err.message);
+    return 1;
+  }
+  if (argv.includes('--check')) {
+    const problems = checkOutputs(root, outputs);
+    if (problems.length) {
+      console.error(`web/learn is out of date with learn/ (run: node learn/build.mjs):\n  ${problems.join('\n  ')}`);
+      return 1;
+    }
+    console.log(`web/learn is up to date (${outputs.size} generated files).`);
+    return 0;
+  }
+  const written = writeOutputs(root, outputs);
+  const orphans = checkOutputs(root, outputs).filter((p) => p.startsWith('orphan'));
+  written.forEach((rel) => console.log(`wrote ${rel}`));
+  console.log(`${written.length} of ${outputs.size} generated files changed.`);
+  if (orphans.length) {
+    console.error(`files in web/learn the build does not make (delete or add to the registry):\n  ${orphans.join('\n  ')}`);
+    return 1;
+  }
+  return 0;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  process.exitCode = main(process.argv.slice(2));
+}

@@ -1,0 +1,66 @@
+// Key parity: the server, the browser and the pages all get their lesson
+// list from learn/courses.json. No literal lesson-key list is left behind.
+
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { REPO, setup } from './helpers/fake-backend.mjs';
+import { buildOutputs } from '../build.mjs';
+
+const reg = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8'));
+const KEYS = reg.courses[0].modules.map((m) => m.key);
+const API_SRC = fs.readFileSync(path.join(REPO, 'netlify/functions/learn-api.js'), 'utf8');
+const CLIENT_SRC = fs.readFileSync(path.join(REPO, 'web/learn/learn.js'), 'utf8');
+const KEY_LITERAL = /['"`]\d\d-[a-z][a-z-]*['"`/]/;
+
+describe('no second lesson list', () => {
+  test('learn-api.js reads the registry and names no lesson or course', () => {
+    assert.match(API_SRC, /require\('\.\.\/\.\.\/learn\/courses\.json'\)/);
+    assert.doesNotMatch(API_SRC, KEY_LITERAL);
+    assert.doesNotMatch(API_SRC, /Build your first app with Claude Code/);
+    assert.doesNotMatch(API_SRC, /claude-code-101/);
+  });
+  test('learn.js reads window.HAND_LEARN and names no lesson', () => {
+    assert.match(CLIENT_SRC, /window\.HAND_LEARN/);
+    assert.doesNotMatch(CLIENT_SRC, KEY_LITERAL);
+    assert.doesNotMatch(CLIENT_SRC, /lesson_key\.slice\(/);
+    assert.doesNotMatch(CLIENT_SRC, /var LESSONS\b/);
+  });
+  test('registry.js carries the same keys, in order, with numbers and URLs', () => {
+    const js = buildOutputs(REPO).get('web/learn/registry.js');
+    const win = {};
+    new Function('window', js)(win);
+    const mods = win.HAND_LEARN.courses[0].modules;
+    assert.deepEqual(mods.map((m) => m.key), KEYS);
+    assert.deepEqual(mods.map((m) => m.num), KEYS.map((k) => k.slice(0, 2)));
+    assert.deepEqual(mods.map((m) => m.url), KEYS.map((k) => `/learn/${k}/`));
+    assert.equal(win.HAND_LEARN.courses[0].final, reg.courses[0].final);
+  });
+});
+
+describe('the API accepts exactly the registry lessons', () => {
+  test('every registry key saves; anything else is refused', async (t) => {
+    const h = setup();
+    t.after(() => h.restore());
+    const { token } = await h.signup();
+    for (const lesson of KEYS) {
+      const r = await h.call({ action: 'progress', lesson, status: 'in_progress', token });
+      assert.equal(r.status, 200, lesson);
+    }
+    for (const lesson of ['09-extra', 'setup', '']) {
+      const r = await h.call({ action: 'progress', lesson, status: 'in_progress', token });
+      assert.equal(r.status, 400, `"${lesson}"`);
+    }
+  });
+  test('the final module in the registry graduates, and alerts name the registry course', async (t) => {
+    const h = setup();
+    t.after(() => h.restore());
+    const { token } = await h.signup();
+    const r = await h.call({ action: 'progress', lesson: reg.courses[0].final, status: 'complete', token });
+    assert.equal(r.status, 200);
+    const sent = JSON.stringify(h.backend);
+    assert.match(sent, /graduated/);
+    assert.match(sent, new RegExp(`Finished: ${reg.courses[0].title}`));
+  });
+});

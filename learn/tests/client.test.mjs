@@ -11,6 +11,7 @@ import { REPO } from './helpers/fake-backend.mjs';
 
 const LEARN_JS = fs.readFileSync(path.join(REPO, 'web/learn/learn.js'), 'utf8');
 const CORE_JS = fs.readFileSync(path.join(REPO, 'web/learn/learn-core.js'), 'utf8');
+const REGISTRY_JS = fs.readFileSync(path.join(REPO, 'web/learn/registry.js'), 'utf8');
 const STORE_KEY = 'hand_learn_v1';
 const LEARNER = { id: 'learner-1', name: 'Test Learner', email: 't@example.com', mode: 'solo' };
 
@@ -50,7 +51,7 @@ async function settle() {
 }
 
 // Boots learn.js on a page. `responses` is (body) => { status, json } or throws.
-function bootPage({ storage, bodyAttrs = {}, selectors = {}, respond, withCore = true }) {
+function bootPage({ storage, bodyAttrs = {}, selectors = {}, respond, withCore = true, withRegistry = true }) {
   const calls = [];
   const toasts = [];
   const docHandlers = {};
@@ -89,6 +90,7 @@ function bootPage({ storage, bodyAttrs = {}, selectors = {}, respond, withCore =
   ctx.window = ctx;
   ctx.self = ctx;
   vm.createContext(ctx);
+  if (withRegistry) vm.runInContext(REGISTRY_JS, ctx);
   if (withCore) vm.runInContext(CORE_JS, ctx);
   vm.runInContext(LEARN_JS, ctx);
   docHandlers.DOMContentLoaded();
@@ -260,7 +262,7 @@ describe('checkpoint wiring', () => {
     await settle();
     dom.button.handlers.click();
     await settle();
-    assert.match(dom.result.textContent, /look at the highlighted answers/);
+    assert.match(dom.result.textContent, /look at the highlighted answers/i);
     assert.ok(dom.quizzes[0].classList.has('is-wrong'));
     assert.ok(dom.quizzes[1].classList.has('is-wrong'));
     assert.equal(page.calls.filter((c) => c.action === 'progress').length, 0);
@@ -276,7 +278,7 @@ describe('checkpoint wiring', () => {
     });
     await settle();
     dom.button.handlers.click();
-    assert.match(dom.result.textContent, /tick off each task/);
+    assert.match(dom.result.textContent, /tick off each task/i);
   });
 });
 
@@ -293,6 +295,23 @@ describe('core loading', () => {
     vm.runInContext(CORE_JS, page.ctx);
     page.headScripts[0].onload();
     await settle();
+  });
+  test('an old cached page without the registry tag fetches registry.js, then both', async () => {
+    const page = bootPage({
+      storage: {},
+      bodyAttrs: { 'data-page': 'review' },
+      respond: () => okState(),
+      withCore: false,
+      withRegistry: false,
+    });
+    assert.deepEqual(page.headScripts.map((s) => s.src), ['/learn/learn-core.js']);
+    vm.runInContext(CORE_JS, page.ctx);
+    page.headScripts[0].onload();
+    assert.deepEqual(page.headScripts.map((s) => s.src), ['/learn/learn-core.js', '/learn/registry.js']);
+    vm.runInContext(REGISTRY_JS, page.ctx);
+    page.headScripts[1].onload();
+    await settle();
+    assert.equal(page.ctx.HAND_LEARN.courses[0].modules.length, 9);
   });
   test('learn.js parses', () => {
     assert.doesNotThrow(() => new vm.Script(LEARN_JS));

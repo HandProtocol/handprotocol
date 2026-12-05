@@ -1,0 +1,242 @@
+// learn/build.mjs: built pages match the hand-written ones at the legacy
+// commit except for a declared list of differences; --check catches stale,
+// missing and orphaned output; every legacy pin anchor survives.
+
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { REPO } from './helpers/fake-backend.mjs';
+import { buildOutputs, checkOutputs, stamp, parseHome } from '../build.mjs';
+import { loadRegistry, defaultCourse, moduleNum, moduleUrl, modulePagePath } from '../lib/registry.mjs';
+import { LEGACY_REF, gitShow } from '../lib/legacy.mjs';
+import { sliceArticle, COPY_FIXES } from '../scripts/extract-legacy.mjs';
+
+const outputs = buildOutputs(REPO);
+const reg = loadRegistry(REPO);
+const course = defaultCourse(reg);
+const norm = (s) => s.replace(/\s+/g, ' ').trim();
+const legacy = (rel) => gitShow(REPO, LEGACY_REF, rel);
+
+// Every way a built page may differ from the hand-written page at LEGACY_REF.
+// Each entry: what it is, and how the comparison neutralises it.
+export const DECLARED_DIFFERENCES = [
+  { what: 'asset tags: stylesheet and scripts carry ?v=<sha256 prefix>; registry.js and learn-core.js load before learn.js',
+    mask: /<link rel="stylesheet" href="\/learn\/style\.css(\?v=[0-9a-f]{8})?">|<script src="\/learn\/[a-z-]+\.js(\?v=[0-9a-f]{8})?" defer><\/script>/g },
+  { what: 'lesson nav is generated: same links and labels, titles are the full module titles',
+    mask: /<nav class="lesson-nav">[\s\S]*?<\/nav>/g },
+  { what: 'page titles use " · " (or ": " on the home page) instead of an em dash',
+    fix: [[' — HAND Learn</title>', ' · HAND Learn</title>'], ['<title>HAND Learn — ', '<title>HAND Learn: ']] },
+  { what: 'chrome and home copy: em dashes rewritten (registry strings, stuck modal, home prose)',
+    fix: COPY_FIXES },
+  { what: 'auth card, review intro and coach footer copy: em dashes rewritten',
+    fix: [
+      ['Just for this course — don\'t reuse', 'Just for this course. Don\'t reuse'],
+      ['Start learning — it\'s free', 'Start learning, it\'s free'],
+      ['team@handprotocol.org</a> — a human will', 'team@handprotocol.org</a>. A human will'],
+      ['pinned while learning — the "I sort of get it" list', 'pinned while learning: the "I sort of get it" list'],
+      ['Internal — do not share this page', 'Internal: do not share this page'],
+    ] },
+  { what: 'coach password hint removed (Phase 0, already on this branch)',
+    fix: [['<p class="field__hint">Same operator credentials as the demos portfolio, unless a dedicated LEARN_COACH_PASSWORD is set.</p>', '']] },
+  { what: 'coach summary is a <dl class="key-value"> instead of a stat-tile grid',
+    fix: [['<div class="coach-summary" data-coach-summary></div>', '<dl class="key-value" data-coach-summary></dl>']] },
+];
+
+function comparable(html, applyFixes) {
+  let s = html;
+  for (const d of DECLARED_DIFFERENCES) if (d.mask) s = s.replace(d.mask, '[masked]');
+  s = norm(s).replace(/(\[masked\] ?)+/g, '[masked] ');
+  if (applyFixes) {
+    for (const d of DECLARED_DIFFERENCES) {
+      for (const [before, after] of d.fix || []) s = s.split(norm(before)).join(norm(after));
+    }
+  }
+  return s.replace(/ {2,}/g, ' ');
+}
+
+function firstDiff(a, b) {
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return `at ${i}:\n  legacy: …${a.slice(Math.max(0, i - 60), i + 80)}\n  built:  …${b.slice(Math.max(0, i - 60), i + 80)}`;
+}
+
+describe('round trip against the hand-written pages', () => {
+  test(`legacy commit ${LEGACY_REF.slice(0, 9)} is reachable`, () => {
+    assert.match(legacy('web/learn/index.html'), /<title>HAND Learn/);
+  });
+
+  course.modules.forEach((mod, i) => {
+    const rel = modulePagePath(course, mod);
+    test(`${mod.key}: article body is unchanged`, () => {
+      const before = legacy(rel);
+      assert.equal(norm(sliceArticle(outputs.get(rel))), norm(sliceArticle(before)));
+    });
+    test(`${mod.key}: the rest of the page differs only as declared`, () => {
+      const a = comparable(legacy(rel), true);
+      const b = comparable(outputs.get(rel), false);
+      assert.ok(a === b, firstDiff(a, b));
+    });
+    test(`${mod.key}: lesson nav keeps its links and labels`, () => {
+      const nav = (html) => /<nav class="lesson-nav">([\s\S]*?)<\/nav>/.exec(html)[1];
+      const links = (html) => [...nav(html).matchAll(/<a href="([^"]+)" class="([^"]+)">\s*<span class="lesson-nav__dir">([^<]+)<\/span>/g)]
+        .map((m) => m.slice(1).join(' '));
+      assert.deepEqual(links(outputs.get(rel)), links(legacy(rel)));
+      const titles = [...nav(outputs.get(rel)).matchAll(/lesson-nav__title">([^<]+)</g)].map((m) => m[1]);
+      const expect = [
+        i > 0 ? `Module ${moduleNum(i - 1)} · ${course.modules[i - 1].title.replace(/&/g, '&amp;')}` : 'Course home',
+        i < course.modules.length - 1 ? `Module ${moduleNum(i + 1)} · ${course.modules[i + 1].title.replace(/&/g, '&amp;')}` : 'Back to course home',
+      ];
+      assert.deepEqual(titles, expect);
+    });
+  });
+
+  for (const rel of ['web/learn/index.html', 'web/learn/review/index.html', 'web/learn/coach/index.html']) {
+    test(`${rel}: differs only as declared`, () => {
+      const a = comparable(legacy(rel), true);
+      const b = comparable(outputs.get(rel), false);
+      assert.ok(a === b, firstDiff(a, b));
+    });
+  }
+
+  test('every declared text fix is used by some page', () => {
+    const pages = [...outputs.keys()].filter((k) => k.endsWith('.html'));
+    const all = pages.map((rel) => norm(legacy(rel))).join('\n');
+    for (const d of DECLARED_DIFFERENCES) {
+      for (const [before] of d.fix || []) assert.ok(all.includes(norm(before)), `unused fix: ${before}`);
+    }
+  });
+});
+
+describe('generated chrome', () => {
+  test('crumbs read "Module N of M" from registry order; the final module says so', () => {
+    course.modules.forEach((mod, i) => {
+      const html = outputs.get(modulePagePath(course, mod));
+      const final = mod.key === course.final ? ' · Final module' : '';
+      assert.ok(html.includes(`<span>Module ${moduleNum(i)} of 08${final}</span>`), mod.key);
+      assert.ok(html.includes(`<body data-lesson="${mod.key}">`));
+    });
+  });
+  test('every page stamps its assets with the hash of their content', () => {
+    const want = {
+      'style.css': stamp(fs.readFileSync(path.join(REPO, 'web/learn/style.css'), 'utf8')),
+      'learn.js': stamp(fs.readFileSync(path.join(REPO, 'web/learn/learn.js'), 'utf8')),
+      'learn-core.js': stamp(fs.readFileSync(path.join(REPO, 'learn/lib/core.js'), 'utf8')),
+      'registry.js': stamp(outputs.get('web/learn/registry.js')),
+    };
+    const pages = [...outputs.keys()].filter((k) => k.endsWith('.html'));
+    assert.equal(pages.length, 12);
+    for (const rel of pages) {
+      const html = outputs.get(rel);
+      for (const [name, hash] of Object.entries(want)) {
+        assert.ok(html.includes(`/learn/${name}?v=${hash}"`), `${rel} stamps ${name}`);
+      }
+      assert.ok(!/(src|href)="\/learn\/[a-z-]+\.(js|css)"/.test(html), `${rel} has an unstamped asset`);
+      const order = ['registry.js', 'learn-core.js', 'learn.js'].map((n) => html.indexOf(`src="/learn/${n}?`));
+      assert.deepEqual([...order].sort((a, b) => a - b), order, `${rel} script order`);
+    }
+  });
+  test('learn-core.js is copied from learn/lib/core.js', () => {
+    assert.equal(outputs.get('web/learn/learn-core.js'), fs.readFileSync(path.join(REPO, 'learn/lib/core.js'), 'utf8'));
+  });
+  test('home page counts and module map come from the registry', () => {
+    const html = outputs.get('web/learn/index.html');
+    assert.ok(html.includes('<span>📚 9 modules</span>'));
+    assert.ok(html.includes('<span data-progress-label>0 of 9 modules complete</span>'));
+    assert.ok(html.includes('<h2>Nine modules, one real app at the end</h2>'));
+    const cards = [...html.matchAll(/<a class="module-card" data-lesson="([^"]+)" href="([^"]+)">/g)].map((m) => [m[1], m[2]]);
+    assert.deepEqual(cards, course.modules.map((m) => [m.key, moduleUrl(course, m)]));
+    assert.ok(html.includes(`data-resume-link href="/learn/00-welcome/"`));
+  });
+  test('home.html needs both slots', () => {
+    assert.throws(() => parseHome('<!-- slot:hero -->\n<p>x</p>\n'), /slot:about/);
+  });
+});
+
+describe('legacy pin anchors', () => {
+  const fixture = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/tests/fixtures/legacy-anchors.json'), 'utf8'));
+  const ids = Object.values(fixture.modules).flat();
+  test('the fixture lists 49 unique anchors over nine modules', () => {
+    assert.equal(Object.keys(fixture.modules).length, 9);
+    assert.equal(ids.length, 49);
+    assert.equal(new Set(ids).size, 49);
+  });
+  test('every anchor is still a pinnable section on its module page and in registry.js', () => {
+    const js = outputs.get('web/learn/registry.js');
+    const sandbox = { window: {} };
+    new Function('window', js)(sandbox.window);
+    const mods = sandbox.window.HAND_LEARN.courses[0].modules;
+    for (const [key, anchors] of Object.entries(fixture.modules)) {
+      const html = outputs.get(`web/learn/${key}/index.html`);
+      for (const id of anchors) assert.ok(html.includes(`<section data-pin id="${id}">`), `${key}#${id}`);
+      assert.deepEqual(mods.find((m) => m.key === key).sections.map((s) => s.id), anchors);
+    }
+  });
+});
+
+describe('build --check', () => {
+  const tmpRoot = () => {
+    const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'learn-build-'));
+    for (const rel of ['learn/courses.json', 'learn/content', 'learn/lib/core.js', 'web/learn']) {
+      fs.cpSync(path.join(REPO, rel), path.join(dir, rel), { recursive: true });
+    }
+    return dir;
+  };
+  const problems = (root) => checkOutputs(root, buildOutputs(root));
+
+  test('the committed tree is up to date with no orphans', () => {
+    assert.deepEqual(checkOutputs(REPO, outputs), []);
+  });
+  test('a fragment edit without a rebuild is stale', (t) => {
+    const root = tmpRoot();
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const f = path.join(root, 'learn/content/claude-code-101/03-first-conversation.html');
+    fs.appendFileSync(f, '<p>One more line.</p>\n');
+    assert.deepEqual(problems(root), ['stale    web/learn/03-first-conversation/index.html']);
+  });
+  test('a registry edit without a rebuild is stale, and the CLI exits 1 listing files', (t) => {
+    const root = tmpRoot();
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const file = path.join(root, 'learn/courses.json');
+    const r = JSON.parse(fs.readFileSync(file, 'utf8'));
+    r.courses[0].modules[5].title = 'Plan the app';
+    fs.writeFileSync(file, JSON.stringify(r, null, 2));
+    const list = problems(root);
+    for (const rel of ['web/learn/registry.js', 'web/learn/index.html', 'web/learn/04-core-skills/index.html',
+      'web/learn/05-plan-your-app/index.html', 'web/learn/06-build-and-iterate/index.html']) {
+      assert.ok(list.some((p) => p.endsWith(rel)), rel);
+    }
+    const run = spawnSync(process.execPath, [path.join(REPO, 'learn/build.mjs'), '--check', '--root', root], { encoding: 'utf8' });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /out of date[\s\S]*stale +web\/learn\/05-plan-your-app\/index\.html/);
+  });
+  test('an extra page in web/learn is an orphan; a deleted output is missing', (t) => {
+    const root = tmpRoot();
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    fs.mkdirSync(path.join(root, 'web/learn/old-module'));
+    fs.writeFileSync(path.join(root, 'web/learn/old-module/index.html'), '<p>old</p>');
+    fs.rmSync(path.join(root, 'web/learn/registry.js'));
+    assert.deepEqual(problems(root).sort(), ['missing  web/learn/registry.js', 'orphan   web/learn/old-module/index.html']);
+  });
+  test('a broken fragment or a stray content file fails the build with a clear message', (t) => {
+    const root = tmpRoot();
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const f = path.join(root, 'learn/content/claude-code-101/04-core-skills.html');
+    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('data-correct="b"', 'data-correct="z"')
+      .replace('id="plan-mode"', 'id="be-specific"'));
+    fs.writeFileSync(path.join(root, 'learn/content/claude-code-101/09-extra.html'), '');
+    assert.throws(() => buildOutputs(root), (err) =>
+      /04-core-skills\.html: quiz question 1: data-correct="z" matches none/.test(err.message) &&
+      /section id "be-specific" is used twice/.test(err.message) &&
+      /09-extra\.html: not a module in the registry/.test(err.message));
+  });
+  test('a module id reused in another module of the course fails', (t) => {
+    const root = tmpRoot();
+    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+    const f = path.join(root, 'learn/content/claude-code-101/05-plan-your-app.html');
+    const first = /<section data-pin id="([^"]+)"/.exec(fs.readFileSync(path.join(REPO, 'learn/content/claude-code-101/00-welcome.html'), 'utf8'))[1];
+    fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/<section data-pin id="[^"]+"/, `<section data-pin id="${first}"`));
+    assert.throws(() => buildOutputs(root), new RegExp(`"${first}" is also used in 00-welcome`));
+  });
+});

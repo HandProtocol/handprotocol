@@ -205,10 +205,11 @@ describe('browser copy', () => {
     let checked = 0;
     for (const page of pages) {
       const html = fs.readFileSync(page, 'utf8');
-      const learn = html.indexOf('src="/learn/learn.js"');
+      // Pages may carry a ?v=<hash> cache stamp.
+      const learn = html.search(/src="\/learn\/learn\.js(\?v=[0-9a-f]{8})?"/);
       if (learn === -1) continue;
       checked++;
-      const coreAt = html.indexOf('src="/learn/learn-core.js"');
+      const coreAt = html.search(/src="\/learn\/learn-core\.js(\?v=[0-9a-f]{8})?"/);
       assert.ok(coreAt !== -1 && coreAt < learn, `${path.relative(REPO, page)} loads learn-core.js before learn.js`);
     }
     assert.ok(checked >= 12, `found ${checked} pages`);

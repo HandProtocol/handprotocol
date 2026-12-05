@@ -9,23 +9,40 @@
   var API = '/.netlify/functions/learn-api';
   var STORE_KEY = 'hand_learn_v1';
 
-  var LESSONS = [
-    { key: '00-welcome', num: '00', title: 'Welcome & how this works' },
-    { key: '01-what-is-claude-code', num: '01', title: 'What is Claude Code?' },
-    { key: '02-set-up', num: '02', title: 'Set up your workspace' },
-    { key: '03-first-conversation', num: '03', title: 'Your first conversation' },
-    { key: '04-core-skills', num: '04', title: 'The skills that matter' },
-    { key: '05-plan-your-app', num: '05', title: 'Plan your app' },
-    { key: '06-build-and-iterate', num: '06', title: 'Build and iterate' },
-    { key: '07-put-it-online', num: '07', title: 'Put it online' },
-    { key: '08-level-up', num: '08', title: 'Level up & graduate' },
-  ];
+  // Courses and modules come from /learn/registry.js, built from
+  // learn/courses.json (window.HAND_LEARN). Module number is its position.
+  function registry() { return window.HAND_LEARN || null; }
+
+  function course() {
+    var r = registry();
+    if (!r) return null;
+    for (var i = 0; i < r.courses.length; i++) {
+      if (r.courses[i].key === r.defaultCourse) return r.courses[i];
+    }
+    return r.courses[0] || null;
+  }
+
+  function lessons() {
+    var c = course();
+    return c ? c.modules : [];
+  }
+
+  function lessonFor(key) {
+    var list = lessons();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].key === key) return list[i];
+    }
+    return null;
+  }
 
   function lessonTitle(key) {
-    for (var i = 0; i < LESSONS.length; i++) {
-      if (LESSONS[i].key === key) return LESSONS[i].title;
-    }
-    return key;
+    var lesson = lessonFor(key);
+    return lesson ? lesson.title : key;
+  }
+
+  function lessonUrl(key) {
+    var lesson = lessonFor(key);
+    return lesson ? lesson.url : '/learn/' + key + '/';
   }
 
   // ----------------------------------------------------------------- state --
@@ -226,7 +243,7 @@
   }
 
   function relTime(iso) {
-    if (!iso) return '—';
+    if (!iso) return 'never';
     var diff = Date.now() - new Date(iso).getTime();
     var mins = Math.round(diff / 60000);
     if (mins < 2) return 'just now';
@@ -396,8 +413,8 @@
       var modeNode = card.querySelector('[data-signed-mode]');
       if (modeNode) {
         modeNode.textContent = store.learner.mode === 'guided'
-          ? 'Guided — you’re walking through this with a HAND human.'
-          : 'Self-serve — go at your own pace. A human is one button away.';
+          ? 'Guided: you’re walking through this with a HAND human.'
+          : 'Self-serve: go at your own pace. A human is one button away.';
       }
     }
   }
@@ -405,9 +422,10 @@
   // ----------------------------------------------------------- module map --
 
   function firstOpenLesson() {
-    for (var i = 0; i < LESSONS.length; i++) {
-      var p = progressFor(LESSONS[i].key);
-      if (!p || p.status !== 'complete') return LESSONS[i].key;
+    var list = lessons();
+    for (var i = 0; i < list.length; i++) {
+      var p = progressFor(list[i].key);
+      if (!p || p.status !== 'complete') return list[i].key;
     }
     return null;
   }
@@ -430,7 +448,7 @@
         if (state) state.textContent = 'Complete ✓';
       } else if (p && p.status === 'stuck') {
         card.classList.add('is-stuck', 'is-active');
-        if (state) state.textContent = 'Stuck — help is coming';
+        if (state) state.textContent = 'Stuck, help is coming';
       } else if (key === nextKey) {
         card.classList.add('is-active');
         if (state) state.textContent = p ? 'In progress' : 'Up next';
@@ -439,29 +457,30 @@
       }
     });
 
+    var total = lessons().length;
     var wrap = document.querySelector('[data-course-progress]');
-    if (wrap) {
-      var pct = Math.round((completed / LESSONS.length) * 100);
+    if (wrap && total) {
+      var pct = Math.round((completed / total) * 100);
       wrap.classList.toggle('is-visible', completed > 0 || signedIn());
       var fill = wrap.querySelector('.course-progress__fill');
       if (fill) fill.style.width = pct + '%';
       var label = wrap.querySelector('[data-progress-label]');
       if (label) {
-        label.textContent = completed === LESSONS.length
-          ? 'All ' + LESSONS.length + ' modules complete — you did it! 🎓'
-          : completed + ' of ' + LESSONS.length + ' modules complete';
+        label.textContent = completed === total
+          ? 'All ' + total + ' modules complete. You did it! 🎓'
+          : completed + ' of ' + total + ' modules complete';
       }
     }
 
     var resume = document.querySelector('[data-resume-link]');
-    if (resume) {
+    if (resume && total) {
       if (nextKey) {
-        resume.href = '/learn/' + nextKey + '/';
+        resume.href = lessonUrl(nextKey);
         resume.textContent = completed > 0
           ? 'Continue: ' + lessonTitle(nextKey) + ' →'
           : 'Start the course →';
       } else {
-        resume.href = '/learn/08-level-up/';
+        resume.href = lessonUrl(course().final);
         resume.textContent = 'Revisit the final module →';
       }
     }
@@ -502,7 +521,7 @@
 
       function setPinned(pinned) {
         btn.classList.toggle('is-pinned', pinned);
-        btn.title = pinned ? 'Pinned — click to mark reviewed' : 'Pin for review later';
+        btn.title = pinned ? 'Pinned. Click to mark reviewed' : 'Pin for review later';
       }
 
       var existing = openPinFor(lessonKey, anchor);
@@ -513,7 +532,7 @@
 
       btn.addEventListener('click', function () {
         if (!signedIn()) {
-          toast('Create a free account on the course home to save pins — it takes 20 seconds.');
+          toast('Create a free account on the course home to save pins. It takes 20 seconds.');
           return;
         }
         var pinned = btn.classList.contains('is-pinned');
@@ -523,7 +542,7 @@
           noteInput.focus();
           api('pin', { lesson: lessonKey, anchor: anchor, title: title })
             .then(function (json) { setSession(json); toast('Pinned for review. Find it under “My review list.”'); })
-            .catch(function () { setPinned(false); toast('Could not save that pin — try again.'); });
+            .catch(function () { setPinned(false); toast('Could not save that pin. Try again.'); });
         } else {
           setPinned(false);
           noteWrap.classList.remove('is-visible');
@@ -541,7 +560,7 @@
             noteWrap.classList.remove('is-visible');
             toast('Note saved with your pin.');
           })
-          .catch(function () { toast('Could not save the note — try again.'); });
+          .catch(function () { toast('Could not save the note. Try again.'); });
       }
       noteSave.addEventListener('click', saveNote);
       noteInput.addEventListener('keydown', function (e) {
@@ -561,7 +580,7 @@
         chip.textContent = 'Complete ✓';
         chip.classList.add('is-visible', 'lesson-status--complete');
       } else if (p && p.status === 'stuck') {
-        chip.textContent = 'Marked stuck — help is on the way';
+        chip.textContent = 'Marked stuck: help is on the way';
         chip.classList.add('is-visible', 'lesson-status--stuck');
       }
     }
@@ -576,7 +595,7 @@
         .then(function (json) {
           setSession(json);
           renderLessonStatus(lessonKey);
-          toast('Progress saved — module complete! 🎉');
+          toast('Progress saved. Module complete! 🎉');
         })
         .catch(function (err) {
           if (isPermanentFailure(err)) {
@@ -642,10 +661,10 @@
         result.className = 'checkpoint__result is-pass';
         saveLessonComplete(lessonKey, grade.checkpoint);
       } else if (grade.outcome === 'retry_tasks') {
-        result.textContent = 'Almost — tick off each task above once you’ve done it.';
+        result.textContent = 'Almost there. Tick off each task above once you’ve done it.';
         result.className = 'checkpoint__result is-retry';
       } else {
-        result.textContent = 'Almost — look at the highlighted answers and try again. No penalty.';
+        result.textContent = 'Almost there. Look at the highlighted answers and try again. No penalty.';
         result.className = 'checkpoint__result is-retry';
       }
     });
@@ -698,7 +717,7 @@
           renderLessonStatus(lessonKey);
         })
         .catch(function () {
-          toast('Could not send that — check your connection and try again.');
+          toast('Could not send that. Check your connection and try again.');
         })
         .finally(function () { send.disabled = false; });
     });
@@ -730,9 +749,10 @@
         var item = el('div', 'pin-item' + (p.resolved_at ? ' is-resolved' : ''));
         var html =
           '<div class="pin-item__row"><div>' +
-          '<div class="pin-item__module">Module ' + esc(p.lesson_key.slice(0, 2)) + ' · ' +
+          '<div class="pin-item__module">' +
+          (lessonFor(p.lesson_key) ? 'Module ' + esc(lessonFor(p.lesson_key).num) + ' · ' : '') +
           esc(lessonTitle(p.lesson_key)) + '</div>' +
-          '<div class="pin-item__title"><a href="/learn/' + esc(p.lesson_key) + '/#' +
+          '<div class="pin-item__title"><a href="' + esc(lessonUrl(p.lesson_key)) + '#' +
           esc(p.anchor) + '">' + esc(p.title || p.anchor) + '</a></div>' +
           (p.note ? '<div class="pin-item__note">“' + esc(p.note) + '”</div>' : '') +
           '</div>';
@@ -745,8 +765,8 @@
         if (resolve) {
           resolve.addEventListener('click', function () {
             api('unpin', { lesson: p.lesson_key, anchor: p.anchor })
-              .then(function (json) { setSession(json); render(); toast('Nice — marked as reviewed.'); })
-              .catch(function () { toast('Could not update that pin — try again.'); });
+              .then(function (json) { setSession(json); render(); toast('Nice, marked as reviewed.'); })
+              .catch(function () { toast('Could not update that pin. Try again.'); });
           });
         }
         return item;
@@ -822,7 +842,7 @@
         return Object.keys(prog).filter(function (k) { return prog[k].status === 'stuck'; });
       }
 
-      // Summary tiles
+      // Summary, as a plain key-value list
       var active7 = data.learners.filter(function (l) {
         return now - new Date(l.last_seen_at).getTime() < 7 * 86400000;
       }).length;
@@ -836,10 +856,10 @@
         [stuckCount, 'Flagged stuck'],
         [gradCount, 'Graduated'],
       ].forEach(function (pair) {
-        var tile = el('div', 'stat-tile');
-        tile.appendChild(el('div', 'stat-tile__num', String(pair[0])));
-        tile.appendChild(el('div', 'stat-tile__label', pair[1]));
-        summary.appendChild(tile);
+        var row = el('div', 'key-value__row');
+        row.appendChild(el('dt', null, pair[1]));
+        row.appendChild(el('dd', null, String(pair[0])));
+        summary.appendChild(row);
       });
 
       // Learner cards — stuck first, then quiet, then recent activity.
@@ -867,14 +887,14 @@
         if (stuck.length) badges += '<span class="badge badge--stuck">Stuck</span>';
         else if (isQuiet(l)) badges += '<span class="badge badge--quiet">Quiet ' + relTime(l.last_seen_at) + '</span>';
 
-        var dots = LESSONS.map(function (lesson) {
+        var dots = lessons().map(function (lesson) {
           var p = prog[lesson.key];
           var cls = 'mod-dot';
           if (p && p.status === 'complete') cls += ' mod-dot--complete';
           else if (p && p.status === 'stuck') cls += ' mod-dot--stuck';
           else if (p) cls += ' mod-dot--active';
           return '<span class="' + cls + '" title="' + esc(lesson.title) +
-            (p ? ' — ' + p.status : ' — not started') + '">' + lesson.num + '</span>';
+            (p ? ': ' + p.status : ': not started') + '">' + lesson.num + '</span>';
         }).join('');
 
         var detail = 'Joined ' + relTime(l.created_at) + ' · Last seen <strong>' +
@@ -890,7 +910,7 @@
           ? '<ul class="learner-card__pins">' + openPins.map(function (p) {
               return '<li>📌 ' + esc(p.title || p.anchor) + ' <em>(' +
                 esc(lessonTitle(p.lesson_key)) + ')</em>' +
-                (p.note ? ' — “' + esc(p.note) + '”' : '') + '</li>';
+                (p.note ? ': “' + esc(p.note) + '”' : '') + '</li>';
             }).join('') + '</ul>'
           : '';
 
@@ -916,7 +936,7 @@
         var row = el('div', 'event-row');
         var what = ev.kind.replace(/_/g, ' ');
         var lesson = ev.lesson_key ? ' · ' + lessonTitle(ev.lesson_key) : '';
-        var note = ev.detail && ev.detail.note ? ' — “' + ev.detail.note + '”' : '';
+        var note = ev.detail && ev.detail.note ? ': “' + ev.detail.note + '”' : '';
         row.innerHTML = '<time>' + esc(relTime(ev.created_at)) + '</time><span>' +
           (ICONS[ev.kind] || '·') + ' <strong>' + esc(who) + '</strong> ' +
           esc(what + lesson + note) + '</span>';
@@ -927,18 +947,25 @@
 
   // ------------------------------------------------------------------ boot --
 
-  // A page cached from before learn-core.js existed won't load it: fetch it
-  // here so an old page with this script still works.
-  function withCore(run) {
-    if (core()) return run();
-    var s = document.createElement('script');
-    s.src = '/learn/learn-core.js';
-    s.onload = run;
-    s.onerror = function () {
-      console.error('HAND Learn: could not load /learn/learn-core.js; checkpoints will not grade.');
-      run();
-    };
-    document.head.appendChild(s);
+  // A page cached from before learn-core.js or registry.js existed won't
+  // load them: fetch what is missing here so an old page with this script
+  // still works.
+  function withDeps(run) {
+    var missing = [];
+    if (!core()) missing.push('/learn/learn-core.js');
+    if (!registry()) missing.push('/learn/registry.js');
+    (function next() {
+      if (!missing.length) return run();
+      var src = missing.shift();
+      var s = document.createElement('script');
+      s.src = src;
+      s.onload = next;
+      s.onerror = function () {
+        console.error('HAND Learn: could not load ' + src + '; some features will not work.');
+        next();
+      };
+      document.head.appendChild(s);
+    })();
   }
 
   // Re-send saves that failed earlier, after the server state has loaded.
@@ -948,7 +975,7 @@
     mePromise.catch(function () {}).then(flushOutbox).then(rerender);
   }
 
-  document.addEventListener('DOMContentLoaded', function () { withCore(boot); });
+  document.addEventListener('DOMContentLoaded', function () { withDeps(boot); });
 
   function boot() {
     renderAccountChip();
