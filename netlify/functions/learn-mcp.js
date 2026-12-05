@@ -605,20 +605,36 @@ async function toolSubmitAudit(learner, args) {
     'By area:',
     ...r.areas.map((a) => `- ${titleOf[a.key]}: ${a.applies === false ? 'does not apply' : a.score}`),
   ];
+  // "Not sure" on something that can lose a caller today is not a pass
+  // (core.scoreScorecard unknownUrgent): those come first in "To find out".
+  if (r.unknownUrgent) {
+    const one = r.unknownUrgent === 1;
+    lines.push('', `${one ? 'One thing that can lose a caller today is' : `${r.unknownUrgent} things that can lose a caller today are`} ` +
+      `not known yet: find ${one ? 'this out first. It comes' : 'these out first. They come'} first under "To find out".`);
+  }
   if (r.capped) {
-    lines.push('', `The score is held at ${def.urgentCap} while any fix in the first group below is open (it would be ${r.best} at best otherwise).`);
+    lines.push('', r.urgent
+      ? `The score is held at ${def.urgentCap} while any fix in the first group below is open${r.unknownUrgent ? ' or one of those things is not known' : ''} (it would be ${r.best} at best otherwise).`
+      : `The score is held at ${def.urgentCap} until ${r.unknownUrgent === 1 ? 'that is' : 'those are'} found out${r.best > r.total ? ` (it could be up to ${r.best} once every not-sure answer is known)` : ''}.`);
   }
   if (r.fixes.length) {
-    // Grouped by urgency, in the scorecard's order; numbered straight through.
+    // Most urgent first, as the page shows them: the first three lead
+    // ("Start with these three"), the rest follow under "After that"; each
+    // urgency level is named where it starts in each part. Numbered straight through.
     const levels = (def.urgency || []).map((u) => (typeof u === 'object' ? u : { key: u, title: u }));
-    const groups = [...levels.map((u) => ({ title: u.title, items: r.fixes.filter((f) => f.urgency === u.key) })),
-      { title: 'Other fixes', items: r.fixes.filter((f) => !levels.some((u) => u.key === f.urgency)) }];
+    const titleOfLevel = (f) => (levels.find((u) => u.key === f.urgency) || { title: 'Other fixes' }).title;
+    const FIRST = 3;
+    const heads = ['', 'Start with this one', 'Start with these two', 'Start with these three'];
     lines.push('', 'Fixes, most important first:');
-    let n = 0;
-    for (const g of groups) {
-      if (!g.items.length) continue;
-      lines.push(`${g.title}:`, ...g.items.map((f) => `${++n}. ${f.text} Fix: ${f.fix}`));
-    }
+    let last = null;
+    r.fixes.forEach((f, i) => {
+      if (i === 0) { lines.push(`${heads[Math.min(r.fixes.length, FIRST)]}:`); last = null; }
+      if (i === FIRST) { lines.push('After that:'); last = null; }
+      const t = titleOfLevel(f);
+      if (t !== last) lines.push(`${t}:`);
+      last = t;
+      lines.push(`${i + 1}. ${f.text} Fix: ${f.fix}`);
+    });
   }
   if (r.toFindOut.length) lines.push('', 'To find out:', ...r.toFindOut.map((f) => `- ${f.text} How: ${f.how}`));
   lines.push('', r.complete

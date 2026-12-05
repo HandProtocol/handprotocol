@@ -463,6 +463,19 @@ describe('the tools', () => {
     const c = await legacyCall('learn_submit_audit', { answers: { ...Object.fromEntries(ids.map((id) => [id, 'y'])), [urgentItem.id]: 'n' } });
     if (capped.capped) assert.match(c.json.result.content[0].text, new RegExp(`The score is held at ${def.urgentCap} while any fix in the first group below is open`));
     else assert.doesNotMatch(c.json.result.content[0].text, /The score is held at/);
+    // The fix list leads with the first three, as the page does.
+    assert.match(text, /Fixes, most important first:\nStart with these three:\n[^\n]+:\n1\. /);
+    assert.match(text, /\nAfter that:\n[^\n]+:\n4\. /);
+    // All yes but one urgent item "not sure": held at the cap, and told to find it out first.
+    const unsureAnswers = { ...Object.fromEntries(ids.map((id) => [id, 'y'])), [urgentItem.id]: 'u' };
+    const unsure = core.scoreScorecard(def, unsureAnswers);
+    assert.equal(unsure.unknownUrgent, 1);
+    assert.equal(unsure.urgent, 0);
+    const u = (await legacyCall('learn_submit_audit', { answers: unsureAnswers })).json.result.content[0].text;
+    assert.match(u, /One thing that can lose a caller today is not known yet: find this out first\. It comes first under "To find out"\./);
+    if (unsure.capped) assert.match(u, new RegExp(`The score is held at ${def.urgentCap} until that is found out`));
+    assert.doesNotMatch(u, /while any fix in the first group below is open/);
+    assert.doesNotMatch(u, /Fixes, most important first/);
   });
 
   test('a token reaches only its own learner', async (t) => {
