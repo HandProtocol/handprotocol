@@ -132,6 +132,10 @@ const LIMITS = {
   loginEmail: ['learn:login:email', 15 * MINUTE, 8],
   loginIp: ['learn:login:ip', 10 * MINUTE, 60],
   coachIp: ['learn:coach:ip', 10 * MINUTE, 30],
+  agentLink: ['learn:agent:link', 60 * MINUTE, 10],
+  // The coding-agent endpoint (learn-mcp.js), per token and per IP.
+  mcpToken: ['learn:mcp:token', 10 * MINUTE, 300],
+  mcpIp: ['learn:mcp:ip', 10 * MINUTE, 600],
 };
 
 // ---------------------------------------------------------------- helpers --
@@ -316,7 +320,7 @@ async function loadState(learnerId, ctx) {
     ]);
     return { progress: progress || [], pins: pins || [] };
   }
-  const [progress, pins, enrollments] = await Promise.all([
+  const [progress, pins, enrollments, achievements] = await Promise.all([
     sb(
       `/course_progress?learner_id=eq.${learnerId}` +
         `&select=course_key,lesson_key,status,checkpoint,updated_at`
@@ -329,6 +333,7 @@ async function loadState(learnerId, ctx) {
       `/course_enrollments?learner_id=eq.${learnerId}` +
         `&select=course_key,door,baseline,baseline_at,started_at,graduated_at`
     ),
+    loadAchievements(learnerId),
   ]);
   const byCourse = {};
   for (const e of enrollments || []) {
@@ -340,7 +345,16 @@ async function loadState(learnerId, ctx) {
       graduated_at: e.graduated_at,
     };
   }
-  return { progress: progress || [], pins: pins || [], enrollments: byCourse };
+  return { progress: progress || [], pins: pins || [], enrollments: byCourse, achievements };
+}
+
+// Things the learner did for real (migration 066), every course, oldest first.
+async function loadAchievements(learnerId) {
+  const rows = await sb(
+    `/course_achievements?learner_id=eq.${learnerId}` +
+      `&select=course_key,achievement_key,source,note,created_at&order=created_at.asc`
+  );
+  return rows || [];
 }
 
 async function loadProgressRow(learnerId, courseKey, lesson) {
@@ -381,7 +395,20 @@ function parseDoor(value, course) {
 // The code reached a table or check that migration 064 adds. Say so in the
 // logs in words an operator can act on; the caller still gets a plain 500.
 function missingMigration(err) {
+  return missingMigrationOf(err) === '064';
+}
+
+// Which migration a failure points at: '064', '066' or null.
+function missingMigrationOf(err) {
   const msg = String((err && err.message) || '');
+  if (/course_agent_tokens|course_achievements/.test(msg) &&
+      (err.status === 404 || /PGRST205|42P01|does not exist|schema cache/.test(msg))) {
+    return '066';
+  }
+  return missing064(msg, err) ? '064' : null;
+}
+
+function missing064(msg, err) {
   if (/course_enrollments/.test(msg) && (err.status === 404 || /PGRST205|42P01|does not exist|schema cache/.test(msg))) {
     return true;
   }
@@ -824,7 +851,7 @@ async function actionCoach(body, ip, ctx) {
   // An open coach tab from before (no course in its request) keeps today's
   // unfiltered event feed; a request naming a course gets that course's events.
   const eventFilter = body.course == null ? '' : `course_key=eq.${course.key}&`;
-  const [learners, progress, pins, events, enrollments] = await Promise.all([
+  const [learners, progress, pins, events, enrollments, achievements] = await Promise.all([
     sb(
       '/course_learners?select=id,name,email,mode,created_at,last_seen_at,graduated_at' +
         '&order=created_at.desc&limit=500'
@@ -842,6 +869,10 @@ async function actionCoach(body, ip, ctx) {
       '/course_enrollments?select=learner_id,course_key,door,baseline,baseline_at,started_at,graduated_at' +
         '&order=started_at.desc&limit=2000'
     ),
+    sb(
+      `/course_achievements?course_key=eq.${course.key}` +
+        '&select=learner_id,course_key,achievement_key,source,note,created_at&order=created_at.desc&limit=2000'
+    ),
   ]);
   return json(200, {
     // Kept for a coach tab still running the old client (lesson key -> title).
@@ -853,7 +884,106 @@ async function actionCoach(body, ip, ctx) {
     progress: progress || [],
     pins: pins || [],
     events: events || [],
+    achievements: achievements || [],
   });
+}
+
+// ---------------------------------------------------------- agent tokens --
+// A learner connects a coding agent (Claude Code, Codex, Gemini CLI) to the
+// learn-mcp endpoint with a token made here. The token is shown once; only
+// its SHA-256 hex is stored (command.course_agent_tokens, migration 066). It
+// never goes to a log, an event, Telegram or email.
+
+const AGENT_TOKEN_RE = /^hl_[A-Za-z0-9_-]{43}$/;
+const AGENT_TOKENS_MAX_LIVE = 5;
+const AGENT_LABEL_MAX = 60;
+// last_used_at is written at most this often per token.
+const AGENT_TOUCH_MS = 60 * 1000;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function newAgentToken() {
+  return `hl_${crypto.randomBytes(32).toString('base64url')}`;
+}
+
+function hashAgentToken(token) {
+  return crypto.createHash('sha256').update(String(token)).digest('hex');
+}
+
+function publicAgentToken(row) {
+  return { id: row.id, label: row.label, created_at: row.created_at, last_used_at: row.last_used_at };
+}
+
+// The learner's tokens that still work, oldest first.
+async function liveAgentTokens(learnerId) {
+  const rows = await sb(
+    `/course_agent_tokens?learner_id=eq.${learnerId}` +
+      '&select=id,label,created_at,last_used_at,revoked_at&order=created_at.asc'
+  );
+  return (rows || []).filter((r) => !r.revoked_at);
+}
+
+// The learner behind a bearer token, or null (malformed, unknown or
+// revoked). Returns { learner, tokenId }.
+async function checkAgentToken(token) {
+  if (typeof token !== 'string' || !AGENT_TOKEN_RE.test(token)) return null;
+  const hash = hashAgentToken(token);
+  const rows = await sb(
+    `/course_agent_tokens?token_hash=eq.${hash}&select=id,learner_id,token_hash,last_used_at,revoked_at`
+  );
+  const row = rows && rows[0];
+  if (!row || !constantTimeEqual(row.token_hash, hash) || row.revoked_at) return null;
+  const learner = await getLearner(row.learner_id);
+  if (!learner) return null;
+  const last = Date.parse(row.last_used_at || '');
+  if (!(last > Date.now() - AGENT_TOUCH_MS)) {
+    await sb(`/course_agent_tokens?id=eq.${row.id}`, {
+      method: 'PATCH',
+      prefer: 'return=minimal',
+      body: { last_used_at: new Date().toISOString() },
+    }).catch((err) => console.warn('learn agent token touch failed:', err.message));
+  }
+  return { learner, tokenId: row.id };
+}
+
+// Makes a token and returns it once. { label? }
+async function actionAgentLink(learner, body, ctx) {
+  const limited = await limit(LIMITS.agentLink, `learner:${learner.id}`, false);
+  if (limited) return limited;
+  const label = clip(body.label, AGENT_LABEL_MAX) || null;
+  const live = await liveAgentTokens(learner.id);
+  if (live.length >= AGENT_TOKENS_MAX_LIVE) {
+    return json(409, { error: `You have ${AGENT_TOKENS_MAX_LIVE} agents connected. Disconnect one first.` });
+  }
+  const token = newAgentToken();
+  const rows = await sb('/course_agent_tokens', {
+    method: 'POST',
+    prefer: 'return=representation',
+    body: { learner_id: learner.id, token_hash: hashAgentToken(token), label },
+  });
+  const row = rows && rows[0];
+  if (!row) return json(500, { error: 'Could not make a code. Try again.' });
+  await logEvent(learner.id, ctx.course.key, null, 'agent_link', label ? { label } : null);
+  return json(200, { ok: true, token, created: publicAgentToken(row), tokens: [...live, row].map(publicAgentToken) });
+}
+
+async function actionAgentTokens(learner) {
+  const live = await liveAgentTokens(learner.id);
+  return json(200, { ok: true, tokens: live.map(publicAgentToken) });
+}
+
+// Turns a token off for good. { id }
+async function actionAgentRevoke(learner, body, ctx) {
+  const id = String(body.id || '');
+  if (!UUID_RE.test(id)) return json(400, { error: 'Unknown connection.' });
+  const live = await liveAgentTokens(learner.id);
+  if (!live.some((r) => r.id === id)) return json(404, { error: 'That connection is already gone.' });
+  await sb(`/course_agent_tokens?id=eq.${id}&learner_id=eq.${learner.id}`, {
+    method: 'PATCH',
+    prefer: 'return=minimal',
+    body: { revoked_at: new Date().toISOString() },
+  });
+  await logEvent(learner.id, ctx.course.key, null, 'agent_revoke', null);
+  return json(200, { ok: true, tokens: live.filter((r) => r.id !== id).map(publicAgentToken) });
 }
 
 module.exports = {
@@ -863,4 +993,6 @@ module.exports = {
   getLearner, logEvent, touchLastSeen, graduate,
   actionSignup, actionLogin, actionMe, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
   actionEnroll, actionBaseline, actionCoach,
+  missingMigrationOf, loadAchievements, AGENT_TOKEN_RE, AGENT_TOKENS_MAX_LIVE, hashAgentToken, checkAgentToken,
+  actionAgentLink, actionAgentTokens, actionAgentRevoke,
 };

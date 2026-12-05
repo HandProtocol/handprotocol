@@ -30,9 +30,9 @@
 // endpoint); this file is the request handler.
 
 const {
-  json, env, clientIp, resolveCourse, legacyTabOf, translateLegacy, verifyToken, getLearner, missingMigration,
+  json, env, clientIp, resolveCourse, legacyTabOf, translateLegacy, verifyToken, getLearner, missingMigrationOf,
   actionSignup, actionLogin, actionMe, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
-  actionEnroll, actionBaseline, actionCoach,
+  actionEnroll, actionBaseline, actionCoach, actionAgentLink, actionAgentTokens, actionAgentRevoke,
 } = require('./_learn-shared.js');
 
 // ---------------------------------------------------------------- handler --
@@ -77,10 +77,21 @@ exports.handler = async (event) => {
     if (action === 'unpin') return await actionUnpin(learner, body, ctx);
     if (action === 'enroll') return await actionEnroll(learner, body, ctx);
     if (action === 'baseline') return await actionBaseline(learner, body, ctx);
+    // A coding agent's connection (learn-mcp.js reads the token).
+    if (action === 'agent_link') return await actionAgentLink(learner, body, ctx);
+    if (action === 'agent_tokens') return await actionAgentTokens(learner, ctx);
+    if (action === 'agent_revoke') return await actionAgentRevoke(learner, body, ctx);
 
     return json(400, { error: 'Unknown action.' });
   } catch (err) {
-    if (missingMigration(err)) {
+    const missing = missingMigrationOf(err);
+    if (missing === '066') {
+      console.error(
+        'learn-api: the database is missing migration 066 (command.course_agent_tokens or ' +
+          'command.course_achievements). Apply command/supabase/migrations/066_course_agent.sql before this code.',
+        err.message
+      );
+    } else if (missing === '064') {
       console.error(
         'learn-api: the database is missing migration 064 (command.course_enrollments or the ' +
           'skipped status). Apply command/supabase/migrations/064_course_multi.sql before this code.',
