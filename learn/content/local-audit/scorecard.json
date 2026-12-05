@@ -86,9 +86,9 @@
         },
         {
           "id": "gbp-address-right",
-          "text": "Does the profile show the street address, with the map pin on the right building?",
-          "how": "Tap the address to open the map. The pin should sit on the business's own door.",
-          "fix": "Correct the address in Edit profile, then check the pin on the map again.",
+          "text": "Is the street address on the profile right?",
+          "how": "Read the address on the profile and check the number and street against the real ones (owner: your own; rep: ask the owner).",
+          "fix": "Correct the address in Edit profile. Google checks changes before they show. Never guess an address.",
           "module": "google-business-profile",
           "check": "GOOGLE_STEPS business-profile",
           "urgency": "now",
@@ -106,12 +106,54 @@
           ]
         },
         {
+          "id": "gbp-pin-right",
+          "text": "Does the map pin sit on the business's own building?",
+          "how": "Tap the address to open the map and zoom in. Yes if the pin sits on the business's own door, not the next building or the middle of the street.",
+          "fix": "Check the address in Edit profile first: the pin follows it. If the address is right and the pin is still off, edit the address again and look for the option to adjust the pin on the map.",
+          "module": "google-business-profile",
+          "check": null,
+          "urgency": "now",
+          "if": [
+            {
+              "id": "biz-visit",
+              "is": "y",
+              "otherwise": "skip"
+            },
+            {
+              "id": "gbp-exists",
+              "is": "y",
+              "otherwise": "zero"
+            }
+          ]
+        },
+        {
           "id": "gbp-service-area",
-          "text": "Is the home address hidden, with the towns the business serves listed instead?",
-          "how": "Open the profile. Yes if it shows no street address and names the area served.",
-          "fix": "In Edit profile, open Location: add the towns you serve, and turn off showing the business address. Google's help describes hiding the address on a computer, so you may need one for that step.",
+          "text": "Does the profile name the towns or area the business serves?",
+          "how": "Open the profile and look for the area served. Yes if it names the towns or area the business really goes to.",
+          "fix": "In Edit profile, open Location and add the towns you serve. Use only places you really serve.",
           "module": "google-business-profile",
           "check": "GOOGLE_STEPS business-profile",
+          "urgency": "reach",
+          "if": [
+            {
+              "id": "biz-visit",
+              "is": "n",
+              "otherwise": "skip"
+            },
+            {
+              "id": "gbp-exists",
+              "is": "y",
+              "otherwise": "zero"
+            }
+          ]
+        },
+        {
+          "id": "gbp-address-hidden",
+          "text": "Is the street address hidden from the profile?",
+          "how": "Open the profile as a customer would. Yes if it shows no street address. A business customers never visit does not need one on show.",
+          "fix": "In Edit profile, open Location and turn off showing the business address. Google's help describes this on a computer, so you may need one for that step.",
+          "module": "google-business-profile",
+          "check": null,
           "urgency": "reach",
           "if": [
             {
@@ -456,21 +498,49 @@
         },
         {
           "id": "list-bing-apple",
-          "text": "Does the business show up in Bing with the right phone number?",
-          "how": "Search the business name on bing.com and open its map entry.",
+          "text": "Does the business show up on Bing's map when you search its name?",
+          "how": "Search the business name and town on bing.com and look for its map entry.",
           "fix": "Claim it free at bing.com/forbusiness. Bing Places can import the details from the Google profile.",
           "module": "listings",
           "check": "GOOGLE_STEPS bing",
           "urgency": "reach"
         },
         {
+          "id": "list-bing-phone",
+          "text": "Is the phone number on the Bing map entry the business's real number?",
+          "how": "Open the business's entry on Bing's map and read the number digit by digit.",
+          "fix": "Claim the entry at bing.com/forbusiness and correct the number. Never guess a number.",
+          "module": "listings",
+          "check": null,
+          "urgency": "now",
+          "if": {
+            "id": "list-bing-apple",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        },
+        {
           "id": "list-apple",
-          "text": "Does the business show up in Apple Maps with the right phone number?",
-          "how": "On an iPhone, search the name in Maps. No iPhone nearby? Answer Not sure.",
+          "text": "Does the business show up in Apple Maps when you search its name?",
+          "how": "On an iPhone, search the name in Maps. No iPhone? Ask someone who has one, or answer Not sure.",
           "fix": "Claim the place at business.apple.com, then check the name, phone and hours.",
           "module": "listings",
           "check": null,
           "urgency": "reach"
+        },
+        {
+          "id": "list-apple-phone",
+          "text": "Is the phone number on the Apple Maps place the business's real number?",
+          "how": "Open the place in Apple Maps on an iPhone and read the number digit by digit. No iPhone? Ask someone who has one.",
+          "fix": "Claim the place at business.apple.com and correct the number. Never guess a number.",
+          "module": "listings",
+          "check": null,
+          "urgency": "now",
+          "if": {
+            "id": "list-apple",
+            "is": "y",
+            "otherwise": "skip"
+          }
         }
       ]
     }

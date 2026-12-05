@@ -1267,7 +1267,7 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     // review questions wait, so fewer are open, and it can lose a caller today.
     // The score on its own line; under it, calmly, what to do first.
     assert.equal(nodes['[data-scorecard-total]'].textContent, 'Score: 0 out of 100 so far');
-    assert.equal(nodes['[data-scorecard-total-note]'].textContent, '1 of 19 questions answered. One thing can lose a caller today: fix it first.');
+    assert.equal(nodes['[data-scorecard-total-note]'].textContent, '1 of 21 questions answered. One thing can lose a caller today: fix it first.');
     assert.equal(fixes.hidden, false);
     assert.equal(fixList.children.length, 1);
     assert.equal(firstHead.textContent, 'Start with this one');
@@ -1412,9 +1412,9 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     const [bo, cy] = learnersOut.map((n) => n.innerHTML);
     assert.match(bo, /<span class="badge badge--door">Owner door<\/span>/);
     assert.match(cy, /<span class="badge badge--no-door">No door yet<\/span>/);
-    assert.match(bo, /<details class="learner-card__scorecard"><summary>Audit scorecard: <strong>\d+ of 100<\/strong> · 30 of 30 answered<\/summary>/);
+    assert.match(bo, /<details class="learner-card__scorecard"><summary>Audit scorecard: <strong>\d+ of 100<\/strong> · 33 of 33 answered<\/summary>/);
     assert.match(bo, /Business: Taco &lt;Stand&gt; · Date: 2026-12-05 · To find out: 1/);
-    assert.match(bo, /<li>Google Business Profile: 88 of 100 \(7 yes, 0 no, 1 not sure, of 8\)<\/li>/);
+    assert.match(bo, /<li>Google Business Profile: 89 of 100 \(8 yes, 0 no, 1 not sure, of 9\)<\/li>/);
     assert.doesNotMatch(cy, /learner-card__scorecard/);
   });
 });

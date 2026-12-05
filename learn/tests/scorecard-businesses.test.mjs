@@ -91,11 +91,11 @@ describe('no website, no shop: what does not apply is skipped', () => {
   test('a website "not sure" keeps every website question open', () => {
     const r = core.scoreScorecard(DEF, { ...A, 'site-exists': 'u' });
     assert.equal(r.complete, false);
-    assert.deepEqual(r.skipped, ['gbp-service-area'], 'only the shop answer skips anything');
+    assert.deepEqual(r.skipped, ['gbp-service-area', 'gbp-address-hidden'], 'only the shop answer skips anything');
   });
   test('a business customers never visit skips the street address; a shop skips the service area', () => {
-    assert.deepEqual(core.scorecardApplies(DEF, { 'biz-visit': 'n' }), { 'gbp-address-right': 'skip' });
-    assert.deepEqual(core.scorecardApplies(DEF, { 'biz-visit': 'y' }), { 'gbp-service-area': 'skip' });
+    assert.deepEqual(core.scorecardApplies(DEF, { 'biz-visit': 'n' }), { 'gbp-address-right': 'skip', 'gbp-pin-right': 'skip' });
+    assert.deepEqual(core.scorecardApplies(DEF, { 'biz-visit': 'y' }), { 'gbp-service-area': 'skip', 'gbp-address-hidden': 'skip' });
     assert.deepEqual(core.scorecardApplies(DEF, { 'biz-visit': 'u' }), {});
   });
   test('not on the map: profile and review questions wait, count as No, and only "get on the map" is listed', () => {
@@ -117,9 +117,9 @@ describe('not sure is a list to find out, not a silent fail', () => {
   const C = businesses.find((b) => b.key === 'C').answers;
   test('the plumber\'s not-sure answers are listed, most urgent first, with how to find out, and the best case is shown', () => {
     const r = core.scoreScorecard(DEF, C);
-    assert.deepEqual(r.toFindOut.map((f) => f.id), ['reach-phone-true', 'list-social', 'speed-loads', 'list-apple', 'page-description']);
+    assert.deepEqual(r.toFindOut.map((f) => f.id), ['reach-phone-true', 'list-social', 'list-apple-phone', 'speed-loads', 'list-apple', 'page-description']);
     assert.ok(r.toFindOut.every((f) => f.how));
-    assert.equal(r.unsure, 5);
+    assert.equal(r.unsure, 6);
     assert.ok(r.best > r.total);
   });
 });
@@ -188,12 +188,23 @@ describe('scorecards saved before this change still load', () => {
     assert.equal(saved.a['rev-count'], undefined);
     const r = core.scoreScorecard(BROWSER, saved.a);
     assert.equal(r.complete, false);
-    // Open: gbp-exists, biz-visit, the profile phone, name, category, service
-    // area, review count, site-exists and Apple Maps.
-    assert.equal(r.of - r.answered, 9);
+    // Open: gbp-exists, biz-visit, the profile phone, name, category, pin,
+    // service area, hidden address, review count, site-exists, Apple Maps and
+    // its phone (Bing's phone is skipped: the old card said not on Bing).
+    assert.equal(r.of - r.answered, 12);
     assert.ok(r.total > 0 && r.total < 100);
     assert.equal(r.fixes[0].id, 'reach-phone-tap');
     assert.ok(r.toFindOut.some((f) => f.id === 'rev-replies'));
+  });
+  test('answers to the questions that were split keep their narrower meaning; the new halves wait for an answer', () => {
+    // Before: "on Bing with the right phone", "street address with the pin right",
+    // "address hidden with towns listed", "in Apple Maps with the right phone".
+    const shop = core.scoreScorecard(BROWSER, core.normalizeScorecard({ a: { 'biz-visit': 'y', 'gbp-exists': 'y', 'gbp-address-right': 'y', 'list-bing-apple': 'y', 'list-apple': 'n' } }, BROWSER).a);
+    assert.ok(!shop.skipped.includes('gbp-pin-right') && !shop.skipped.includes('list-bing-phone'), 'pin and Bing phone are asked');
+    assert.ok(shop.skipped.includes('list-apple-phone'), 'not in Apple Maps: its phone question does not apply');
+    assert.ok(!shop.fixes.some((f) => ['gbp-pin-right', 'list-bing-phone', 'list-apple-phone'].includes(f.id)), 'an unanswered half is never a fix');
+    const mobile = core.scoreScorecard(BROWSER, { 'biz-visit': 'n', 'gbp-exists': 'y', 'gbp-service-area': 'y' });
+    assert.ok(mobile.skipped.includes('gbp-pin-right') && !mobile.skipped.includes('gbp-address-hidden'));
   });
   test('an empty, missing or broken saved scorecard scores 0 and never throws', () => {
     for (const bad of [null, undefined, {}, { a: null }, { a: [] }, { a: 'y' }, 'text', 42]) {
@@ -211,7 +222,7 @@ describe('every question can be answered on a phone in about a minute', () => {
       assert.match(it.text, /\?$/, `${it.id} is a question`);
       assert.ok(it.text.length <= 120, `${it.id} is short (${it.text.length})`);
       assert.ok(it.how.length <= 260, `${it.id} how is short (${it.how.length})`);
-      assert.doesNotMatch(it.text, /\band (avoid|does|is)\b|, and /i, `${it.id} asks one thing`);
+      assert.doesNotMatch(it.text, /\band (avoid|does|is)\b|, and |, with the |with the right/i, `${it.id} asks one thing`);
       assert.doesNotMatch(it.how, /laptop|desktop|terminal|install/i, `${it.id} needs only a phone`);
       if (it.scored !== false) assert.ok(LEVELS.includes(it.urgency), `${it.id} has an urgency`);
     }
