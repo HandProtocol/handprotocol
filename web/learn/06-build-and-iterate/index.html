@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://handprotocol.org/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/learn/style.css?v=ea3408d8">
+  <link rel="stylesheet" href="/learn/style.css?v=4caeb790">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
@@ -27,7 +27,7 @@
   <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
-        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async" fetchpriority="low">
+        <img src="/learn/img/logo-60.webp" srcset="/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x" alt="" width="30" height="30" decoding="async" fetchpriority="low">
         <span>HAND<span class="nav__logo-suffix">·learn</span></span>
       </a>
       <div class="nav__right">
@@ -50,6 +50,7 @@
         <span class="lesson-status" data-lesson-status></span>
       </div>
     </header>
+    <div class="lesson-body">
 
     <div class="lesson-tools container container--doc">
       <div class="skip-bar" data-skip-bar>
@@ -75,8 +76,7 @@
       </nav>
     </div>
 
-    <article class="lesson container container--doc">
-      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+    <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
         <div class="section-rail__inner">
           <p class="section-rail__title">On this page</p>
           <ol>
@@ -90,6 +90,7 @@
           </ol>
         </div>
       </nav>
+    <article class="lesson container container--doc">
 
       <section data-pin id="the-loop">
         <h2>The loop</h2>
@@ -279,6 +280,7 @@
         </a>
       </nav>
     </article>
+    </div>
   </main>
 
   <button class="stuck-fab" data-stuck-fab type="button">
@@ -294,7 +296,7 @@
       </p>
       <div class="field">
         <label class="sr-only" for="stuck-note">What's going on?</label>
-        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <textarea id="stuck-note" aria-label="What's going on?" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
       <p data-stuck-done hidden>
         Got it. A real person has been pinged with your note and where you are in the
@@ -315,6 +317,6 @@
 
   <script src="/learn/registry.js?v=b8e488ba" defer></script>
   <script src="/learn/learn-core.js?v=d50bc16b" defer></script>
-  <script src="/learn/learn.js?v=0d32ef9a" defer></script>
+  <script src="/learn/learn.js?v=0dda8ec6" defer></script>
 </body>
 </html>

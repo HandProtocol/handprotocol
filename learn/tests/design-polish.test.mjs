@@ -129,11 +129,12 @@ test('page transitions: opted in only when motion is welcome, nav and title shar
   for (const name of ['site-nav', 'page-title']) {
     assert.equal((CSS.match(new RegExp(`view-transition-name: ${name};`, 'g')) || []).length, 1, `${name} is named once`);
   }
-  // Smooth scrolling waits for load, so a jump from another page to
-  // #a-section lands on it instead of stopping short mid-transition.
+  // Smooth scrolling only for a same-page link the learner presses (third
+  // design pass), so a jump from another page to #a-section lands on it
+  // instead of stopping short mid-transition.
   assert.doesNotMatch(rules(CSS).find(([s]) => s === 'html')[1], /scroll-behavior: smooth/);
-  assert.match(CSS, /html\.is-ready \{ scroll-behavior: smooth; \}/);
-  assert.match(LEARN_JS, /root\.classList\.add\('is-ready'\)/);
+  assert.match(motionBlock, /html\.is-gliding \{ scroll-behavior: smooth; \}/);
+  assert.match(LEARN_JS, /root\.classList\.add\('is-gliding'\)/);
   for (const k of ['vt-out', 'vt-in']) {
     const kf = new RegExp(`@keyframes ${k} \\{([^}]*\\})`).exec(CSS)[1];
     assert.doesNotMatch(kf.replace(/opacity|transform|translateY\([^)]*\)/g, ''), /[a-z-]+\s*:/, `${k} animates transform and opacity only`);

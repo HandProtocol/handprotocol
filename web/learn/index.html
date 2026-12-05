@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://handprotocol.org/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/learn/style.css?v=ea3408d8">
+  <link rel="stylesheet" href="/learn/style.css?v=4caeb790">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
@@ -27,7 +27,7 @@
   <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
-        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async" fetchpriority="low">
+        <img src="/learn/img/logo-60.webp" srcset="/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x" alt="" width="30" height="30" decoding="async" fetchpriority="low">
         <span>HAND<span class="nav__logo-suffix">·learn</span></span>
       </a>
       <div class="nav__right">
@@ -119,20 +119,20 @@
             <div class="form-error" role="alert"></div>
             <div class="field">
               <label for="su-name">Your name</label>
-              <input id="su-name" name="name" type="text" autocomplete="name" required maxlength="80" placeholder="What should we call you?">
+              <input id="su-name" aria-label="Your name" name="name" type="text" autocomplete="name" required maxlength="80" placeholder="What should we call you?">
             </div>
             <div class="field">
               <label for="su-email">Email</label>
-              <input id="su-email" name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@example.com">
+              <input id="su-email" aria-label="Email" name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@example.com">
             </div>
             <div class="field">
               <label for="su-pass">Choose a passcode</label>
-              <input id="su-pass" name="passcode" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
+              <input id="su-pass" aria-label="Choose a passcode" name="passcode" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
               <p class="field__hint">Just for this course. Don't reuse an important password.</p>
             </div>
             <div class="field">
               <label for="su-mode">How are you taking the course?</label>
-              <select id="su-mode" name="mode">
+              <select id="su-mode" aria-label="How are you taking the course?" name="mode">
                 <option value="guided">With a HAND guide (someone is helping me)</option>
                 <option value="solo">On my own, at my own pace</option>
               </select>
@@ -151,11 +151,11 @@
             <div class="form-error" role="alert"></div>
             <div class="field">
               <label for="li-email">Email</label>
-              <input id="li-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+              <input id="li-email" aria-label="Email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
             </div>
             <div class="field">
               <label for="li-pass">Passcode</label>
-              <input id="li-pass" name="passcode" type="password" autocomplete="current-password" required>
+              <input id="li-pass" aria-label="Passcode" name="passcode" type="password" autocomplete="current-password" required>
             </div>
             <button class="btn btn--primary btn--block" type="submit">Sign in</button>
             <p class="field__hint">
@@ -273,6 +273,6 @@
 
   <script src="/learn/registry.js?v=b8e488ba" defer></script>
   <script src="/learn/learn-core.js?v=d50bc16b" defer></script>
-  <script src="/learn/learn.js?v=0d32ef9a" defer></script>
+  <script src="/learn/learn.js?v=0dda8ec6" defer></script>
 </body>
 </html>

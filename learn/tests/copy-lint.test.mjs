@@ -23,7 +23,8 @@ const ALLOWLIST = [
   'learn/content/claude-code-101/08-level-up.html',
 ];
 const BAD = /—|--/;
-const SECTION_LIST = /<nav class="section-list"[\s\S]*?<\/nav>/g;
+// Both copies: folded above the lesson, and the rail beside it (outside the article since the third design round).
+const SECTION_LIST = /<nav class="section-(?:list|rail)"[\s\S]*?<\/nav>/g;
 const outputs = buildOutputs(REPO);
 const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
 

@@ -188,13 +188,19 @@ const NAV_LINKS = {
   coach: ['<a class="nav__link" href="HOME">Course home</a>'],
 };
 
+// The mark is drawn at 30px: copies of /assets/logo.png (512px, 221 KB)
+// resized to 60 and 90px (2x and 3x screens), a few KB each, so it never
+// competes with the stylesheet for a slow phone's first bytes.
+export const LOGO_SRC = '/learn/img/logo-60.webp';
+const LOGO_SRCSET = '/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x';
+
 function nav(kind, homeUrl = '/learn/') {
   return `  <a class="skip-link" href="#main">Skip to content</a>
 
   <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
-        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async" fetchpriority="low">
+        <img src="${LOGO_SRC}" srcset="${LOGO_SRCSET}" alt="" width="30" height="30" decoding="async" fetchpriority="low">
         <span>HAND<span class="nav__logo-suffix">·learn</span></span>
       </a>
       <div class="nav__right">
@@ -293,7 +299,7 @@ ${wrap(mod.stuckIntro || DEFAULT_STUCK_INTRO, 8)}
       </p>
       <div class="field">
         <label class="sr-only" for="stuck-note">What's going on?</label>
-        <textarea id="stuck-note" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+        <textarea id="stuck-note" aria-label="What's going on?" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
       <p data-stuck-done hidden>
 ${wrap(mod.stuckDone || DEFAULT_STUCK_DONE, 8)}
@@ -341,9 +347,11 @@ function sectionItems(sections, indent) {
 }
 
 // The same list beside the lesson on wide screens (CSS shows one or the other).
+// It sits in .lesson-body, after the skip bar (its place in the Tab order),
+// so on wide screens it starts level with the first thing under the title.
 function sectionRail(sections) {
   return `
-      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+    <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
         <div class="section-rail__inner">
           <p class="section-rail__title">On this page</p>
           <ol>
@@ -386,10 +394,12 @@ export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/
 ${nav('lesson', homeUrl)}
 
   <main id="main">
-${lessonHeader(course, index, homeUrl)}${hasDoors(course) ? doorSwitch(course) : ''}${hasDoors(course) && index === 0 ? doorPicker(course, true) : ''}
-${lessonTools(mod, sections)}${videoSlot(video)}
-    <article class="lesson container container--doc">${sectionRail(sections)}${fragment}${lessonNav(course, index, homeUrl)}
+${lessonHeader(course, index, homeUrl)}${hasDoors(course) ? doorSwitch(course) : ''}
+    <div class="lesson-body">${hasDoors(course) && index === 0 ? doorPicker(course, true) : ''}
+${lessonTools(mod, sections)}${sectionRail(sections)}${videoSlot(video)}
+    <article class="lesson container container--doc">${fragment}${lessonNav(course, index, homeUrl)}
     </article>
+    </div>
   </main>
 
 ${stuckModal(mod)}
@@ -409,20 +419,20 @@ function authCard(course) {
             <div class="form-error" role="alert"></div>
             <div class="field">
               <label for="su-name">Your name</label>
-              <input id="su-name" name="name" type="text" autocomplete="name" required maxlength="80" placeholder="What should we call you?">
+              <input id="su-name" aria-label="Your name" name="name" type="text" autocomplete="name" required maxlength="80" placeholder="What should we call you?">
             </div>
             <div class="field">
               <label for="su-email">Email</label>
-              <input id="su-email" name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@example.com">
+              <input id="su-email" aria-label="Email" name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@example.com">
             </div>
             <div class="field">
               <label for="su-pass">Choose a passcode</label>
-              <input id="su-pass" name="passcode" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
+              <input id="su-pass" aria-label="Choose a passcode" name="passcode" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
               <p class="field__hint">Just for this course. Don't reuse an important password.</p>
             </div>
             <div class="field">
               <label for="su-mode">How are you taking the course?</label>
-              <select id="su-mode" name="mode">
+              <select id="su-mode" aria-label="How are you taking the course?" name="mode">
                 <option value="guided">With a HAND guide (someone is helping me)</option>
                 <option value="solo">On my own, at my own pace</option>
               </select>
@@ -441,11 +451,11 @@ function authCard(course) {
             <div class="form-error" role="alert"></div>
             <div class="field">
               <label for="li-email">Email</label>
-              <input id="li-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+              <input id="li-email" aria-label="Email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
             </div>
             <div class="field">
               <label for="li-pass">Passcode</label>
-              <input id="li-pass" name="passcode" type="password" autocomplete="current-password" required>
+              <input id="li-pass" aria-label="Passcode" name="passcode" type="password" autocomplete="current-password" required>
             </div>
             <button class="btn btn--primary btn--block" type="submit">Sign in</button>
             <p class="field__hint">
@@ -700,10 +710,16 @@ ${crumbs('Coach view')}
       <div class="coach-gate">
         <div class="about">
           <p class="about__p">
-            The dashboard shows every learner in a course: which module they are on, who
-            pressed "I'm stuck", what they pinned to come back to, and how their Start here
-            check and scorecard went. Start with anyone marked stuck.
+            The dashboard shows every learner in a course, so a HAND guide can see who
+            needs a hand first.
           </p>
+          <p class="eyebrow">What you will see</p>
+          <ol class="empty-key">
+            <li>Which module each learner is on</li>
+            <li>Who pressed "I'm stuck", at the top: start with them</li>
+            <li>What they pinned to come back to</li>
+            <li>How their Start here check and scorecard went</li>
+          </ol>
           <p class="about__p">
             Taking the course yourself? Your progress is on the <a href="${homeUrl}">course home</a>.
           </p>
@@ -715,13 +731,16 @@ ${crumbs('Coach view')}
           <div class="form-error" role="alert"></div>
           <div class="field">
             <label for="coach-pass">Coach password</label>
-            <input id="coach-pass" name="password" type="password" autocomplete="current-password" required>
+            <input id="coach-pass" aria-label="Coach password" name="password" type="password" autocomplete="current-password" required>
           </div>
           <button class="btn btn--primary btn--block" type="submit">Open dashboard</button>
         </form>
       </div>
 
       <div data-coach-dash hidden>
+        <div class="coach-dash__bar">
+          <button type="button" class="btn btn--ghost coach-signout" data-coach-signout>Sign out</button>
+        </div>
         <dl class="key-value" data-coach-summary></dl>
 
         <h2 class="eyebrow coach-section-title">Learners</h2>

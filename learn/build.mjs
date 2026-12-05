@@ -33,8 +33,8 @@ export const LESSONS_FILE = 'netlify/functions/_learn-lessons.json';
 // Hand-written files in web/learn: not generated, but stamped by content.
 export const STATIC_FILES = ['web/learn/learn.js', 'web/learn/style.css'];
 // Hand-placed files the pages use as they are: the self-hosted fonts and
-// their licences.
-export const STATIC_DIRS = ['web/learn/fonts/'];
+// their licences, and the nav logo at the sizes it is drawn (img/).
+export const STATIC_DIRS = ['web/learn/fonts/', 'web/learn/img/'];
 
 export const stamp = (content) => crypto.createHash('sha256').update(content).digest('hex').slice(0, 8);
 

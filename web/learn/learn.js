@@ -915,7 +915,10 @@
       var btn = el('button', 'pin-btn');
       btn.type = 'button';
       btn.innerHTML = PIN_SVG;
+      // Its name is all words (the icon shows none) and says which section;
+      // pressed says pinned, for those who cannot see the fill.
       btn.setAttribute('aria-label', 'Pin “' + title + '” for review later');
+      btn.setAttribute('aria-pressed', 'false');
       btn.title = 'Pin for review later';
       // Right after the heading it sits beside, so Tab reaches it before
       // the section's own controls (the order you see).
@@ -927,6 +930,7 @@
       noteInput.type = 'text';
       noteInput.maxLength = 500;
       noteInput.placeholder = 'Optional: what feels fuzzy about this? (saves to your review list)';
+      noteInput.setAttribute('aria-label', 'Note on “' + title + '” for your review list');
       var noteSave = el('button', 'btn btn--small btn--ghost', 'Save note');
       noteSave.type = 'button';
       noteWrap.appendChild(noteInput);
@@ -936,6 +940,7 @@
 
       function setPinned(pinned) {
         btn.classList.toggle('is-pinned', pinned);
+        btn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
         btn.title = pinned ? 'Pinned. Click to mark reviewed' : 'Pin for review later';
       }
 
@@ -1029,7 +1034,27 @@
     }
     var done = document.querySelector('[data-lesson-done]');
     if (done && p && p.status === 'complete') done.classList.add('is-visible');
+    renderCheckButton(!!(p && p.status === 'complete'));
+    renderSectionMarks(lessonKey);
     renderSkipBar(lessonKey);
+  }
+
+  // The checkpoint's main button. Until the module is complete it is the
+  // page's primary ("Complete Module 03"); once complete it is done: teal,
+  // a tick and the words ("Module 03 complete"), still pressable to check
+  // the answers again.
+  var checkLabel = null;
+  function renderCheckButton(complete) {
+    var button = document.querySelector('[data-checkpoint] [data-check]');
+    if (!button) return;
+    if (checkLabel === null) checkLabel = button.textContent;
+    if (complete === button.classList.contains('btn--done')) return;
+    button.classList.toggle('btn--done', complete);
+    button.classList.toggle('btn--primary', !complete);
+    if (!complete) { button.textContent = checkLabel; return; }
+    var m = /Module (\d+)/.exec(checkLabel);
+    button.innerHTML = TICK_SVG;
+    button.appendChild(el('span', null, m ? 'Module ' + m[1] + ' complete' : 'Module complete'));
   }
 
   // A save from the skip bar, "I know this" or the video: signed in it goes
@@ -1677,9 +1702,9 @@
             result.className = 'checkpoint__result is-retry';
             return;
           }
-          // One primary per view: the next step takes it over.
-          button.classList.remove('btn--primary');
-          button.classList.add('btn--ghost');
+          // One primary per view: the next step takes it over, and this
+          // button shows the module done.
+          renderCheckButton(true);
           showLessonDone(lessonKey, saved);
         });
       } else if (grade.outcome === 'retry_tasks') {
@@ -1793,13 +1818,25 @@
   }
 
   // Marks on the "On this page" list: sections known or pinned.
+  // On the rail the same state draws a column of marks (style.css): a tick
+  // for a section you know (and the checkpoint once the module is
+  // complete), an amber dot for one you pinned, so progress shows in the
+  // layout. The words stay in the link for screen readers.
   function renderSectionMarks(lessonKey) {
     var known = knownSections(lessonKey);
+    var p = progressFor(currentCourse, lessonKey);
+    var complete = !!(p && p.status === 'complete');
     document.querySelectorAll('[data-section-list] [data-section-link]').forEach(function (a) {
       var id = a.getAttribute('data-section-link');
       var marks = [];
-      if (known.indexOf(id) !== -1) marks.push('known');
-      if (openPinFor(currentCourse, lessonKey, id)) marks.push('pinned');
+      var isKnown = known.indexOf(id) !== -1;
+      var isDone = id === 'checkpoint' && complete;
+      var isPinned = !!openPinFor(currentCourse, lessonKey, id);
+      if (isKnown) marks.push('known');
+      if (isDone) marks.push('done');
+      if (isPinned) marks.push('pinned');
+      a.classList.toggle('is-known', isKnown || isDone);
+      a.classList.toggle('is-pinned', isPinned);
       var mark = a.querySelector('.section-list__mark');
       if (!marks.length) { if (mark) a.removeChild(mark); return; }
       if (!mark) { mark = el('span', 'section-list__mark'); a.appendChild(mark); }
@@ -2418,6 +2455,23 @@
 
   // ----------------------------------------------------------- review page --
 
+  // The review list with nothing in it yet: what the page is for, what
+  // will land here, and the one next step, in the card the coach sign-in
+  // uses. title and lead are plain text; action is trusted markup.
+  function emptyReviewCard(title, lead, action) {
+    return '<div class="empty-card">' +
+      '<p class="eyebrow eyebrow--accent">Your review list</p>' +
+      '<h2 class="empty-card__title">' + esc(title) + '</h2>' +
+      '<p class="empty-card__lead">' + esc(lead) + '</p>' +
+      '<p class="eyebrow">What lands here</p>' +
+      '<ol class="empty-key">' +
+      '<li>Each section you pin, under its module, one tap from the lesson</li>' +
+      '<li>Your note on what felt fuzzy, if you wrote one</li>' +
+      '<li>“Reviewed it”, to clear a pin once it clicks</li>' +
+      '</ol>' +
+      '<div class="empty-card__actions">' + action + '</div></div>';
+  }
+
   function initReview() {
     var listNode = document.querySelector('[data-pin-list]');
     if (!listNode) return;
@@ -2428,9 +2482,9 @@
       var home = course ? course.home : '/learn/';
       var allPins = shownPins();
       if (!signedIn() && !allPins.length) {
-        listNode.innerHTML = '<div class="empty-note"><p class="empty-note__title">Sign in to see your pins</p>' +
-          '<p>Pins are saved with your account, so they are here on any device. Pins you make before signing in stay on this device and show here too.</p>' +
-          '<div class="empty-note__actions"><a class="btn btn--primary" href="' + esc(home) + '#join">Sign in or create an account</a></div></div>';
+        listNode.innerHTML = emptyReviewCard('Sign in to see your pins',
+          'Pins are saved with your account, so they are here on any device. Pins you make before signing in stay on this device and show here too.',
+          '<a class="btn btn--primary" href="' + esc(home) + '#join">Sign in or create an account</a>');
         return;
       }
       if (!signedIn()) {
@@ -2442,11 +2496,10 @@
       if (!allPins.length) {
         var first = firstOpenLesson();
         var lesson = first ? lessonFor(currentCourse, first) : null;
-        listNode.innerHTML = '<div class="empty-note"><div class="empty-note__picture">' + PIN_SVG + '</div>' +
-          '<p class="empty-note__title">No pins yet</p>' +
-          '<p>On any lesson, press the pin beside a section heading. That section lands here, ready to revisit alone or with your HAND guide.</p>' +
-          '<div class="empty-note__actions"><a class="btn btn--primary" href="' + esc(lesson ? lesson.url : home) + '">' +
-          esc(lesson ? 'Go to Module ' + lesson.num + ' · ' + lesson.title : 'Go to the course') + '</a></div></div>';
+        listNode.innerHTML = emptyReviewCard('No pins yet',
+          'On any lesson, press the pin beside a section heading. That section lands here, ready to revisit alone or with your HAND guide.',
+          '<a class="btn btn--primary" href="' + esc(lesson ? lesson.url : home) + '">' +
+          esc(lesson ? 'Go to Module ' + lesson.num + ' · ' + lesson.title : 'Go to the course') + '</a>');
         return;
       }
 
@@ -2875,33 +2928,73 @@
     mePromise.catch(function () {}).then(flushOutbox).then(rerender);
   }
 
+  // Smooth scrolling only for a jump the learner asks for: a link to a
+  // place on this page (On this page, Jump to the checkpoint). It goes on
+  // as the link is pressed and off once the page has arrived, so a landing
+  // from another page on #a-section, the browser's own scrolls and any
+  // script's scrollIntoView stay instant (a long glide left buttons moving
+  // under the pointer). style.css sets it only when motion is welcome.
   function armSmoothScroll() {
     var root = document.documentElement;
-    function on() { setTimeout(function () { root.classList.add('is-ready'); }, 0); }
-    if (document.readyState === 'complete') on();
-    else if (window.addEventListener) window.addEventListener('load', on);
+    if (!document.addEventListener || !window.addEventListener) return;
+    var timer = null;
+    function off() { root.classList.remove('is-gliding'); timer = null; }
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+      if (!a || a.getAttribute('href').length < 2 || e.defaultPrevented) return;
+      root.classList.add('is-gliding');
+      if (timer) clearTimeout(timer);
+      // scrollend where the browser has it; the timer covers the rest.
+      timer = setTimeout(off, 1500);
+    }, true);
+    window.addEventListener('scrollend', function () { if (timer) { clearTimeout(timer); off(); } });
   }
 
   // On a course's first module, the first pin, "I know this", the
   // checkpoint and "I'm stuck" wear the numbers the picture on the course
   // home gives them (1 to 4), so the two read as the same thing.
+  // Each number sits in the flow beside its control, never on top of text,
+  // and never inside a named button (its name must hold what it shows).
+  // Shown until the learner has had them on screen once; this device
+  // remembers that (TOUR_SEEN_KEY) and the numbers do not come back.
+  var TOUR_SEEN_KEY = 'hand_learn_tour_seen';
+  function tourSeen() {
+    try { return window.localStorage.getItem(TOUR_SEEN_KEY) === '1'; } catch (_) { return false; }
+  }
+  function markTourSeen() {
+    try { window.localStorage.setItem(TOUR_SEEN_KEY, '1'); } catch (_) { /* private mode: shows again */ }
+  }
+
   function initMarkerTour(lessonKey) {
     var course = courseByKey(currentCourse);
     if (!course || !course.modules.length || course.modules[0].key !== lessonKey) return;
+    if (tourSeen()) return;
     var first = document.querySelector('.lesson section[data-pin]');
-    var hosts = [
-      first && first.querySelector('.pin-btn'),
-      first && first.querySelector('[data-know]'),
-      document.querySelector('.checkpoint__head'),
-      document.querySelector('[data-stuck-fab]'),
-    ];
-    hosts.forEach(function (host, i) {
-      if (!host) return;
-      var n = el('i', 'lesson-figure__n tour-n', String(i + 1));
+    var pin = first && first.querySelector('.pin-btn');
+    var know = first && first.querySelector('[data-know]');
+    var checkEyebrow = document.querySelector('.checkpoint__head .eyebrow');
+    var fab = document.querySelector('[data-stuck-fab]');
+    var badges = [];
+    function badge(num, place) {
+      var n = el('i', 'tour-n', String(num));
       n.setAttribute('aria-hidden', 'true');
-      host.classList.add('tour-host');
-      host.appendChild(n);
-    });
+      place(n);
+      badges.push(n);
+    }
+    if (pin) badge(1, function (n) { first.classList.add('has-tour-pin'); pin.insertAdjacentElement('afterend', n); });
+    if (know) badge(2, function (n) { know.insertAdjacentElement('afterend', n); });
+    if (checkEyebrow) badge(3, function (n) { checkEyebrow.appendChild(n); });
+    // The pill has no aria-label: its name comes from its words, and an
+    // aria-hidden number adds nothing to it.
+    if (fab) badge(4, function (n) { fab.appendChild(n); });
+    if (!badges.length) return;
+    if (!('IntersectionObserver' in window)) { markTourSeen(); return; }
+    var io = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].isIntersecting) { markTourSeen(); io.disconnect(); return; }
+      }
+    }, { threshold: 1 });
+    badges.forEach(function (n) { io.observe(n); });
   }
 
   // The bar at the top is opaque; its hairline shows once the page has

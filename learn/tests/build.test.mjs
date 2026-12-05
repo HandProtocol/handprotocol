@@ -79,6 +79,10 @@ export const DECLARED_DIFFERENCES = [
   ...DESIGN_ROUND,
   { what: 'second design round: fonts are self-hosted (the Google preconnects and stylesheet give way to one preload of Inter) and the logo loads at low priority',
     strip: /\n {2}<link rel="preconnect" href="https:\/\/fonts\.g[^\n]*|\n {2}<link href="https:\/\/fonts\.googleapis\.com[^\n]*|\n {2}<link rel="preload" href="\/learn\/fonts\/[^\n]*| fetchpriority="low"/g },
+  { what: 'third design round: the skip bar, rail and lesson sit in one .lesson-body box, so the rail starts level with the first content under the title',
+    strip: /\n {4}<div class="lesson-body">|\n {4}<\/div>(?=\n {2}<\/main>)/g },
+  { what: 'third design round: the nav logo is the same mark resized to the sizes it is drawn at (60 and 90px WebP) instead of the 512px PNG',
+    fix: [['<img src="/assets/logo.png" alt=""', '<img src="/learn/img/logo-60.webp" srcset="/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x" alt=""']] },
 ];
 
 function comparable(html, applyFixes) {

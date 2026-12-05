@@ -893,6 +893,96 @@ async function main() {
     await ctx.close();
   });
 
+  await journey('third design pass: tour numbers, rail, checkpoint button, Tab walk, empty states', async (notes) => {
+    // Tour numbers never over a word, 320 to 1440; gone on the next visit.
+    for (const w of [320, 390, 768, 1024, 1280, 1440]) {
+      const ctx = await newCtx(browser, w, ip());
+      const page = await newPage(ctx, `tour-${w}`);
+      await go(page, '/learn/local-audit/start-here/');
+      const r = await page.evaluate(() => {
+        const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        const texts = [];
+        const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        for (let n; (n = tw.nextNode());) {
+          if (!n.textContent.trim() || n.parentElement.closest('.tour-n, .sr-only')) continue;
+          const rg = document.createRange(); rg.selectNodeContents(n);
+          for (const r of rg.getClientRects()) if (r.width > 0) texts.push({ r, n });
+        }
+        const badges = [...document.querySelectorAll('.tour-n')];
+        const over = badges.flatMap((b) => {
+          const fx = b.closest('.stuck-fab');
+          return texts.filter((t) => (!fx || fx.contains(t.n)) && hit(b.getBoundingClientRect(), t.r)).map((t) => `${b.textContent} over "${t.n.textContent.trim().slice(0, 30)}"`);
+        });
+        const inNamed = badges.filter((b) => b.closest('button[aria-label]')).length;
+        const rail = document.querySelector('.section-rail__inner');
+        const first = document.querySelector('.lesson-body > .door-picker:not([hidden]) .door-picker__card, .skip-bar');
+        return { count: badges.length, over, inNamed,
+          railTop: rail && rail.offsetParent ? Math.round(rail.getBoundingClientRect().top) : null,
+          firstTop: Math.round(first.getBoundingClientRect().top) };
+      });
+      expect(notes, r.count === 4, `${w}: ${r.count} tour numbers, expected 4`);
+      expect(notes, r.over.length === 0, `${w}: ${r.over.join('; ')}`);
+      expect(notes, r.inNamed === 0, `${w}: a tour number inside a named button`);
+      if (w >= 1280) expect(notes, r.railTop !== null && Math.abs(r.railTop - r.firstTop) <= 2, `${w}: rail top ${r.railTop}, first content ${r.firstTop}`);
+      if (w === 1280) {
+        await page.locator('.tour-n').first().scrollIntoViewIfNeeded();
+        await page.waitForTimeout(400);
+        await page.reload({ waitUntil: 'networkidle' });
+        expect(notes, (await page.locator('.tour-n').count()) === 0, 'tour numbers came back after they were seen');
+      }
+      notes.push(...(await finish(page, { checkLayout: true })).map((n) => `tour ${w}: ${n}`));
+      await ctx.close();
+    }
+    // The checkpoint button: hover answers (fill, shadow, lift) once a scroll to it settles.
+    {
+      const ctx = await newCtx(browser, 1440, ip());
+      const page = await newPage(ctx, 'check-hover');
+      await go(page, '/learn/local-audit/reviews/');
+      const btn = page.locator('[data-checkpoint] [data-check]');
+      await btn.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+      await page.waitForTimeout(300);
+      const y1 = (await btn.boundingBox()).y;
+      await page.waitForTimeout(600);
+      const box = await btn.boundingBox();
+      expect(notes, Math.abs(box.y - y1) < 1, `the page was still scrolling: ${Math.round(y1)} then ${Math.round(box.y)}`);
+      const look = () => btn.evaluate((e) => { const c = getComputedStyle(e); return `${c.backgroundColor}|${c.boxShadow}|${c.transform}`; });
+      await page.mouse.move(2, 450); await page.waitForTimeout(400);
+      const rest = await look();
+      await page.mouse.move(box.x + box.width / 3, box.y + box.height / 2, { steps: 4 }); await page.waitForTimeout(500);
+      const hover = (await look()).split('|');
+      const r0 = rest.split('|');
+      expect(notes, hover[0] !== r0[0] && hover[1] !== r0[1] && hover[2] !== r0[2], `checkpoint hover: ${rest} -> ${hover.join('|')}`);
+      notes.push(...(await finish(page)).map((n) => `check hover: ${n}`));
+      await ctx.close();
+    }
+    // Coach and review signed out: composed, one next step, and a Tab walk with no trap.
+    for (const w of [1280, 390]) {
+      const ctx = await newCtx(browser, w, ip());
+      const page = await newPage(ctx, `empty-${w}`);
+      for (const url of ['/learn/review/', '/learn/coach/']) {
+        await go(page, url);
+        const r = await page.evaluate(() => {
+          const card = document.querySelector('.empty-card, .coach-gate');
+          return { card: !!card, key: card ? card.querySelectorAll('.empty-key li').length : 0,
+            primary: card ? card.querySelectorAll('.btn--primary').length : 0 };
+        });
+        expect(notes, r.card && r.key >= 3 && r.primary === 1, `${w} ${url}: ${JSON.stringify(r)}`);
+        const names = [];
+        for (let i = 0; i < 60; i++) {
+          await page.keyboard.press('Tab');
+          const n = await page.evaluate(() => { const e = document.activeElement; return !e || e === document.body ? null : `${e.tagName}:${e.getAttribute('aria-label') || e.innerText || e.getAttribute('href')}`; });
+          if (!n) break;
+          names.push(n);
+        }
+        const trap = names.some((n, i) => i > 1 && n === names[i - 1] && n === names[i - 2]);
+        expect(notes, !trap && names.length < 60, `${w} ${url}: Tab walk ${names.length} stops, trap ${trap}`);
+        expect(notes, new Set(names.filter((n) => n.startsWith('INPUT'))).size === names.filter((n) => n.startsWith('INPUT')).length, `${w} ${url}: two fields read alike`);
+        notes.push(...(await finish(page, { checkLayout: true })).map((n) => `${w} ${url}: ${n}`));
+      }
+      await ctx.close();
+    }
+  });
+
   await journey('an old tab (learn.js and pages from e71ce496b) against the new server', async (notes) => {
     const REV = 'e71ce496b';
     const fromGit = (rel) => { try { return execFileSync('git', ['-C', ROOT, 'show', `${REV}:web/learn/${rel}`]); } catch (_) { return null; } };
