@@ -19,7 +19,7 @@
     { "key": "read-title-and-description", "title": "Read a real title and description", "how": "You wrote down the home page's title and description as a search result shows them, and whether they name the town." }
   ],
   "listings": [
-    { "key": "wrote-the-four-facts", "title": "Wrote the four facts", "how": "You wrote the business's exact name, address, phone and website, and checked one other listing against them." }
+    { "key": "wrote-the-four-facts", "title": "Wrote the four facts", "how": "You wrote the business's exact name and the four listing facts (place, phone, email and how to book), and checked one other listing against them." }
   ],
   "run-the-audit": [
     { "key": "scored-a-real-business", "title": "Ran the scorecard on a real business", "how": "You answered every scorecard question for a real business and saved the result with its name and date." }

@@ -57,11 +57,15 @@ describe('the local-audit course', () => {
     assert.deepEqual(AUDIT.modules.filter((m) => m.scorecard).map((m) => m.key), ['run-the-audit']);
     assert.ok(AUDIT.modules.every((m) => m.video === null));
   });
-  test('testOut is on exactly the modules with two quiz questions for each door', () => {
+  test('every checkpoint has two quiz questions for each door; testOut is on for all but Start here and the audit itself', () => {
+    // Start here is never skipped, and the audit module is the hands-on audit:
+    // its quiz checks the scorecard is understood, not a way past it.
+    const NO_TEST_OUT = ['start-here', 'run-the-audit'];
     for (const mod of AUDIT.modules) {
       const parsed = parseFragment(fs.readFileSync(path.join(REPO, `learn/content/${LA}/${mod.key}.html`), 'utf8'));
       const enough = quizCountsByDoor(parsed.checkpoint.quizzes, ['rep', 'owner']).every((d) => d.count >= 2);
-      assert.equal(mod.testOut, enough, mod.key);
+      assert.equal(enough, true, `${mod.key} has two questions for each door`);
+      assert.equal(mod.testOut, !NO_TEST_OUT.includes(mod.key), mod.key);
     }
   });
   test('builds under /learn/local-audit/ and is not listed: /learn/ stays the first course\'s home', () => {
@@ -260,7 +264,7 @@ describe('scorecard.json', () => {
     assert.equal(SCORECARD.areas.reduce((n, a) => n + a.weight, 0), 100);
   });
   test('errors', () => {
-    assert.match(errs((d) => { d.areas[0].weight = 30; }), /weights must add up to 100 \(they add up to 105\)/);
+    assert.match(errs((d) => { d.areas[0].weight = 35; }), /weights must add up to 100 \(they add up to 105\)/);
     assert.match(errs((d) => { d.areas[1].items[0].id = d.areas[0].items[0].id; }), /id is used twice/);
     assert.match(errs((d) => { d.areas[0].items[0].module = 'nope'; }), /module "nope" is not a module of local-audit/);
     assert.match(errs((d) => { d.areas[0].items = []; }), /needs at least one item/);
@@ -268,6 +272,15 @@ describe('scorecard.json', () => {
     assert.match(errs((d) => { delete d.areas[0].items[0].fix; }), /fix is required/);
     assert.match(errs((d) => { d.areas[0].weight = 0; }), /weight must be a positive whole number/);
     assert.match(errs((d) => { d.areas[0].items[0].id = 'Bad Id'; }), /id must be lowercase/);
+    // Urgency, facts and items that apply only after another answer.
+    assert.match(errs((d) => { d.areas[0].items[0].urgency = 'someday'; }), /urgency "someday" is not in the urgency list/);
+    assert.match(errs((d) => { d.urgency = []; }), /urgency must be a non-empty list/);
+    assert.match(errs((d) => { d.urgency[1].key = d.urgency[0].key; }), /urgency now: key is used twice/);
+    assert.match(errs((d) => { d.areas[0].items[0].scored = true; }), /scored may only be false/);
+    assert.match(errs((d) => { d.areas[0].items[0].if = { id: 'site-exists' }; }), /gbp-exists: if must name an item that comes before it/);
+    assert.match(errs((d) => { d.areas[0].items[2].if = { id: 'gbp-exists', otherwise: 'maybe' }; }), /if\.otherwise must be "skip" or "zero"/);
+    assert.match(errs((d) => { d.areas[0].items[2].if = { id: 'gbp-exists', is: 'yes' }; }), /if\.is must be "y" or "n"/);
+    assert.equal(errs((d) => { delete d.areas[0].items[1].fix; }), '', 'a fact (scored: false) needs no fix');
     assert.deepEqual(validateScorecard([], course), ['must be a JSON object']);
     assert.deepEqual(validateScorecard({ areas: [] }, course), ['areas must be a non-empty list']);
   });
@@ -301,8 +314,9 @@ describe('scorecard.json', () => {
     const html = renderScorecard(good());
     assert.doesNotMatch(html, /checked/);
     assert.doesNotMatch(html, /data-scorecard-biz value=/);
-    assert.match(html, /<legend>Google Business Profile <span class="scorecard__weight">25 of 100 points<\/span><\/legend>/);
-    assert.match(html, /<p class="scorecard__q" id="sc-q-gbp-verified">1 · /);
+    assert.match(html, /<legend>Google Business Profile <span class="scorecard__weight">30 of 100 points<\/span><\/legend>/);
+    assert.match(html, /<p class="scorecard__q" id="sc-q-gbp-exists">1 · /);
+    assert.match(html, /<p class="scorecard__q" id="sc-q-gbp-verified">3 · /);
     assert.match(html, /role="radiogroup" aria-labelledby="sc-q-gbp-verified" aria-describedby="sc-how-gbp-verified"/);
     assert.match(html, /<span class="scorecard__how-label">How to check:<\/span>/);
     assert.match(html, /data-scorecard-result hidden/);

@@ -6,31 +6,58 @@
       "module": "how-people-find-you",
       "text": "Someone searches \"plumber near me\" on a phone. What usually shows first?",
       "options": [
-        { "value": "a", "label": "A map with a few businesses, each with a rating and a call button" },
-        { "value": "b", "label": "A list of plumbers' websites" },
-        { "value": "c", "label": "Not sure" }
+        {
+          "value": "a",
+          "label": "A map with a few businesses, each with a rating and a call button"
+        },
+        {
+          "value": "b",
+          "label": "A list of plumbers' websites"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
       ],
       "knows": "a"
     },
     {
       "id": "b2",
       "module": "google-business-profile",
-      "text": "Has the business claimed and verified its Google Business Profile?",
+      "text": "Has the business verified its Google Business Profile, and has someone checked its hours and phone number against the truth in the last three months?",
       "options": [
-        { "value": "a", "label": "Yes, it says Verified" },
-        { "value": "b", "label": "No, or not yet" },
-        { "value": "c", "label": "Not sure" }
+        {
+          "value": "a",
+          "label": "Yes, to both"
+        },
+        {
+          "value": "b",
+          "label": "No, to one or both"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
       ],
       "knows": "a"
     },
     {
       "id": "b3",
       "module": "reviews",
-      "text": "Do you have the business's real review link, the one that opens the review box directly, and do you send it to customers?",
+      "text": "Do you have the business's real review link, the one that opens the review box directly?",
       "options": [
-        { "value": "a", "label": "Yes, and we send it to every customer" },
-        { "value": "b", "label": "No, or only to some people" },
-        { "value": "c", "label": "Not sure" }
+        {
+          "value": "a",
+          "label": "Yes, and I have opened it to check"
+        },
+        {
+          "value": "b",
+          "label": "No"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
       ],
       "knows": "a"
     },
@@ -39,64 +66,118 @@
       "module": "reviews",
       "text": "A shop wants to send review requests only to customers who seemed happy. What is that called, and is it allowed?",
       "options": [
-        { "value": "a", "label": "Fine, it saves the bad ones for private feedback" },
-        { "value": "b", "label": "Review gating, and Google bans it. Ask everyone with the same link." },
-        { "value": "c", "label": "Not sure" }
+        {
+          "value": "a",
+          "label": "Fine, it saves the bad ones for private feedback"
+        },
+        {
+          "value": "b",
+          "label": "Review gating. Ask everyone with the same link."
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
       ],
       "knows": "b"
     },
     {
       "id": "b5",
       "module": "website-basics",
-      "text": "On a phone, can a visitor tap the phone number on the business's website and reach the right number?",
+      "text": "A business website's address bar says \"Not secure\". What is missing?",
       "options": [
-        { "value": "a", "label": "Yes, I have checked it myself" },
-        { "value": "b", "label": "No, or there is no website" },
-        { "value": "c", "label": "Not sure" }
+        {
+          "value": "a",
+          "label": "A newer website builder"
+        },
+        {
+          "value": "b",
+          "label": "https, set up so that http visitors are sent to it"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
       ],
-      "knows": "a"
+      "knows": "b"
     },
     {
       "id": "b6",
       "module": "seo-basics",
-      "text": "Does the home page title say what the business does, where, and its name, in about 60 characters?",
+      "text": "Why should a page not open at both http:// and https://, and both with and without www?",
       "options": [
-        { "value": "a", "label": "Yes" },
-        { "value": "b", "label": "No, or there is no website" },
-        { "value": "c", "label": "Not sure" }
+        {
+          "value": "a",
+          "label": "Search engines can see several copies and split or doubt them"
+        },
+        {
+          "value": "b",
+          "label": "Each extra address makes the page load more slowly"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
       ],
       "knows": "a"
     },
     {
       "id": "b7",
       "module": "seo-basics",
-      "text": "Is the website set up in Google Search Console, with its sitemap submitted?",
+      "text": "What does Google Search Console show a business owner?",
       "options": [
-        { "value": "a", "label": "Yes" },
-        { "value": "b", "label": "No, or there is no website" },
-        { "value": "c", "label": "Not sure" }
+        {
+          "value": "a",
+          "label": "Where the business will rank once it is set up"
+        },
+        {
+          "value": "b",
+          "label": "What Google found on the site, what is broken, and which searches brought people in"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
       ],
-      "knows": "a"
+      "knows": "b"
     },
     {
       "id": "b8",
       "module": "listings",
       "text": "Do the business's name, address (or service area) and phone number read exactly the same on Google, Bing, Apple Maps and social media?",
       "options": [
-        { "value": "a", "label": "Yes, I have checked" },
-        { "value": "b", "label": "No, or I have not looked" },
-        { "value": "c", "label": "Not sure" }
+        {
+          "value": "a",
+          "label": "Yes, I have checked"
+        },
+        {
+          "value": "b",
+          "label": "No, or I have not looked"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
       ],
       "knows": "a"
     },
     {
       "id": "b9",
       "module": "run-the-audit",
-      "text": "Have you ever audited a local business's online presence and ended with a written list of what to fix?",
+      "text": "Have you ever checked how your business, or someone else's, shows up online, and ended with a written list of what to fix?",
       "options": [
-        { "value": "a", "label": "Yes, more than once" },
-        { "value": "b", "label": "No, never" },
-        { "value": "c", "label": "Not sure" }
+        {
+          "value": "a",
+          "label": "Yes, more than once"
+        },
+        {
+          "value": "b",
+          "label": "No, never"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
       ],
       "knows": "a"
     },
@@ -105,11 +186,20 @@
       "module": "audit-to-action",
       "text": "You find ten problems. Which one do you fix first?",
       "options": [
-        { "value": "a", "label": "Whatever keeps people from finding or reaching the business, like a wrong phone number" },
-        { "value": "b", "label": "The link preview image" },
-        { "value": "c", "label": "Not sure" }
+        {
+          "value": "a",
+          "label": "The title and description in search results"
+        },
+        {
+          "value": "b",
+          "label": "Whatever keeps people from finding or reaching the business, like a wrong phone number"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
       ],
-      "knows": "a"
+      "knows": "b"
     }
   ]
 }
