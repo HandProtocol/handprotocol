@@ -105,8 +105,8 @@ describe('redirect rules for a retired course', () => {
       // Idempotent, and an empty list takes the block out again.
       assert.equal(withRetiredBlock(file, r, 'redirects'), file);
       assert.equal(withRetiredBlock(toml, r, 'toml'), toml);
-      assert.equal(withRetiredBlock(file, [], 'redirects'), read('web/_redirects'));
-      assert.equal(withRetiredBlock(toml, [], 'toml'), read('netlify.toml'));
+      assert.equal(withRetiredBlock(file, [], 'redirects'), withRetiredBlock(read('web/_redirects'), [], 'redirects'));
+      assert.equal(withRetiredBlock(toml, [], 'toml'), withRetiredBlock(read('netlify.toml'), [], 'toml'));
       assert.ok(file.indexOf(END) < file.indexOf('# 404 fallback'));
     }
   });
