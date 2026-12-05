@@ -7,6 +7,8 @@ import {
   enableReceivingAction,
   type ResendActionState,
 } from "@/lib/resend/actions";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 const INITIAL_STATE: ResendActionState = {
   ok: false,
@@ -18,7 +20,7 @@ function CopySecretButton({ value }: { value: string }) {
     <button
       type="button"
       onClick={() => navigator.clipboard?.writeText(value)}
-      className="inline-flex items-center gap-1.5 rounded-md border border-[rgba(245,239,225,0.1)] px-2 py-1 text-xs text-[var(--ink-dim)] transition-colors hover:border-[rgba(217,119,6,0.45)] hover:text-[var(--amber-soft)]"
+      className={buttonVariants({ variant: "ghost", size: "sm" })}
     >
       <Copy className="h-3 w-3" aria-hidden />
       Copy secret
@@ -63,14 +65,14 @@ export function ResendActionPanel() {
           <button
             type="submit"
             disabled={receivingPending}
-            className="mt-4 inline-flex items-center rounded-md bg-[var(--amber)] px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-[#b45309] disabled:cursor-not-allowed disabled:opacity-50"
+            className={cn(buttonVariants({ variant: "primary", size: "md" }), "mt-4")}
           >
             {receivingPending ? "Enabling..." : "Enable receiving"}
           </button>
           {receivingState.message ? (
             <p
               className={`mt-3 text-xs leading-5 ${
-                receivingState.ok ? "text-[var(--amber-soft)]" : "text-[#fca5a5]"
+                receivingState.ok ? "text-[var(--status-won-ink)]" : "text-[var(--danger-ink)]"
               }`}
             >
               {receivingState.message}
@@ -90,14 +92,14 @@ export function ResendActionPanel() {
           <button
             type="submit"
             disabled={webhookPending}
-            className="mt-4 inline-flex items-center rounded-md bg-[var(--amber)] px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-[#b45309] disabled:cursor-not-allowed disabled:opacity-50"
+            className={cn(buttonVariants({ variant: "primary", size: "md" }), "mt-4")}
           >
             {webhookPending ? "Creating..." : "Create webhook"}
           </button>
           {webhookState.message ? (
             <p
               className={`mt-3 text-xs leading-5 ${
-                webhookState.ok ? "text-[var(--amber-soft)]" : "text-[#fca5a5]"
+                webhookState.ok ? "text-[var(--status-won-ink)]" : "text-[var(--danger-ink)]"
               }`}
             >
               {webhookState.ok ? (

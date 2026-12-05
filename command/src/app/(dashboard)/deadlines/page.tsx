@@ -57,7 +57,7 @@ export default async function DeadlinesPage() {
       key: "overdue",
       label: "Overdue",
       eyebrow: "PAST · DUE",
-      tone: "text-[#fda4a4]",
+      tone: "text-[var(--status-yours)]",
       items: dated.filter((g) => g.daysOut < 0),
     },
     {
@@ -144,7 +144,7 @@ export default async function DeadlinesPage() {
             <h2 id={`band-${band.key}`} className="display-eyebrow">
               {band.label}
             </h2>
-            <span className={`font-mono text-[10px] uppercase tracking-[0.2em] ${band.tone}`}>
+            <span className={`font-mono text-xs uppercase tracking-[0.08em] ${band.tone}`}>
               {band.eyebrow} · {band.items.length}
             </span>
           </div>
@@ -166,7 +166,7 @@ export default async function DeadlinesPage() {
                     <FitScoreChip score={g.fit_score} />
                     <StatusChip status={g.status} />
                     <span
-                      className={`w-20 text-right font-mono text-[10px] uppercase tracking-[0.18em] ${band.tone}`}
+                      className={`w-20 text-right font-mono text-xs uppercase tracking-[0.08em] ${band.tone}`}
                     >
                       {dayLabel(g.daysOut)}
                     </span>
@@ -184,7 +184,7 @@ export default async function DeadlinesPage() {
             <h2 id="band-rolling" className="display-eyebrow">
               Rolling / no deadline
             </h2>
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+            <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
               OPEN · {rolling.length}
             </span>
           </div>

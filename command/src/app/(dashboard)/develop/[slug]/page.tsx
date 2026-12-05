@@ -86,7 +86,7 @@ export default async function BizLeadDetailPage({
               <Star className="h-3.5 w-3.5 fill-current" aria-hidden />
               {lead.google_rating}
               {lead.reviews_count != null && (
-                <span className="text-[var(--ink-faint)]">
+                <span className="text-[var(--ink-dim)]">
                   {" "}
                   · {lead.reviews_count} reviews
                 </span>
@@ -132,7 +132,7 @@ export default async function BizLeadDetailPage({
 
         {live && (
           <div className="panel p-4 space-y-2">
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#86efac]">
+            <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--status-won-ink)]">
               Live site
             </p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
@@ -153,14 +153,14 @@ export default async function BizLeadDetailPage({
                 </span>
               )}
               {lead.ssl_state && (
-                <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-dim)]">
+                <span className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                   <ShieldCheck className="h-3 w-3" aria-hidden />
                   SSL · {lead.ssl_state}
                 </span>
               )}
             </div>
             {lead.live_at && (
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 Live since {format(new Date(lead.live_at), "MMM d, yyyy")}
               </p>
             )}
@@ -187,19 +187,19 @@ export default async function BizLeadDetailPage({
         <div className="panel p-4 space-y-3 text-sm">
           <div className="flex flex-wrap gap-x-6 gap-y-1.5 text-[var(--ink-dim)]">
             <span>
-              <span className="text-[var(--ink-faint)]">Built </span>
+              <span className="text-[var(--ink-dim)]">Built </span>
               {lead.demo_generated_at
                 ? format(new Date(lead.demo_generated_at), "MMM d, yyyy")
                 : "not stamped"}
             </span>
             {lead.demo_deployed_at && (
               <span>
-                <span className="text-[var(--ink-faint)]">Deployed </span>
+                <span className="text-[var(--ink-dim)]">Deployed </span>
                 {format(new Date(lead.demo_deployed_at), "MMM d, yyyy")}
               </span>
             )}
             <span>
-              <span className="text-[var(--ink-faint)]">Last visit </span>
+              <span className="text-[var(--ink-dim)]">Last visit </span>
               {visits.lastVisitAt
                 ? format(new Date(visits.lastVisitAt), "MMM d, h:mma")
                 : "none yet"}
@@ -218,7 +218,7 @@ export default async function BizLeadDetailPage({
               {visits.recent.map((v) => (
                 <li
                   key={v.id}
-                  className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]"
+                  className="flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]"
                 >
                   <span className="text-[var(--amber-soft)]">
                     {format(new Date(v.created_at), "MMM d, h:mma")}
@@ -255,28 +255,28 @@ export default async function BizLeadDetailPage({
           <ul className="space-y-2">
             {pitchResponses.map((p) => (
               <li key={p.id} className="panel p-3 text-sm space-y-1">
-                <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em]">
+                <div className="flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-[0.08em]">
                   {p.outcome && (
-                    <span className="text-[var(--amber-soft)]">{p.outcome}</span>
+                    <span className="text-[var(--ink)]">{p.outcome}</span>
                   )}
                   {p.interest && (
                     <span
                       className={
                         p.interest === "interested"
-                          ? "text-[#86efac]"
+                          ? "text-[var(--status-yours)]"
                           : p.interest === "not_interested"
-                            ? "text-[var(--ink-faint)]"
-                            : "text-[#fbbf24]"
+                            ? "text-[var(--ink-dim)]"
+                            : "text-[var(--ink)]"
                       }
                     >
                       · {p.interest}
                     </span>
                   )}
-                  <span className="text-[var(--ink-faint)]">
+                  <span className="text-[var(--ink-dim)]">
                     · {format(new Date(p.created_at), "MMM d, h:mma")}
                   </span>
                   {p.caller && (
-                    <span className="text-[var(--ink-faint)]">· {p.caller}</span>
+                    <span className="text-[var(--ink-dim)]">· {p.caller}</span>
                   )}
                 </div>
                 {(p.budget_band || p.timeline || p.best_contact || p.callback_at) && (
@@ -293,7 +293,7 @@ export default async function BizLeadDetailPage({
                 )}
                 {p.objections && (
                   <p className="text-[var(--ink)]">
-                    <span className="text-[var(--ink-faint)]">Pushback: </span>
+                    <span className="text-[var(--ink-dim)]">Pushback: </span>
                     {p.objections}
                   </p>
                 )}
@@ -327,7 +327,7 @@ export default async function BizLeadDetailPage({
                 >
                   <p className="leading-relaxed">{r.body}</p>
                   {(r.author || r.rating) && (
-                    <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                    <p className="mt-2 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                       {[r.author, r.rating ? `${r.rating}/5` : null]
                         .filter(Boolean)
                         .join(" · ")}
@@ -356,12 +356,12 @@ export default async function BizLeadDetailPage({
                   key={t.id}
                   className="flex items-start gap-3 panel p-3 text-sm"
                 >
-                  <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)] shrink-0 pt-0.5">
+                  <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--amber-soft)] shrink-0 pt-0.5">
                     {METHOD_LABEL[t.method] ?? t.method}
                   </span>
                   <div className="min-w-0">
                     {t.note && <p className="text-[var(--ink)]">{t.note}</p>}
-                    <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                    <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                       {format(new Date(t.occurred_at), "MMM d, h:mma")}
                     </p>
                   </div>

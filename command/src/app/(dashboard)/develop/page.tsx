@@ -7,6 +7,7 @@ import {
 } from "@/lib/develop/queries";
 import { BizBoard } from "@/components/develop/biz-board";
 import { DevelopNav } from "@/components/develop/develop-nav";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Projects pipeline. Local-business outreach is the first populated lane, but
@@ -28,7 +29,7 @@ export default async function DevelopPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-start justify-between gap-4">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <p className="display-eyebrow">
             <span className="amber">Projects</span> across HAND
@@ -42,17 +43,17 @@ export default async function DevelopPage() {
             too as soon as those projects get their own table.
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Link
             href="/projects/scripts"
-            className="inline-flex items-center gap-2 rounded-md border border-[rgba(245,239,225,0.12)] px-3 py-2 text-xs text-[var(--ink-dim)] hover:text-[var(--ink)] hover:border-[rgba(217,119,6,0.35)] transition-colors"
+            className={buttonVariants({ variant: "ghost", size: "sm" })}
           >
             <ScrollText className="h-3.5 w-3.5" aria-hidden />
             Cold scripts
           </Link>
           <Link
             href="/projects/new"
-            className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-3 py-2 text-sm font-medium text-[#1a1208] hover:bg-[var(--amber-soft)] hover:shadow-[0_0_14px_var(--amber-glow)] transition-all"
+            className={buttonVariants({ variant: "primary", size: "md" })}
           >
             <Plus className="h-4 w-4" aria-hidden />
             New outreach lead
@@ -127,7 +128,7 @@ export default async function DevelopPage() {
 
       {configured && leads.length === 0 && (
         <div className="panel p-6 text-center space-y-3">
-          <Building2 className="mx-auto h-5 w-5 text-[var(--ink-faint)]" />
+          <Building2 className="mx-auto h-5 w-5 text-[var(--ink-dim)]" />
           <p className="display-eyebrow">No outreach leads yet</p>
           <p className="text-sm text-[var(--ink-dim)] max-w-md mx-auto">
             Find a business on Google Maps with no website and strong reviews,

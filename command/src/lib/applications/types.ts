@@ -55,10 +55,10 @@ export const SELF_SERVICE_ROLE_OPTIONS: {
   value: SelfServiceRole;
   label: string;
 }[] = [
-  { value: "contributor", label: "Contributor — read everything + comment" },
-  { value: "develop_rep", label: "Develop rep — business-outreach pipeline" },
-  { value: "funding_lead", label: "Funding lead — grants & funders" },
-  { value: "viewer", label: "Viewer — scoped read access" },
+  { value: "contributor", label: "Contributor: read everything + comment" },
+  { value: "develop_rep", label: "Develop rep: business-outreach pipeline" },
+  { value: "funding_lead", label: "Funding lead: grants & funders" },
+  { value: "viewer", label: "Viewer: scoped read access" },
 ];
 
 // Field length caps. The public submit action is service-role and unauthed, so

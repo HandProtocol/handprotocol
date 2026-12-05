@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus, RefreshCw } from "lucide-react";
 import { listGrants } from "@/lib/grants/queries";
 import { KanbanBoard } from "@/components/kanban/kanban-board";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Pipeline kanban. PRD section 7.1 H1.
@@ -21,7 +22,7 @@ export default async function GrantsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-start justify-between gap-4">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <p className="eyebrow">
             <span className="amber">H</span> · HOLISTIC · ONE SOURCE OF TRUTH
@@ -35,7 +36,7 @@ export default async function GrantsPage() {
         </div>
         <Link
           href="/grants/new"
-          className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-3 py-2 text-sm font-medium text-[#1a1208] hover:bg-[var(--amber-soft)] hover:shadow-[0_0_14px_var(--amber-glow)] transition-all"
+          className={buttonVariants({ variant: "primary", size: "md" })}
         >
           <Plus className="h-4 w-4" aria-hidden />
           New grant
@@ -56,7 +57,7 @@ export default async function GrantsPage() {
 
       {configured && grants.length === 0 && (
         <div className="panel p-6 text-center space-y-3">
-          <RefreshCw className="mx-auto h-5 w-5 text-[var(--ink-faint)]" />
+          <RefreshCw className="mx-auto h-5 w-5 text-[var(--ink-dim)]" />
           <p className="eyebrow">PIPELINE · EMPTY</p>
           <p className="text-sm text-[var(--ink-dim)] max-w-md mx-auto">
             No grants in the read replica yet. Run the ingest to populate

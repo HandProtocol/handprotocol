@@ -14,6 +14,7 @@ import { updateGrantStatus } from "@/lib/grants/actions";
 import { pulse, burst } from "@/lib/motion/anime";
 import { GrantCard } from "./grant-card";
 import { StatusChip } from "./status-chip";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Pipeline kanban. Phase 1 feature H1 plus the polish pass.
@@ -139,15 +140,15 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
           <span>
             PIPELINE · <span className="amber">{grants.length}</span> ACTIVE
           </span>
-          <span aria-hidden className="text-[var(--ink-faint)]">·</span>
+          <span aria-hidden className="text-[var(--ink-dim)]">·</span>
           <span>
             EXPECTED · <span className="amber">{formatTotalValue(totalPipelineValue)}</span>
           </span>
-          <span aria-hidden className="text-[var(--ink-faint)]">·</span>
+          <span aria-hidden className="text-[var(--ink-dim)]">·</span>
           <span>DRAG · TO · TRANSITION</span>
           {pending && (
             <>
-              <span aria-hidden className="text-[var(--ink-faint)]">·</span>
+              <span aria-hidden className="text-[var(--ink-dim)]">·</span>
               <span className="amber">SYNCING</span>
             </>
           )}
@@ -158,7 +159,7 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
           onClick={() =>
             setSortMode((m) => (m === "deadline" ? "fit" : "deadline"))
           }
-          className="inline-flex items-center gap-2 rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-1.5 text-xs text-[var(--ink-dim)] hover:text-[var(--ink)] hover:border-[rgba(217,119,6,0.35)] transition-colors"
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
           title="Toggle sort"
         >
           {sortMode === "fit" ? (
@@ -166,7 +167,7 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
           ) : (
             <ArrowUpDown className="h-3.5 w-3.5" aria-hidden />
           )}
-          <span className="font-mono uppercase tracking-[0.18em]">
+          <span className="font-mono uppercase tracking-[0.08em]">
             SORT · {sortMode === "fit" ? "FIT" : "DEADLINE"}
           </span>
         </button>
@@ -201,23 +202,20 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
               )}
               data-status={col.status}
             >
-              <header className="flex items-start justify-between border-b border-[rgba(245,239,225,0.06)] px-3 py-2.5 gap-2">
-                <div className="flex flex-col gap-1 min-w-0">
-                  <span className="display-eyebrow truncate">
-                    {col.eyebrow}
+              <header className="space-y-1.5 border-b border-[rgba(245,239,225,0.06)] px-3 py-2.5">
+                <span className="display-eyebrow block truncate">
+                  {col.eyebrow}
+                </span>
+                <div className="flex items-center gap-2">
+                  <StatusChip status={col.status} />
+                  <span className="display-stat text-base leading-none">
+                    {col.grants.length}
                   </span>
-                  <div className="flex items-center gap-2">
-                    <StatusChip status={col.status} />
-                    <span className="display-stat text-base leading-none">
-                      {col.grants.length}
-                    </span>
-                  </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-                    EXPECTED
-                  </span>
-                  <span className="block display-stat text-xs text-[var(--amber-soft)]">
+                  <span
+                    className="ml-auto shrink-0 display-stat text-xs text-[var(--ink-dim)]"
+                    title="Expected value of this column"
+                  >
+                    <span className="sr-only">Expected </span>
                     {formatTotalValue(col.totalValue)}
                   </span>
                 </div>
@@ -225,7 +223,7 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
 
               <div className="flex-1 space-y-2 overflow-y-auto p-2">
                 {col.grants.length === 0 && (
-                  <p className="px-3 py-8 text-center text-xs text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+                  <p className="px-3 py-8 text-center text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
                     {isOver ? "DROP HERE" : "EMPTY"}
                   </p>
                 )}

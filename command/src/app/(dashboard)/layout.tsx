@@ -4,7 +4,7 @@ import {
   type CommandRole,
 } from "@/lib/supabase/profile";
 import { SidebarNav } from "@/components/sidebar-nav";
-import { MobileRail } from "@/components/mobile-rail";
+import { MobileMenu } from "@/components/mobile-menu";
 import { NotificationBell } from "@/components/notification-bell";
 import { Toaster } from "@/components/ui/sonner";
 import { CommandPalette } from "@/components/search/command-palette";
@@ -79,15 +79,15 @@ export default async function DashboardLayout({
         <SidebarNav role={role} email={userEmail} />
       </aside>
 
-      {/* Collapsed icon rail + expandable drawer (mobile only) */}
-      <MobileRail role={role} email={userEmail} />
-
       <main className="min-w-0 flex-1 overflow-auto">
         {/* Mobile header */}
-        <header className="flex h-16 items-center justify-between border-b border-[rgba(245,239,225,0.06)] px-4 lg:hidden">
-          <span className="text-sm font-medium tracking-tight">
-            HAND Command
-          </span>
+        <header className="flex h-14 items-center justify-between gap-2 border-b border-[rgba(245,239,225,0.06)] px-4 lg:hidden">
+          <div className="flex min-w-0 items-center gap-1">
+            <MobileMenu role={role} email={userEmail} />
+            <span className="truncate text-sm font-medium tracking-tight">
+              HAND Command
+            </span>
+          </div>
           <NotificationBell />
         </header>
 
@@ -95,25 +95,25 @@ export default async function DashboardLayout({
         <div className="hidden lg:flex h-14 items-center justify-between border-b border-[rgba(245,239,225,0.06)] px-6">
           <div className="flex items-center gap-4 eyebrow">
             <span>
-              Command <span className="amber">open</span>
+              Command <b>open</b>
             </span>
-            <span aria-hidden className="text-[var(--ink-faint)]">
+            <span aria-hidden className="text-[var(--ink-dim)]">
               ·
             </span>
             <span>Dashboard, feedback, projects, Reciprocates</span>
-            <span aria-hidden className="text-[var(--ink-faint)]">
+            <span aria-hidden className="text-[var(--ink-dim)]">
               ·
             </span>
             <span>
-              Build <span className="amber">0.1.0</span>
+              Build <b>0.1.0</b>
             </span>
           </div>
           <NotificationBell />
         </div>
 
-        <div className="p-6 lg:p-8">{children}</div>
+        <div className="p-4 sm:p-6 lg:p-8">{children}</div>
 
-        <div className="px-6 py-3 font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--ink-faint)] opacity-60">
+        <div className="px-6 py-3 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
           markdown is canonical, supabase mirrors, git is the audit log
         </div>
       </main>

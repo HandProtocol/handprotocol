@@ -181,7 +181,7 @@ export function UploadZone({ slug }: { slug: string }) {
           <p className="text-sm text-[var(--ink)]">
             Drop files here, or use Choose files below.
           </p>
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+          <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
             PDF · IMAGES · MARKDOWN · TXT · DOCX · XLSX · UP TO {formatBytes(MAX_BYTES)}
           </p>
         </div>
@@ -224,29 +224,29 @@ export function UploadZone({ slug }: { slug: string }) {
               className={cn(
                 "panel flex items-center justify-between gap-3 px-3 py-2 text-xs",
                 it.status === "ok" &&
-                  "border-[rgba(16,185,129,0.35)] bg-[rgba(16,185,129,0.04)]",
+                  "border-[color-mix(in_oklab,var(--status-won)_35%,transparent)] bg-[color-mix(in_oklab,var(--status-won)_4%,transparent)]",
                 it.status === "error" &&
-                  "border-[rgba(220,38,38,0.35)] bg-[rgba(220,38,38,0.04)]",
+                  "border-[color-mix(in_oklab,var(--danger)_35%,transparent)] bg-[color-mix(in_oklab,var(--danger)_4%,transparent)]",
               )}
             >
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[var(--ink)]">{it.filename}</p>
                 {it.error && (
-                  <p className="mt-0.5 flex items-center gap-1 text-[10px] text-[#fda4a4]">
+                  <p className="mt-0.5 flex items-center gap-1 text-xs text-[var(--danger-ink)]">
                     <AlertTriangle className="h-2.5 w-2.5" aria-hidden />
                     {it.error}
                   </p>
                 )}
               </div>
-              <div className="flex shrink-0 items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <div className="flex shrink-0 items-center gap-2 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 <span>{formatBytes(it.bytes)}</span>
                 <span
                   className={cn(
                     "rounded px-1.5 py-0.5",
                     it.status === "queued" && "text-[var(--ink-dim)]",
                     it.status === "uploading" && "text-[var(--amber-soft)]",
-                    it.status === "ok" && "text-[#86efac]",
-                    it.status === "error" && "text-[#fda4a4]",
+                    it.status === "ok" && "text-[var(--status-won-ink)]",
+                    it.status === "error" && "text-[var(--danger-ink)]",
                   )}
                 >
                   {it.status === "queued" && "QUEUED"}

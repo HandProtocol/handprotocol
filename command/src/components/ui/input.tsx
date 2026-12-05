@@ -12,7 +12,7 @@ function Input({ className, ...props }: React.ComponentProps<"input">) {
     <input
       data-slot="input"
       className={cn(
-        "flex h-9 w-full rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(12,18,32,0.5)] px-3 py-1 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] outline-none transition-colors",
+        "flex h-9 w-full rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(12,18,32,0.5)] px-3 py-1 text-sm text-[var(--ink)] placeholder:text-[var(--ink-dim)] outline-none transition-colors",
         "focus-visible:border-[var(--amber-soft)] focus-visible:shadow-[0_0_10px_var(--amber-glow)]",
         "disabled:cursor-not-allowed disabled:opacity-50",
         className,

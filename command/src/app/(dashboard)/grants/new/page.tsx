@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { createGrant } from "@/lib/grants/actions";
 import { listFunders } from "@/lib/grants/queries";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   New grant scaffold. PRD section 7.1 H3.
@@ -56,7 +57,7 @@ export default async function NewGrantPage() {
             placeholder="Arcee AI · Trinity Builders Program"
             className="hud-input"
           />
-          <p className="mt-1 text-[10px] text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+          <p className="mt-1 text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
             FUNDER · PROGRAM
           </p>
         </div>
@@ -79,7 +80,7 @@ export default async function NewGrantPage() {
               <option key={f.id} value={f.name} />
             ))}
           </datalist>
-          <p className="mt-1 text-[10px] text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+          <p className="mt-1 text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
             EXISTING OR NEW · WILL UPSERT INTO COMMAND.FUNDERS
           </p>
         </div>
@@ -125,12 +126,12 @@ export default async function NewGrantPage() {
         </div>
 
         <div className="flex items-center justify-between pt-2 border-t border-[rgba(245,239,225,0.06)]">
-          <p className="text-[10px] text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+          <p className="text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
             CANONICAL · MARKDOWN FIRST
           </p>
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-4 py-2 text-sm font-medium text-[#1a1208] hover:bg-[var(--amber-soft)] hover:shadow-[0_0_14px_var(--amber-glow)] transition-all"
+            className={buttonVariants({ variant: "primary", size: "md" })}
           >
             Create grant
           </button>

@@ -10,6 +10,8 @@ import {
   type SelfServiceRole,
   type SubmitFieldError,
 } from "@/lib/applications/types";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /*
   Public "Apply for Command Center" form (client). Posts directly to the
@@ -20,9 +22,9 @@ import {
 */
 
 const field =
-  "w-full rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none";
+  "w-full rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-dim)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none";
 const label =
-  "block font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] mb-1.5";
+  "block font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)] mb-1.5";
 
 const FIELD_MESSAGES: Record<SubmitFieldError, string> = {
   email: "Enter a valid email address.",
@@ -86,13 +88,13 @@ export function ApplyForm() {
       <div className="panel p-6 space-y-4">
         <div className="flex items-start gap-3">
           <CheckCircle2
-            className="mt-0.5 h-5 w-5 flex-shrink-0 text-[#86efac]"
+            className="mt-0.5 h-5 w-5 flex-shrink-0 text-[var(--status-won-ink)]"
             aria-hidden
           />
           <div className="space-y-1">
             <p className="text-base text-[var(--ink)]">Request received</p>
             <p className="text-sm text-[var(--ink-dim)]">
-              Thanks — the team will review your request. If it&apos;s a fit,
+              Thanks. The team will review your request. If it&apos;s a fit,
               you&apos;ll get an invite link to set up access. No account is
               created until you accept it.
             </p>
@@ -130,7 +132,7 @@ export function ApplyForm() {
             aria-invalid={hasError("name")}
           />
           {hasError("name") ? (
-            <p className="mt-1 text-xs text-[#f87171]">{FIELD_MESSAGES.name}</p>
+            <p className="mt-1 text-xs text-[var(--danger)]">{FIELD_MESSAGES.name}</p>
           ) : null}
         </div>
 
@@ -151,7 +153,7 @@ export function ApplyForm() {
             aria-invalid={hasError("email")}
           />
           {hasError("email") ? (
-            <p className="mt-1 text-xs text-[#f87171]">{FIELD_MESSAGES.email}</p>
+            <p className="mt-1 text-xs text-[var(--danger)]">{FIELD_MESSAGES.email}</p>
           ) : null}
         </div>
 
@@ -187,7 +189,7 @@ export function ApplyForm() {
             ))}
           </select>
           {hasError("desired_role") ? (
-            <p className="mt-1 text-xs text-[#f87171]">
+            <p className="mt-1 text-xs text-[var(--danger)]">
               {FIELD_MESSAGES.desired_role}
             </p>
           ) : null}
@@ -225,13 +227,13 @@ export function ApplyForm() {
         </div>
 
         {formError ? (
-          <p className="text-xs text-[#f87171]">{formError}</p>
+          <p className="text-xs text-[var(--danger)]">{formError}</p>
         ) : null}
 
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[var(--amber)] px-4 py-2.5 text-sm font-medium text-[#1a1208] transition-all hover:bg-[var(--amber-soft)] hover:shadow-[0_0_14px_var(--amber-glow)] disabled:opacity-50"
+          className={cn(buttonVariants({ variant: "primary", size: "md" }), "w-full justify-center")}
         >
           {submitting ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

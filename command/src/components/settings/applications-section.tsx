@@ -13,9 +13,9 @@ import { ApplicationReview } from "./application-review";
 */
 
 function fmtDate(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "no date";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "no date";
   return d.toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
@@ -30,13 +30,13 @@ function PendingRow({ app }: { app: AccessApplication }) {
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-[var(--ink)]">
-              {app.name || "—"}
+              {app.name || "No name given"}
             </span>
-            <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--amber-soft)]">
+            <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
               wants {app.desired_role}
             </span>
             {app.reciprocate_group ? (
-              <span className="rounded-full border border-[rgba(245,239,225,0.12)] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink-dim)]">
+              <span className="rounded-full border border-[rgba(245,239,225,0.12)] px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 {app.reciprocate_group}
               </span>
             ) : null}
@@ -66,16 +66,16 @@ function ReviewedRow({ app }: { app: AccessApplication }) {
     <li className="flex flex-wrap items-center justify-between gap-3 py-2.5">
       <div className="min-w-0 space-y-0.5">
         <p className="truncate text-xs text-[var(--ink)]">
-          {app.name || "—"}{" "}
+          {app.name || "No name given"}{" "}
           <span className="text-[var(--ink-dim)]">· {app.email}</span>
         </p>
-        <p className="truncate text-[11px] text-[var(--ink-faint)]">
+        <p className="truncate text-xs text-[var(--ink-dim)]">
           {app.desired_role} · reviewed {fmtDate(app.reviewed_at)}
         </p>
       </div>
       <span
-        className={`font-mono text-[10px] uppercase tracking-[0.18em] ${
-          approved ? "text-[#86efac]" : "text-[var(--ink-faint)]"
+        className={`font-mono text-xs uppercase tracking-[0.08em] ${
+          approved ? "text-[var(--status-won-ink)]" : "text-[var(--ink-dim)]"
         }`}
       >
         {app.status}
@@ -112,7 +112,7 @@ export async function ApplicationsSection() {
         </h2>
         <p className="text-xs text-[var(--ink-dim)]">
           Public access requests from{" "}
-          <code className="font-mono text-[11px]">/apply</code>. Approve to issue
+          <code className="font-mono text-xs">/apply</code>. Approve to issue
           an invite at the chosen role (override the requested one if needed);
           reject to dismiss. No account exists until the applicant redeems.
         </p>
@@ -123,7 +123,7 @@ export async function ApplicationsSection() {
         {pending.length === 0 ? (
           <p className="text-xs text-[var(--ink-dim)]">
             No pending requests. New applications from{" "}
-            <code className="font-mono text-[11px]">/apply</code> land here.
+            <code className="font-mono text-xs">/apply</code> land here.
           </p>
         ) : (
           <ul className="divide-y divide-[rgba(245,239,225,0.06)]">

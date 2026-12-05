@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2, FileText, ExternalLink } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Generate the password-gated pitch page (call script + demo preview + follow-up
@@ -55,7 +56,7 @@ export function PitchPanel({
           type="button"
           onClick={generate}
           disabled={busy}
-          className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-4 py-2 text-sm font-medium text-[#1a1208] hover:bg-[var(--amber-soft)] hover:shadow-[0_0_14px_var(--amber-glow)] transition-all disabled:opacity-50"
+          className={buttonVariants({ variant: "primary", size: "md" })}
         >
           {busy ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -79,7 +80,7 @@ export function PitchPanel({
         )}
       </div>
 
-      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+      <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
         PASSWORD · <span className="text-[var(--amber-soft)]">handme</span> · HAND THIS
         URL TO ANY CALLER
       </p>

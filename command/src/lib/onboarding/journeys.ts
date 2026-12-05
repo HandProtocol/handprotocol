@@ -72,7 +72,7 @@ export function journeyFor(
         stage: "COMMANDER",
         boot: ["INITIALIZING", "CALIBRATING", "COMMANDER"],
         identity:
-          "You hold the whole board — every pillar, the team, and the gate that decides who gets in.",
+          "You hold the whole board: every pillar, the team, and the gate that decides who gets in.",
         pillar:
           "Keep the team moving. You approve who joins and what each person can touch.",
         map: [
@@ -89,7 +89,7 @@ export function journeyFor(
         stage: "FUNDING LEAD",
         boot: ["INITIALIZING", "CALIBRATING", "FUNDING LEAD"],
         identity:
-          "You own money-in — grants, funders, deadlines, and the boilerplate library the whole team writes from.",
+          "You own money-in: grants, funders, deadlines, and the boilerplate library the whole team writes from.",
         pillar:
           "Run the grants pipeline end to end. Never let a deadline pass unseen.",
         map: [
@@ -106,7 +106,7 @@ export function journeyFor(
         stage: "DEVELOP REP",
         boot: ["INITIALIZING", "CALIBRATING", "DEVELOP REP"],
         identity:
-          "You run business outreach — local businesses get a free demo site and a pitch, and 33% of what they give flows to the HAND pool.",
+          "You run business outreach. Local businesses get a free demo site and a pitch, and 33% of what they give flows to the HAND pool.",
         pillar:
           "Work the lead pipeline: lead → demo → pitch → touchpoint. Every win feeds the pool.",
         map: [
@@ -122,7 +122,7 @@ export function journeyFor(
         stage: "CONTRIBUTOR",
         boot: ["INITIALIZING", "CALIBRATING", "CONTRIBUTOR"],
         identity:
-          "You can see all the work and shape it — read everything, leave comments and suggestions anywhere.",
+          "You can see all the work and shape it: read everything, leave comments and suggestions anywhere.",
         pillar: "Be the extra set of eyes. Your notes move the work forward.",
         map: [
           { label: "Grants", sub: "The pipeline", href: "/grants", icon: "scroll" },
@@ -138,8 +138,8 @@ export function journeyFor(
         stage: groupStage(ctx.group),
         boot: ["INITIALIZING", "SCOPING", groupStage(ctx.group)],
         identity: ctx.group
-          ? `You see ${ctx.group.replace(/[-_]+/g, " ")}'s slice of the work — scoped to your community.`
-          : "You see your community's slice of the work — scoped, read-only.",
+          ? `You see ${ctx.group.replace(/[-_]+/g, " ")}'s slice of the work, scoped to your community.`
+          : "You see your community's slice of the work, scoped and read-only.",
         pillar: "Stay in the loop on what touches your community.",
         map: [
           { label: "Grants", sub: "Scoped to you", href: "/grants", icon: "scroll" },

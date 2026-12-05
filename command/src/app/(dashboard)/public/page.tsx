@@ -128,7 +128,7 @@ export default async function PublicPage() {
                       <span className="block truncate text-sm text-[var(--ink)]">
                         {page.label}
                       </span>
-                      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                      <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                         {page.path}
                       </span>
                     </span>
@@ -167,7 +167,7 @@ export default async function PublicPage() {
                     >
                       {visit.page_label}
                     </a>
-                    <p className="mt-1 truncate font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                    <p className="mt-1 truncate font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                       {visit.page_path} · {hostFromRef(visit.referrer)}
                     </p>
                   </div>
@@ -177,7 +177,7 @@ export default async function PublicPage() {
                         addSuffix: true,
                       })}
                     </p>
-                    <p className="mt-1 text-xs text-[var(--ink-faint)]">
+                    <p className="mt-1 text-xs text-[var(--ink-dim)]">
                       {[visit.city, visit.country].filter(Boolean).join(", ") ||
                         "Unknown"}
                     </p>

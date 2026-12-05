@@ -16,6 +16,7 @@ import {
 } from "@/lib/boilerplate/actions";
 import { lintVoice } from "@/lib/ai-router/voice";
 import { GrantMarkdown } from "@/components/grants/grant-markdown";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Snippet create/edit form. Drives the same component for both flows; the
@@ -134,14 +135,14 @@ export function SnippetForm({
             CONTENT · MARKDOWN
           </label>
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+            <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
               {wordCount} word{wordCount === 1 ? "" : "s"}
             </span>
             <div className="flex items-center rounded border border-[rgba(245,239,225,0.1)] p-0.5">
               <button
                 type="button"
                 onClick={() => setMode("edit")}
-                className={`rounded px-2 py-1 font-mono text-[10px] uppercase tracking-[0.18em] ${
+                className={`rounded px-2 py-1 font-mono text-xs uppercase tracking-[0.08em] ${
                   mode === "edit"
                     ? "bg-[rgba(217,119,6,0.18)] text-[var(--amber-soft)]"
                     : "text-[var(--ink-dim)] hover:text-[var(--ink)]"
@@ -152,7 +153,7 @@ export function SnippetForm({
               <button
                 type="button"
                 onClick={() => setMode("preview")}
-                className={`rounded px-2 py-1 font-mono text-[10px] uppercase tracking-[0.18em] ${
+                className={`rounded px-2 py-1 font-mono text-xs uppercase tracking-[0.08em] ${
                   mode === "preview"
                     ? "bg-[rgba(217,119,6,0.18)] text-[var(--amber-soft)]"
                     : "text-[var(--ink-dim)] hover:text-[var(--ink)]"
@@ -180,19 +181,19 @@ export function SnippetForm({
           </div>
         )}
         {flags.length > 0 && (
-          <div className="rounded-md border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.04)] p-3">
-            <p className="eyebrow text-[#fda4a4]">VOICE · FLAGS</p>
+          <div className="rounded-md border border-[color-mix(in_oklab,var(--danger)_30%,transparent)] bg-[color-mix(in_oklab,var(--danger)_4%,transparent)] p-3">
+            <p className="eyebrow text-[var(--danger-ink)]">VOICE · FLAGS</p>
             <ul className="mt-2 space-y-1 text-xs text-[var(--ink-dim)]">
               {flags.slice(0, 6).map((f, i) => (
                 <li key={i}>
-                  <span className="font-mono uppercase tracking-[0.12em] text-[#fda4a4]">
+                  <span className="font-mono uppercase tracking-[0.12em] text-[var(--danger-ink)]">
                     {f.kind}
                   </span>{" "}
                   · &ldquo;{f.match}&rdquo;
                   {f.suggestion ? (
                     <>
                       {" "}
-                      <span className="text-[var(--ink-faint)]">
+                      <span className="text-[var(--ink-dim)]">
                         try {`"${f.suggestion}"`}
                       </span>
                     </>
@@ -200,7 +201,7 @@ export function SnippetForm({
                 </li>
               ))}
               {flags.length > 6 && (
-                <li className="text-[var(--ink-faint)]">
+                <li className="text-[var(--ink-dim)]">
                   ...and {flags.length - 6} more
                 </li>
               )}
@@ -243,14 +244,14 @@ export function SnippetForm({
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-3 py-1.5 text-sm font-medium text-[#1a1206] hover:bg-[var(--amber-soft)] transition-colors disabled:opacity-50"
+            className={buttonVariants({ variant: "primary", size: "md" })}
           >
             {initial ? "Save changes" : "Create snippet"}
           </button>
           <button
             type="button"
             onClick={() => router.push("/boilerplate")}
-            className="rounded-md border border-[rgba(245,239,225,0.15)] px-3 py-1.5 text-sm text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-[rgba(245,239,225,0.04)]"
+            className={buttonVariants({ variant: "ghost", size: "md" })}
           >
             Cancel
           </button>
@@ -262,7 +263,7 @@ export function SnippetForm({
                 type="button"
                 onClick={handleDeactivate}
                 disabled={pending}
-                className="rounded-md border border-[rgba(220,38,38,0.4)] px-3 py-1.5 text-sm text-[#fda4a4] hover:bg-[rgba(220,38,38,0.08)]"
+                className={buttonVariants({ variant: "danger", size: "md" })}
               >
                 Deactivate
               </button>
@@ -271,12 +272,12 @@ export function SnippetForm({
                 type="button"
                 onClick={handleReactivate}
                 disabled={pending}
-                className="rounded-md border border-[rgba(16,185,129,0.4)] px-3 py-1.5 text-sm text-[#7ee2c1] hover:bg-[rgba(16,185,129,0.08)]"
+                className="rounded-md border border-[color-mix(in_oklab,var(--status-won)_40%,transparent)] px-3 py-1.5 text-sm text-[#7ee2c1] hover:bg-[color-mix(in_oklab,var(--status-won)_8%,transparent)]"
               >
                 Reactivate
               </button>
             )}
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+            <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
               v{initial.version}
             </span>
           </div>

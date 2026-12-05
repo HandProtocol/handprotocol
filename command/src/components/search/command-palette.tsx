@@ -257,11 +257,11 @@ export function CommandPalette() {
 
       <div
         onKeyDown={handleKey}
-        className="relative w-full max-w-xl overflow-hidden rounded-lg border border-[rgba(245,239,225,0.1)] bg-[rgba(12,18,32,0.92)] shadow-[0_24px_60px_rgba(0,0,0,0.5)]"
+        className="relative w-full max-w-xl overflow-hidden rounded-lg border border-[rgba(245,239,225,0.1)] bg-[var(--bg-3)] shadow-[0_24px_60px_rgba(0,0,0,0.5)]"
       >
         {/* Input row */}
         <div className="flex items-center gap-3 border-b border-[rgba(245,239,225,0.06)] px-4">
-          <Search className="h-4 w-4 shrink-0 text-[var(--ink-faint)]" aria-hidden />
+          <Search className="h-4 w-4 shrink-0 text-[var(--ink-dim)]" aria-hidden />
           <input
             ref={inputRef}
             type="text"
@@ -271,10 +271,10 @@ export function CommandPalette() {
               setSelectedIndex(0);
             }}
             placeholder="Search grants, funders, boilerplate, inbox"
-            className="h-12 flex-1 bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] outline-none"
+            className="h-12 flex-1 bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-dim)] outline-none"
             aria-label="Search query"
           />
-          <kbd className="hidden md:inline rounded border border-[rgba(245,239,225,0.15)] px-1.5 py-0.5 font-mono text-[10px] tracking-[0.18em] text-[var(--ink-faint)]">
+          <kbd className="hidden md:inline rounded border border-[rgba(245,239,225,0.15)] px-1.5 py-0.5 font-mono text-[11px] tracking-[0.08em] text-[var(--ink-dim)]">
             ESC
           </kbd>
         </div>
@@ -354,7 +354,7 @@ export function CommandPalette() {
         </div>
 
         {/* Footer */}
-        <div className="hidden md:flex items-center justify-between border-t border-[rgba(245,239,225,0.06)] px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+        <div className="hidden md:flex items-center justify-between border-t border-[rgba(245,239,225,0.06)] px-4 py-2 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
           <div className="flex items-center gap-4">
             <span>
               <kbd className="rounded border border-[rgba(245,239,225,0.15)] px-1">ENTER</kbd>{" "}
@@ -387,7 +387,7 @@ function Group({
 }) {
   return (
     <div className="px-1 py-1">
-      <div className="flex items-center gap-2 px-2 pb-1 pt-2 font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--ink-faint)]">
+      <div className="flex items-center gap-2 px-2 pb-1 pt-2 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
         <Icon className="h-3 w-3" aria-hidden />
         <span>{label}</span>
       </div>
@@ -429,12 +429,12 @@ function Row({
       }
     >
       <Icon
-        className={`h-4 w-4 shrink-0 ${selected ? "text-[var(--amber-soft)]" : "text-[var(--ink-faint)]"}`}
+        className={`h-4 w-4 shrink-0 ${selected ? "text-[var(--amber-soft)]" : "text-[var(--ink-dim)]"}`}
         aria-hidden
       />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {subtitle && (
-        <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+        <span className="shrink-0 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
           {subtitle}
         </span>
       )}
