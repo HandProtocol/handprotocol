@@ -111,7 +111,7 @@
         Claude to make a small site with two or three pages in a new folder, and use that.
       </p>
 
-      <p>Prefer to watch first? This module follows the "Subagents" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=1478s" rel="noopener" target="_blank">watch from 24:38</a>.</p>
+      <p>Prefer to watch first? AI LABS' Claude Code tutorial covers this in its "Subagents" chapter, about one minute long: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=1478s" rel="noopener" target="_blank">watch from 24:38</a>.</p>
 
       <section data-pin id="what-a-subagent-is">
         <h2>What a subagent is</h2>
@@ -186,7 +186,7 @@
           Claude makes with its own file tools, so use read-only helpers for research and
           keep the building in your main session.
         </p>
-        <p><strong>Done when</strong> a short report came back and you can say what the helper looked at. If your project has only one page, ask Claude to read NOTES.md and BRIEF.md and tell you whether they disagree.</p>
+        <p><strong>Done when</strong> a short report came back and you can say what the helper looked at. If your project has only one page, ask Claude to read NOTES.md and BRIEF.md and tell you whether they disagree. If you have neither file, ask Claude to make a small three-page site first, as the top of this module says.</p>
       </section>
 
       <section data-pin id="helper-worked-example">
@@ -313,15 +313,15 @@
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">1 · Why use a subagent for a big reading job?</p>
-            <label><input type="radio" name="q1" value="a"> It always gets the answer right the first time</label>
-            <label><input type="radio" name="q1" value="b"> The reading happens on its own context desk, and only a short summary lands on yours</label>
-            <label><input type="radio" name="q1" value="c"> It lets Claude read files it could not open before</label>
+            <label><input type="radio" name="q1" value="a"> It always gets the answer right, so you can skip checking its work</label>
+            <label><input type="radio" name="q1" value="b"> Its reading happens on its own desk; only a summary reaches yours</label>
+            <label><input type="radio" name="q1" value="c"> It can open files that your main session is not allowed to read</label>
             <p class="quiz-q__why">The main benefit is a clean session, not a perfect result or extra access. A helper can still be wrong, which is why you ask for a short report and check it.</p>
           </div>
           <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">2 · Which jobs fit "run side by side"?</p>
-            <label><input type="radio" name="q2" value="a"> Step two needs the answer from step one</label>
-            <label><input type="radio" name="q2" value="b"> Two helpers editing the same file</label>
+            <label><input type="radio" name="q2" value="a"> Step two needs the answer from step one before it can begin</label>
+            <label><input type="radio" name="q2" value="b"> Two helpers editing the same file at once, to finish sooner</label>
             <label><input type="radio" name="q2" value="c"> Independent checks, like wording, phone layout, and links</label>
             <p class="quiz-q__why">If one job needs the other's result, run them in order. Two helpers editing one file can clash. Independent jobs can share the clock.</p>
           </div>
@@ -329,14 +329,14 @@
             <p class="quiz-q__text">3 · A friend says helpers are free because they have their own desk. What's the catch?</p>
             <label><input type="radio" name="q3" value="a"> They still count toward your plan's usage limits</label>
             <label><input type="radio" name="q3" value="b"> They fill your own context desk faster than reading yourself would</label>
-            <label><input type="radio" name="q3" value="c"> They only work in the terminal</label>
+            <label><input type="radio" name="q3" value="c"> They can only run while you are in Plan mode</label>
             <p class="quiz-q__why">Separate desks keep your session clean, but each helper still does real work that counts against your allowance.</p>
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">4 · Which request is best to hand to a helper?</p>
-            <label><input type="radio" name="q4" value="a"> "What does the /compact command do?" (a tiny question)</label>
+            <label><input type="radio" name="q4" value="a"> "What does the /compact command do?" (a tiny question you could just ask)</label>
             <label><input type="radio" name="q4" value="b"> "Check all my pages for matching contact details and report in under 10 lines"</label>
-            <label><input type="radio" name="q4" value="c"> "Change one button's color while I watch the details"</label>
+            <label><input type="radio" name="q4" value="c"> "Change one button's color while I watch every detail of the change"</label>
             <p class="quiz-q__why">A helper suits a read-heavy job with a short report. A tiny question is quicker in the chat (or with /btw), and a change you want to watch belongs in your main session.</p>
           </div>
           <div class="checkpoint__actions">
@@ -391,7 +391,7 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=9f1df8fc" defer></script>
+  <script src="/learn/registry.js?v=58757cff" defer></script>
   <script src="/learn/learn-core.js?v=16da6db6" defer></script>
   <script src="/learn/learn.js?v=7ced007b" defer></script>
 </body>

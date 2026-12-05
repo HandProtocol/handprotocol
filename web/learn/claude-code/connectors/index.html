@@ -104,7 +104,7 @@
         <p>New here: connector versus command-line tool (a CLI costs less context), checking the labeled tool call, and the safety rules. Jump to <a href="#cli-or-mcp">Connector or command-line tool?</a> and <a href="#connector-safety">Connect carefully</a>. Use <strong>I know this</strong> on any section you can skip, or try the checkpoint at the bottom to test out of the module.</p>
       </div>
 
-      <p>Prefer to watch first? This module follows the "Connectors, MCPs and CLIs" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=686s" rel="noopener" target="_blank">watch from 11:26</a>.</p>
+      <p>Prefer to watch first? AI LABS' Claude Code tutorial covers this in its "Connectors, MCPs and CLIs" chapter, under two minutes long: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=686s" rel="noopener" target="_blank">watch from 11:26</a>. It connects work apps rather than the free docs example used here.</p>
 
       <section data-pin id="what-connectors-are">
         <h2>What a connector is</h2>
@@ -168,24 +168,41 @@
         <h3>Path B · In the terminal (free, no sign-in)</h3>
         <p>
           If you installed the terminal version, you add a connector from a normal
-          terminal window (not inside Claude) with one line. On a Mac, open the
-          <strong>Terminal</strong> app; on Windows, open <strong>Windows PowerShell</strong>,
-          as in the Setup module. This example adds a free, public search tool for Claude
-          Code's own documentation, which needs no sign-in:
+          terminal window (not inside a Claude session) with one line. This example adds a
+          free, public search tool for Claude Code's own documentation, which needs no
+          sign-in.
         </p>
-        <div class="prompt-card">
-          <div class="prompt-card__bar">
-            <span class="prompt-card__label">Run in your terminal, not inside Claude</span>
-            <button class="prompt-card__copy" type="button">Copy</button>
-          </div>
-          <pre>claude mcp add --transport http claude-code-docs https://code.claude.com/docs/mcp</pre>
-        </div>
         <ol>
-          <li>Type <code>claude mcp list</code>. You want to see <strong>Connected</strong> next to the name.</li>
-          <li>Start Claude with <code>claude</code>, then type <code>/mcp</code> to see and manage your connections. A tool that needs sign-in shows <strong>Needs authentication</strong>; select it and choose <strong>Authenticate</strong>.</li>
-          <li>To remove it later, run <code>claude mcp remove claude-code-docs</code>.</li>
+          <li><strong>Open a terminal.</strong> On a Mac, open the <strong>Terminal</strong>
+            app; on Windows, open <strong>Windows PowerShell</strong>, as in the Setup
+            module. If a Claude session is running in it, type <code>exit</code> first.
+            <strong>Done when</strong> you see an empty command line (on Windows it starts
+            with <code>PS</code>).</li>
+          <li><strong>Add the tool for all your folders.</strong> Copy this line, paste it
+            and press Enter. The <code>--scope user</code> part matters: without it, the
+            tool only works in the one folder you happen to be in.
+            <div class="prompt-card">
+              <div class="prompt-card__bar">
+                <span class="prompt-card__label">Run in your terminal, not inside Claude</span>
+                <button class="prompt-card__copy" type="button">Copy</button>
+              </div>
+              <pre>claude mcp add --transport http --scope user claude-code-docs https://code.claude.com/docs/mcp</pre>
+            </div>
+            <strong>Done when</strong> the terminal prints a line starting with
+            <code>Added</code>.</li>
+          <li><strong>Check it.</strong> In the same window, type <code>claude mcp list</code>
+            and press Enter. It may take a few seconds.
+            <strong>Done when</strong> the list has a row for <code>claude-code-docs</code>
+            that says <strong>Connected</strong>.</li>
         </ol>
-        <p><strong>Done when</strong> <code>claude mcp list</code> shows <strong>Connected</strong> next to <code>claude-code-docs</code>.</p>
+        <p>
+          Inside a Claude session, typing <code>/mcp</code> shows the same tools. A tool
+          that needs a sign-in shows <strong>Needs authentication</strong>; select it and
+          choose <strong>Authenticate</strong>. To remove the example later, run
+          <code>claude mcp remove claude-code-docs</code> in a normal terminal window.
+          The desktop app reads the same settings as the terminal, so a tool added this
+          way should also be offered in its Code tab when you work Local.
+        </p>
       </section>
 
       <section data-pin id="connector-practice">
@@ -226,12 +243,16 @@
         </p>
         <ol>
           <li><strong>Connect</strong> (Path B, needs the terminal version). In a normal terminal window, run the
-            <code>claude mcp add</code> line from the terminal steps above.</li>
+            <code>claude mcp add</code> line from the terminal steps above, the one with
+            <code>--scope user</code>.</li>
           <li><strong>Check.</strong> Run <code>claude mcp list</code>. The tool's row
             should say <strong>Connected</strong>. Inside Claude Code, <code>/mcp</code>
             shows the same list, and a tool that still needs a sign-in says
             <strong>Needs authentication</strong>.</li>
-          <li><strong>Ask.</strong> Start a session in the terminal by typing <code>claude</code>, then type: <em>Use the claude-code-docs
+          <li><strong>Ask.</strong> Move into your practice folder (the <code>cd</code>
+            line from the Setup module), start a session by typing <code>claude</code>,
+            check the mode line under the prompt box says <code>manual mode on</code>
+            (press <kbd>Shift</kbd> + <kbd>Tab</kbd> until it does), then type: <em>Use the claude-code-docs
             connector to look up what the /compact command does, and explain it in two
             plain sentences. Don't change any files.</em></li>
           <li><strong>Look for proof.</strong> Claude asks permission the first time.
@@ -261,8 +282,9 @@
         </p>
         <ul>
           <li><strong>It costs less context.</strong> A connected tool's name and
-            instructions sit on Claude's desk in every session, even when unused. A CLI
-            only shows up when Claude runs it.</li>
+            instructions sit on Claude's desk in every session, even when unused. That is
+            a small amount, but it adds up as you connect more. A CLI only shows up when
+            Claude runs it.</li>
           <li><strong>Claude already knows how to use common ones.</strong> For a command
             it hasn't seen, pointing it at the tool's built-in help is enough.</li>
         </ul>
@@ -317,11 +339,11 @@
             <label><input type="checkbox"> I know where to go to disconnect it</label>
           </div>
           <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">1 · A service offers both a connector and a command-line tool you are comfortable installing. Which costs less of Claude's context desk, and why?</p>
-            <label><input type="radio" name="q1" value="a"> The connector, because it only loads when Claude uses it</label>
-            <label><input type="radio" name="q1" value="b"> The command-line tool, because it adds nothing to the desk until Claude runs it</label>
-            <label><input type="radio" name="q1" value="c"> They cost the same, because both are just tools</label>
-            <p class="quiz-q__why">A connected tool's name and instructions are on Claude's desk in every session, even when unused. A CLI only costs space when it runs. (For a beginner a connector can still be the easier thing to set up; this question is about cost.)</p>
+            <p class="quiz-q__text">1 · A service offers both a connector and a command-line tool you are comfortable installing. Which adds less to Claude's context desk before it is used, and why?</p>
+            <label><input type="radio" name="q1" value="a"> The connector: nothing of it loads until Claude calls one of its tools</label>
+            <label><input type="radio" name="q1" value="b"> The command-line tool: nothing of it loads until Claude runs it</label>
+            <label><input type="radio" name="q1" value="c"> Neither: both put their full instructions into every session</label>
+            <p class="quiz-q__why">A connector's tool names and instructions load at the start of every session: a little, but every time. A CLI costs nothing until Claude runs it. (For a beginner a connector can still be the easier thing to set up; this question is about context.)</p>
           </div>
           <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">2 · A tool you want has no command-line version. What do you do?</p>
@@ -333,15 +355,15 @@
           <div class="quiz-q" data-correct="a">
             <p class="quiz-q__text">3 · How can you confirm an answer came from the connected tool?</p>
             <label><input type="radio" name="q3" value="a"> The tool call in the conversation is labeled with the connector's name</label>
-            <label><input type="radio" name="q3" value="b"> The answer is more detailed than Claude usually gives</label>
-            <label><input type="radio" name="q3" value="c"> Claude says it checked the tool</label>
+            <label><input type="radio" name="q3" value="b"> The answer is more detailed and up to date than Claude usually gives</label>
+            <label><input type="radio" name="q3" value="c"> Claude says in its reply that it checked the tool first</label>
             <p class="quiz-q__why">Look at the labeled call. A detailed answer, or Claude saying so, can both happen without the tool being used. Trust, then verify.</p>
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">4 · A tool asks you to paste a secret access token into the chat. What is your first move?</p>
-            <label><input type="radio" name="q4" value="a"> Paste it, as long as the tool is read-only</label>
-            <label><input type="radio" name="q4" value="b"> Stop, and ask your HAND contact or the tool's own sign-in flow how to do it safely</label>
-            <label><input type="radio" name="q4" value="c"> Paste it, then delete the message afterwards</label>
+            <label><input type="radio" name="q4" value="a"> Paste it: the tool is read-only, so the token can do no harm</label>
+            <label><input type="radio" name="q4" value="b"> Don't paste it; ask your HAND contact how to sign in safely</label>
+            <label><input type="radio" name="q4" value="c"> Paste it, then delete your message so nobody sees it later</label>
             <p class="quiz-q__why">Secrets never go in the chat. Sign-in happens in your browser, and if a tool wants a token, ask for help first.</p>
           </div>
           <div class="checkpoint__actions">
@@ -396,7 +418,7 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=9f1df8fc" defer></script>
+  <script src="/learn/registry.js?v=58757cff" defer></script>
   <script src="/learn/learn-core.js?v=16da6db6" defer></script>
   <script src="/learn/learn.js?v=7ced007b" defer></script>
 </body>

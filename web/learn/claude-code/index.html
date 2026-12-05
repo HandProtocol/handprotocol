@@ -53,7 +53,7 @@
       </p>
       <ul class="hero__meta">
         <li>9 modules</li>
-        <li>About 5 and a half hours in all, at your own pace</li>
+        <li>About 7 hours in all, at your own pace</li>
         <li>A real human has your back</li>
         <li>Pin anything to review later</li>
       </ul>
@@ -185,88 +185,64 @@
       <div class="baseline__card">
         <p class="eyebrow eyebrow--accent">Start here · About three minutes</p>
         <h2>What do you already know?</h2>
-        <p class="baseline__intro">A short set of questions, about three minutes. Nothing is graded. Answer
-        honestly and we will point out the modules you can skim or skip. "Not sure" is a
-        good answer: it tells us where to start.</p>
+        <p class="baseline__intro">Nine quick questions, about three minutes. Nothing is graded. Each one checks
+        what a module teaches, and we will point out the modules you can skim or skip.
+        "Not sure" is a good answer: it tells us where to start.</p>
         <p class="baseline__privacy">Your answers are visible to the HAND coach who supports you.</p>
         <button class="btn btn--primary" type="button" data-baseline-start aria-expanded="false" aria-controls="baseline-form">Take the Start here check</button>
         <form class="baseline__form" id="baseline-form" data-baseline-form hidden novalidate>
           <fieldset class="baseline__q">
-            <legend>1 · Have you installed Claude Code (the desktop app or the terminal version) and run a prompt in a project folder?</legend>
-            <label><input type="radio" name="b1" value="a"> Yes, it's installed and I've used it</label>
-            <label><input type="radio" name="b1" value="b"> No, not yet</label>
-            <label><input type="radio" name="b1" value="c"> Not sure</label>
-          </fieldset>
-          <fieldset class="baseline__q">
-            <legend>2 · When you start a new Claude Code session, what should you check before your first message?</legend>
-            <label><input type="radio" name="b1m" value="a"> Which permission mode it is in, because it can start in Auto and I may want Manual</label>
-            <label><input type="radio" name="b1m" value="b"> Nothing: it always starts the same way</label>
+            <legend>1 · You open a new Claude Code session to make your first change. What do you check before your first message?</legend>
+            <label><input type="radio" name="b1m" value="a"> That the model picker is set to the biggest model available</label>
+            <label><input type="radio" name="b1m" value="b"> The permission mode, since it can start in Auto and you want Manual</label>
             <label><input type="radio" name="b1m" value="c"> Not sure</label>
           </fieldset>
           <fieldset class="baseline__q">
-            <legend>3 · What does plan mode do?</legend>
+            <legend>2 · What does plan mode do?</legend>
             <label><input type="radio" name="b2" value="a"> Claude proposes a plan and changes no files until you approve</label>
-            <label><input type="radio" name="b2" value="b"> Claude plans the steps, then builds them without asking</label>
+            <label><input type="radio" name="b2" value="b"> Claude writes a plan into a file, then builds it at once</label>
             <label><input type="radio" name="b2" value="c"> Not sure</label>
           </fieldset>
           <fieldset class="baseline__q">
-            <legend>4 · What does /rewind do?</legend>
-            <label><input type="radio" name="b2r" value="a"> Takes you back to an earlier point, restoring code, the conversation, or both</label>
-            <label><input type="radio" name="b2r" value="b"> Undoes everything Claude did, including anything its commands changed</label>
-            <label><input type="radio" name="b2r" value="c"> Not sure</label>
-          </fieldset>
-          <fieldset class="baseline__q">
-            <legend>5 · You finish one task and start an unrelated one. What is the best move?</legend>
+            <legend>3 · You finish one task and start an unrelated one. What is the best move?</legend>
             <label><input type="radio" name="b3" value="a"> Keep going in the same chat, so Claude remembers everything</label>
             <label><input type="radio" name="b3" value="b"> Run /clear or start a new session</label>
             <label><input type="radio" name="b3" value="c"> Not sure</label>
           </fieldset>
           <fieldset class="baseline__q">
-            <legend>6 · What belongs in a CLAUDE.md file?</legend>
-            <label><input type="radio" name="b4" value="a"> Every rule and detail about the project, so nothing is missed</label>
-            <label><input type="radio" name="b4" value="b"> Only what Claude can't work out from the project itself, kept short</label>
-            <label><input type="radio" name="b4" value="c"> Not sure</label>
-          </fieldset>
-          <fieldset class="baseline__q">
-            <legend>7 · Have you connected Claude Code to another tool through a connector or MCP server (not only a command-line tool)?</legend>
-            <label><input type="radio" name="b5" value="a"> Yes, at least one</label>
-            <label><input type="radio" name="b5" value="b"> No, not yet</label>
+            <legend>4 · A service offers both a connector and a command-line tool. Which one adds less to Claude's context before you ask for anything?</legend>
+            <label><input type="radio" name="b5" value="a"> The command-line tool</label>
+            <label><input type="radio" name="b5" value="b"> The connector</label>
             <label><input type="radio" name="b5" value="c"> Not sure</label>
           </fieldset>
           <fieldset class="baseline__q">
-            <legend>8 · Have you written or installed a skill (a SKILL.md file)?</legend>
-            <label><input type="radio" name="b6" value="a"> Yes</label>
-            <label><input type="radio" name="b6" value="b"> No, or I don't know what that is</label>
+            <legend>5 · Claude has a skill called check-my-page. When do the skill's full instructions take up room in Claude's context?</legend>
+            <label><input type="radio" name="b6" value="a"> Only when the skill is used; until then, only its short description</label>
+            <label><input type="radio" name="b6" value="b"> In every session from the start, the same as CLAUDE.md</label>
             <label><input type="radio" name="b6" value="c"> Not sure</label>
           </fieldset>
           <fieldset class="baseline__q">
-            <legend>9 · Before building something with Claude, do you write down yes-or-no checks for what "done" means?</legend>
-            <label><input type="radio" name="b7" value="a"> Yes, I write an acceptance list first</label>
-            <label><input type="radio" name="b7" value="b"> No, I go by how it looks</label>
+            <legend>6 · Claude says your site is done. What lets you check that claim?</legend>
+            <label><input type="radio" name="b7" value="a"> Yes-or-no checks you wrote first, and Claude's evidence for each</label>
+            <label><input type="radio" name="b7" value="b"> Asking Claude to confirm it tested everything carefully</label>
             <label><input type="radio" name="b7" value="c"> Not sure</label>
           </fieldset>
           <fieldset class="baseline__q">
-            <legend>10 · Have you put something you built with Claude Code online, at a real link?</legend>
-            <label><input type="radio" name="b8" value="a"> Yes</label>
-            <label><input type="radio" name="b8" value="b"> No, not yet</label>
-            <label><input type="radio" name="b8" value="c"> Not sure</label>
-          </fieldset>
-          <fieldset class="baseline__q">
-            <legend>11 · You put a website online by dropping a folder on a host. What should be in that folder?</legend>
-            <label><input type="radio" name="b8c" value="a"> Only the files the website needs, because anyone with the link can see them</label>
-            <label><input type="radio" name="b8c" value="b"> The whole project, including notes and plans, so nothing is missing</label>
+            <legend>7 · You put a website online by dropping a folder on a host. What should be in that folder?</legend>
+            <label><input type="radio" name="b8c" value="a"> The whole project, including notes and plans, so nothing is missing</label>
+            <label><input type="radio" name="b8c" value="b"> Only the files the website needs, because anyone with the link can see them</label>
             <label><input type="radio" name="b8c" value="c"> Not sure</label>
           </fieldset>
           <fieldset class="baseline__q">
-            <legend>12 · Why would you hand a big reading job to a subagent?</legend>
-            <label><input type="radio" name="b9" value="a"> The reading stays on its own desk and only a short summary comes back to yours</label>
-            <label><input type="radio" name="b9" value="b"> It checks Claude's work, so the answers are more accurate</label>
+            <legend>8 · Why would you hand a big reading job to a subagent?</legend>
+            <label><input type="radio" name="b9" value="a"> It double-checks Claude's work, so its answers are more accurate</label>
+            <label><input type="radio" name="b9" value="b"> The reading stays on its own desk and only a summary comes back</label>
             <label><input type="radio" name="b9" value="c"> Not sure</label>
           </fieldset>
           <fieldset class="baseline__q">
-            <legend>13 · Have you used /goal to give Claude a finish line it can prove for a long job?</legend>
-            <label><input type="radio" name="b10" value="a"> Yes</label>
-            <label><input type="radio" name="b10" value="b"> No</label>
+            <legend>9 · Which /goal finish line works best for a long job?</legend>
+            <label><input type="radio" name="b10" value="a"> Make the site as good as you can, and stop when it feels finished</label>
+            <label><input type="radio" name="b10" value="b"> Every check in ACCEPTANCE.md passes, with evidence, or stop after 20 turns</label>
             <label><input type="radio" name="b10" value="c"> Not sure</label>
           </fieldset>
           <button class="btn btn--primary" type="submit">See where to start</button>
@@ -368,7 +344,7 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=9f1df8fc" defer></script>
+  <script src="/learn/registry.js?v=58757cff" defer></script>
   <script src="/learn/learn-core.js?v=16da6db6" defer></script>
   <script src="/learn/learn.js?v=7ced007b" defer></script>
 </body>

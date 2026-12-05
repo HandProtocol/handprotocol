@@ -8,14 +8,14 @@
 
       <div class="callout callout--teal">
         <span class="callout__label">Already use a coding agent?</span>
-        <p>New here: plan mode as a habit before big changes, what each permission mode really allows, and what rewind can and cannot undo. Jump to <a href="#plan-mode">Skill 3, plan mode</a> and <a href="#permission-modes">Skill 4, permission modes</a>. Use <strong>I know this</strong> on any section you can skip, or try the checkpoint at the bottom to test out of the module.</p>
+        <p>New here: plan mode as a habit before big changes, what each permission mode really allows, and what rewind can and cannot undo. Jump to <a href="#plan-mode">Move 3, plan mode</a> and <a href="#permission-modes">Move 4, permission modes</a>. Use <strong>I know this</strong> on any section you can skip, or try the checkpoint at the bottom to test out of the module.</p>
       </div>
 
-      <p>Prefer to watch first? This module follows the "Prompting" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=237s" rel="noopener" target="_blank">watch from 3:57</a>.</p>
+      <p>Prefer to watch first? AI LABS' Claude Code tutorial covers this in its "Prompting" chapter, about four minutes long: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=237s" rel="noopener" target="_blank">watch from 3:57</a>. It works in Auto mode and compares models; for now this course keeps you in Manual and leaves the model alone.</p>
 
       <section data-pin id="first-file">
         <h2>Job one: make a page</h2>
-        <p>First, check the permission mode under the prompt box says <strong>Manual</strong>. Then copy this in exactly as it is (there's a copy button):</p>
+        <p>First, check the permission mode says <strong>Manual</strong>: the selector under the prompt box in the desktop app, or <code>manual mode on</code> under the prompt box in a terminal (Setup showed how). Then copy this in exactly as it is (there's a copy button):</p>
         <div class="prompt-card">
           <div class="prompt-card__bar">
             <span class="prompt-card__label">Copy into Claude Code</span>
@@ -29,7 +29,11 @@
           <li>It <strong>pauses and asks permission</strong> to create the file, showing
             you the content it wants to write. This is the permission prompt from the
             Start Here module, live.</li>
-          <li>Read it. You'll be surprised how much of it makes sense. Then approve it: choose the option that lets Claude go ahead (the wording varies a little between versions).</li>
+          <li>Read it. You'll be surprised how much of it makes sense. Then approve it.
+            In a terminal, use the arrow keys to pick the plain <strong>Yes</strong> (the
+            first choice) and press Enter, not a longer "Yes, and..." choice, which stops
+            it asking. In the desktop app, click the button that accepts the change (not
+            the one that rejects it).</li>
           <li>Claude confirms, and <code>hello.html</code> now exists in your folder.
             Not in a chat window. On your computer.</li>
         </ol>
@@ -84,8 +88,11 @@
           <pre>Change the page's background to bright neon green.</pre>
         </div>
         <p>
-          When the permission prompt appears, <strong>decline it</strong> (the
-          choice that says no or reject; in the terminal, <kbd>Esc</kbd> also declines). Your file
+          When the permission prompt appears, <strong>decline it</strong>: in a
+          terminal pick <strong>No</strong> or press <kbd>Esc</kbd>; in the desktop app click
+          the button that rejects the change. If no question appears and the page just
+          turns green, you were not in Manual mode: set it to Manual, ask Claude to put
+          the cream background back, and try again. Your file
           is completely untouched (refresh the browser and check), and Claude doesn't
           sulk. Tell it:
         </p>
@@ -140,7 +147,7 @@
       </section>
 
       <section data-pin id="be-specific">
-        <h2>Skill 1 · Be specific about the outcome</h2>
+        <h2>Move 1 · Be specific about the outcome</h2>
         <p>
           Claude can't read your mind, but it's excellent at reading your words, so spend
           your effort on the words. Describe <strong>what the result should look
@@ -160,12 +167,12 @@
         <p>
           A useful trick: describe it like you're texting a friend who's good at this
           stuff. You'd naturally include <em>where</em>, <em>what</em>, and <em>what it
-          should end up like</em>. That's the whole skill.
+          should end up like</em>. That's the whole move.
         </p>
       </section>
 
       <section data-pin id="small-steps">
-        <h2>Skill 2 · One thing at a time</h2>
+        <h2>Move 2 · One thing at a time</h2>
         <p>
           Big requests ("build my whole site with a gallery, a shop, a blog, and a
           newsletter") make big messes, for humans too. Small requests get built,
@@ -183,7 +190,7 @@
       </section>
 
       <section data-pin id="plan-mode">
-        <h2>Skill 3 · Plan mode for anything big</h2>
+        <h2>Move 3 · Plan mode for anything big</h2>
         <p>
           For a small tweak, just ask. For anything that feels big ("restructure my whole
           page," "add a photo gallery"), use <strong>plan mode</strong>: Claude researches
@@ -207,7 +214,7 @@
         <ol>
           <li><strong>Switch to Plan.</strong> In the mode selector under the prompt box,
             choose <strong>Plan</strong>. In the terminal, press <kbd>Shift</kbd> +
-            <kbd>Tab</kbd> until the mode line says plan mode. If you can't find the
+            <kbd>Tab</kbd> until the line under the prompt box says <code>plan mode on</code>. If you can't find the
             selector, start the next message with <code>/plan</code> instead. The selector
             should now say Plan.</li>
           <li><strong>Send this request.</strong>
@@ -222,18 +229,22 @@
             how to proceed. Nothing has changed yet: refresh <code>hello.html</code> in your
             browser and there is no footer.</li>
           <li><strong>Ask for one change to the plan.</strong> Choose the option that keeps
-            planning (it reads something like "No, keep planning") and send: <em>Make the
-            footer text smaller than the main text.</em> Read the updated plan.</li>
-          <li><strong>Approve it.</strong> If Claude asks how much to be asked during the
-            build, choose the option that still asks before each edit. Then approve the edit
-            you see in the diff and refresh the browser.</li>
-          <li><strong>Set the mode back to Manual</strong> in the selector.</li>
+            planning (in a terminal it reads <strong>No, keep planning</strong>) and send:
+            <em>Make the footer text smaller than the main text.</em> Read the updated
+            plan.</li>
+          <li><strong>Approve it.</strong> Choose the option that approves the plan but
+            still asks before each edit (in a terminal, <strong>Yes, manually approve
+            edits</strong>; not the one that mentions auto). Then approve the edit you see
+            in the diff and refresh the browser.</li>
+          <li><strong>Set the mode back to Manual</strong>: in the selector, or with
+            <kbd>Shift</kbd> + <kbd>Tab</kbd> in a terminal until the line says
+            <code>manual mode on</code>.</li>
         </ol>
-        <p><strong>Done when</strong> you saw a written plan before any file changed, the footer appears after you approved it, and the selector says Manual again.</p>
+        <p><strong>Done when</strong> you saw a written plan before any file changed, the footer appears after you approved it, and the mode says Manual again.</p>
       </section>
 
       <section data-pin id="permission-modes">
-        <h2>Skill 4 · Know your permission modes</h2>
+        <h2>Move 4 · Know your permission modes</h2>
         <p>The mode selector has a few settings. The ones that matter:</p>
         <div class="table-scroll">
         <table class="term-table">
@@ -332,9 +343,9 @@
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">2 · Which request will get the best result?</p>
-            <label><input type="radio" name="q2" value="a"> "Make my page look more modern and professional"</label>
+            <label><input type="radio" name="q2" value="a"> "Make my page look more modern and professional, like a real business site"</label>
             <label><input type="radio" name="q2" value="b"> "Make the photos bigger and put them in two columns on a desktop screen"</label>
-            <label><input type="radio" name="q2" value="c"> "Fix the page so it feels right, you know what I mean"</label>
+            <label><input type="radio" name="q2" value="c"> "Fix the page so it feels right, you know what I mean, nothing too fancy"</label>
             <p class="quiz-q__why">Specific outcome, specific place. Words like "modern" and "professional" leave Claude guessing; naming what changes and where does not.</p>
           </div>
           <div class="quiz-q" data-correct="a">
@@ -347,15 +358,15 @@
           <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">4 · Claude is mid-task doing something that looks wrong. You should...</p>
             <label><input type="radio" name="q4" value="a"> Let it finish, then ask for the opposite</label>
-            <label><input type="radio" name="q4" value="b"> Delete the folder and start again</label>
+            <label><input type="radio" name="q4" value="b"> Close the app quickly, before it can save anything</label>
             <label><input type="radio" name="q4" value="c"> Press stop (or Esc), then say what you expected instead</label>
-            <p class="quiz-q__why">Stopping is always allowed, and Claude keeps what it did so far. Interrupt early, redirect clearly. Deleting the folder throws away good work too.</p>
+            <p class="quiz-q__why">Stopping is always allowed, and Claude keeps what it did so far. Interrupt early, redirect clearly. Closing the app is never needed, and you lose your place.</p>
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">5 · You choose Plan and send a request. What is true when Claude shows its plan?</p>
             <label><input type="radio" name="q5" value="a"> The files are already changed, and the plan is a summary of what it did</label>
             <label><input type="radio" name="q5" value="b"> No files have changed; the plan is a proposal you can approve or revise</label>
-            <label><input type="radio" name="q5" value="c"> A backup was made and the original files were changed</label>
+            <label><input type="radio" name="q5" value="c"> Only a copy of the files was changed, so the originals are safe</label>
             <p class="quiz-q__why">Plan mode is read-only: it explores and proposes. You decide whether anything gets built, and you can still ask for changes to the plan first.</p>
           </div>
           <div class="checkpoint__actions">
