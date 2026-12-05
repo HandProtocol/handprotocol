@@ -45,3 +45,23 @@ test('tour numbers retire once seen: remembered on this device, not shown again'
   // A separate key: the learner store and outbox are untouched by it.
   assert.doesNotMatch(fnBody('markTourSeen'), /hand_learn_v2|saveStore|outbox/);
 });
+
+test('the rail sits in .lesson-body after the skip bar, so on wide screens it starts level with the first content', () => {
+  const pages = ['web/learn/local-audit/reviews/index.html', 'web/learn/local-audit/start-here/index.html',
+    'web/learn/claude-code/start-here/index.html', 'web/learn/00-welcome/index.html'].filter((f) => fs.existsSync(path.join(REPO, f)));
+  assert.ok(pages.length >= 3);
+  for (const f of pages) {
+    const html = read(f);
+    const body = html.indexOf('<div class="lesson-body">');
+    const tools = html.indexOf('<div class="lesson-tools');
+    const rail = html.indexOf('<nav class="section-rail"');
+    const article = html.indexOf('<article class="lesson');
+    assert.ok(body > html.indexOf('</header>') && body < tools, `${f}: the box opens under the title`);
+    assert.ok(tools < rail && rail < article, `${f}: rail after the skip bar (Tab order), before the lesson`);
+    assert.match(html, /<\/article>\n {4}<\/div>\n {2}<\/main>/, `${f}: the box closes after the lesson`);
+  }
+  const css = noComments(CSS);
+  assert.match(css, /\.lesson-body \{ position: relative; max-width: var\(--container-doc\); margin: 0 auto; \}/);
+  assert.match(css, /\.section-rail \{\s*display: block; position: absolute; top: var\(--space-6\); bottom: 0;/);
+  assert.match(css, /\.section-rail__inner \{ position: sticky; top: 88px; \}/);
+});

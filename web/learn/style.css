@@ -686,11 +686,14 @@ a:hover { color: var(--color-accent-action-hover); }
 }
 /* Wide screens: "On this page" stays beside the lesson as you read. */
 .section-rail { display: none; }
+/* It starts level with the first thing under the title (the skip bar, or
+   the door picker on a first module) and stays in view to the lesson's end. */
 @media (min-width: 1200px) {
-  .lesson { position: relative; }
+  .lesson-body { position: relative; max-width: var(--container-doc); margin: 0 auto; }
   .section-rail {
-    display: block; position: absolute; top: 0; bottom: 0; left: calc(100% + var(--space-2)); width: 200px;
+    display: block; position: absolute; top: var(--space-6); bottom: 0; left: calc(100% + var(--space-2)); width: 200px;
   }
+  .lesson-body > .door-picker:not([hidden]) ~ .section-rail { top: var(--space-8); }
   .section-rail__inner { position: sticky; top: 88px; }
   .section-rail__title { font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); padding: 0 var(--space-3) var(--space-2); }
   .section-rail a { font-size: var(--text-sm); }

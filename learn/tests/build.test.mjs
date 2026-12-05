@@ -79,6 +79,8 @@ export const DECLARED_DIFFERENCES = [
   ...DESIGN_ROUND,
   { what: 'second design round: fonts are self-hosted (the Google preconnects and stylesheet give way to one preload of Inter) and the logo loads at low priority',
     strip: /\n {2}<link rel="preconnect" href="https:\/\/fonts\.g[^\n]*|\n {2}<link href="https:\/\/fonts\.googleapis\.com[^\n]*|\n {2}<link rel="preload" href="\/learn\/fonts\/[^\n]*| fetchpriority="low"/g },
+  { what: 'third design round: the skip bar, rail and lesson sit in one .lesson-body box, so the rail starts level with the first content under the title',
+    strip: /\n {4}<div class="lesson-body">|\n {4}<\/div>(?=\n {2}<\/main>)/g },
 ];
 
 function comparable(html, applyFixes) {

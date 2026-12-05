@@ -341,9 +341,11 @@ function sectionItems(sections, indent) {
 }
 
 // The same list beside the lesson on wide screens (CSS shows one or the other).
+// It sits in .lesson-body, after the skip bar (its place in the Tab order),
+// so on wide screens it starts level with the first thing under the title.
 function sectionRail(sections) {
   return `
-      <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+    <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
         <div class="section-rail__inner">
           <p class="section-rail__title">On this page</p>
           <ol>
@@ -386,10 +388,12 @@ export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/
 ${nav('lesson', homeUrl)}
 
   <main id="main">
-${lessonHeader(course, index, homeUrl)}${hasDoors(course) ? doorSwitch(course) : ''}${hasDoors(course) && index === 0 ? doorPicker(course, true) : ''}
-${lessonTools(mod, sections)}${videoSlot(video)}
-    <article class="lesson container container--doc">${sectionRail(sections)}${fragment}${lessonNav(course, index, homeUrl)}
+${lessonHeader(course, index, homeUrl)}${hasDoors(course) ? doorSwitch(course) : ''}
+    <div class="lesson-body">${hasDoors(course) && index === 0 ? doorPicker(course, true) : ''}
+${lessonTools(mod, sections)}${sectionRail(sections)}${videoSlot(video)}
+    <article class="lesson container container--doc">${fragment}${lessonNav(course, index, homeUrl)}
     </article>
+    </div>
   </main>
 
 ${stuckModal(mod)}
