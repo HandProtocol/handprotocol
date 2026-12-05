@@ -848,16 +848,21 @@ html[data-door] .door-tag { display: none; }
   font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 700;
   letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
   border-radius: 99px; padding: 6px 12px; min-height: 32px; cursor: pointer;
-  background: var(--color-teal-light); color: var(--color-teal-dark); border: 1px solid transparent;
+  /* Outlined until a door is chosen (the head script sets html[data-door]). */
+  background: transparent; color: var(--color-teal-dark); border: 1px solid var(--color-teal);
   /* A 44px tap area around the 32px chip, without a louder chip. */
   position: relative;
 }
+html[data-door] .door-chip { background: var(--color-teal-light); border-color: transparent; }
 .door-chip::before { content: ""; position: absolute; inset: -6px -2px; }
-.door-chip:hover { border-color: var(--color-teal); }
+.door-chip:hover, html[data-door] .door-chip:hover { border-color: var(--color-teal); }
 /* Start here carries the full picker under the header (it shows the chosen
-   door too), so the chip and its switch would only repeat it. */
-body:has(.door-picker:not([hidden])) .door-chip { display: none; }
+   door too), so the chip and its switch would only repeat it. The build
+   marks that page; no :has(), so older Safari hides it too. */
+.has-door-picker .door-chip { display: none; }
 .badge--door { background: var(--color-teal-light); color: var(--color-teal-dark); border-color: transparent; }
+/* No door yet is not a door: the plain badge, not the door's teal. */
+.badge--no-door { background: var(--color-bg-alt); color: var(--color-text-muted); border-color: var(--color-border); }
 .door-picker :focus-visible, .door-switch :focus-visible, .door-chip:focus-visible,
 .scorecard :focus-visible {
   outline: 2px solid var(--color-accent-action); outline-offset: 2px;

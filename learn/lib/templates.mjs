@@ -87,7 +87,7 @@ function doorPicker(course, docWidth) {
     <section class="door-picker container${docWidth ? ' container--doc' : ''}" data-door-picker hidden aria-labelledby="door-picker-title">
       <div class="door-picker__card">
         <p class="eyebrow eyebrow--accent">Pick your door</p>
-        <h2 id="door-picker-title">How are you taking this course?</h2>
+        <h2 id="door-picker-title">Which of these is you?</h2>
         <p class="door-picker__lead">The lessons are the same for everyone. A few boxes change with your door, and you can switch any time.</p>
 ${doorOptions(course, 8)}
         <p class="door-picker__status" role="status" data-door-status></p>
@@ -291,7 +291,7 @@ export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/
     stamps,
     extra: doorExtra(course),
   })}
-<body data-lesson="${esc(mod.key)}" data-course="${esc(course.key)}">
+<body${hasDoors(course) && index === 0 ? ' class="has-door-picker"' : ''} data-lesson="${esc(mod.key)}" data-course="${esc(course.key)}">
 ${nav('lesson', homeUrl)}
 
   <main id="main">

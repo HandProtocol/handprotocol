@@ -1260,7 +1260,7 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     assert.equal(page.calls.find((c) => c.action === 'coach').course, LA);
     const [bo, cy] = learnersOut.map((n) => n.innerHTML);
     assert.match(bo, /<span class="badge badge--door">Owner door<\/span>/);
-    assert.match(cy, /<span class="badge badge--door">No door yet<\/span>/);
+    assert.match(cy, /<span class="badge badge--no-door">No door yet<\/span>/);
     assert.match(bo, /<details class="learner-card__scorecard"><summary>📋 Audit scorecard: <strong>\d+ of 100<\/strong> · 22 of 22 answered<\/summary>/);
     assert.match(bo, /Business: Taco &lt;Stand&gt; · Date: 2026-12-05 · To find out: 1/);
     assert.match(bo, /<li>Google Business Profile: 75 of 100 \(3 yes, 0 no, 1 not sure, of 4\)<\/li>/);

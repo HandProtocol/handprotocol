@@ -26,10 +26,12 @@ describe('a draft second course', () => {
     const home = out.get(`web/learn/${FX}/index.html`);
     assert.ok(home, 'course home');
     assert.match(home, new RegExp(`<body data-page="home" data-course="${FX}">`));
-    for (const m of FIXTURE_COURSE.modules) {
+    FIXTURE_COURSE.modules.forEach((m, i) => {
       const page = out.get(`web/learn/${FX}/${m.key}/index.html`);
-      assert.match(page, new RegExp(`<body data-lesson="${m.key}" data-course="${FX}">`));
-    }
+      // The first module of a course with doors carries the door picker.
+      const cls = i === 0 ? ' class="has-door-picker"' : '';
+      assert.match(page, new RegExp(`<body${cls} data-lesson="${m.key}" data-course="${FX}">`));
+    });
     const first = out.get(`web/learn/${FX}/start/index.html`);
     assert.ok(first.includes(`<a class="nav__link" href="/learn/${FX}/">Course home</a>`));
     assert.ok(first.includes(`<a href="/learn/${FX}/" class="lesson-nav--prev">`));

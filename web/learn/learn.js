@@ -1935,7 +1935,7 @@
         if (courseDoors.length) {
           badges += enrolledHere && courseDoors.indexOf(enrolledHere.door) !== -1
             ? '<span class="badge badge--door">' + esc(doorTag(enrolledHere.door)) + '</span>'
-            : '<span class="badge badge--door">No door yet</span>';
+            : '<span class="badge badge--no-door">No door yet</span>';
         }
         if (l.graduated_at) badges += '<span class="badge badge--done">Graduated 🎓</span>';
         if (stuck.length) badges += '<span class="badge badge--stuck">Stuck</span>';

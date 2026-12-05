@@ -97,6 +97,26 @@ describe('the local-audit course', () => {
     assert.match(reviews, /<div data-door="owner"><span class="door-tag">Owner door<\/span>/);
     assert.match(reviews, /<label data-door="rep"><input type="checkbox"> <span class="door-tag">Rep door<\/span>/);
   });
+  test('the page that carries the picker is marked by the build, not by :has(); the chip is outlined until a door is set', () => {
+    const start = real.get('web/learn/local-audit/start-here/index.html');
+    const reviews = real.get('web/learn/local-audit/reviews/index.html');
+    assert.match(start, /<body class="has-door-picker" data-lesson="start-here" data-course="local-audit">/);
+    assert.doesNotMatch(reviews, /has-door-picker/);
+    for (const [rel, html] of real) if (!rel.startsWith('web/learn/local-audit/')) assert.doesNotMatch(html, /has-door-picker/, rel);
+    const css = fs.readFileSync(path.join(REPO, 'web/learn/style.css'), 'utf8');
+    assert.doesNotMatch(css, /:has\(\.door-picker/);
+    assert.match(css, /\.has-door-picker \.door-chip \{ display: none; \}/);
+    const chip = /\n\.door-chip \{([^}]*)\}/.exec(css)[1];
+    assert.match(chip, /background: transparent;/);
+    assert.match(chip, /border: 1px solid var\(--color-teal\)/);
+    assert.match(css, /html\[data-door\] \.door-chip \{ background: var\(--color-teal-light\); border-color: transparent; \}/);
+  });
+  test('the door picker asks who you are, not how you take the course (the sign-up form asks that)', () => {
+    const home = real.get('web/learn/local-audit/index.html');
+    assert.match(home, /<h2 id="door-picker-title">Which of these is you\?<\/h2>/);
+    assert.match(home, /<label for="su-mode">How are you taking the course\?<\/label>/);
+    assert.doesNotMatch(home, /How are you taking this course\?/);
+  });
   test('the course home has the door picker and the Start here check', () => {
     const home = real.get('web/learn/local-audit/index.html');
     assert.match(home, /<section class="door-picker container" data-door-picker hidden/);
