@@ -1,0 +1,576 @@
+// Browser journeys against the real local stack (learn/dev/stack.sh up).
+//   LEARN_E2E_DIR=... node learn/dev/e2e/browser.e2e.mjs [--shots <dir>] [--only <name,...>]
+// Playwright comes from PLAYWRIGHT_DIR (default ~/.cache/design-kit/node_modules/playwright).
+// Every page is watched for console errors, page errors, failed requests,
+// HTTP errors and CSP violations; any of those fails the journey it is in.
+// Results go to $LEARN_E2E_DIR/browser-results.json. Not part of learn/tests.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { BASE, ENV, STATE, ROOT, sql, sqlJson, stack, email, mcp, lessonsJson } from './lib.mjs';
+
+const require = createRequire(import.meta.url);
+const PW = process.env.PLAYWRIGHT_DIR || path.join(os.homedir(), '.cache/design-kit/node_modules/playwright');
+const { chromium } = require(PW);
+
+const args = process.argv.slice(2);
+const argOf = (name) => { const i = args.indexOf(name); return i === -1 ? null : args[i + 1]; };
+const SHOTS = argOf('--shots');
+const ONLY = (argOf('--only') || '').split(',').filter(Boolean);
+const L = lessonsJson();
+const HOSTILE = '<img src=x onerror=alert(1)>';
+const LONG = 'W'.repeat(5000);
+const PASS = 'passcode-123';
+const results = [];
+const issues = [];
+
+const answersFor = (course, mod, door) => L.courses[course].modules.find((m) => m.key === mod).checkpoint.quiz
+  .filter((q) => !q.door || q.door === door).map((q) => [q.id, q.correct]);
+
+// ---------------------------------------------------------------- watching --
+function watch(page, label, allow = []) {
+  const bag = [];
+  const ok = (text) => allow.some((re) => re.test(text));
+  page.on('console', (m) => {
+    if (m.type() === 'error' && !ok(m.text())) bag.push(`console error: ${m.text().slice(0, 300)}`);
+  });
+  page.on('pageerror', (e) => bag.push(`page error: ${e.message.slice(0, 300)}`));
+  page.on('requestfailed', (r) => {
+    const t = `${r.url()} ${r.failure() && r.failure().errorText}`;
+    if (!/ERR_ABORTED/.test(t) && !ok(t)) bag.push(`request failed: ${t}`);
+  });
+  page.on('response', (r) => {
+    const t = `${r.status()} ${r.request().method()} ${r.url()}`;
+    if (r.status() >= 400 && !ok(t)) bag.push(`http ${t}`);
+  });
+  page.on('dialog', (d) => { bag.push(`dialog opened (script ran?): ${d.message()}`); d.dismiss().catch(() => {}); });
+  page.__bag = bag;
+  page.__label = label;
+  return bag;
+}
+
+async function newPage(ctx, label, allow) {
+  const page = await ctx.newPage();
+  await page.addInitScript(() => {
+    window.__csp = [];
+    document.addEventListener('securitypolicyviolation', (e) => window.__csp.push(`${e.violatedDirective} ${e.blockedURI}`));
+    window.__printed = 0;
+    window.print = () => { window.__printed += 1; };
+    window.alert = (m) => { window.__alerted = (window.__alerted || 0) + 1; console.error(`alert(${m}) ran`); };
+  });
+  watch(page, label, allow);
+  return page;
+}
+
+async function cspOf(page) {
+  try { return await page.evaluate(() => window.__csp || []); } catch (_) { return []; }
+}
+
+// Elements wider than the viewport (outside a scrolling box) and page-level horizontal scroll.
+async function layout(page) {
+  return page.evaluate(() => {
+    const vw = document.documentElement.clientWidth;
+    const scroll = document.documentElement.scrollWidth > vw + 1;
+    const wide = [];
+    const clipped = (el) => {
+      for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+        const s = getComputedStyle(n);
+        if (/(auto|scroll|hidden|clip)/.test(s.overflowX)) return true;
+      }
+      return false;
+    };
+    for (const el of document.body.querySelectorAll('*')) {
+      const r = el.getBoundingClientRect();
+      if (!r.width || getComputedStyle(el).visibility === 'hidden') continue;
+      // Off to the left on purpose (skip link, honeypot) does not scroll the page.
+      if (r.right > vw + 1 && r.left > -1000 && !clipped(el) && getComputedStyle(el).position !== 'fixed') {
+        wide.push(`${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : ''} (${Math.round(r.left)}..${Math.round(r.right)} of ${vw})`);
+      }
+    }
+    return { scroll, wide: wide.slice(0, 6), vw, sw: document.documentElement.scrollWidth };
+  });
+}
+
+async function finish(page, { checkLayout = false } = {}) {
+  const out = [...page.__bag];
+  for (const c of await cspOf(page)) out.push(`CSP violation: ${c}`);
+  if (checkLayout) {
+    const l = await layout(page);
+    if (l.scroll) out.push(`horizontal scroll: scrollWidth ${l.sw} > ${l.vw}`);
+    for (const w of l.wide) out.push(`wider than viewport: ${w}`);
+  }
+  page.__bag.length = 0;
+  return out;
+}
+
+async function shot(page, state, width) {
+  if (!SHOTS) return;
+  fs.mkdirSync(SHOTS, { recursive: true });
+  await page.screenshot({ path: path.join(SHOTS, `${state}-${width}.png`), fullPage: true });
+}
+
+async function journey(name, fn) {
+  if (ONLY.length && !ONLY.includes(name)) return;
+  const t0 = Date.now();
+  const notes = [];
+  try {
+    await fn(notes);
+    results.push({ name, ok: notes.length === 0, notes, ms: Date.now() - t0 });
+  } catch (err) {
+    results.push({ name, ok: false, notes: [...notes, `threw: ${err.stack ? err.stack.split('\n').slice(0, 3).join(' | ') : err}`], ms: Date.now() - t0 });
+  }
+  const r = results[results.length - 1];
+  console.log(`${r.ok ? 'PASS' : 'FAIL'} ${name} (${r.ms} ms)${r.ok ? '' : '\n  - ' + r.notes.slice(0, 12).join('\n  - ')}`);
+}
+
+function expect(notes, cond, what) { if (!cond) notes.push(what); }
+
+const go = async (page, url) => {
+  const res = await page.goto(`${BASE}${url}`, { waitUntil: 'networkidle' });
+  return res;
+};
+const settle = (page) => page.waitForLoadState('networkidle').catch(() => {});
+const store = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('hand_learn_v2') || 'null'));
+
+async function newCtx(browser, width, ip) {
+  const ctx = await browser.newContext({
+    viewport: { width, height: width < 600 ? 844 : 900 },
+    deviceScaleFactor: 1,
+    isMobile: width < 600,
+    hasTouch: width < 600,
+  });
+  // Each context is its own client address, on our own function calls only.
+  await ctx.route(`${BASE}/.netlify/functions/**`, (route) =>
+    route.continue({ headers: { ...route.request().headers(), 'x-e2e-client-ip': ip } }));
+  return ctx;
+}
+
+let ipN = 0;
+const ip = () => `10.77.${(process.pid & 127)}.${++ipN}`;
+
+async function signUpVia(page, home, name, mail) {
+  await go(page, home);
+  await page.click('[data-auth-tab="signup"]');
+  await page.fill('#su-name', name);
+  await page.fill('#su-email', mail);
+  await page.fill('#su-pass', PASS);
+  await page.click('[data-signup-form] button[type=submit]');
+  await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem('hand_learn_v2') || '{}'); return !!s.token; }, null, { timeout: 15000 });
+  await settle(page);
+}
+
+async function signInVia(page, home, mail, pass = PASS) {
+  await go(page, home);
+  await page.click('[data-auth-tab="login"]');
+  const form = page.locator('[data-login-form]');
+  await form.locator('input[type=email]').fill(mail);
+  await form.locator('input[type=password]').fill(pass);
+  await form.locator('button[type=submit]').click();
+}
+
+async function answerCheckpoint(page, course, mod, door) {
+  for (const [id, val] of answersFor(course, mod, door)) {
+    const input = page.locator(`[data-checkpoint] input[name="${id}"][value="${val}"]`);
+    if (await input.count()) await input.check({ force: true });
+  }
+  for (const box of await page.locator('[data-checkpoint] .check-list input[type=checkbox]').all()) {
+    if (await box.isVisible()) await box.check({ force: true });
+  }
+  await page.click('[data-checkpoint] [data-check]');
+}
+
+const dbProgress = (mail) => Object.fromEntries(sqlJson(
+  `select p.course_key || '/' || p.lesson_key as k, p.status, p.checkpoint from command.course_progress p join command.course_learners l on l.id = p.learner_id where l.email = '${mail}'`
+).map((r) => [r.k, r]));
+
+// ------------------------------------------------------------------ journeys --
+const PAGES = fs.readdirSync(path.join(ROOT, 'web/learn'), { recursive: true })
+  .filter((f) => f.endsWith('index.html')).map((f) => `/learn/${f.replace(/index\.html$/, '')}`).sort();
+
+async function main() {
+  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const anonMail = email('browser-anon');
+  let anonToken = null;
+
+  await journey('every page loads clean at 1280 and 390', async (notes) => {
+    for (const width of [1280, 390]) {
+      const ctx = await newCtx(browser, width, ip());
+      const page = await newPage(ctx, 'pages');
+      for (const url of PAGES) {
+        const res = await go(page, url);
+        expect(notes, res.status() === 200, `${url} @${width}: HTTP ${res.status()}`);
+        if (url === '/learn/review/') await shot(page, 'review-empty', width);
+        if (url === '/learn/coach/') await shot(page, 'coach-sign-in', width);
+        for (const n of await finish(page, { checkLayout: true })) notes.push(`${url} @${width}: ${n}`);
+      }
+      await ctx.close();
+    }
+  });
+
+  await journey('anonymous learner then sign-up syncs everything', async (notes) => {
+    const ctx = await newCtx(browser, 1280, ip());
+    const page = await newPage(ctx, 'anon');
+    // Baseline, claude-code.
+    await go(page, '/learn/claude-code/');
+    await shot(page, 'empty-course-home', 1280);
+    await page.click('[data-baseline-start]');
+    const names = await page.$$eval('[data-baseline-form] input[type=radio]', (els) => [...new Set(els.map((e) => e.name))]);
+    for (const n of names) await page.locator(`[data-baseline-form] input[name="${n}"]`).last().check({ force: true });
+    await page.click('[data-baseline-form] button[type=submit]');
+    await page.waitForSelector('[data-baseline-result]:not([hidden])', { timeout: 5000 });
+    await shot(page, 'baseline-result', 1280);
+    // Baseline, local-audit, after a door pick.
+    await go(page, '/learn/local-audit/');
+    await page.click('[data-door-choice="rep"]');
+    if (await page.locator('[data-baseline-start]').count()) {
+      await page.click('[data-baseline-start]');
+      const n2 = await page.$$eval('[data-baseline-form] input[type=radio]', (els) => [...new Set(els.map((e) => e.name))]);
+      for (const n of n2) await page.locator(`[data-baseline-form] input[name="${n}"]`).first().check({ force: true });
+      await page.click('[data-baseline-form] button[type=submit]');
+      await page.waitForSelector('[data-baseline-result]:not([hidden])', { timeout: 5000 });
+    } else notes.push('local-audit home has no baseline start button');
+    // Door switch on a module page.
+    await go(page, '/learn/local-audit/google-business-profile/');
+    const chip = page.locator('[data-door-chip]');
+    if (await chip.isVisible()) {
+      await chip.click();
+      await page.locator('[data-door-switch] [data-door-choice="owner"]').click();
+    } else notes.push('no door chip on a local-audit module page');
+    let s = await store(page);
+    expect(notes, s.local['local-audit'] && s.local['local-audit'].door === 'owner', `door not switched to owner on device: ${JSON.stringify(s.local['local-audit'])}`);
+    // I know this, on claude-code/setup.
+    await go(page, '/learn/claude-code/setup/');
+    const firstKnow = page.locator('.section-tools button', { hasText: 'I know this' }).first();
+    const knownId = await page.locator('.lesson section[data-pin]').first().getAttribute('id');
+    await firstKnow.click();
+    await shot(page, 'module-midway-section-list', 1280);
+    // Skip prompting.
+    await go(page, '/learn/claude-code/prompting/');
+    await page.click('[data-skip-module]');
+    await page.waitForFunction(() => /skipped/i.test(document.querySelector('[data-skip-status]').textContent));
+    // Test out of context.
+    await go(page, '/learn/claude-code/context/');
+    await page.click('[data-jump-checkpoint]');
+    await shot(page, 'test-out-offer', 1280);
+    await answerCheckpoint(page, 'claude-code', 'context');
+    await page.waitForSelector('.checkpoint__result.is-pass');
+    // Scorecard on run-the-audit (owner door now).
+    await go(page, '/learn/local-audit/run-the-audit/');
+    const sc = page.locator('[data-scorecard]');
+    const radioNames = await sc.locator('input[type=radio]').evaluateAll((els) => [...new Set(els.map((e) => e.name))]);
+    for (const [i, n] of radioNames.entries()) {
+      const opts = sc.locator(`input[name="${n}"]`);
+      await opts.nth(i % 3 === 2 ? 2 : i % 2).check({ force: true });
+    }
+    await page.fill('[data-scorecard-biz]', HOSTILE);
+    await page.fill('[data-scorecard-date]', '2026-12-05').catch(() => {});
+    await page.locator('[data-scorecard-biz]').blur();
+    const total1 = await page.locator('[data-scorecard-total]').textContent();
+    await shot(page, 'scorecard-scored', 1280);
+    await page.reload({ waitUntil: 'networkidle' });
+    const total2 = await page.locator('[data-scorecard-total]').textContent();
+    expect(notes, total1 && total1 === total2, `scorecard total changed on reload: ${total1} -> ${total2}`);
+    expect(notes, (await page.inputValue('[data-scorecard-biz]')) === HOSTILE, 'business name not kept on reload');
+    await page.click('[data-scorecard-print]');
+    expect(notes, (await page.evaluate(() => window.__printed)) >= 1, 'print button did not call window.print');
+    // The print stylesheet: render the page as print and make sure nothing throws.
+    await page.emulateMedia({ media: 'print' });
+    await page.pdf({ path: path.join(STATE, 'scorecard-print.pdf') }).catch((e) => notes.push(`print render: ${e.message}`));
+    await page.emulateMedia({ media: 'screen' });
+    for (const n of await finish(page)) notes.push(`anon: ${n}`);
+
+    s = await store(page);
+    const localSnap = JSON.stringify(s.local);
+    // Sign up on the claude-code home.
+    await signUpVia(page, '/learn/claude-code/', `${HOSTILE} ${'N'.repeat(70)}`, anonMail);
+    await page.waitForTimeout(1500);
+    await settle(page);
+    s = await store(page);
+    anonToken = s.token;
+    expect(notes, s.outbox.length === 0, `outbox not empty after sign-up: ${JSON.stringify(s.outbox).slice(0, 300)}`);
+    const db = dbProgress(anonMail);
+    expect(notes, db['claude-code/prompting'] && db['claude-code/prompting'].status === 'skipped', `skip not synced: ${JSON.stringify(db['claude-code/prompting'])}`);
+    expect(notes, db['claude-code/context'] && db['claude-code/context'].status === 'complete' && db['claude-code/context'].checkpoint.via === 'testout', `test-out not synced: ${JSON.stringify(db['claude-code/context'])}`);
+    expect(notes, db['claude-code/setup'] && (db['claude-code/setup'].checkpoint || {}).known && db['claude-code/setup'].checkpoint.known.includes(knownId), `I know this not synced: ${JSON.stringify(db['claude-code/setup'])}`);
+    const scRow = db['local-audit/run-the-audit'];
+    expect(notes, scRow && scRow.checkpoint && scRow.checkpoint.scorecard && Object.keys(scRow.checkpoint.scorecard.a).length === radioNames.length, `scorecard not synced: ${JSON.stringify(scRow).slice(0, 300)}`);
+    const ens = Object.fromEntries(sqlJson(`select e.course_key, e.door, e.baseline from command.course_enrollments e join command.course_learners l on l.id = e.learner_id where l.email = '${anonMail}'`).map((r) => [r.course_key, r]));
+    expect(notes, ens['claude-code'] && ens['claude-code'].baseline, `claude-code baseline not synced: ${JSON.stringify(ens['claude-code'])}`);
+    expect(notes, ens['local-audit'] && ens['local-audit'].baseline, `local-audit baseline not synced: ${JSON.stringify(ens['local-audit'])}`);
+    expect(notes, ens['local-audit'] && ens['local-audit'].door === 'owner', `door not synced: ${JSON.stringify(ens['local-audit'])}`);
+    notes.push(...(await finish(page)).map((n) => `after sign-up: ${n}`));
+    fs.writeFileSync(path.join(STATE, 'anon-local.json'), localSnap);
+
+    // Pins (signed in): pin two sections, note one, unpin one.
+    await go(page, '/learn/claude-code/setup/');
+    const pins = page.locator('section[data-pin]:not(.is-collapsed) > .pin-btn');
+    await pins.nth(0).click();
+    await page.waitForTimeout(400);
+    await page.locator('.pin-note.is-visible input').fill(HOSTILE + LONG);
+    await page.locator('.pin-note.is-visible button').click();
+    await page.waitForTimeout(600);
+    await pins.nth(1).click();
+    await page.waitForTimeout(600);
+    await pins.nth(1).click();
+    await page.waitForTimeout(600);
+    const pinRows = sqlJson(`select p.anchor, p.note, p.resolved_at from command.course_pins p join command.course_learners l on l.id=p.learner_id where l.email='${anonMail}' order by p.created_at`);
+    expect(notes, pinRows.length === 2 && pinRows[0].note && !pinRows[0].resolved_at && pinRows[1].resolved_at, `pins wrong: ${JSON.stringify(pinRows).slice(0, 300)}`);
+    // Stuck on in-progress setup and completed context.
+    for (const mod of ['setup', 'context']) {
+      await go(page, `/learn/claude-code/${mod}/`);
+      await page.click('[data-stuck-fab]');
+      await page.fill('[data-stuck-modal] textarea', `${HOSTILE} ${LONG}`);
+      await page.click('[data-stuck-send]');
+      await page.waitForSelector('[data-stuck-done]:visible', { timeout: 5000 });
+    }
+    const db2 = dbProgress(anonMail);
+    expect(notes, db2['claude-code/context'].status === 'complete' && db2['claude-code/context'].checkpoint.quiz && db2['claude-code/context'].checkpoint.stuck_note, `stuck on complete lost data: ${JSON.stringify(db2['claude-code/context']).slice(0, 300)}`);
+    expect(notes, db2['claude-code/setup'].status === 'stuck' && db2['claude-code/setup'].checkpoint.known, `stuck on in-progress lost data: ${JSON.stringify(db2['claude-code/setup']).slice(0, 300)}`);
+    await go(page, '/learn/review/');
+    await shot(page, 'review-with-pins', 1280);
+    await go(page, '/learn/claude-code/');
+    await shot(page, 'course-home-signed-in', 1280);
+    notes.push(...(await finish(page)).map((n) => `pins/stuck: ${n}`));
+    await ctx.close();
+  });
+
+  await journey('sign in on a fresh browser: state comes back and matches', async (notes) => {
+    for (const width of [1280, 390]) {
+      const ctx = await newCtx(browser, width, ip());
+      const page = await newPage(ctx, 'signin');
+      await signInVia(page, '/learn/claude-code/', anonMail);
+      await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem('hand_learn_v2') || '{}'); return !!s.token; }, null, { timeout: 15000 });
+      await settle(page);
+      const s = await store(page);
+      const db = dbProgress(anonMail);
+      for (const [k, row] of Object.entries(db)) {
+        const [course, lesson] = k.split('/');
+        const mine = s.progress.find((p) => p.course_key === course && p.lesson_key === lesson);
+        expect(notes, mine && mine.status === row.status, `@${width} ${k}: store ${mine && mine.status} vs db ${row.status}`);
+      }
+      expect(notes, s.enrollments['local-audit'] && s.enrollments['local-audit'].door === 'owner', `@${width} door missing from store`);
+      expect(notes, s.pins.length === 2, `@${width} pins in store: ${s.pins.length}`);
+      const cards = await page.$$eval('.module-card[data-lesson]', (els) => els.map((e) => `${e.getAttribute('data-lesson')}:${e.className}`));
+      expect(notes, cards.some((c) => /context:.*(complete|done)/.test(c)), `@${width} map does not show context done: ${cards.join(' ')}`);
+      await shot(page, 'course-home-signed-in', width);
+      await go(page, '/learn/claude-code/setup/');
+      await shot(page, 'module-midway-section-list', width);
+      await go(page, '/learn/review/');
+      await shot(page, 'review-with-pins', width);
+      notes.push(...(await finish(page, { checkLayout: true })).map((n) => `@${width}: ${n}`));
+      // Sign out.
+      await go(page, '/learn/claude-code/');
+      await settle(page);
+      if (await page.locator('[data-signout]').isVisible()) {
+        await page.locator('[data-signout]').click({ timeout: 5000 });
+        const after = await store(page);
+        expect(notes, !after.token && after.progress.length === 0, `@${width} sign-out left data: token ${!!after.token}, progress ${after.progress.length}`);
+      } else notes.push(`@${width} no sign-out button visible`);
+      await ctx.close();
+    }
+  });
+
+  await journey('auth errors: wrong passcode and duplicate sign-up show an error', async (notes) => {
+    for (const width of [1280, 390]) {
+      const ctx = await newCtx(browser, width, ip());
+      const page = await newPage(ctx, 'auth-errors', [/401 POST .*learn-api/, /409 POST .*learn-api/, /status of 40[19]/]);
+      await signInVia(page, '/learn/claude-code/', anonMail, 'wrong-passcode');
+      await page.waitForTimeout(1200);
+      const err1 = await page.locator('[data-login-form] .form-error, [data-login-form] [role=alert]').first().textContent().catch(() => '');
+      expect(notes, /match/i.test(err1 || ''), `@${width} wrong passcode error not shown: "${err1}"`);
+      await shot(page, 'sign-in-error', width);
+      await page.click('[data-auth-tab="signup"]');
+      await page.fill('#su-name', 'Dup');
+      await page.fill('#su-email', anonMail);
+      await page.fill('#su-pass', PASS);
+      await page.click('[data-signup-form] button[type=submit]');
+      await page.waitForTimeout(1200);
+      const err2 = await page.locator('[data-signup-form] .form-error, [data-signup-form] [role=alert]').first().textContent().catch(() => '');
+      expect(notes, /already/i.test(err2 || ''), `@${width} duplicate sign-up error not shown: "${err2}"`);
+      await shot(page, 'sign-up-error', width);
+      notes.push(...(await finish(page, { checkLayout: true })).map((n) => `@${width}: ${n}`));
+      await ctx.close();
+    }
+  });
+
+  await journey('save failure and retry: PostgREST down mid-session, outbox delivers once', async (notes) => {
+    const mail = email('browser-outbox');
+    const ctx = await newCtx(browser, 1280, ip());
+    const page = await newPage(ctx, 'outbox', [/50[03] POST .*learn-api/, /status of 50[03]/, /syncing saved progress failed/]);
+    await signUpVia(page, '/learn/claude-code/', 'Outbox Tester', mail);
+    await go(page, '/learn/claude-code/setup/');
+    stack('rest-stop');
+    try {
+      await page.locator('.section-tools button', { hasText: 'I know this' }).first().click();
+      await page.waitForTimeout(800);
+      await answerCheckpoint(page, 'claude-code', 'setup');
+      await page.waitForTimeout(1200);
+      await go(page, '/learn/claude-code/connectors/');
+      await page.click('[data-skip-module]');
+      await page.waitForTimeout(1200);
+      const s = await store(page);
+      expect(notes, s.outbox.length >= 2, `outbox while down: ${s.outbox.length}`);
+      notes.push(...(await finish(page)).map((n) => `while down: ${n}`));
+    } finally {
+      stack('rest-start');
+    }
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForTimeout(1500);
+    const s2 = await store(page);
+    expect(notes, s2.outbox.length === 0, `outbox after recovery: ${JSON.stringify(s2.outbox).slice(0, 300)}`);
+    const db = dbProgress(mail);
+    expect(notes, db['claude-code/setup'] && db['claude-code/setup'].status === 'complete' && db['claude-code/setup'].checkpoint.known, `setup after retry: ${JSON.stringify(db['claude-code/setup']).slice(0, 300)}`);
+    expect(notes, db['claude-code/connectors'] && db['claude-code/connectors'].status === 'skipped', `connectors after retry: ${JSON.stringify(db['claude-code/connectors'])}`);
+    const completes = sql(`select count(*) from command.course_events e join command.course_learners l on l.id=e.learner_id where l.email='${mail}' and e.kind='complete' and e.lesson_key='setup'`);
+    expect(notes, completes === '1', `complete events for setup: ${completes}`);
+    notes.push(...(await finish(page)).map((n) => `after: ${n}`));
+    await ctx.close();
+  });
+
+  await journey('on-device v1 store migrates to v2', async (notes) => {
+    const fx = JSON.parse(fs.readFileSync(path.join(ROOT, 'learn/tests/fixtures/store-v1.json'), 'utf8'));
+    for (const c of fx.cases.filter((x) => x.v1 && typeof x.v1 === 'object' && !x.v1.token)) {
+      const ctx = await newCtx(browser, 1280, ip());
+      await ctx.addInitScript((v1) => { if (!localStorage.getItem('hand_learn_v2')) localStorage.setItem('hand_learn_v1', JSON.stringify(v1)); }, c.v1);
+      const page = await newPage(ctx, 'v1');
+      await go(page, '/learn/');
+      const s = await store(page);
+      for (const k of ['progress', 'pins', 'outbox', 'enrollments', 'local']) {
+        expect(notes, JSON.stringify(s[k]) === JSON.stringify(c.v2[k]), `${c.name}: ${k} ${JSON.stringify(s[k]).slice(0, 200)} != ${JSON.stringify(c.v2[k]).slice(0, 200)}`);
+      }
+      const done = await page.$$eval('.module-card[data-lesson]', (els) => els.filter((e) => /complete|done/.test(e.className)).map((e) => e.getAttribute('data-lesson')));
+      const want = Object.entries((c.v1.localProgress || {})).filter(([, v]) => v === 'complete').map(([k]) => k);
+      for (const k of want) expect(notes, done.includes(k), `${c.name}: map does not show ${k} done (${done.join(',')})`);
+      notes.push(...(await finish(page)).map((n) => `${c.name}: ${n}`));
+      await ctx.close();
+    }
+  });
+
+  await journey('coach page: password, per course, hostile text, layout', async (notes) => {
+    for (const width of [1280, 390]) {
+      const ctx = await newCtx(browser, width, ip());
+      const page = await newPage(ctx, 'coach', [/401 POST .*learn-api/, /status of 401/]);
+      await go(page, '/learn/coach/');
+      const pw = page.locator('[data-coach-form] input[type=password]');
+      await pw.fill('wrong-password');
+      await page.locator('[data-coach-form] button[type=submit]').click();
+      await page.waitForTimeout(800);
+      const errText = await page.locator('[data-coach-form]').textContent();
+      expect(notes, /wrong/i.test(errText), `@${width} wrong coach password: no error shown`);
+      await pw.fill(ENV.COACH_PASSWORD);
+      await page.locator('[data-coach-form] button[type=submit]').click();
+      await page.waitForSelector('[data-coach-dash]:not([hidden])', { timeout: 8000 });
+      await settle(page);
+      const courseSel = page.locator('[data-coach-course] select, [data-coach-course] button, [data-coach-course] a');
+      const nCourses = await courseSel.count();
+      expect(notes, nCourses >= 1, `@${width} no course switcher`);
+      for (const key of ['claude-code', 'local-audit']) {
+        const sel = page.locator('[data-coach-course] select');
+        if (await sel.count()) await sel.selectOption(key).catch(() => {});
+        else await page.locator(`[data-coach-course] [data-course="${key}"], [data-coach-course] button:has-text("${key === 'claude-code' ? 'Claude' : 'audit'}")`).first().click().catch(() => {});
+        await page.waitForTimeout(1000);
+        const text = await page.locator('[data-coach-dash]').innerText();
+        if (key === 'claude-code') {
+          expect(notes, text.includes(HOSTILE.slice(0, 10)), `@${width} hostile learner name not shown as text in ${key}`);
+          expect(notes, /agent/i.test(text), `@${width} no agent-reported label in ${key}`);
+          expect(notes, /skipped/i.test(text), `@${width} no skipped shown in ${key}`);
+          await shot(page, 'coach-dashboard', width);
+        } else {
+          expect(notes, /score|scorecard|\/ ?100/i.test(text), `@${width} scorecard not visible in ${key}`);
+          await shot(page, 'coach-local-audit', width);
+        }
+      }
+      const injected = await page.evaluate(() => document.querySelectorAll('[data-coach-dash] img[src="x"]').length);
+      expect(notes, injected === 0, `@${width} hostile <img> became an element (${injected})`);
+      notes.push(...(await finish(page, { checkLayout: true })).map((n) => `@${width}: ${n}`));
+      await ctx.close();
+    }
+  });
+
+  await journey('connect a coding agent: token, MCP check-off shows on module, map and coach', async (notes) => {
+    const ctx = await newCtx(browser, 1280, ip());
+    const page = await newPage(ctx, 'agent');
+    await signInVia(page, '/learn/claude-code/', anonMail);
+    await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem('hand_learn_v2') || '{}'); return !!s.token; }, null, { timeout: 15000 });
+    await settle(page);
+    await page.click('[data-agent-link]');
+    await page.waitForSelector('.agent-copy code');
+    const token = (await page.locator('.agent-copy code').first().textContent()).trim();
+    await page.locator('[data-agent-connect]').scrollIntoViewIfNeeded();
+    await shot(page, 'connect-agent-token', 1280);
+    const r = await mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'learn_check_off', arguments: { course: 'claude-code', achievement: 'installed-claude-code', note: 'Ran claude --version in a terminal.' } } }, { headers: { 'MCP-Protocol-Version': '2025-06-18' } });
+    expect(notes, r.status === 200 && r.json.result && !r.json.result.isError, `check-off: ${r.status} ${r.text.slice(0, 200)}`);
+    await go(page, '/learn/claude-code/setup/');
+    const real = await page.locator('[data-do-real]').innerText().catch(() => '');
+    expect(notes, /agent/i.test(real) || /done|✓/i.test(real), `module page does not show the check-off: "${real.slice(0, 200)}"`);
+    await go(page, '/learn/claude-code/');
+    const count = await page.locator('[data-real-count]').first().innerText().catch(() => '');
+    expect(notes, /1/.test(count), `map count does not show 1: "${count}"`);
+    // Revoke from the card.
+    await page.locator('[data-agent-revoke]').first().click();
+    await page.waitForTimeout(800);
+    const after = await mcp(token, { jsonrpc: '2.0', id: 2, method: 'tools/list' });
+    const live = sql(`select count(*) from command.course_agent_tokens t join command.course_learners l on l.id=t.learner_id where l.email='${anonMail}' and t.revoked_at is null`);
+    notes.push(...(await finish(page)).map((n) => `agent: ${n}`));
+    if (after.status !== 401) notes.push(`revoked-by-card token still answers ${after.status} (live tokens left ${live}; the card revokes the first listed, which may be another)`);
+    await ctx.close();
+  });
+
+  await journey('phone: anonymous flows at 390', async (notes) => {
+    const ctx = await newCtx(browser, 390, ip());
+    const page = await newPage(ctx, 'phone');
+    await go(page, '/learn/claude-code/');
+    await shot(page, 'empty-course-home', 390);
+    await page.click('[data-baseline-start]');
+    const names = await page.$$eval('[data-baseline-form] input[type=radio]', (els) => [...new Set(els.map((e) => e.name))]);
+    for (const n of names) await page.locator(`[data-baseline-form] input[name="${n}"]`).first().check({ force: true });
+    await page.click('[data-baseline-form] button[type=submit]');
+    await page.waitForSelector('[data-baseline-result]:not([hidden])', { timeout: 5000 });
+    await shot(page, 'baseline-result', 390);
+    notes.push(...(await finish(page, { checkLayout: true })).map((n) => `home: ${n}`));
+    await go(page, '/learn/claude-code/context/');
+    await page.click('[data-jump-checkpoint]');
+    await shot(page, 'test-out-offer', 390);
+    await answerCheckpoint(page, 'claude-code', 'context');
+    await page.waitForSelector('.checkpoint__result.is-pass');
+    notes.push(...(await finish(page, { checkLayout: true })).map((n) => `test-out: ${n}`));
+    await go(page, '/learn/local-audit/');
+    await page.click('[data-door-choice="owner"]');
+    await go(page, '/learn/local-audit/run-the-audit/');
+    const sc = page.locator('[data-scorecard]');
+    const radioNames = await sc.locator('input[type=radio]').evaluateAll((els) => [...new Set(els.map((e) => e.name))]);
+    for (const n of radioNames) await sc.locator(`input[name="${n}"]`).first().check({ force: true });
+    await page.fill('[data-scorecard-biz]', LONG);
+    await page.locator('[data-scorecard-biz]').blur();
+    await shot(page, 'scorecard-scored', 390);
+    notes.push(...(await finish(page, { checkLayout: true })).map((n) => `scorecard: ${n}`));
+    await go(page, '/learn/claude-code/prompting/');
+    await page.click('[data-skip-module]');
+    await page.waitForTimeout(500);
+    notes.push(...(await finish(page, { checkLayout: true })).map((n) => `skip: ${n}`));
+    await ctx.close();
+  });
+
+  await journey('agent card and coach with several learners at 390', async (notes) => {
+    const ctx = await newCtx(browser, 390, ip());
+    const page = await newPage(ctx, 'phone-agent');
+    await signUpVia(page, '/learn/claude-code/', 'Phone Agent', email('phone-agent'));
+    const card = await page.evaluate(() => { const b = document.querySelector('[data-agent-connect]'); return b ? { hidden: b.hidden, text: b.innerText.slice(0, 300) } : null; });
+    if (!(await page.locator('[data-agent-link]').count())) notes.push(`no connect button at 390: ${JSON.stringify(card)}`);
+    await page.click('[data-agent-link]', { timeout: 5000 });
+    await page.waitForSelector('.agent-copy code');
+    await page.locator('[data-agent-connect]').scrollIntoViewIfNeeded();
+    await shot(page, 'connect-agent-token', 390);
+    notes.push(...(await finish(page, { checkLayout: true })).map((n) => `agent card: ${n}`));
+    await ctx.close();
+  });
+
+  await browser.close();
+  fs.writeFileSync(path.join(STATE, 'browser-results.json'), JSON.stringify(results, null, 2));
+  const failed = results.filter((r) => !r.ok).length;
+  console.log(`\n${results.length - failed} passed, ${failed} failed`);
+  process.exitCode = failed ? 1 : 0;
+}
+
+main().catch((err) => { console.error(err); process.exit(2); });
