@@ -52,7 +52,7 @@ describe('status rules', () => {
   test('an unknown status is a 400 and writes nothing', async (t) => {
     const h = withApi(t);
     const { token, learner } = await h.signup();
-    const res = await h.call({ action: 'progress', lesson: L, status: 'skipped', token });
+    const res = await h.call({ action: 'progress', lesson: L, status: 'done', token });
     assert.equal(res.status, 400);
     assert.equal(progressRow(h.backend, learner.id, L), undefined);
   });

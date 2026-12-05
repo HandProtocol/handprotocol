@@ -27,7 +27,8 @@ export const FAKE_ENV = {
 };
 const CLEARED_ENV = ['DEMOS_PITCH_PASSWORD'];
 
-const STATUS_CHECK = ['in_progress', 'complete', 'stuck'];
+// Mirrors course_progress_status_check (migration 064); migration.test.mjs keeps them equal.
+export const STATUS_CHECK = ['in_progress', 'complete', 'stuck', 'skipped'];
 
 function nowIso() {
   return new Date().toISOString();

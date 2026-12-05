@@ -14,8 +14,9 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
-  // Values the course_progress.status check allows today (migration 042).
-  var STATUSES = ['in_progress', 'complete', 'stuck'];
+  // Values the course_progress.status check allows (migration 064; a test
+  // keeps this list and the SQL in step).
+  var STATUSES = ['in_progress', 'complete', 'stuck', 'skipped'];
 
   // Keys a checkpoint write may set. Anything else in a write is dropped.
   var CHECKPOINT_KEYS = [
@@ -36,7 +37,8 @@
   //   prev       the stored status, or null/undefined when there is no row
   //   requested  the status asked for, or null/undefined/'' when omitted
   // Rules: complete is terminal; an omitted status keeps the previous one
-  // (a new row starts in_progress); in_progress clears stuck.
+  // (a new row starts in_progress); in_progress clears stuck; skipped can
+  // move on to in_progress or complete.
   // Returns null when `requested` is not an allowed status.
   function nextStatus(prev, requested) {
     var omitted = requested === undefined || requested === null || requested === '';

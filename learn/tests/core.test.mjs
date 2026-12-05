@@ -17,16 +17,18 @@ const core = loadCjs(CORE);
 describe('nextStatus', () => {
   // [prev, requested, expected]
   const OMIT = [undefined, null, ''];
-  const PREV = [null, undefined, 'in_progress', 'complete', 'stuck'];
+  const PREV = [null, undefined, 'in_progress', 'complete', 'stuck', 'skipped'];
+  const STORED = ['in_progress', 'complete', 'stuck', 'skipped'];
   const matrix = [];
   for (const prev of PREV) {
     for (const req of OMIT) {
-      matrix.push([prev, req, prev === 'in_progress' || prev === 'complete' || prev === 'stuck' ? prev : 'in_progress']);
+      matrix.push([prev, req, STORED.includes(prev) ? prev : 'in_progress']);
     }
     matrix.push([prev, 'in_progress', prev === 'complete' ? 'complete' : 'in_progress']);
     matrix.push([prev, 'complete', 'complete']);
     matrix.push([prev, 'stuck', prev === 'complete' ? 'complete' : 'stuck']);
-    matrix.push([prev, 'skipped', null]);
+    // complete stays terminal; anything else may be skipped for now
+    matrix.push([prev, 'skipped', prev === 'complete' ? 'complete' : 'skipped']);
     matrix.push([prev, 'COMPLETE', null]);
     matrix.push([prev, 42, null]);
   }
@@ -41,10 +43,10 @@ describe('nextStatus', () => {
 });
 
 describe('isStatus', () => {
-  test('only the three DB-allowed values', () => {
-    assert.deepEqual(core.STATUSES, ['in_progress', 'complete', 'stuck']);
+  test('only the four DB-allowed values (migration 064)', () => {
+    assert.deepEqual(core.STATUSES, ['in_progress', 'complete', 'stuck', 'skipped']);
     for (const s of core.STATUSES) assert.equal(core.isStatus(s), true);
-    for (const s of ['skipped', '', null, undefined, 'Complete']) assert.equal(core.isStatus(s), false);
+    for (const s of ['done', '', null, undefined, 'Complete', 'Skipped']) assert.equal(core.isStatus(s), false);
   });
 });
 
