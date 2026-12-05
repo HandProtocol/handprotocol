@@ -109,7 +109,8 @@ exports.handler = async (event) => {
       );
     } else if (missing === '064') {
       console.error(
-        'learn-api: the database is missing migration 064 (command.course_enrollments or the ' +
+        'learn-api: the database is missing migration 064 (command.course_enrollments, ' +
+          'command.course_learners.session_version or the ' +
           'skipped status). Apply command/supabase/migrations/064_course_multi.sql before this code.',
         err.message
       );

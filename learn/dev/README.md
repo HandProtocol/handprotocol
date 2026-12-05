@@ -22,7 +22,16 @@ learn/dev/stack.sh down               # stop and remove everything
 
 Other commands: `stack.sh rest-stop` / `rest-start` (take PostgREST away and
 back), `stack.sh server` (restart only the node server after a code change),
-`stack.sh psql`.
+`stack.sh psql [psql args]` (a prompt in a terminal; with a file piped in it
+runs the file and exits, for example
+`stack.sh psql -v ON_ERROR_STOP=1 -q < some.sql`).
+
+Two stacks at once: give each its own `LEARN_E2E_DIR`. The pod and container
+names are made from that folder (or from `LEARN_E2E_NAME` if set), written to
+`$LEARN_E2E_DIR/stack.env` as `PG_CONTAINER` and `REST_CONTAINER`, and the
+journeys read them from there, so one run never touches the other's
+containers, ports or database. Every command (`down` too) acts only on the
+stack of the `LEARN_E2E_DIR` it is given.
 
 The switch journey runs on a throwaway switched copy, never this worktree:
 
