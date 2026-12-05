@@ -703,7 +703,26 @@ a:hover { color: var(--color-accent-action-hover); }
   .lesson-body > .door-picker:not([hidden]) ~ .section-rail { top: var(--space-8); }
   .section-rail__inner { position: sticky; top: 88px; }
   .section-rail__title { font-size: var(--text-sm); font-weight: 600; color: var(--color-text-muted); padding: 0 var(--space-3) var(--space-2); }
-  .section-rail a { font-size: var(--text-sm); }
+  .section-rail a { font-size: var(--text-sm); position: relative; justify-content: flex-start; align-items: flex-start; }
+  /* A column of marks: an open ring, a teal tick once known (or the
+     checkpoint once passed), an amber dot when pinned. The words that say
+     the same stay in the link for screen readers. */
+  .section-rail a::before {
+    content: ""; flex: none; width: 14px; height: 14px; margin-top: 2px; box-sizing: border-box;
+    border-radius: var(--radius-full); border: 1.5px solid var(--color-border-strong); background: var(--color-bg);
+    transition: background-color var(--transition-fast), border-color var(--transition-fast);
+  }
+  .section-rail a.is-pinned::before { border-color: var(--color-accent-action); background: var(--color-accent-action); box-shadow: inset 0 0 0 3px var(--color-bg); }
+  .section-rail a.is-known::before { border-color: var(--color-teal-dark); background: var(--color-teal-dark); box-shadow: none; }
+  .section-rail a.is-known::after {
+    content: ""; position: absolute; left: calc(var(--space-3) + 5px); top: calc(var(--space-2) + 4.5px);
+    width: 4px; height: 7px; border: solid var(--color-on-accent); border-width: 0 1.5px 1.5px 0;
+    transform: rotate(45deg);
+  }
+  .section-rail a.is-known { color: var(--color-text); }
+  .section-rail .section-list__mark {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+  }
   .lesson-tools .section-list { display: none; }
 }
 

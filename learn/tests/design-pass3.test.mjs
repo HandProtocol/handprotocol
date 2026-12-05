@@ -180,3 +180,17 @@ test('the nav logo is the same mark at the sizes it is drawn, a few KB, with its
     assert.match(html, /<img src="\/learn\/img\/logo-60\.webp" srcset="\/learn\/img\/logo-60\.webp 2x, \/learn\/img\/logo-90\.webp 3x" alt="" width="30" height="30"/, f);
   }
 });
+
+test('the rail ticks what you know (and the checkpoint once passed) and dots what you pinned', () => {
+  const marks = fnBody('renderSectionMarks');
+  assert.match(marks, /a\.classList\.toggle\('is-known', isKnown \|\| isDone\);/);
+  assert.match(marks, /a\.classList\.toggle\('is-pinned', isPinned\);/);
+  assert.match(marks, /var isDone = id === 'checkpoint' && complete;/);
+  // Drawn again whenever the lesson's status changes (a pass, a sync).
+  assert.match(fnBody('renderLessonStatus'), /renderSectionMarks\(lessonKey\);/);
+  const css = noComments(CSS);
+  assert.match(css, /\.section-rail a\.is-known::before \{ border-color: var\(--color-teal-dark\); background: var\(--color-teal-dark\);/);
+  assert.match(css, /\.section-rail a\.is-pinned::before \{ border-color: var\(--color-accent-action\);/);
+  // The words stay for screen readers, out of sight on the rail.
+  assert.match(css, /\.section-rail \.section-list__mark \{\s*position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect\(0 0 0 0\);/);
+});

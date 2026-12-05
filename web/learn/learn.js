@@ -1035,6 +1035,7 @@
     var done = document.querySelector('[data-lesson-done]');
     if (done && p && p.status === 'complete') done.classList.add('is-visible');
     renderCheckButton(!!(p && p.status === 'complete'));
+    renderSectionMarks(lessonKey);
     renderSkipBar(lessonKey);
   }
 
@@ -1817,13 +1818,25 @@
   }
 
   // Marks on the "On this page" list: sections known or pinned.
+  // On the rail the same state draws a column of marks (style.css): a tick
+  // for a section you know (and the checkpoint once the module is
+  // complete), an amber dot for one you pinned, so progress shows in the
+  // layout. The words stay in the link for screen readers.
   function renderSectionMarks(lessonKey) {
     var known = knownSections(lessonKey);
+    var p = progressFor(currentCourse, lessonKey);
+    var complete = !!(p && p.status === 'complete');
     document.querySelectorAll('[data-section-list] [data-section-link]').forEach(function (a) {
       var id = a.getAttribute('data-section-link');
       var marks = [];
-      if (known.indexOf(id) !== -1) marks.push('known');
-      if (openPinFor(currentCourse, lessonKey, id)) marks.push('pinned');
+      var isKnown = known.indexOf(id) !== -1;
+      var isDone = id === 'checkpoint' && complete;
+      var isPinned = !!openPinFor(currentCourse, lessonKey, id);
+      if (isKnown) marks.push('known');
+      if (isDone) marks.push('done');
+      if (isPinned) marks.push('pinned');
+      a.classList.toggle('is-known', isKnown || isDone);
+      a.classList.toggle('is-pinned', isPinned);
       var mark = a.querySelector('.section-list__mark');
       if (!marks.length) { if (mark) a.removeChild(mark); return; }
       if (!mark) { mark = el('span', 'section-list__mark'); a.appendChild(mark); }
