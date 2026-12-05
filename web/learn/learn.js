@@ -2866,23 +2866,48 @@
   // On a course's first module, the first pin, "I know this", the
   // checkpoint and "I'm stuck" wear the numbers the picture on the course
   // home gives them (1 to 4), so the two read as the same thing.
+  // Each number sits in the flow beside its control, never on top of text,
+  // and never inside a named button (its name must hold what it shows).
+  // Shown until the learner has had them on screen once; this device
+  // remembers that (TOUR_SEEN_KEY) and the numbers do not come back.
+  var TOUR_SEEN_KEY = 'hand_learn_tour_seen';
+  function tourSeen() {
+    try { return window.localStorage.getItem(TOUR_SEEN_KEY) === '1'; } catch (_) { return false; }
+  }
+  function markTourSeen() {
+    try { window.localStorage.setItem(TOUR_SEEN_KEY, '1'); } catch (_) { /* private mode: shows again */ }
+  }
+
   function initMarkerTour(lessonKey) {
     var course = courseByKey(currentCourse);
     if (!course || !course.modules.length || course.modules[0].key !== lessonKey) return;
+    if (tourSeen()) return;
     var first = document.querySelector('.lesson section[data-pin]');
-    var hosts = [
-      first && first.querySelector('.pin-btn'),
-      first && first.querySelector('[data-know]'),
-      document.querySelector('.checkpoint__head'),
-      document.querySelector('[data-stuck-fab]'),
-    ];
-    hosts.forEach(function (host, i) {
-      if (!host) return;
-      var n = el('i', 'lesson-figure__n tour-n', String(i + 1));
+    var pin = first && first.querySelector('.pin-btn');
+    var know = first && first.querySelector('[data-know]');
+    var checkEyebrow = document.querySelector('.checkpoint__head .eyebrow');
+    var fab = document.querySelector('[data-stuck-fab]');
+    var badges = [];
+    function badge(num, place) {
+      var n = el('i', 'tour-n', String(num));
       n.setAttribute('aria-hidden', 'true');
-      host.classList.add('tour-host');
-      host.appendChild(n);
-    });
+      place(n);
+      badges.push(n);
+    }
+    if (pin) badge(1, function (n) { first.classList.add('has-tour-pin'); pin.insertAdjacentElement('afterend', n); });
+    if (know) badge(2, function (n) { know.insertAdjacentElement('afterend', n); });
+    if (checkEyebrow) badge(3, function (n) { checkEyebrow.appendChild(n); });
+    // The pill has no aria-label: its name comes from its words, and an
+    // aria-hidden number adds nothing to it.
+    if (fab) badge(4, function (n) { fab.appendChild(n); });
+    if (!badges.length) return;
+    if (!('IntersectionObserver' in window)) { markTourSeen(); return; }
+    var io = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].isIntersecting) { markTourSeen(); io.disconnect(); return; }
+      }
+    }, { threshold: 1 });
+    badges.forEach(function (n) { io.observe(n); });
   }
 
   // The bar at the top is opaque; its hairline shows once the page has

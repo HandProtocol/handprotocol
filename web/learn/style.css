@@ -416,13 +416,23 @@ a:hover { color: var(--color-accent-action-hover); }
   background: var(--color-bg-cta); color: var(--color-text-on-dark);
   box-shadow: 0 0 0 3px var(--color-bg);
 }
-/* The same numbers on the real controls of a course's first module. */
-.tour-host { position: relative; }
-.btn.tour-host { overflow: visible; }
-@media (max-width: 1079px) {
-  /* The docked bar spans the screen: the number sits beside its words. */
-  .stuck-fab > .tour-n { position: static; margin-left: var(--space-1); }
+/* The same numbers on the real controls of a course's first module, set in
+   the flow beside each control so they never cover a word at any width. */
+.tour-n {
+  width: 20px; height: 20px; border-radius: var(--radius-full);
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  vertical-align: middle; align-self: center;
+  font: 700 var(--text-caption) / 1 var(--font-mono); font-style: normal;
+  background: var(--color-bg-cta); color: var(--color-text-on-dark);
 }
+.checkpoint__head .eyebrow .tour-n { margin-left: var(--space-2); vertical-align: -0.35em; }
+.stuck-fab > .tour-n { margin-left: var(--space-1); }
+/* Number 1 sits just left of the pin, in room the heading keeps clear. */
+.lesson section.has-tour-pin { position: relative; }
+.lesson section.has-tour-pin > .tour-n {
+  position: absolute; top: calc((var(--tap) - 20px) / 2); right: calc(var(--tap) + var(--space-2));
+}
+.lesson section.has-tour-pin > :is(h2, h3) { padding-right: calc(var(--tap) + var(--space-2) + 28px); }
 .lesson-figure__key {
   list-style: none; counter-reset: key; margin-top: var(--space-4);
   display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-6);
@@ -1512,7 +1522,7 @@ html[data-door] .door-tag { display: none; }
   .lesson-figure__key li:nth-child(2) { animation-delay: 480ms; }
   .lesson-figure__key li:nth-child(3) { animation-delay: 660ms; }
   .lesson-figure__key li:nth-child(4) { animation-delay: 840ms; }
-  .tour-n { animation-delay: 400ms; }
+  .tour-n { animation: marker-in 420ms var(--ease) 400ms both; }
   @keyframes marker-in { from { opacity: 0; transform: scale(0.3); } }
   .pin-btn:hover svg { transform: rotate(-12deg); }
   .btn:hover .btn__arrow { transform: translateX(3px); }
