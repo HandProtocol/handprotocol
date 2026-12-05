@@ -341,10 +341,12 @@
   // heavier area, then file order); "not sure" items are counted apart and
   // listed, in the same order, as things to find out. `best` is the total if
   // every "not sure" turned out yes; `urgent` counts the fixes of the first
-  // urgency level (the ones that can lose a caller today). With def.urgentCap
-  // set, the total (and best) stays at or below it while any urgent fix is
-  // open (`capped` says so): a business cannot look nearly perfect while a
-  // caller can be lost today.
+  // urgency level (the ones that can lose a caller today), `unknownUrgent`
+  // the items of that level answered "not sure". With def.urgentCap set, the
+  // total stays at or below it while any urgent item is No or not sure, and
+  // best stays at or below it while any urgent item is No (`capped` says the
+  // cap lowered a number): a business cannot look nearly perfect while a
+  // caller can be lost today, or while nobody has checked whether one can.
   function scoreScorecard(def, answers) {
     var areas = def && Array.isArray(def.areas) ? def.areas : [];
     var given = isPlainObject(answers) ? answers : {};
@@ -408,27 +410,35 @@
     var fixes = [];
     var toFindOut = [];
     var urgent = 0;
+    var unknownUrgent = 0;
     ordered.forEach(function (item) {
+      var isUrgent = levels.length > 0 && item.urgency === levels[0];
       if (given[item.id] === 'n' && item.scored !== false) {
         var f = { id: item.id, text: item.text, fix: item.fix, module: item.module };
         if (item.urgency) f.urgency = item.urgency;
-        if (levels.length && item.urgency === levels[0]) urgent++;
+        if (isUrgent) urgent++;
         fixes.push(f);
       } else if (given[item.id] === 'u') {
         var t = { id: item.id, text: item.text, how: item.how, module: item.module };
         if (item.urgency) t.urgency = item.urgency;
+        if (isUrgent && item.scored !== false) unknownUrgent++;
         toFindOut.push(t);
       }
     });
     var total = weightSum ? Math.round((weighted / weightSum) * 100) : 0;
     var best = weightSum ? Math.round((weightedBest / weightSum) * 100) : 0;
     var cap = def && typeof def.urgentCap === 'number' ? def.urgentCap : null;
-    var capped = cap !== null && urgent > 0 && best > cap;
-    if (cap !== null && urgent > 0) { total = Math.min(total, cap); best = Math.min(best, cap); }
+    var capped = false;
+    if (cap !== null && (urgent > 0 || unknownUrgent > 0)) {
+      if (total > cap || (urgent > 0 && best > cap)) capped = true;
+      total = Math.min(total, cap);
+      if (urgent > 0) best = Math.min(best, cap);
+    }
     return {
       total: total,
       best: best,
       capped: capped,
+      unknownUrgent: unknownUrgent,
       areas: out,
       unsure: unsure,
       answered: answered,

@@ -1163,6 +1163,27 @@
     });
   }
 
+  // The result leads with this many fixes (Module 08: "a list of three").
+  var SCORECARD_FIRST = 3;
+  var SCORECARD_FIRST_HEADS = ['', 'Start with this one', 'Start with these two', 'Start with these three'];
+  // Below this, a finished scorecard adds one warm line about starting low.
+  var SCORECARD_LOW = 50;
+
+  // With "no website" answered (scorecard.json site-exists), how many website
+  // detail questions that skips; 0 otherwise.
+  var SCORECARD_SITE_ID = 'site-exists';
+  function scorecardNoSite(def, r) {
+    if (scorecard.a[SCORECARD_SITE_ID] !== 'n') return 0;
+    var n = 0;
+    def.areas.forEach(function (area) {
+      area.items.forEach(function (item) {
+        var waits = [].concat(item['if'] || []).some(function (c) { return c && c.id === SCORECARD_SITE_ID; });
+        if (waits && r.skipped.indexOf(item.id) !== -1) n++;
+      });
+    });
+    return n;
+  }
+
   function renderScorecardResult(box) {
     var def = scorecardDef();
     var r = core().scoreScorecard(def, scorecard.a);
@@ -1174,14 +1195,34 @@
       else {
         line = 'Score: ' + r.total + ' out of 100' + (r.complete ? '' : ' so far');
         if (!r.complete) notes.push(r.answered + ' of ' + r.of + ' questions answered.');
+        // A low score, warmly: where many start, and the next step.
+        if (r.complete && r.total < SCORECARD_LOW) {
+          notes.push('A low score is a starting point, not a grade, and a new business often starts here. ' +
+            (r.fixes.length ? 'Start with the first fix below: each one you finish moves the score up.'
+              : 'Start with the things to find out below.'));
+        }
         if (r.urgent) {
           notes.push((r.urgent === 1 ? 'One thing' : r.urgent + ' things') +
-            ' can lose a caller today: fix ' + (r.urgent === 1 ? 'it' : 'them') + ' first.' +
-            (r.capped ? ' Until then the score stops at ' + r.total + '.' : ''));
+            ' can lose a caller today: fix ' + (r.urgent === 1 ? 'it' : 'them') + ' first.');
+        }
+        // "Not sure" on something that can lose a caller is not a pass.
+        if (r.unknownUrgent) {
+          notes.push((r.unknownUrgent === 1 ? 'One thing that can lose a caller today is'
+            : r.unknownUrgent + ' things that can lose a caller today are') +
+            ' not known yet: find ' + (r.unknownUrgent === 1 ? 'this out first. It comes' : 'these out first. They come') +
+            ' first in the things to find out.');
+        }
+        if (r.capped && typeof def.urgentCap === 'number') {
+          notes.push('Until then the score cannot go above ' + def.urgentCap + '.');
         }
         if (r.best > r.total) {
           notes.push('It could be up to ' + r.best + ' once you find out the ' +
             (r.unsure === 1 ? 'one not-sure answer.' : r.unsure + ' not-sure answers.'));
+        }
+        var noSite = scorecardNoSite(def, r);
+        if (noSite) {
+          notes.push('Having no website does cost points, since a website is one of the places people look, but none of the ' +
+            noSite + ' website detail questions count.');
         }
       }
       total.textContent = line;
@@ -1217,19 +1258,21 @@
         areas.appendChild(li);
       });
     }
-    // The fixes, most urgent first. The first fix of each urgency level
-    // carries the level's heading (scorecard.json urgency titles).
+    // The fixes, most urgent first: the first three lead ("Start with these
+    // three"), the rest wait in a closed "After that" list. The first fix of
+    // each urgency level in each list carries the level's heading
+    // (scorecard.json urgency titles).
     var fixWrap = box.querySelector('[data-scorecard-fixes]');
     if (fixWrap) {
       fixWrap.hidden = !r.fixes.length;
-      var fixList = fixWrap.querySelector('ol');
-      if (fixList) {
-        fixList.innerHTML = '';
-        var titles = {};
-        scorecardLevels(def).forEach(function (lv) { titles[lv.key] = lv.title; });
+      var titles = {};
+      scorecardLevels(def).forEach(function (lv) { titles[lv.key] = lv.title; });
+      var urgentKey = (scorecardLevels(def)[0] || {}).key;
+      var fillFixes = function (list, fixes) {
+        if (!list) return;
+        list.innerHTML = '';
         var lastLevel = null;
-        var urgentKey = (scorecardLevels(def)[0] || {}).key;
-        r.fixes.forEach(function (f) {
+        fixes.forEach(function (f) {
           var li = el('li');
           if (f.urgency && f.urgency !== lastLevel && titles[f.urgency]) {
             li.appendChild(el('h5', 'scorecard__level' + (f.urgency === urgentKey ? ' scorecard__level--now' : ''), titles[f.urgency]));
@@ -1243,8 +1286,23 @@
             a.href = lesson.url;
             li.appendChild(a);
           }
-          fixList.appendChild(li);
+          list.appendChild(li);
         });
+      };
+      var first = r.fixes.slice(0, SCORECARD_FIRST);
+      var later = r.fixes.slice(SCORECARD_FIRST);
+      var firstHead = fixWrap.querySelector('[data-scorecard-first-head]');
+      if (firstHead) firstHead.textContent = SCORECARD_FIRST_HEADS[first.length] || SCORECARD_FIRST_HEADS[SCORECARD_FIRST];
+      fillFixes(fixWrap.querySelector('[data-scorecard-first]'), first);
+      var laterBox = fixWrap.querySelector('[data-scorecard-later]');
+      if (laterBox) {
+        laterBox.hidden = !later.length;
+        var laterHead = laterBox.querySelector('[data-scorecard-later-head]');
+        if (laterHead) {
+          laterHead.textContent = 'After that: ' + (later.length === 1 ? 'one more fix' : later.length + ' more fixes') +
+            ', most urgent first';
+        }
+        fillFixes(laterBox.querySelector('[data-scorecard-later-list]'), later);
       }
     }
     var unsureWrap = box.querySelector('[data-scorecard-unsure]');
@@ -1369,11 +1427,17 @@
         document.body.classList.add('print-path');
         path.push(document.body);
         root.classList.add('is-printing-scorecard');
+        // Paper keeps the order of the screen, the first three first, and
+        // carries the rest too: "After that" prints open.
+        var later = box.querySelector('[data-scorecard-later]');
+        var laterWasOpen = !!(later && later.open);
+        if (later) later.open = true;
         var cleared = false;
         var clear = function () {
           if (cleared) return;
           cleared = true;
           if (window.removeEventListener) window.removeEventListener('afterprint', clear);
+          if (later) later.open = laterWasOpen;
           root.classList.remove('is-printing-scorecard');
           path.forEach(function (p) { p.classList.remove('print-path'); });
         };

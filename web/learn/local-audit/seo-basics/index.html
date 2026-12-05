@@ -175,8 +175,9 @@
             the home page's settings and look for a section called <strong>SEO</strong>.
             On Wix it is <strong>Pages &amp; Menu</strong>, then the page's
             <strong>More Actions</strong>, then <strong>SEO basics</strong> (the boxes are
-            called Title tag and Meta description). On Squarespace it is the page's
-            settings, then the <strong>SEO</strong> tab. Other builders use similar names.
+            called Title tag and Meta description). On Squarespace, open the page's
+            settings and its <strong>SEO</strong> tab, where the SEO description is; look
+            there for the title too. Other builders use similar names.
             Some of these settings are easier, or only available, on a computer. Google
             can take a while to show the new title.
           </p>
@@ -247,12 +248,23 @@
         </ul>
         <p>
           The fix is that every extra address <strong>redirects</strong> (sends the
-          visitor on) to the one true address, and each page names its own true address
-          in a <strong>canonical tag</strong> (a line in the page's hidden header that
-          says "this is the real address of this page"). A web address that does not
-          exist should show a "page not found" message, not a blank page.
+          visitor on) to the one true address. A web address that does not exist should show a "page not found"
+          message, not a blank page. This is work for whoever builds the site.
         </p>
+        <div data-door="owner"><span class="door-tag">Owner door</span>
+          <p>
+            <strong>What to ask for:</strong> "Please make every version of my web
+            address lead to one address, and make a missing page show a page-not-found
+            message." Then type your address with and without <code>www.</code> and check
+            both end up at the same one.
+          </p>
+        </div>
         <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            Use a permanent redirect for each extra address, and have each page name its
+            own true address in a <strong>canonical tag</strong> (a line in the page's hidden header that says
+            "this is the real address of this page").
+          </p>
           <p>
             HAND's baseline treats this as one line: https, canonical tags, no
             <code>/index.html</code> twin, and no indexable preview address (such as
@@ -298,18 +310,25 @@
           fixed format that crawlers read exactly. It is how a page tells Google "this
           is a local business, here are its facts". Nobody sees it on screen.
         </p>
-        <ul>
-          <li>It must hold <strong>true facts only</strong>. No placeholders. No hours
-            or prices that are not real.</li>
-          <li>It must match what the page shows, and what the Business Profile says.</li>
-          <li>It should include links to the business's other profiles (Business
-            Profile, social pages).</li>
-        </ul>
-        <p>
-          The owner does not write this. Whoever builds the site adds it. The owner's
-          part is giving the facts and checking they are right.
-        </p>
+        <div data-door="owner"><span class="door-tag">Owner door</span>
+          <p>
+            You do not write this yourself. <strong>What to ask for:</strong> "Please add
+            my business facts as structured data, and send me the list of facts you used
+            so I can check each one is right."
+          </p>
+        </div>
         <div data-door="rep"><span class="door-tag">Rep door</span>
+          <ul>
+            <li>It must hold <strong>true facts only</strong>. No placeholders. No hours
+              or prices that are not real.</li>
+            <li>It must match what the page shows, and what the Business Profile says.</li>
+            <li>It should include links to the business's other profiles (Business
+              Profile, social pages).</li>
+          </ul>
+          <p>
+            Whoever builds the site adds it. The owner's part is giving the facts and
+            checking the list you send back.
+          </p>
           <p>
             On HAND engine sites, the facts come from the site config's
             <code>seo</code> block. Record what the owner confirms with
@@ -333,16 +352,17 @@
         <div data-door="owner"><span class="door-tag">Owner door</span>
           <p>
             Search Console is a website, not an app, and it is easiest on a computer.
-            First check whether your site builder connects it for you: Squarespace has a
-            <strong>Connect</strong> button for it under Analytics, then Search keywords, and
-            WordPress.com has <strong>Verify with Google</strong> on its paid plans. If yours
+            First check whether your site builder connects it for you. On Squarespace,
+            open <strong>Analytics</strong>, then <strong>Search keywords</strong>, then
+            <strong>Connect</strong>. WordPress.com has <strong>Verify with Google</strong>
+            on its paid plans. If yours
             does, use that and skip to the last step.
           </p>
           <ol>
             <li>Sign in to Google with the business account and open <a href="https://search.google.com/search-console" target="_blank" rel="noopener">search.google.com/search-console</a>.</li>
             <li>Choose <strong>Add property</strong>, then <strong>URL prefix</strong>, and paste your site address.</li>
             <li>Choose <strong>HTML tag</strong> and copy the line of code it shows.</li>
-            <li>Paste it where your site builder asks for it. On Wix that is the <strong>SEO</strong> settings, <strong>Site Verification</strong>, then <strong>Google Search Console</strong>. Other builders call it site verification or header code. If someone else runs your site, send it to them with the message below.</li>
+            <li>Paste it where your site builder asks for it. On Wix, open the <strong>SEO</strong> dashboard (it may be called SEO &amp; GEO), find <strong>Site Verification</strong> under Tools and settings, then <strong>Google Search Console</strong>; Wix asks for an upgraded site with its own domain for this. Other builders call it site verification or header code. If someone else runs your site, send it to them with the message below.</li>
             <li>When it is live, go back to Search Console and choose <strong>Verify</strong>.</li>
             <li>Open the <strong>Sitemaps</strong> report, type <strong>sitemap.xml</strong> under "Add a new sitemap", and choose <strong>Submit</strong>.</li>
           </ol>
@@ -368,6 +388,13 @@
           It is optional but strongly recommended: without it the owner cannot see which
           searches bring in customers, and Module 08 uses it to tell whether the work paid
           off.
+        </p>
+        <p>
+          Bing has the same kind of dashboard, called <strong>Bing Webmaster
+          Tools</strong>, at <a href="https://www.bing.com/webmasters" target="_blank" rel="noopener">bing.com/webmasters</a>.
+          It is optional too. Once Search Console is set up, Bing can import the site
+          from it (choose <strong>Import</strong> on its My Sites page), so there is no
+          second code to paste.
         </p>
       </section>
 
@@ -395,8 +422,8 @@
             <p class="quiz-q__text">3 · The page does not name a city. What do you do?</p>
             <label><input type="radio" name="q3" value="a"> Ask the owner where they work, then put it in the title, copy and data</label>
             <label><input type="radio" name="q3" value="b"> Pick the biggest nearby city</label>
-            <label><input type="radio" name="q3" value="c"> List twenty neighborhoods to be safe</label>
-            <p class="quiz-q__why">A place word is a fact, and an unknown fact is a question for the owner.</p>
+            <label><input type="radio" name="q3" value="c"> Use the town in the business's mailing address</label>
+            <p class="quiz-q__why">A place word is a fact, and an unknown fact is a question for the owner. A mailing address can sit in a different town from where the work happens.</p>
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">4 · What does Search Console give a business owner?</p>
@@ -464,8 +491,8 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=58757cff" defer></script>
-  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
-  <script src="/learn/learn.js?v=7ced007b" defer></script>
+  <script src="/learn/registry.js?v=a3451e9e" defer></script>
+  <script src="/learn/learn-core.js?v=94ff891e" defer></script>
+  <script src="/learn/learn.js?v=b3225795" defer></script>
 </body>
 </html>
