@@ -1236,6 +1236,19 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     assert.match(dom.nodes['[data-scorecard-total-note]'].textContent, /Having no website does cost points, since a website is one of the places people look, but none of the \d+ website detail questions count\./);
   });
 
+  test('a not-sure answer on something that can lose a caller holds the score at the cap and says find this out first', async () => {
+    const a = Object.fromEntries(ALL_IDS.map((id) => [id, 'y']));
+    Object.assign(a, { 'biz-visit': 'n', 'gbp-phone-right': 'u' });
+    const dom = bootScorecard(a);
+    await settle();
+    assert.equal(dom.nodes['[data-scorecard-total]'].textContent, 'Score: 79 out of 100');
+    assert.equal(dom.nodes['[data-scorecard-total-note]'].textContent,
+      'One thing that can lose a caller today is not known yet: find this out first (they lead the things to find out). ' +
+      'Until then the score cannot go above 79. It could be up to 100 once you find out the one not-sure answer.');
+    assert.equal(dom.fixes.hidden, true, 'nothing to fix, one thing to find out');
+    assert.equal(dom.unsure.hidden, false);
+  });
+
   test('the scorecard restores, scores live and saves compactly on the device after a pause', async () => {
     const [first, second] = ALL_IDS;
     const radios = [];

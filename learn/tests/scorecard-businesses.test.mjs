@@ -137,6 +137,33 @@ describe('an urgent problem caps the total', () => {
   });
 });
 
+describe('"not sure" on something that can lose a caller is not a pass', () => {
+  const E = businesses.find((b) => b.key === 'E').answers;
+  test('an unconfirmed profile phone holds the total at the cap; it leads the things to find out; best shows the way up', () => {
+    const r = core.scoreScorecard(DEF, { ...E, 'gbp-phone-right': 'u' });
+    assert.equal(r.total, 79);
+    assert.equal(r.capped, true);
+    assert.equal(r.unknownUrgent, 1);
+    assert.equal(r.urgent, 0);
+    assert.equal(r.best, 100, 'once it is confirmed right, nothing holds the score');
+    assert.deepEqual(r.fixes, []);
+    assert.equal(r.toFindOut[0].id, 'gbp-phone-right');
+    // Found out: right lifts the cap, wrong keeps it as a fix.
+    assert.equal(core.scoreScorecard(DEF, { ...E, 'gbp-phone-right': 'y' }).total, 100);
+    const wrong = core.scoreScorecard(DEF, { ...E, 'gbp-phone-right': 'n' });
+    assert.deepEqual([wrong.total, wrong.best, wrong.fixes[0].id], [79, 79, 'gbp-phone-right']);
+  });
+  test('a not-sure that is not urgent, or a low score, is not capped', () => {
+    const r = core.scoreScorecard(DEF, { ...E, 'page-description': 'u' });
+    assert.equal(r.unknownUrgent, 0);
+    assert.equal(r.capped, false);
+    assert.ok(r.total > 79);
+    const all = core.scoreScorecard(DEF, Object.fromEntries(items.map((it) => [it.id, 'u'])));
+    assert.deepEqual([all.total, all.capped], [0, false]);
+    assert.ok(all.unknownUrgent > 0);
+  });
+});
+
 describe('scorecards saved before this change still load', () => {
   // The 22 answers an earlier scorecard saved (old ids, some now split or
   // moved), plus ids that no longer exist and junk values.

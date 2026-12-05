@@ -1166,8 +1166,16 @@
         if (!r.complete) notes.push(r.answered + ' of ' + r.of + ' questions answered.');
         if (r.urgent) {
           notes.push((r.urgent === 1 ? 'One thing' : r.urgent + ' things') +
-            ' can lose a caller today: fix ' + (r.urgent === 1 ? 'it' : 'them') + ' first.' +
-            (r.capped ? ' Until then the score stops at ' + r.total + '.' : ''));
+            ' can lose a caller today: fix ' + (r.urgent === 1 ? 'it' : 'them') + ' first.');
+        }
+        // "Not sure" on something that can lose a caller is not a pass.
+        if (r.unknownUrgent) {
+          notes.push((r.unknownUrgent === 1 ? 'One thing that can lose a caller today is'
+            : r.unknownUrgent + ' things that can lose a caller today are') +
+            ' not known yet: find ' + (r.unknownUrgent === 1 ? 'this' : 'these') + ' out first (they lead the things to find out).');
+        }
+        if (r.capped && typeof def.urgentCap === 'number') {
+          notes.push('Until then the score cannot go above ' + def.urgentCap + '.');
         }
         if (r.best > r.total) {
           notes.push('It could be up to ' + r.best + ' once you find out the ' +
