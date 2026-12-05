@@ -116,7 +116,15 @@ async function allowInBrowser(url, who, { shots = null } = {}) {
   await page.getByLabel('Your HAND Learn email').fill(who.email);
   await page.getByLabel('Your passcode').fill(PASS);
   await page.getByRole('button', { name: 'Sign in and allow' }).click();
-  const query = await got;
+  const timeout = new Promise((_, no) => setTimeout(() => no(new Error('no callback within 20 s')), 20000));
+  let query;
+  try {
+    query = await Promise.race([got, timeout]);
+  } catch (err) {
+    const text = await page.textContent('body').catch(() => '');
+    await page.close();
+    throw new Error(`${err.message}; the page says: ${String(text).replace(/\s+/g, ' ').slice(0, 400)}`);
+  }
   await page.close();
   assert.deepEqual(violations, [], 'no policy violations on the page');
   return query;

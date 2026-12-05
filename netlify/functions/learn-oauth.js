@@ -58,7 +58,9 @@ function htmlOut(status, html, { nonce, returnOrigin = null }) {
       'Content-Security-Policy': page.consentCsp({ nonce, returnOrigin }),
       'X-Frame-Options': 'DENY',
       'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer',
+      // same-origin, not no-referrer: with no-referrer a browser posts the
+      // form with Origin: null, which the Origin check must refuse.
+      'Referrer-Policy': 'same-origin',
     },
     body: html,
   };
