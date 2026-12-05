@@ -1,0 +1,222 @@
+{
+  "areas": [
+    {
+      "key": "profile",
+      "title": "Google Business Profile",
+      "weight": 25,
+      "items": [
+        {
+          "id": "gbp-verified",
+          "text": "Does the business have a Google Business Profile that says Verified, with no \"Claim this business\" link?",
+          "how": "Search the business name plus the city on your phone. Look at the panel or map entry. A verified profile has no claim link, and the owner can open it from their Google account.",
+          "fix": "Claim it or create it, then verify it. Google usually asks for a short video of the outside, the sign or tools, and something only the owner can open.",
+          "module": "google-business-profile",
+          "check": "GOOGLE_STEPS business-profile"
+        },
+        {
+          "id": "gbp-details-true",
+          "text": "Are the name, category, hours and phone number on the profile correct, and the same as on the website?",
+          "how": "Read the profile next to the website. Call the number once. Compare the hours to what the owner says is true.",
+          "fix": "Correct the profile. If the profile and website disagree, ask the owner which is right before changing either. Never guess hours or a number.",
+          "module": "google-business-profile",
+          "check": "GOOGLE_STEPS business-profile (keep name, phone and city the same as the website)"
+        },
+        {
+          "id": "gbp-photos-real",
+          "text": "Does the profile show several real photos of the place or the work, and no stock images?",
+          "how": "Open the profile and look at the Photos. Count the real ones. Check that the outside shows the door or sign.",
+          "fix": "Add a handful of real phone photos: outside, inside, the work, the people (with permission).",
+          "module": "google-business-profile",
+          "check": null
+        },
+        {
+          "id": "gbp-address-right",
+          "text": "Does the profile show either a real public address, or a service area with the home address hidden?",
+          "how": "On the profile, look at the address line. If customers do not visit the business, it should show the cities served and not a home address.",
+          "fix": "Ask the owner whether customers come to them, they go to customers, or both. For home or mobile businesses, hide the address and list the service area.",
+          "module": "google-business-profile",
+          "check": "GOOGLE_STEPS business-profile"
+        }
+      ]
+    },
+    {
+      "key": "reviews",
+      "title": "Reviews",
+      "weight": 20,
+      "items": [
+        {
+          "id": "rev-link",
+          "text": "Does the owner have the real review link, and does it open the review box when tapped?",
+          "how": "Ask the owner to send it, or look in the profile under Ask for reviews, then Copy link. Open it on your phone.",
+          "fix": "In the Business Profile, tap Ask for reviews, then Copy link. Save it where it is easy to send.",
+          "module": "reviews",
+          "check": "GOOGLE_STEPS review-link"
+        },
+        {
+          "id": "rev-recent",
+          "text": "Does the profile have at least 20 reviews, and at least one from the last three months?",
+          "how": "Open the profile and read the review count and the date of the newest review.",
+          "fix": "Send the review link to every customer after each job, every week. Never pay for reviews, filter who is asked, or write fake ones.",
+          "module": "reviews",
+          "check": null
+        },
+        {
+          "id": "rev-replies",
+          "text": "Has the owner replied to the most recent reviews, including any bad ones?",
+          "how": "Open the last five reviews and see whether the business answered.",
+          "fix": "Reply to each in a few short, warm sentences. For a bad review, apologize once, say what you will do, and offer a phone call.",
+          "module": "reviews",
+          "check": null
+        },
+        {
+          "id": "rev-site-link",
+          "text": "Does the website link to the Business Profile or the review link, and avoid showing its own reviews as star ratings?",
+          "how": "Look for a \"Leave a review\" link near the contact details. Check that the site quotes reviews as plain text, not a row of stars marked up for search.",
+          "fix": "Add a plain \"Leave a review\" link and a link to the profile. Show real quotes as text. Remove any self-made star markup.",
+          "module": "reviews",
+          "check": "local-reviews"
+        }
+      ]
+    },
+    {
+      "key": "reach",
+      "title": "Reaching the business",
+      "weight": 20,
+      "items": [
+        {
+          "id": "reach-contact-path",
+          "text": "Is there at least one real way to contact or book on the website: a phone link, email link, form or booking link?",
+          "how": "Open the site on your phone and try the main button. A button that only scrolls the page does not count.",
+          "fix": "Ask the owner which route they want: a call, a text, an email or a booking link. Add one that really works.",
+          "module": "website-basics",
+          "check": "local-contact-path"
+        },
+        {
+          "id": "reach-phone-tap",
+          "text": "Is the phone number near the top of the site, and does tapping it start a call?",
+          "how": "On your phone, find the number in the header or first screen and tap it.",
+          "fix": "Show the number in the header or contact section as a tap-to-call link.",
+          "module": "website-basics",
+          "check": "local-phone"
+        },
+        {
+          "id": "reach-phone-true",
+          "text": "Is the phone number the same on the website, the profile and what the owner says it is?",
+          "how": "Compare the digits on the site, the profile and the owner's answer. Call it once.",
+          "fix": "Confirm the number with the owner digit by digit, then fix whichever place is wrong. Never guess a number.",
+          "module": "website-basics",
+          "check": "local-phone"
+        },
+        {
+          "id": "reach-no-leftovers",
+          "text": "Is the site free of placeholder text, \"coming soon\" lines, demo or preview banners, and builder badges?",
+          "how": "Scroll the whole site on your phone, top to bottom, and read every line and the footer.",
+          "fix": "Replace placeholder words with true ones from the owner, or remove the section. Delete demo banners and builder badges.",
+          "module": "website-basics",
+          "check": "placeholder-text, unfinished-copy, demo-leftovers"
+        }
+      ]
+    },
+    {
+      "key": "page",
+      "title": "How search reads the site",
+      "weight": 15,
+      "items": [
+        {
+          "id": "page-title",
+          "text": "Does the home page title say what the business does, where, and its name?",
+          "how": "Search the business name plus the city and read the blue title line, or look at the browser tab. It should be about 60 characters or less.",
+          "fix": "Rewrite it as service, place and name, with the most important words first. Use only facts the owner confirmed.",
+          "module": "seo-basics",
+          "check": "title-present, title-length, title-brand"
+        },
+        {
+          "id": "page-description",
+          "text": "Is there a short description under the title in search results, about 150 characters, that says who it is for and where?",
+          "how": "Read the gray text under the site's blue title in the search results.",
+          "fix": "Write one or two sentences a searcher would want to click: who it is for, what they get, where.",
+          "module": "seo-basics",
+          "check": "description-present, description-length"
+        },
+        {
+          "id": "page-place",
+          "text": "Does the page say the city or service area in its visible words?",
+          "how": "Read the first screen and the main heading. Look for the city or neighborhoods.",
+          "fix": "Ask the owner where they work, then put it in the title, heading and first paragraph. Do not guess a city.",
+          "module": "seo-basics",
+          "check": "local-area"
+        },
+        {
+          "id": "page-search-console",
+          "text": "Is the site set up in Google Search Console, with its sitemap submitted and showing Success?",
+          "how": "Ask the owner to open Search Console and check for \"Ownership verified\". Also open yoursite.com/sitemap.xml on your phone: it should list the real pages.",
+          "fix": "Add the site as a URL prefix property, verify it with the HTML tag, then submit sitemap.xml under Sitemaps.",
+          "module": "seo-basics",
+          "check": "GOOGLE_STEPS search-console; sitemap-exists, sitemap-valid"
+        }
+      ]
+    },
+    {
+      "key": "listings",
+      "title": "Listings elsewhere",
+      "weight": 10,
+      "items": [
+        {
+          "id": "list-match",
+          "text": "Do the name, address (or service area) and phone read exactly the same on the profile, the website and the social pages?",
+          "how": "Open each one and compare the three facts side by side. Look for old numbers, abbreviations and old names.",
+          "fix": "Settle the four listing facts with the owner (place, phone, email, how to book), write them down once, and copy from that note.",
+          "module": "listings",
+          "check": "standup four facts"
+        },
+        {
+          "id": "list-bing-apple",
+          "text": "Does the business show up correctly in Bing and in Apple Maps?",
+          "how": "Search the business name in Bing, and in the Maps app on an iPhone. Check the name, phone and hours.",
+          "fix": "Claim Bing Places and Apple Business, importing from the Business Profile. Do not pay for a listing package.",
+          "module": "listings",
+          "check": "GOOGLE_STEPS bing"
+        },
+        {
+          "id": "list-social",
+          "text": "Do the business's social profiles show the same phone and link to the real website?",
+          "how": "Open each social page. Check the phone, hours and website link.",
+          "fix": "Update each profile to the same facts and link it to the website, and link back from the site.",
+          "module": "listings",
+          "check": "local-reviews"
+        }
+      ]
+    },
+    {
+      "key": "speed",
+      "title": "Speed and security",
+      "weight": 10,
+      "items": [
+        {
+          "id": "speed-https",
+          "text": "Does the site open with a padlock, even if you start the address with http://?",
+          "how": "Type the address with http:// on your phone. It should switch to https and show a padlock, with no \"Not secure\" warning.",
+          "fix": "Ask whoever runs the site to turn on https and redirect http visitors to it.",
+          "module": "website-basics",
+          "check": "https-redirect, mixed-content"
+        },
+        {
+          "id": "speed-phone-layout",
+          "text": "Can you read the first screen on a phone without zooming, with nothing running off the side?",
+          "how": "Open the site on your phone and scroll the page. Look for tiny text or content cut off on the right.",
+          "fix": "The site needs to be set up for phones. Ask whoever built it to fix the layout.",
+          "module": "website-basics",
+          "check": "viewport, lab-mobile"
+        },
+        {
+          "id": "speed-loads",
+          "text": "Does the first screen appear within about three seconds on mobile data?",
+          "how": "Turn off Wi-Fi, open the site, and count. Slow pages are usually caused by large photos.",
+          "fix": "Make the photos smaller (under about 400 KB each) and sized for the screen.",
+          "module": "website-basics",
+          "check": "img-weight, response-time, psi-scores"
+        }
+      ]
+    }
+  ]
+}

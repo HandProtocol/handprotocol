@@ -1,0 +1,212 @@
+      <p style="font-size:1.0625rem">
+        This is where the course comes together. You will run a plain audit on one real
+        business and read what it says. It takes about 30 to 45 minutes the first time.
+      </p>
+
+      <section data-pin id="audit-pick">
+        <h2>Before you start</h2>
+        <p>
+          Use the business you picked in Module 1. Have three things open on your phone,
+          in this order:
+        </p>
+        <ol>
+          <li>The business's <strong>Google search result</strong> (search its name plus
+            the city).</li>
+          <li>Its <strong>website</strong>, if it has one.</li>
+          <li>A <strong>note</strong> for facts: the phone, the address or service area,
+            the hours, and anything you could not confirm.</li>
+        </ol>
+        <div class="callout callout--rose">
+          <span class="callout__label">The rule, one more time</span>
+          <p>Audit what is there. Do not fill gaps with guesses. If you cannot confirm a
+          phone, hours, an address, a service or a review count, write "ask the owner" in
+          the note. An audit that invents a fact is worse than one that says "I do not
+          know yet".</p>
+        </div>
+      </section>
+
+      <section data-pin id="audit-scorecard">
+        <h2>Run the scorecard</h2>
+        <p>
+          The scorecard is about twenty yes or no questions in six areas. Each takes a
+          minute or two on a phone. Each one says how to check it, and what to do if the
+          answer is no. Answer <strong>Yes</strong> only when you have actually looked.
+          If you cannot tell, answer <strong>Not sure</strong>. Not sure is an honest
+          answer, and it usually means a question for the owner.
+        </p>
+        <div data-scorecard></div>
+        <p>
+          The areas are weighted the way the earlier modules explained: the Business
+          Profile and reviews count the most, then being easy to reach, then how search
+          reads the page, then listings, then speed and security.
+        </p>
+        <p>
+          "Not sure" scores zero, the same as "No", but it is counted separately. The
+          result shows those answers as <strong>things to find out</strong>, so they
+          become your questions for the owner instead of disappearing.
+        </p>
+      </section>
+
+      <section data-pin id="audit-reading">
+        <h2>Read the result</h2>
+        <p>
+          Look at the areas, not just the total. A business can score fine overall and
+          still have one gap that costs it most of its calls.
+        </p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th>What you see</th><th>What it means</th><th>What to do</th></tr>
+          <tr><td>A "No" in Business Profile or Reviews</td><td>Biggest and cheapest gap</td><td>Fix before anything else</td></tr>
+          <tr><td>A "No" on phone number or contact</td><td>People who want to reach the business cannot</td><td>Fix right away, even if the area looks fine overall</td></tr>
+          <tr><td>Several "Not sure"</td><td>Facts you could not confirm</td><td>Make a list of questions for the owner</td></tr>
+          <tr><td>Mostly "Yes", a few "No" in listings or speed</td><td>Basics are good</td><td>Polish, in time</td></tr>
+        </table>
+        </div>
+        <p>
+          Keep the scorecard honest and unflattering. A friendly audit that finds nothing
+          helps nobody. Write down what you found, not what you hoped to find.
+        </p>
+      </section>
+
+      <section data-pin id="audit-rep-tool">
+        <h2>Run HAND's audit tool</h2>
+        <div data-door="rep">
+          <p>
+            The scorecard is what a person sees on a phone. HAND's audit tool reads the
+            website the way a crawler does: robots.txt, the sitemap, every page, the
+            different addresses of the site. It runs 86 checks in 13 areas and scores
+            them. Run it from the root of the HAND repository.
+          </p>
+          <div class="prompt-card">
+            <div class="prompt-card__bar">
+              <span class="prompt-card__label">Copy into Claude Code: run the audit</span>
+              <button class="prompt-card__copy" type="button">Copy</button>
+            </div>
+            <pre>Run HAND's SEO audit on https://EXAMPLE.COM using node .claude/skills/hand-client-seo/scripts/seo.mjs audit https://EXAMPLE.COM --psi --lab. When it finishes, show me the score, the launch gate result, the list of what is "HAND can fix now", and the list of what "Needs the owner". Do not change anything.</pre>
+          </div>
+          <ul>
+            <li><code>audit &lt;slug|url|folder&gt;</code> crawls and scores. A target can be a
+              site slug, any URL, or a folder.</li>
+            <li><code>--psi</code> adds PageSpeed numbers, and <code>--lab</code> adds a
+              real-browser check at phone and desktop width.</li>
+            <li><code>test &lt;slug&gt; --psi --lab --gate</code> does the same and exits with
+              an error when the launch gate is blocked.</li>
+            <li><code>report &lt;slug&gt; --format=md|html|json</code> prints a saved report
+              again.</li>
+            <li><code>audit --compare</code> lists what was fixed, what is new, and what
+              was not checked since the last run.</li>
+          </ul>
+          <div class="callout">
+            <span class="callout__label">Things that fool the tool</span>
+            <ul>
+              <li>Keyless PageSpeed is often out of quota. The tool then falls back to lab
+                numbers with no field data.</li>
+              <li>A local build is not the live site. Two image warnings are expected on
+                a <code>--local</code> run.</li>
+              <li>Netlify marks every draft deploy address as noindex. A draft audit
+                flags it everywhere, and that is Netlify, not the site.</li>
+            </ul>
+          </div>
+          <p>
+            <strong>The tool only sees the website.</strong> It cannot see the Business
+            Profile or the reviews, and those count the most. Always run the scorecard too.
+          </p>
+        </div>
+        <div data-door="owner">
+          <p>
+            You do not need a tool. The scorecard above is the audit. If you want a
+            second opinion on the website alone, ask the person who built it, or press
+            <strong>I'm stuck</strong> and ask HAND whether someone can run the
+            full tool on your site.
+          </p>
+        </div>
+      </section>
+
+      <section data-pin id="audit-rep-report">
+        <h2>How to read the report</h2>
+        <div data-door="rep">
+          <p>
+            A saved report has the same shape every time. Read it top to bottom:
+          </p>
+          <div class="table-scroll">
+          <table class="term-table">
+            <tr><th>Part</th><th>What it tells you</th></tr>
+            <tr><td><strong>Header</strong></td><td>The address, when it ran, pages crawled, the total score (out of 100, with a letter), the launch gate, and counts of fails, warns and infos</td></tr>
+            <tr><td><strong>Area table</strong></td><td>One score per area, with its fails, warns and infos. Look for the lowest.</td></tr>
+            <tr><td><strong>HAND can fix now</strong></td><td>Findings we can fix. Each shows a fix line.</td></tr>
+            <tr><td><strong>Needs the owner</strong></td><td>Things only the owner can settle, like the city or a phone number</td></tr>
+            <tr><td><strong>Pages</strong></td><td>Every page the crawler found, with status and word count</td></tr>
+            <tr><td><strong>Not checked this run</strong></td><td>Checks that did not run, such as PageSpeed without <code>--psi</code></td></tr>
+          </table>
+          </div>
+          <p>Three words to know:</p>
+          <ul>
+            <li><strong>Fail:</strong> keeps a page out of search or misleads people. Costs
+              25 points in its area.</li>
+            <li><strong>Warn:</strong> costs ranking or clicks. Costs 8 points.</li>
+            <li><strong>Info:</strong> polish. Costs nothing.</li>
+          </ul>
+          <p>
+            Each area starts at 100. Letters: A is 90 or more, B is 80 or more, C is 70,
+            D is 60. The <strong>launch gate</strong> passes when no launch-blocking
+            check fails: a site can score a B and still be blocked by one fail. Never
+            read a "not checked" line as a pass.
+          </p>
+          <div class="callout callout--teal">
+            <span class="callout__label">The tool weights are not the whole picture</span>
+            <p>The tool weights indexability, crawlability and on-page highest because it
+            only judges the site. For a local business, the scorecard's profile and
+            reviews weights come first. Use the report to fill in the website part of the
+            scorecard, not to replace it.</p>
+          </div>
+        </div>
+        <div data-door="owner">
+          <p>
+            If someone gives you a report like this, three lines matter: the total, the
+            launch gate (pass or blocked), and the section called "Needs the owner".
+            That section is your list. Everything else is for whoever builds the site.
+          </p>
+        </div>
+      </section>
+
+      <section data-pin id="audit-save">
+        <h2>Save what you found</h2>
+        <p>
+          Write it down while it is fresh, in one note, in this shape:
+        </p>
+        <ol>
+          <li><strong>The facts you confirmed</strong> (name, phone, area, hours).</li>
+          <li><strong>The scorecard answers</strong> for each area, with "Not sure" kept as
+            it is.</li>
+          <li><strong>The three things you would fix first.</strong> Pick them with the
+            next module's order in mind.</li>
+          <li><strong>Questions for the owner.</strong></li>
+        </ol>
+        <p>
+          That note is the input to Module 9. If the scorecard is complete and the note is
+          written, the hard part is done.
+        </p>
+      </section>
+
+      <div class="checkpoint" data-checkpoint>
+        <div class="checkpoint__head">
+          <p class="eyebrow eyebrow--accent">Checkpoint</p>
+          <h2>Audit done</h2>
+        </div>
+        <div class="checkpoint__body">
+          <div class="check-list">
+            <label><input type="checkbox"> I audited one real business, not a made-up one</label>
+            <label><input type="checkbox"> I answered every scorecard question by looking, and left "Not sure" where I could not tell</label>
+            <label><input type="checkbox"> I wrote the facts I could not confirm as questions for the owner</label>
+            <label><input type="checkbox"> I picked the three gaps I would fix first</label>
+            <label data-door="rep"><input type="checkbox"> I ran the audit tool and read its report from the header down to "Not checked this run"</label>
+            <label data-door="rep"><input type="checkbox"> I noted which findings the tool cannot see (profile, reviews, listings)</label>
+            <label data-door="owner"><input type="checkbox"> I did every check by hand on my phone</label>
+          </div>
+          <div class="checkpoint__actions">
+            <button class="btn btn--primary" data-check type="button">Complete Module 08</button>
+            <span class="checkpoint__result"></span>
+          </div>
+          <div class="lesson-done" data-lesson-done>Module complete. Your progress is saved. One more: turn it into a plan.</div>
+        </div>
+      </div>

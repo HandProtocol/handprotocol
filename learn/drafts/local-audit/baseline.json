@@ -1,0 +1,115 @@
+{
+  "intro": "Ten quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+  "questions": [
+    {
+      "id": "b1",
+      "module": "how-people-find-you",
+      "text": "Someone searches \"plumber near me\" on a phone. What usually shows first?",
+      "options": [
+        { "value": "a", "label": "A map with a few businesses, each with a rating and a call button" },
+        { "value": "b", "label": "A list of plumbers' websites" },
+        { "value": "c", "label": "Not sure" }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b2",
+      "module": "google-business-profile",
+      "text": "Has the business claimed and verified its Google Business Profile?",
+      "options": [
+        { "value": "a", "label": "Yes, it says Verified" },
+        { "value": "b", "label": "No, or not yet" },
+        { "value": "c", "label": "Not sure" }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b3",
+      "module": "reviews",
+      "text": "Do you have the business's real review link, the one that opens the review box directly, and do you send it to customers?",
+      "options": [
+        { "value": "a", "label": "Yes, and we send it to every customer" },
+        { "value": "b", "label": "No, or only to some people" },
+        { "value": "c", "label": "Not sure" }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b4",
+      "module": "reviews",
+      "text": "A shop wants to send review requests only to customers who seemed happy. What is that called, and is it allowed?",
+      "options": [
+        { "value": "a", "label": "Fine, it saves the bad ones for private feedback" },
+        { "value": "b", "label": "Review gating, and Google bans it. Ask everyone with the same link." },
+        { "value": "c", "label": "Not sure" }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b5",
+      "module": "website-basics",
+      "text": "On a phone, can a visitor tap the phone number on the business's website and reach the right number?",
+      "options": [
+        { "value": "a", "label": "Yes, I have checked it myself" },
+        { "value": "b", "label": "No, or there is no website" },
+        { "value": "c", "label": "Not sure" }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b6",
+      "module": "seo-basics",
+      "text": "Does the home page title say what the business does, where, and its name, in about 60 characters?",
+      "options": [
+        { "value": "a", "label": "Yes" },
+        { "value": "b", "label": "No, or there is no website" },
+        { "value": "c", "label": "Not sure" }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b7",
+      "module": "seo-basics",
+      "text": "Is the website set up in Google Search Console, with its sitemap submitted?",
+      "options": [
+        { "value": "a", "label": "Yes" },
+        { "value": "b", "label": "No, or there is no website" },
+        { "value": "c", "label": "Not sure" }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b8",
+      "module": "listings",
+      "text": "Do the business's name, address (or service area) and phone number read exactly the same on Google, Bing, Apple Maps and social media?",
+      "options": [
+        { "value": "a", "label": "Yes, I have checked" },
+        { "value": "b", "label": "No, or I have not looked" },
+        { "value": "c", "label": "Not sure" }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b9",
+      "module": "run-the-audit",
+      "text": "Have you ever audited a local business's online presence and ended with a written list of what to fix?",
+      "options": [
+        { "value": "a", "label": "Yes, more than once" },
+        { "value": "b", "label": "No, never" },
+        { "value": "c", "label": "Not sure" }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b10",
+      "module": "audit-to-action",
+      "text": "You find ten problems. Which one do you fix first?",
+      "options": [
+        { "value": "a", "label": "Whatever keeps people from finding or reaching the business, like a wrong phone number" },
+        { "value": "b", "label": "The link preview image" },
+        { "value": "c", "label": "Not sure" }
+      ],
+      "knows": "a"
+    }
+  ]
+}
