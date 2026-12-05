@@ -66,24 +66,41 @@
         <h3>Path B · In the terminal (free, no sign-in)</h3>
         <p>
           If you installed the terminal version, you add a connector from a normal
-          terminal window (not inside Claude) with one line. On a Mac, open the
-          <strong>Terminal</strong> app; on Windows, open <strong>Windows PowerShell</strong>,
-          as in the Setup module. This example adds a free, public search tool for Claude
-          Code's own documentation, which needs no sign-in:
+          terminal window (not inside a Claude session) with one line. This example adds a
+          free, public search tool for Claude Code's own documentation, which needs no
+          sign-in.
         </p>
-        <div class="prompt-card">
-          <div class="prompt-card__bar">
-            <span class="prompt-card__label">Run in your terminal, not inside Claude</span>
-            <button class="prompt-card__copy" type="button">Copy</button>
-          </div>
-          <pre>claude mcp add --transport http claude-code-docs https://code.claude.com/docs/mcp</pre>
-        </div>
         <ol>
-          <li>Type <code>claude mcp list</code>. You want to see <strong>Connected</strong> next to the name.</li>
-          <li>Start Claude with <code>claude</code>, then type <code>/mcp</code> to see and manage your connections. A tool that needs sign-in shows <strong>Needs authentication</strong>; select it and choose <strong>Authenticate</strong>.</li>
-          <li>To remove it later, run <code>claude mcp remove claude-code-docs</code>.</li>
+          <li><strong>Open a terminal.</strong> On a Mac, open the <strong>Terminal</strong>
+            app; on Windows, open <strong>Windows PowerShell</strong>, as in the Setup
+            module. If a Claude session is running in it, type <code>exit</code> first.
+            <strong>Done when</strong> you see an empty command line (on Windows it starts
+            with <code>PS</code>).</li>
+          <li><strong>Add the tool for all your folders.</strong> Copy this line, paste it
+            and press Enter. The <code>--scope user</code> part matters: without it, the
+            tool only works in the one folder you happen to be in.
+            <div class="prompt-card">
+              <div class="prompt-card__bar">
+                <span class="prompt-card__label">Run in your terminal, not inside Claude</span>
+                <button class="prompt-card__copy" type="button">Copy</button>
+              </div>
+              <pre>claude mcp add --transport http --scope user claude-code-docs https://code.claude.com/docs/mcp</pre>
+            </div>
+            <strong>Done when</strong> the terminal prints a line starting with
+            <code>Added</code>.</li>
+          <li><strong>Check it.</strong> In the same window, type <code>claude mcp list</code>
+            and press Enter. It may take a few seconds.
+            <strong>Done when</strong> the list has a row for <code>claude-code-docs</code>
+            that says <strong>Connected</strong>.</li>
         </ol>
-        <p><strong>Done when</strong> <code>claude mcp list</code> shows <strong>Connected</strong> next to <code>claude-code-docs</code>.</p>
+        <p>
+          Inside a Claude session, typing <code>/mcp</code> shows the same tools. A tool
+          that needs a sign-in shows <strong>Needs authentication</strong>; select it and
+          choose <strong>Authenticate</strong>. To remove the example later, run
+          <code>claude mcp remove claude-code-docs</code> in a normal terminal window.
+          The desktop app reads the same settings as the terminal, so a tool added this
+          way should also be offered in its Code tab when you work Local.
+        </p>
       </section>
 
       <section data-pin id="connector-practice">
@@ -116,12 +133,16 @@
         </p>
         <ol>
           <li><strong>Connect</strong> (Path B, needs the terminal version). In a normal terminal window, run the
-            <code>claude mcp add</code> line from the terminal steps above.</li>
+            <code>claude mcp add</code> line from the terminal steps above, the one with
+            <code>--scope user</code>.</li>
           <li><strong>Check.</strong> Run <code>claude mcp list</code>. The tool's row
             should say <strong>Connected</strong>. Inside Claude Code, <code>/mcp</code>
             shows the same list, and a tool that still needs a sign-in says
             <strong>Needs authentication</strong>.</li>
-          <li><strong>Ask.</strong> Start a session in the terminal by typing <code>claude</code>, then type: <em>Use the claude-code-docs
+          <li><strong>Ask.</strong> Move into your practice folder (the <code>cd</code>
+            line from the Setup module), start a session by typing <code>claude</code>,
+            check the mode line under the prompt box says <code>manual mode on</code>
+            (press <kbd>Shift</kbd> + <kbd>Tab</kbd> until it does), then type: <em>Use the claude-code-docs
             connector to look up what the /compact command does, and explain it in two
             plain sentences. Don't change any files.</em></li>
           <li><strong>Look for proof.</strong> Claude asks permission the first time.
