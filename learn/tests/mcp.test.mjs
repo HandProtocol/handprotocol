@@ -10,19 +10,28 @@ import path from 'node:path';
 import { REPO, setup, progressRow, pingsMatching } from './helpers/fake-backend.mjs';
 import { loadCjs } from './helpers/load-cjs.mjs';
 import { parseFragment } from '../lib/fragment.mjs';
+import { LEGACY_RETIRED } from './helpers/pre-switch.mjs';
 
 const MCP_FILE = path.join(REPO, 'netlify/functions/learn-mcp.js');
 const core = loadCjs(path.join(REPO, 'learn/lib/core.js'));
 const LESSONS = JSON.parse(fs.readFileSync(path.join(REPO, 'netlify/functions/_learn-lessons.json'), 'utf8'));
 const MODERN = '2026-07-28';
 const LEGACY = '2025-11-25';
+// The endpoint reads _learn-lessons.json, built from the real registry, so
+// these tests run it on the real registry too: before the switch that is
+// claude-code-101 live and the default, after it claude-code (the switch
+// script's runbook runs these tests on a switched checkout).
+const REAL_REGISTRY = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8'));
+const DEFAULT_COURSE = REAL_REGISTRY.defaultCourse;
+// A module with a checklist and no questions, in a course this checkout serves.
+const CHECKLIST_ONLY = LEGACY_RETIRED ? ['local-audit', 'start-here'] : ['claude-code-101', '00-welcome'];
 const modOf = (course, key) => LESSONS.courses[course].modules.find((m) => m.key === key);
 const rightAnswers = (course, key, door = null) => Object.fromEntries(
   modOf(course, key).checkpoint.quiz.filter((q) => core.doorVisible(q.door, door)).map((q) => [q.id, q.correct])
 );
 
 async function start(t, { signup = {} } = {}) {
-  const h = setup();
+  const h = setup({ registry: REAL_REGISTRY });
   t.after(() => h.restore());
   const mcp = loadCjs(MCP_FILE);
   const s = await h.signup({ v: 2, name: 'Rosa Parks Test', ...signup });
@@ -243,7 +252,7 @@ describe('the tools', () => {
   test('learn_status: the default course is the default live one, then the most recent; next is the first open module', async (t) => {
     const { legacyCall, h, session } = await start(t);
     const first = await legacyCall('learn_status', {});
-    assert.equal(first.json.result.structuredContent.course.key, 'claude-code-101');
+    assert.equal(first.json.result.structuredContent.course.key, DEFAULT_COURSE);
     await h.call({ action: 'view', v: 2, course: 'claude-code', lesson: 'start-here', token: session });
     await h.call({ action: 'progress', v: 2, course: 'claude-code', lesson: 'start-here', status: 'complete', token: session });
     const r = await legacyCall('learn_status', {});
@@ -313,7 +322,8 @@ describe('the tools', () => {
       assert.equal(bad.json.result.isError, true, n.slice(0, 10));
     }
     const none = await legacyCall('learn_check_off', { course: 'claude-code-101', achievement: 'x', note });
-    assert.match(none.json.result.content[0].text, /has no achievements/);
+    // After the switch the retired key means claude-code, which has achievements.
+    assert.match(none.json.result.content[0].text, LEGACY_RETIRED ? /There is no achievement "x" in claude-code/ : /has no achievements/);
   });
 
   test('learn_check_off: an achievement for the other door is refused', async (t) => {
@@ -352,12 +362,14 @@ describe('the tools', () => {
 
   test('learn_checkpoint: a checklist-only module needs tasks_done: true; the final module graduates', async (t) => {
     const { legacyCall, h, learnerId } = await start(t);
-    assert.equal(modOf('claude-code-101', '00-welcome').checkpoint.quiz.length, 0);
-    const no = await legacyCall('learn_checkpoint', { course: 'claude-code-101', module: '00-welcome', answers: {} });
+    const [cCourse, cMod] = CHECKLIST_ONLY;
+    assert.equal(modOf(cCourse, cMod).checkpoint.quiz.length, 0);
+    const no = await legacyCall('learn_checkpoint', { course: cCourse, module: cMod, answers: {} });
     assert.equal(no.json.result.structuredContent.outcome, 'retry_tasks');
-    const yes = await legacyCall('learn_checkpoint', { course: 'claude-code-101', module: '00-welcome', answers: {}, tasks_done: true });
+    const yes = await legacyCall('learn_checkpoint', { course: cCourse, module: cMod, answers: {}, tasks_done: true });
     assert.equal(yes.json.result.structuredContent.passed, true);
-    assert.equal(progressRow(h.backend, learnerId, '00-welcome').status, 'complete');
+    const cRow = h.backend.tables.course_progress.find((r) => r.learner_id === learnerId && r.course_key === cCourse && r.lesson_key === cMod);
+    assert.equal(cRow.status, 'complete');
     const fin = await legacyCall('learn_checkpoint', { course: 'claude-code', module: 'loop-engineering', answers: rightAnswers('claude-code', 'loop-engineering'), tasks_done: true });
     assert.equal(fin.json.result.structuredContent.completed, true);
     assert.ok(h.backend.tables.course_enrollments.find((e) => e.learner_id === learnerId && e.course_key === 'claude-code').graduated_at);
