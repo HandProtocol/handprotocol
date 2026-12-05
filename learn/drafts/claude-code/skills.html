@@ -113,12 +113,40 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
         </p>
       </section>
 
+      <section data-pin id="skill-worked-example">
+        <h2>Worked example: a skill for a chore you repeat</h2>
+        <p>
+          Say your taco-shop site needs its weekly special changed every Monday. You
+          would explain the same steps every time, which is exactly what a skill is for.
+          Ask Claude:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Create a project skill called update-special in this project's .claude/skills folder. Its description should say to use it when I ask to change the weekly special. The steps: ask me for the dish name, a one-line description and the price; change only the Weekly Special section of the home page; then tell me exactly which lines changed. Begin your reply with the words "Using the update-special skill". Show me the file when you're done.</pre>
+        </div>
+        <ul>
+          <li><strong>Where the file goes:</strong> <code>.claude/skills/update-special/SKILL.md</code>
+            inside your project folder. Claude Code notices new skill folders during the
+            session. If it doesn't, type <code>/reload-skills</code>.</li>
+          <li><strong>Run it:</strong> type <code>/update-special</code>, or just say
+            "change this week's special".</li>
+          <li><strong>How you know it was used:</strong> <code>update-special</code> is
+            in your <code>/skills</code> list, and the reply starts with the words you
+            asked for, then asks for the dish, description and price in your order.</li>
+        </ul>
+      </section>
+
       <section data-pin id="skills-from-others">
         <h2>Skills other people made</h2>
         <p>
           You don't have to write everything. People share skills, usually bundled inside
           a <strong>plugin</strong>. In the desktop app, click <strong>+</strong> and
-          choose <strong>Plugins</strong> (or <strong>Add plugins</strong>), then browse.
+          choose <strong>Add plugins</strong>, or <strong>Plugins</strong> and then
+          <strong>Browse plugins</strong> (if that is missing, <strong>Manage plugins</strong>),
+          then browse.
           In the terminal, type <code>/plugin</code> to open the plugin menu. A skill from
           a plugin shows up with the plugin's name in front, like
           <code>/plugin-name:skill-name</code>, so it can't clash with yours.
@@ -130,7 +158,6 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
           a program from the internet: only install from people you trust, and ask Claude
           to read the file and tell you, in plain words, what it can do before you use it.</p>
         </div>
-        <!-- VERIFY: exact desktop labels for the plugin browser (Plugins vs Add plugins vs Manage plugins) on a current build. -->
       </section>
 
       <section data-pin id="skill-or-claude-md">

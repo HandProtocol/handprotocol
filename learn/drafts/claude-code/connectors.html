@@ -33,15 +33,16 @@
         <h3>In the desktop app</h3>
         <ol>
           <li>Click the <strong>+</strong> next to the prompt box.</li>
-          <li>Choose <strong>Connectors</strong> (or <strong>Add connectors</strong>),
-            then <strong>Browse connectors</strong>. If you don't see those, click
-            <strong>Plugins</strong> in the sidebar and look for the
-            <strong>Connectors</strong> tab.</li>
+          <li>Choose <strong>Add connectors</strong>, or <strong>Connectors</strong>
+            and then <strong>Browse connectors</strong>. If you don't see either, click
+            <strong>Customize</strong> or <strong>Plugins</strong> in the sidebar and look
+            for the <strong>Connectors</strong> tab. Menu names change between versions,
+            so you are looking for the place that lists tools you can connect.</li>
           <li>Pick one tool you already use and follow its sign-in. Your browser opens to
             that tool, you approve access, and you come back.</li>
         </ol>
         <p>
-          To review or disconnect later, go to the same <strong>Connectors</strong> tab.
+          To review or disconnect later, go to the same <strong>Connectors</strong> tab (if there is none, look in the <strong>Your plugins</strong> section).
         </p>
         <h3>In the terminal</h3>
         <p>
@@ -62,7 +63,6 @@
           <li>Start Claude with <code>claude</code>, then type <code>/mcp</code> to see and manage your connections. A tool that needs sign-in shows <strong>Needs authentication</strong>; select it and choose <strong>Authenticate</strong>.</li>
           <li>To remove it later, run <code>claude mcp remove claude-code-docs</code>.</li>
         </ol>
-        <!-- VERIFY: the exact button labels in the desktop Connectors screen (Add connectors / Browse connectors / Customize vs Plugins); the docs give alternative paths depending on layout. -->
       </section>
 
       <section data-pin id="connector-practice">
@@ -85,6 +85,35 @@
           from Claude's general knowledge.
         </p>
         <p><strong>Done when</strong> you've seen a labeled tool call and an answer based on your own data (or the docs example).</p>
+      </section>
+
+      <section data-pin id="connector-worked-example">
+        <h2>Worked example: one tool, start to finish</h2>
+        <p>
+          Here is the whole path once, with the free documentation tool from earlier
+          (named <code>claude-code-docs</code>), so you know what "working" looks like.
+        </p>
+        <ol>
+          <li><strong>Connect.</strong> In a normal terminal window, run the
+            <code>claude mcp add</code> line from the terminal steps above.</li>
+          <li><strong>Check.</strong> Run <code>claude mcp list</code>. The tool's row
+            should say <strong>Connected</strong>. Inside Claude Code, <code>/mcp</code>
+            shows the same list, and a tool that still needs a sign-in says
+            <strong>Needs authentication</strong>.</li>
+          <li><strong>Ask.</strong> In a session, type: <em>Use the claude-code-docs
+            connector to look up what the /compact command does, and explain it in two
+            plain sentences. Don't change any files.</em></li>
+          <li><strong>Look for proof.</strong> Claude asks permission the first time.
+            Approve it, then find the line in the conversation that names the connector.
+            Your answer should match what the official docs say about compacting. If
+            there is no such line, Claude answered from memory, so ask again and insist
+            on the connector.</li>
+        </ol>
+        <p>
+          You never typed a web address or searched. You named the tool, and Claude
+          opened the door. Real tools like a calendar or a document store work the same
+          way, plus one sign-in in your browser.
+        </p>
       </section>
 
       <section data-pin id="cli-or-mcp">

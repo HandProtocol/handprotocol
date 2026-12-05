@@ -94,7 +94,7 @@
         <div class="callout callout--teal">
           <span class="callout__label">Why "no frameworks"?</span>
           <p>Those requirements keep your project simple: files you can open directly,
-          host anywhere free, and understand with Claude's help. When you outgrow them,
+          host almost anywhere, and understand with Claude's help. When you outgrow them,
           that's a great problem for after graduation.</p>
         </div>
       </section>
@@ -172,7 +172,8 @@ My list:
         </ul>
         <p>
           You do not build these from scratch. Hosted services such as Supabase provide
-          both, and Claude can wire your app to one. Use plan mode, and ask for the plan
+          both, and Claude can wire your app to one. Plans and prices change, so check
+          the service's own pricing page before you sign up. Use plan mode, and ask for the plan
           in plain English:
         </p>
         <div class="prompt-card">
@@ -190,7 +191,6 @@ My list:
           information is involved once strangers sign in. If you're unsure, ask for help
           with the "I'm stuck" button before going further.</p>
         </div>
-        <!-- VERIFY: confirm the named database service still has a no-cost starter plan and that its sign-up flow matches the plan Claude produces; no plan details are quoted here on purpose. -->
       </section>
 
       <section data-pin id="the-loop">
@@ -210,11 +210,12 @@ My list:
         <div class="callout callout--teal">
           <span class="callout__label">Desktop superpower</span>
           <p>The desktop app can show your running page inside a <strong>Browser
-          pane</strong>, and Claude can look at it too. Try: "Open the site in the
-          browser pane and tell me what looks off." Now you're two sets of eyes on the
+          pane</strong>, and Claude can look at it too. Ask Claude to open your site in the
+          browser pane, or click the file's path in the chat. Try: "Open the site in the
+          browser pane and tell me what looks off." If it doesn't open, double-click
+          <code>index.html</code> in your folder instead. Now you're two sets of eyes on the
           same screen.</p>
         </div>
-        <!-- VERIFY: that a plain index.html (no dev server) opens in the desktop Browser pane. The docs say the pane shows your app when a dev server runs; the lesson says to ask Claude to open it and to fall back to double-clicking the file. -->
       </section>
 
       <section data-pin id="content-pass">
@@ -332,15 +333,16 @@ My list:
           to anyone who visits your address.
         </p>
         <p>
-          For website-shaped projects like yours, companies host this for free, because
-          sites like yours cost them very little to serve. We'll use Netlify, the same
+          For website-shaped projects like yours, hosts make this easy, because
+          sites like yours are cheap to serve. Check the host's own pricing page for
+          what your plan includes. We'll use Netlify, the same
           host handprotocol.org runs on. (If your app uses a database, your guide will
           help with the extra steps.)
         </p>
       </section>
 
       <section data-pin id="netlify-account">
-        <h2>Make a free Netlify account</h2>
+        <h2>Make a Netlify account</h2>
         <ol>
           <li>Go to <a href="https://app.netlify.com/signup" target="_blank" rel="noopener">app.netlify.com/signup</a>.</li>
           <li>Sign up with your email.</li>
@@ -359,24 +361,26 @@ My list:
         <h2>The drop</h2>
         <p>This is the part people don't believe until they do it:</p>
         <ol>
-          <li>Go to <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a> (signed in).</li>
+          <li>Go to <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a> (signed in, so the site is yours from the start).</li>
           <li>Open your Desktop so you can see your project folder.</li>
-          <li><strong>Drag the whole project folder onto the drop zone</strong> in the browser.</li>
+          <li><strong>Drag the whole project folder onto the drop zone</strong> in the browser.
+            Your folder should have an <code>index.html</code> file at its top level.</li>
           <li>Wait about fifteen seconds.</li>
         </ol>
         <p>
-          That's it. Netlify gives you a live URL (something like
-          <code>wonderful-otter-123abc.netlify.app</code>). <strong>Your app is on the
+          That's it. Netlify gives you a live address ending in
+          <code>netlify.app</code>. <strong>Your app is on the
           internet.</strong> Open the link on your phone right now. Different device,
           different network, same app. That's the real web, and you're on it.
         </p>
         <p>
-          You can rename the ugly random address: in Netlify, open your site, then
-          <strong>Site configuration</strong>, then <strong>Change site name</strong>, and
-          pick something like <code>rosas-tacos.netlify.app</code>.
+          You can rename the ugly random address: in Netlify, open your site's overview page, choose
+          <strong>Customize</strong>, then <strong>Manage project name and cover image</strong>,
+          and pick a name like <code>rosas-tacos</code>, which gives you
+          <code>rosas-tacos.netlify.app</code> if that name is free. Netlify now calls
+          sites "projects", so the label may say either.
         </p>
         <p><strong>Done when</strong> you've opened your live link on your phone.</p>
-        <!-- VERIFY: Netlify's drop page address and the "Site configuration, Change site name" labels are carried over from today's lesson; confirm they still match Netlify's current screens. Not a Claude Code docs claim. -->
       </section>
 
       <section data-pin id="updating">
@@ -387,8 +391,9 @@ My list:
         </p>
         <ol>
           <li>Make changes with Claude, check them locally (the loop you know).</li>
-          <li>In Netlify: open your site, go to the <strong>Deploys</strong> tab, and drag
-            your project folder onto it again.</li>
+          <li>In Netlify: open your site, go to <strong>Deploys</strong>, and drag
+            your updated project folder onto the drop area there (look for it under
+            <strong>Production deploys</strong>).</li>
         </ol>
         <p>
           Yes, professionals automate this (Claude can help you set that up after

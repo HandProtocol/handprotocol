@@ -69,12 +69,11 @@
         <p>In the row of controls under the prompt box you'll set up two things:</p>
         <ul>
           <li><strong>Where Claude works.</strong> Click the first control (the
-            environment selector) and choose the top entry in the <strong>Local</strong>
-            group. Local means "on this computer." The other options (Cloud, SSH) are for
-            later in your journey.</li>
+            environment selector) and choose the entry labeled <strong>Local</strong>.
+            Local means "on this computer." The other options (such as Cloud and SSH) are
+            for later in your journey.</li>
           <li><strong>Which folder.</strong> That's our next step.</li>
         </ul>
-        <!-- VERIFY: first-run wording in the desktop app. The docs describe an environment selector with a Local group and an "Open folder..." control; today's lesson said "Where should Claude work?" and "Select folder". Check on a fresh install which labels appear. -->
       </section>
 
       <section data-pin id="project-folder">
@@ -89,8 +88,9 @@
             <code>claude-practice</code>. Lowercase with a dash, no spaces. Some tools are
             fussy about spaces in names, so this habit prevents weird problems later.</li>
           <li>Back in the Claude app, click the project folder control beside the
-            environment selector, choose <strong>Open folder…</strong>, and pick the
-            <code>claude-practice</code> folder you just made.</li>
+            environment selector, and pick the <code>claude-practice</code> folder you
+            just made. (The wording on the control may differ a little between versions.
+            You're looking for the button that lets you choose a folder.)</li>
         </ol>
         <div class="callout callout--teal">
           <span class="callout__label">Habit worth keeping</span>
@@ -112,8 +112,10 @@
           <li><strong>The permission mode selector</strong> (in the row under the prompt
             box) controls how much Claude asks before acting. The modes are
             <strong>Manual</strong>, <strong>Accept edits</strong>, <strong>Plan</strong>,
-            and sometimes <strong>Auto</strong>. <strong>Choose Manual now</strong>, so
-            Claude asks before every change. The Prompting module explains the rest.</li>
+            and sometimes <strong>Auto</strong>. A new session can start in a mode you
+            or your computer's settings chose earlier, so <strong>look at the selector
+            before your first message and choose Manual</strong>, so Claude asks before
+            every change. The Prompting module explains the rest.</li>
           <li><strong>The model picker</strong> (toward the right of that row) is which
             Claude brain to use. The default is fine; don't overthink it.</li>
           <li><strong>The sidebar</strong> (left) holds your sessions. The
@@ -129,7 +131,6 @@
           <li><strong>Browser pane.</strong> The desktop app can show your app running
             <em>inside</em> the Claude window, and Claude can see it too.</li>
         </ul>
-        <!-- VERIFY: which permission mode a brand-new desktop session starts in. The docs say terminal and VS Code sessions start in Auto but do not state the desktop default, so the lesson tells learners to check and pick Manual. -->
       </section>
 
       <section data-pin id="hello-claude">
@@ -179,8 +180,10 @@
           <li>It shows no progress while it downloads. Wait until it says it installed.</li>
           <li>Open a <strong>new</strong> terminal window and type <code>claude --version</code>.
             A version number means it worked.</li>
-          <li>Move into your practice folder. Type <code>cd </code> (with a space), drag the
-            folder onto the window to fill in its location, and press Enter.</li>
+          <li>Move into your practice folder. Type <code>cd </code> (with a space), then the
+            folder's location, and press Enter. If you made the practice folder on your
+            Desktop, that is <code>cd ~/Desktop/claude-practice</code> on a Mac, or
+            <code>cd $HOME\Desktop\claude-practice</code> in Windows PowerShell.</li>
           <li>Type <code>claude</code> and press Enter. Your browser opens so you can log in.</li>
         </ol>
         <p>
@@ -192,7 +195,6 @@
           has the exact fix for your computer.
         </p>
         <p><strong>Done when</strong> you see Claude Code's welcome screen in the terminal (or you decide to skip this section).</p>
-        <!-- VERIFY: the "drag the folder onto the window" shortcut for cd works in macOS Terminal and Windows PowerShell/Terminal; the docs only show typing cd with a path. -->
       </section>
 
       <section data-pin id="see-your-files">

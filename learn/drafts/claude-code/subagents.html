@@ -71,6 +71,34 @@
         <p><strong>Done when</strong> a short report came back and you can say what the helper looked at.</p>
       </section>
 
+      <section data-pin id="helper-worked-example">
+        <h2>Worked example: one research job, one report</h2>
+        <p>
+          Your shop's opening hours might appear on several pages, and you suspect they
+          don't all agree. Searching is a pure reading job, so hand it to a helper.
+          Claude Code has a built-in read-only helper for this called Explore. Type:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Use the Explore subagent to find every place in this project that mentions our opening hours. Report back as a short list: the file, and the hours it shows. Say whether they all match. Don't change anything.</pre>
+        </div>
+        <p>
+          <strong>What you'll see:</strong> a line in the conversation showing the
+          helper's name and a short task description while it works.
+          <strong>What comes back:</strong> a short list, for example "home page: 11 to 9;
+          contact page: 11 to 8; footer: 11 to 9. They don't all match."
+        </p>
+        <p>
+          <strong>Why your main session stays clean:</strong> the helper starts with its
+          own empty desk, opens as many files as it needs, and sends back only its
+          summary. Your conversation holds the list, not every page it read. Then, in your
+          main session, say which hours are right and ask Claude to fix the stragglers.
+        </p>
+      </section>
+
       <section data-pin id="run-several">
         <h2>Run several side by side</h2>
         <p>
