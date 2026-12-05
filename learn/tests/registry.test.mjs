@@ -1,0 +1,95 @@
+// learn/courses.json shape, and the problems validateRegistry must catch.
+
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { REPO } from './helpers/fake-backend.mjs';
+import { validateRegistry, loadRegistry, moduleNum, moduleUrl, defaultCourse } from '../lib/registry.mjs';
+
+const REAL = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8'));
+const clone = () => JSON.parse(JSON.stringify(REAL));
+const LEGACY_KEYS = [
+  '00-welcome', '01-what-is-claude-code', '02-set-up', '03-first-conversation', '04-core-skills',
+  '05-plan-your-app', '06-build-and-iterate', '07-put-it-online', '08-level-up',
+];
+
+describe('the committed registry', () => {
+  test('loads clean', () => {
+    assert.deepEqual(validateRegistry(REAL), []);
+    assert.ok(loadRegistry(REPO));
+  });
+  test('one course, today\'s key, flat URLs, the nine module keys in order', () => {
+    assert.equal(REAL.courses.length, 1);
+    const c = defaultCourse(REAL);
+    assert.equal(c.key, 'claude-code-101');
+    assert.equal(c.legacyFlatUrls, true);
+    assert.equal(c.final, '08-level-up');
+    assert.deepEqual(c.modules.map((m) => m.key), LEGACY_KEYS);
+    assert.deepEqual(REAL.reservedSlugs, ['review', 'coach', 'media']);
+  });
+  test('module number is the array position', () => {
+    const c = defaultCourse(REAL);
+    c.modules.forEach((m, i) => {
+      assert.equal(moduleNum(i), m.key.slice(0, 2));
+      assert.equal(moduleUrl(c, m), `/learn/${m.key}/`);
+      assert.ok(!('num' in m), 'no stored module number');
+    });
+  });
+  test('a nested course builds under its slug', () => {
+    assert.equal(moduleUrl({ slug: 'local-audit' }, { key: 'setup' }), '/learn/local-audit/setup/');
+  });
+});
+
+describe('validation errors', () => {
+  const errs = (mutate) => {
+    const r = clone();
+    mutate(r);
+    return validateRegistry(r).join('\n');
+  };
+  test('final must be a module of the course', () => {
+    assert.match(errs((r) => { r.courses[0].final = '09-nope'; }), /final "09-nope" is not one of its modules/);
+  });
+  test('module keys are unique', () => {
+    assert.match(errs((r) => { r.courses[0].modules[1].key = '00-welcome'; }), /used twice/);
+  });
+  test('reserved slugs are refused for courses and flat module keys', () => {
+    assert.match(errs((r) => { r.courses[0].slug = 'review'; }), /slug "review" is reserved/);
+    assert.match(errs((r) => { r.courses[0].modules[2].key = 'coach'; }), /key "coach" is reserved/);
+  });
+  test('two courses cannot share a key or slug', () => {
+    const msg = errs((r) => { r.courses.push(JSON.parse(JSON.stringify(r.courses[0]))); });
+    assert.match(msg, /course key "claude-code-101" is used twice/);
+    assert.match(msg, /slug "claude-code-101" is used twice/);
+  });
+  test('a second nested course with its own keys is fine', () => {
+    assert.equal(errs((r) => {
+      const c = JSON.parse(JSON.stringify(r.courses[0]));
+      c.key = 'local-audit'; c.slug = 'local-audit'; delete c.legacyFlatUrls;
+      c.modules = c.modules.slice(0, 2).map((m, i) => ({ ...m, key: ['setup', 'findings'][i] }));
+      c.final = 'findings';
+      r.courses.push(c);
+    }), '');
+  });
+  test('required fields and types', () => {
+    assert.match(errs((r) => { delete r.courses[0].modules[0].title; }), /module 00-welcome: title is required/);
+    assert.match(errs((r) => { r.courses[0].modules[0].minutes = '15'; }), /minutes must be a positive whole number/);
+    assert.match(errs((r) => { r.courses[0].modules[0].key = 'Bad Key'; }), /lowercase/);
+    assert.match(errs((r) => { r.defaultCourse = 'nope'; }), /defaultCourse/);
+    assert.match(errs((r) => { r.courses = []; }), /non-empty/);
+    assert.deepEqual(validateRegistry(null), ['registry: must be a JSON object']);
+  });
+  test('loadRegistry fails with every problem listed', () => {
+    const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'learn-reg-'));
+    fs.mkdirSync(path.join(dir, 'learn'));
+    const r = clone();
+    r.courses[0].final = 'x';
+    r.courses[0].slug = 'media';
+    fs.writeFileSync(path.join(dir, 'learn/courses.json'), JSON.stringify(r));
+    assert.throws(() => loadRegistry(dir), (err) =>
+      /invalid:\n {2}- /.test(err.message) && /final "x"/.test(err.message) && /"media" is reserved/.test(err.message));
+    fs.writeFileSync(path.join(dir, 'learn/courses.json'), '{ not json');
+    assert.throws(() => loadRegistry(dir), /could not be read/);
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+});

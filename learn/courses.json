@@ -1,0 +1,113 @@
+{
+  "reservedSlugs": [
+    "review",
+    "coach",
+    "media"
+  ],
+  "defaultCourse": "claude-code-101",
+  "courses": [
+    {
+      "key": "claude-code-101",
+      "slug": "claude-code-101",
+      "legacyFlatUrls": true,
+      "title": "Build your first app with Claude Code",
+      "short": "Claude Code",
+      "summary": "A free, human-backed course for technical newbies: learn Claude Code from zero and build a real app you can put online. Your progress saves, and a real person at HAND has your back.",
+      "final": "08-level-up",
+      "mapTagline": "one real app at the end",
+      "homeChips": [
+        "⏱ ~45–60 min each",
+        "🧑‍🤝‍🧑 A real human has your back",
+        "📌 Pin anything to review later"
+      ],
+      "modules": [
+        {
+          "key": "00-welcome",
+          "title": "Welcome & how this works",
+          "desc": "What you'll build, how progress and pins work, and how to get help when you need it.",
+          "summary": "What you'll build in this course, how progress and pins work, and how to get human help when you need it.",
+          "minutes": 15,
+          "minutesLabel": "About 15 minutes",
+          "tagline": "🛠 Nothing to install yet",
+          "stuckIntro": "Tell us what's happening in your own words: what you tried, what you expected, what you saw instead. A real person at HAND gets this immediately and will reach out. Meanwhile: take a breath, maybe a walk. You're doing fine.",
+          "stuckDone": "💛 Got it. A real person has been pinged with your note and where you are in the course. They'll reach out soon. This lesson is now marked \"stuck\" so nobody forgets about you."
+        },
+        {
+          "key": "01-what-is-claude-code",
+          "title": "What is Claude Code?",
+          "desc": "Plain-language answers: what it is, what it can and can't do, and why it's safe to let it work.",
+          "summary": "Plain-language answers: what Claude Code is, what it can and can't do, and why it's safe to let it work.",
+          "minutes": 25,
+          "minutesLabel": "About 25 minutes",
+          "tagline": "🛠 Reading only. The install comes next module"
+        },
+        {
+          "key": "02-set-up",
+          "title": "Set up your workspace",
+          "desc": "Install the Claude desktop app, sign in, make your first project folder, and take the interface tour.",
+          "summary": "Install the Claude desktop app, sign in, create your first project folder, and take the interface tour.",
+          "minutes": 45,
+          "minutesLabel": "About 45 minutes",
+          "tagline": "🛠 You'll install real software today",
+          "stuckIntro": "Installs are the #1 place people get stuck, so you're in good company. Tell us what's happening (which step, what you see on screen) and a real person at HAND will reach out."
+        },
+        {
+          "key": "03-first-conversation",
+          "title": "Your first conversation",
+          "desc": "Give Claude its first real jobs, understand permission prompts, and make your first web page.",
+          "summary": "Give Claude its first real jobs, understand permission prompts and diffs, and make your first web page.",
+          "minutes": 45,
+          "minutesLabel": "About 45 minutes",
+          "tagline": "🛠 Hands on keyboard: you'll make a real web page"
+        },
+        {
+          "key": "04-core-skills",
+          "title": "The skills that matter",
+          "desc": "How to ask well, when to start fresh, plan mode, and the handful of slash commands worth knowing.",
+          "summary": "How to ask well, when to start fresh, plan mode, permission modes, and the handful of slash commands worth knowing.",
+          "minutes": 40,
+          "minutesLabel": "About 40 minutes",
+          "tagline": "🛠 The module people pin the most, and that's fine"
+        },
+        {
+          "key": "05-plan-your-app",
+          "title": "Plan your app",
+          "desc": "Pick a project you actually care about, write a one-page brief with Claude, and scaffold version one.",
+          "summary": "Pick a project you care about, write a one-page brief with Claude, and scaffold version one.",
+          "minutes": 60,
+          "minutesLabel": "About 60 minutes",
+          "tagline": "🛠 By the end, version one of YOUR app exists"
+        },
+        {
+          "key": "06-build-and-iterate",
+          "title": "Build and iterate",
+          "desc": "The build loop: look, describe, let Claude work, check. Plus what to do when something breaks.",
+          "summary": "The build loop: look, describe, let Claude work, check. Plus what to do when something breaks.",
+          "minutes": 60,
+          "minutesLabel": "60+ minutes, the fun kind that disappears",
+          "tagline": "🛠 Your app gets good today",
+          "stuckIntro": "Debugging is where everyone earns their stripes, and where help matters most. Use the three-line script if you can: what you did, what you expected, what happened instead. A real person at HAND will reach out."
+        },
+        {
+          "key": "07-put-it-online",
+          "title": "Put it online",
+          "desc": "Deploy your app to a real URL for free, and share it with someone who'll cheer.",
+          "summary": "Deploy your app to a real URL for free, and share it with someone who'll cheer.",
+          "minutes": 30,
+          "minutesLabel": "About 30 minutes",
+          "tagline": "🛠 Ends with a URL you can text to your mom",
+          "stuckIntro": "So close to launch: don't stall here. Tell us which step and what you're seeing, and a real person at HAND will get you over the line."
+        },
+        {
+          "key": "08-level-up",
+          "title": "Level up & graduate",
+          "desc": "Habits that make you dangerous: git, CLAUDE.md, memory, and where to go from here with HAND.",
+          "summary": "Habits that make you dangerous: git, CLAUDE.md, memory, and where to go from here with HAND.",
+          "minutes": 40,
+          "minutesLabel": "About 40 minutes",
+          "tagline": "🎓 Ends with a diploma-shaped feeling"
+        }
+      ]
+    }
+  ]
+}

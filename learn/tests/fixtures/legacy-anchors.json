@@ -1,0 +1,73 @@
+{
+  "ref": "0f31205f7f8edecd914b100ed603ae314d8de346",
+  "course": "claude-code-101",
+  "modules": {
+    "00-welcome": [
+      "who-this-is-for",
+      "what-youll-build",
+      "guided-or-solo",
+      "how-the-course-works",
+      "what-you-need"
+    ],
+    "01-what-is-claude-code": [
+      "chatbot-vs-claude-code",
+      "what-it-can-do",
+      "what-it-cant-do",
+      "safety-model",
+      "words-youll-hear"
+    ],
+    "02-set-up": [
+      "before-you-start",
+      "install",
+      "find-code-tab",
+      "project-folder",
+      "interface-tour",
+      "hello-claude"
+    ],
+    "03-first-conversation": [
+      "first-file",
+      "iterate",
+      "say-no",
+      "ask-questions",
+      "what-just-happened"
+    ],
+    "04-core-skills": [
+      "be-specific",
+      "small-steps",
+      "fresh-sessions",
+      "plan-mode",
+      "permission-modes",
+      "slash-commands",
+      "when-weird"
+    ],
+    "05-plan-your-app": [
+      "pick-project",
+      "new-folder",
+      "write-brief",
+      "scaffold",
+      "first-look"
+    ],
+    "06-build-and-iterate": [
+      "the-loop",
+      "content-pass",
+      "style-pass",
+      "phone-pass",
+      "when-broken",
+      "show-someone"
+    ],
+    "07-put-it-online": [
+      "what-deploying-is",
+      "netlify-account",
+      "the-drop",
+      "updating",
+      "domains",
+      "share-it"
+    ],
+    "08-level-up": [
+      "git",
+      "claude-md",
+      "habit-stack",
+      "whats-next"
+    ]
+  }
+}
