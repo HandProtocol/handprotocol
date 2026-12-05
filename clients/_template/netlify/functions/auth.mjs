@@ -42,8 +42,18 @@ function ownerAllowlist() {
     .filter(Boolean);
 }
 
+// ilike keeps a mixed-case row matching, but PostgREST reads * and % (and _)
+// in its value as wildcards, so "*@*.io" would match the first editor. Escape
+// _ (common in real emails) and refuse the rest: null means "no such editor".
+function emailFilter(email) {
+  if (/[*%\\]/.test(email)) return null;
+  return `ilike.${encodeURIComponent(email.replace(/_/g, '\\_'))}`;
+}
+
 async function findEditor(email) {
-  const rows = await sb(`/{editors}?email=ilike.${encodeURIComponent(email)}&select=id,email,role,password_set_at`);
+  const filter = emailFilter(email);
+  if (!filter) return null;
+  const rows = await sb(`/{editors}?email=${filter}&select=id,email,role,password_set_at`);
   if (rows && rows[0]) return rows[0];
   if (ownerAllowlist().includes(email.toLowerCase())) {
     const created = await sb('/{editors}', {
@@ -107,17 +117,21 @@ async function verify(req) {
   if (!row || row.used_at || new Date(row.expires_at).getTime() < Date.now()) {
     return json(400, { ok: false, error: 'This link has expired or was already used. Request a new one.' });
   }
-  await sb(`/{login_tokens}?id=eq.${row.id}`, {
+  // Claim the token only if still unused, so two clicks at once can't both sign in.
+  const claimed = await sb(`/{login_tokens}?id=eq.${row.id}&used_at=is.null`, {
     method: 'PATCH',
-    prefer: 'return=minimal',
+    prefer: 'return=representation',
     body: { used_at: new Date().toISOString() },
   });
+  if (!Array.isArray(claimed) || !claimed.length) {
+    return json(400, { ok: false, error: 'This link has expired or was already used. Request a new one.' });
+  }
   await sb(`/{editors}?id=eq.${row.editor_id}`, {
     method: 'PATCH',
     prefer: 'return=minimal',
     // proving the inbox also lifts a password lock
     body: { last_login_at: new Date().toISOString(), failed_logins: 0, locked_until: null },
-  }).catch(() => {});
+  }).catch((err) => console.warn(`[${site.slug} auth] could not clear the lock after a link sign-in:`, err.message));
   const editors = await sb(`/{editors}?id=eq.${row.editor_id}&select=id,email,role,password_set_at`);
   const editor = editors && editors[0];
   if (!editor) return json(400, { ok: false, error: 'This account no longer exists.' });
@@ -129,7 +143,8 @@ async function passwordSignIn(req) {
   const email = String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');
   if (!EMAIL_RE.test(email) || email.length > 120 || !password || password.length > PASSWORD_MAX) return json(401, { ok: false, error: WRONG });
-  const rows = await sb(`/{editors}?email=ilike.${encodeURIComponent(email)}&select=id,email,role,password_hash,password_set_at,failed_logins,locked_until`);
+  const filter = emailFilter(email);
+  const rows = filter ? await sb(`/{editors}?email=${filter}&select=id,email,role,password_hash,password_set_at,failed_logins,locked_until`) : [];
   const ed = rows && rows[0];
   // Always one hash, so the time taken does not say whether the email exists.
   const ok = await verifyPassword(password, ed && ed.password_hash);
@@ -150,7 +165,7 @@ async function passwordSignIn(req) {
     method: 'PATCH',
     prefer: 'return=minimal',
     body: { last_login_at: new Date().toISOString(), failed_logins: 0, locked_until: null },
-  }).catch(() => {});
+  }).catch((err) => console.warn(`[${site.slug} auth] could not record the sign-in:`, err.message));
   return json(200, { ok: true, editor: publicEditor(ed) }, { 'Set-Cookie': sessionCookie(signSession(ed.id)) });
 }
 

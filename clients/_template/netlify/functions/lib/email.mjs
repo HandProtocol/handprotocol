@@ -21,6 +21,11 @@ export function defaultReplyTo() {
 }
 
 // One Resend call. Never throws: { ok, id } or { ok:false, reason }.
+// Customer-typed names land in subjects: one line, no control characters.
+export function oneLine(value, max = 200) {
+  return String(value ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
 // payload: { to: [], subject, html, text, reply_to?, attachments?: [{ filename, content (base64) }] }
 export async function sendEmail(payload) {
   if (!emailConfigured()) return { ok: false, reason: 'email-unconfigured' };
@@ -29,7 +34,7 @@ export async function sendEmail(payload) {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: process.env.EMAIL_FROM, ...(replyTo ? { reply_to: replyTo } : {}), ...payload }),
+      body: JSON.stringify({ from: process.env.EMAIL_FROM, ...(replyTo ? { reply_to: replyTo } : {}), ...payload, subject: oneLine(payload.subject) }),
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
