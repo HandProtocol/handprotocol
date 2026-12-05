@@ -568,7 +568,10 @@ async function toolSubmitAudit(learner, args) {
   const { course, mod, def } = auditTarget();
   const items = def.areas.flatMap((a) => a.items.map((it) => ({ ...it, area: a.title })));
   if (args.answers === undefined) {
-    const lines = [`Audit scorecard (${course.title}, Module ${mod.num}). Answer each with "y", "n" or "u" (not sure).`];
+    const lines = [
+      `Audit scorecard (${course.title}, Module ${mod.num}). Answer each with "y", "n" or "u" (not sure).`,
+      'If the business has no website, answer site-exists "n" and skip the website questions; answer biz-visit first.',
+    ];
     for (const a of def.areas) {
       lines.push('', `${a.title} (weight ${a.weight})`, ...a.items.map((it) => `- [${it.id}] ${it.text} How to tell: ${it.how}`));
     }
@@ -595,9 +598,23 @@ async function toolSubmitAudit(learner, args) {
     `Saved${compact.biz ? ` for the business named ${learnerText(compact.biz)}` : ''}. Score: ${r.total} out of 100 (${r.answered} of ${r.of} answered${r.unsure ? `, ${r.unsure} not sure` : ''}).`,
     '',
     'By area:',
-    ...r.areas.map((a) => `- ${titleOf[a.key]}: ${a.score}`),
+    ...r.areas.map((a) => `- ${titleOf[a.key]}: ${a.applies === false ? 'does not apply' : a.score}`),
   ];
-  if (r.fixes.length) lines.push('', 'Fixes, most important first:', ...r.fixes.map((f, i) => `${i + 1}. ${f.text} Fix: ${f.fix}`));
+  if (r.capped) {
+    lines.push('', `The score is held at ${def.urgentCap} while any fix in the first group below is open (it would be ${r.best} at best otherwise).`);
+  }
+  if (r.fixes.length) {
+    // Grouped by urgency, in the scorecard's order; numbered straight through.
+    const levels = (def.urgency || []).map((u) => (typeof u === 'object' ? u : { key: u, title: u }));
+    const groups = [...levels.map((u) => ({ title: u.title, items: r.fixes.filter((f) => f.urgency === u.key) })),
+      { title: 'Other fixes', items: r.fixes.filter((f) => !levels.some((u) => u.key === f.urgency)) }];
+    lines.push('', 'Fixes, most important first:');
+    let n = 0;
+    for (const g of groups) {
+      if (!g.items.length) continue;
+      lines.push(`${g.title}:`, ...g.items.map((f) => `${++n}. ${f.text} Fix: ${f.fix}`));
+    }
+  }
   if (r.toFindOut.length) lines.push('', 'To find out:', ...r.toFindOut.map((f) => `- ${f.text} How: ${f.how}`));
   lines.push('', r.complete
     ? `Every question has an answer, so Module ${mod.num} can be completed with learn_checkpoint. If this was a real business, the "scored-a-real-business" achievement may fit too.`

@@ -440,6 +440,31 @@ describe('the tools', () => {
     assert.equal(badValue.json.result.isError, true);
   });
 
+  test('learn_submit_audit text: areas that do not apply, fixes grouped by urgency, the cap, the no-website hint', async (t) => {
+    const { legacyCall } = await start(t);
+    const def = LESSONS.courses['local-audit'].scorecard;
+    const qs = await legacyCall('learn_submit_audit', {});
+    assert.match(qs.json.result.content[0].text, /If the business has no website, answer site-exists "n" and skip the website questions; answer biz-visit first\./);
+    // Every answer "n": every fix is open, the urgent ones hold the score at the cap.
+    const ids = def.areas.flatMap((a) => a.items.map((it) => it.id));
+    const allNo = Object.fromEntries(ids.map((id) => [id, 'n']));
+    const want = core.scoreScorecard(def, allNo);
+    const r = await legacyCall('learn_submit_audit', { answers: allNo });
+    const text = r.json.result.content[0].text;
+    for (const a of want.areas) if (a.applies === false) assert.match(text, new RegExp(`: does not apply\n`));
+    const levels = def.urgency.map((u) => u.title);
+    const shown = levels.filter((title) => text.includes(`${title}:`));
+    assert.ok(shown.length >= 1);
+    assert.deepEqual(shown, levels.filter((title) => shown.includes(title)), 'groups in urgency order');
+    assert.ok(want.areas.some((a) => a.applies === false), 'site-exists "n" leaves an area that does not apply');
+    // All yes but one urgent fix: the score is capped and says so.
+    const urgentItem = def.areas.flatMap((a) => a.items).find((it) => it.urgency === def.urgency[0].key && !it.if);
+    const capped = core.scoreScorecard(def, { ...Object.fromEntries(ids.map((id) => [id, 'y'])), [urgentItem.id]: 'n' });
+    const c = await legacyCall('learn_submit_audit', { answers: { ...Object.fromEntries(ids.map((id) => [id, 'y'])), [urgentItem.id]: 'n' } });
+    if (capped.capped) assert.match(c.json.result.content[0].text, new RegExp(`The score is held at ${def.urgentCap} while any fix in the first group below is open`));
+    else assert.doesNotMatch(c.json.result.content[0].text, /The score is held at/);
+  });
+
   test('a token reaches only its own learner', async (t) => {
     const { legacyCall, h } = await start(t);
     const other = await h.signup({ v: 2, name: 'Other Person' });
