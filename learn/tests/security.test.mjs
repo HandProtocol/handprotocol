@@ -318,14 +318,18 @@ describe('sign-in (finding 4)', () => {
     assert.equal(real.status, 200);
   });
 
-  test('guessing from many networks stops at 40 tries an hour for one email', async (t) => {
+  test('guessing from many networks stops at 40 wrong tries an hour for one email, then 3 from each new network', async (t) => {
     const h = withApi(t);
     await h.signup({ email: 'owner@example.com', passcode: 'fake-pass-1' });
     h.backend.rate = countingLimiter();
     const codes = [];
-    for (let i = 0; i < 45; i++) codes.push((await h.call({ action: 'login', email: 'owner@example.com', passcode: `bad-${i}` }, { ip: `10.0.${i}.1` })).status);
+    for (let n = 0; n < 5; n++) {
+      for (let i = 0; i < 20; i++) codes.push((await h.call({ action: 'login', email: 'owner@example.com', passcode: `bad-${n}-${i}` }, { ip: `10.0.${n}.1` })).status);
+    }
     assert.equal(codes.filter((c) => c === 401).length, 40);
-    assert.equal(codes[44], 429);
+    const fresh = [];
+    for (let i = 0; i < 5; i++) fresh.push((await h.call({ action: 'login', email: 'owner@example.com', passcode: `bad-x-${i}` }, { ip: '10.0.9.1' })).status);
+    assert.deepEqual(fresh, [401, 401, 401, 429, 429]);
   });
 
   test('an IPv6 host rotating addresses inside its /64 is one network', async (t) => {
@@ -458,16 +462,18 @@ describe('sessions (finding 5)', () => {
 describe('coach (findings 6 and 7)', () => {
   const PW = 'fake-coach-password';
 
-  test('wrong passwords from many networks meet a site-wide limit (100 an hour, fail closed)', async (t) => {
+  test('wrong passwords from many networks raise one alert past 100 an hour, never a lockout of the right password', async (t) => {
     const h = withApi(t);
     h.backend.rate = countingLimiter();
     const codes = new Set();
-    for (let i = 0; i < 101; i++) codes.add((await h.call({ action: 'coach', password: `guess${i}` }, { ip: `203.0.113.${i}` })).status);
-    assert.deepEqual([...codes], [401, 429]);
-    const call = h.backend.rateCalls.find((c) => c.bucket === 'learn:coach:all');
+    for (let i = 0; i < 130; i++) codes.add((await h.call({ action: 'coach', password: `guess${i}` }, { ip: `203.0.113.${i}` })).status);
+    assert.deepEqual([...codes], [401]);
+    const call = h.backend.rateCalls.find((c) => c.bucket === 'learn:coach:wrong-all');
     assert.deepEqual([call.window, call.limit], [3600, 100]);
-    h.backend.rate = (bucket) => (bucket === 'learn:coach:all' ? 'error' : true);
-    assert.equal((await h.call({ action: 'coach', password: PW })).status, 503);
+    assert.equal(h.backend.telegram.filter((m) => /coach password guessing/.test(m.text)).length, 1);
+    assert.equal((await h.call({ action: 'coach', password: PW }, { ip: '198.51.100.250' })).status, 200);
+    h.backend.rate = (bucket) => (bucket === 'learn:coach:ip' ? 'error' : true);
+    assert.equal((await h.call({ action: 'coach', password: PW })).status, 503, 'the per-network limit still fails closed');
   });
 
   test('the password buys a signed coach token; the token works without the password, a forged or expired one does not', async (t) => {

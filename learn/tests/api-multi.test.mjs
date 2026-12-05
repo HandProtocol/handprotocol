@@ -286,7 +286,7 @@ describe('baseline', () => {
     assert.ok(e.baseline_at);
     assert.deepEqual(res.json.enrollments[FX].baseline, good);
     assert.ok(h.backend.tables.course_events.some((ev) => ev.kind === 'baseline'));
-    assert.equal(h.backend.emails.length, 2, 'only the two signup emails');
+    assert.equal(h.backend.emails.length, 1, 'only the welcome email');
   });
   test('known and start may be left out', async (t) => {
     const h = withApi(t);

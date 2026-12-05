@@ -98,7 +98,8 @@ test('graduation: final module of claude-code once, with enrollment graduated_at
   assert.notEqual(sql(`select graduated_at from command.course_learners where email='${email('grad')}'`), '');
 });
 
-test('sign-in limits: 8 per email per network, 40 per email everywhere, 60 per network; coach 30 per network', async () => {
+test('sign-in limits: 8 wrong per email per network, wrong ones only per email, 60 per network; coach 30 per network', async () => {
+  resetLimits();
   await signup('limits');
   const net = freshIp();
   for (let i = 1; i <= 8; i++) {
@@ -111,14 +112,28 @@ test('sign-in limits: 8 per email per network, 40 per email everywhere, 60 per n
   // The stranger ran out on their own network; the learner on theirs gets in.
   const own = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'passcode-123' }, { ip: freshIp() });
   assert.equal(own.status, 200, own.text);
-  // Per email from everywhere: 40 an hour (9 used: 8 wrong + 1 right; the refused one is not counted).
-  for (let i = 10; i <= 40; i++) {
-    const r = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'wrong-one' }, { ip: freshIp() });
-    assert.equal(r.status, 401, `try ${i}`);
+  // A stranger on five networks: 40 wrong in the hour. The right passcode
+  // from the learner's own network still signs in, and takes nothing.
+  resetLimits();
+  for (let n = 0; n < 5; n++) {
+    const ip = freshIp();
+    for (let i = 0; i < 8; i++) {
+      const r = await api({ action: 'login', v: 2, email: email('limits'), passcode: `wrong-${n}-${i}` }, { ip });
+      assert.equal(r.status, 401);
+    }
   }
-  const over = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'passcode-123' }, { ip: freshIp() });
-  assert.equal(over.status, 429, 'the 41st try in an hour, from a fresh network, is refused');
-  assert.equal(over.headers.get('retry-after'), '3600');
+  assert.equal(sql("select count(*) from command.rate_hits where bucket='learn:login:wrong'"), '40');
+  const mine = freshIp();
+  for (let i = 0; i < 3; i++) {
+    const r = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'passcode-123' }, { ip: mine });
+    assert.equal(r.status, 200, 'the learner signs in while her email is under attack');
+  }
+  assert.equal(sql("select count(*) from command.rate_hits where bucket='learn:login:wrong'"), '40', 'a right passcode is never counted');
+  // Past 40 wrong in the hour, a new network gets 3 wrong tries, then waits.
+  const sixth = freshIp();
+  const codes = [];
+  for (let i = 0; i < 5; i++) codes.push((await api({ action: 'login', v: 2, email: email('limits'), passcode: `w6-${i}` }, { ip: sixth })).status);
+  assert.deepEqual(codes, [401, 401, 401, 429, 429]);
   // Per network: 60 sign-ins in 10 minutes, whatever the email.
   const busy = freshIp();
   for (let i = 1; i <= 60; i++) {
@@ -635,10 +650,10 @@ test('coach token: wrong and right password, token use, tampering, expiry, an ol
   const tok = r.json.coach_token;
   assert.match(tok, /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
   assert.ok(!tok.includes(ENV.COACH_PASSWORD));
-  const before = sql("select count(*) from command.rate_hits where bucket='learn:coach:all'");
+  const before = sql("select count(*) from command.rate_hits where bucket='learn:coach:ip'");
   r = await c({ v: 2, course: 'claude-code', coach_token: tok });
   assert.equal(r.status, 200, 'the token alone signs the coach in');
-  assert.equal(sql("select count(*) from command.rate_hits where bucket='learn:coach:all'"), before, 'a token use is not a password try');
+  assert.equal(sql("select count(*) from command.rate_hits where bucket='learn:coach:ip'"), before, 'a token use is not a password try');
   assert.ok(r.json.learners.some((l) => l.id === onlyNew.learner.id));
   assert.ok(!r.json.learners.some((l) => l.id === only101.learner.id), 'one course only');
   r = await c({ v: 2, course: 'claude-code', coach_token: tok.slice(0, -2) + (tok.endsWith('AA') ? 'BB' : 'AA') });
@@ -664,21 +679,100 @@ test('coach token: wrong and right password, token use, tampering, expiry, an ol
   assert.ok(r.json.lessons && r.json.lessons['00-welcome'], 'the old page still gets its lesson titles');
 });
 
-test('coach: 100 password tries an hour for the whole site, fail closed; a signed-in coach keeps working', async () => {
+test('coach: 150 wrong passwords from six networks raise one alert and never lock out the right password', async () => {
   resetLimits();
   const ok = await api({ action: 'coach', v: 2, course: 'claude-code', password: ENV.COACH_PASSWORD }, { ip: freshIp() });
   const tok = ok.json.coach_token;
-  let n = 1;
-  for (let net = 0; net < 4 && n < 100; net++) {
+  for (let net = 0, n = 0; net < 6; net++) {
     const ip = freshIp();
-    for (let i = 0; i < 25 && n < 100; i++, n++) {
+    for (let i = 0; i < 25; i++, n++) {
       const r = await api({ action: 'coach', password: `guess-${n}` }, { ip });
       assert.equal(r.status, 401, `try ${n + 1}`);
     }
   }
-  const over = await api({ action: 'coach', v: 2, course: 'claude-code', password: ENV.COACH_PASSWORD }, { ip: freshIp() });
-  assert.equal(over.status, 429, 'the 101st password try this hour, from a fresh network');
+  assert.equal(sql("select count(*) from command.rate_hits where bucket='learn:coach:alert'"), '1', 'one alert for the hour');
+  const right = await api({ action: 'coach', v: 2, course: 'claude-code', password: ENV.COACH_PASSWORD }, { ip: freshIp() });
+  assert.equal(right.status, 200, 'the right password always opens the coach view');
   const still = await api({ action: 'coach', v: 2, course: 'claude-code', coach_token: tok }, { ip: freshIp() });
   assert.equal(still.status, 200, 'a coach already signed in is not locked out by guessing');
+  resetLimits();
+});
+
+test('one site-wide alert budget: held alerts are recorded, one summary, stuck keeps its reserve', async () => {
+  resetLimits();
+  const a = await signup('budget-a');
+  const b = await signup('budget-b');
+  sql("insert into command.rate_hits (bucket, key) select 'learn:alert:all', 'site' from generate_series(1, 150)");
+  const done = await api({ action: 'progress', v: 2, course: 'claude-code', token: a.token, lesson: 'setup', status: 'complete' });
+  assert.equal(done.status, 200);
+  const held = sqlJson(`select detail from command.course_events where learner_id='${a.learner.id}' and kind='complete'`);
+  assert.equal(held[0].detail.alert, 'held', 'the module complete ping is held and recorded');
+  assert.equal(sql("select count(*) from command.rate_hits where bucket='learn:alert:held-summary'"), '1');
+  const stuck = await api({ action: 'stuck', v: 2, course: 'claude-code', token: a.token, lesson: 'setup', note: 'help' });
+  assert.equal(stuck.json.alerted, true, 'a stuck alert uses its reserve');
+  sql("insert into command.rate_hits (bucket, key) select 'learn:alert:stuck-reserve', 'site' from generate_series(1, 30)");
+  const busy = await api({ action: 'stuck', v: 2, course: 'claude-code', token: b.token, lesson: 'setup' });
+  assert.equal(busy.status, 200);
+  assert.equal(busy.json.alerted, false);
+  assert.equal(busy.json.held, 'busy');
+  assert.equal(sql("select count(*) from command.rate_hits where bucket='learn:alert:held-summary'"), '1', 'still one summary');
+  resetLimits();
+});
+
+test('workshop day: 20 sign-ups behind one router, three typos first, all in', async () => {
+  resetLimits();
+  const ip = freshIp();
+  const typos = [{ passcode: '123456' }, { email: 'not-an-email' }, { name: '' }];
+  for (let i = 0; i < 20; i++) {
+    if (i >= 17) {
+      const bad = await api({ action: 'signup', v: 2, course: 'claude-code', name: 'Class', email: email(`class-typo-${i}`), passcode: 'river-otter-42', ...typos[i - 17] }, { ip });
+      assert.equal(bad.status, 400);
+    }
+    const r = await api({ action: 'signup', v: 2, course: 'claude-code', name: 'Class', email: email(`class-${i}`), passcode: 'river-otter-42' }, { ip });
+    assert.equal(r.status, 200, `person ${i + 1}: ${r.text}`);
+    assert.equal(r.json.welcome_email, 'none', 'email is not set up on the stack, and the answer says so');
+  }
+  assert.equal(sql("select count(*) from command.rate_hits where bucket='learn:signup:ip'"), '20', 'typos took no slot');
+  resetLimits();
+});
+
+test('agent tokens: sign out everywhere disconnects them; 90 days unused ends one with a clear message', async () => {
+  resetLimits();
+  const s = await signup('agent-end');
+  const link = await api({ action: 'agent_link', v: 2, token: s.token, label: 'laptop' });
+  assert.equal(link.status, 200);
+  const call = (T) => mcp(T, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'learn_status', arguments: {} } }, { headers: { 'MCP-Protocol-Version': '2025-06-18' } });
+  const status = () => call(link.json.token);
+  assert.equal((await status()).status, 200);
+  const out = await api({ action: 'signout', v: 2, token: s.token, everywhere: true });
+  assert.equal(out.status, 200);
+  assert.equal(out.json.agents_disconnected, 1);
+  assert.equal((await status()).status, 401, 'the agent token ends with the sessions');
+  const s2 = await api({ action: 'login', v: 2, email: email('agent-end'), passcode: 'passcode-123' });
+  const link2 = await api({ action: 'agent_link', v: 2, token: s2.json.token });
+  assert.equal((await call(link2.json.token)).status, 200);
+  sql(`update command.course_agent_tokens set last_used_at = now() - interval '91 days' where learner_id='${s.learner.id}' and revoked_at is null`);
+  const idle = await call(link2.json.token);
+  assert.equal(idle.status, 401);
+  assert.match(idle.text, /90 days/);
+  assert.match(idle.text, /new code/);
+  const list = await api({ action: 'agent_tokens', v: 2, token: s2.json.token });
+  assert.equal(list.json.tokens.length, 0, 'an idle token is not listed as connected');
+  resetLimits();
+});
+
+test('pin cap: ten pins at once with one free slot answer truthfully', async () => {
+  resetLimits();
+  const s = await signup('pin-race');
+  const id = s.learner.id;
+  sql(`insert into command.course_pins (learner_id, course_key, lesson_key, anchor, resolved_at)
+       select '${id}', 'claude-code', 'setup', 'filler-' || g, case when g = 1 then now() else null end from generate_series(1, 200) g`);
+  const res = await Promise.all(Array.from({ length: 10 }, (_, i) =>
+    api({ action: 'pin', v: 2, course: 'claude-code', token: s.token, lesson: 'setup', anchor: `race-${i}` })));
+  const saved = res.filter((r) => r.status === 200).length;
+  assert.ok(res.every((r) => r.status === 200 || r.status === 409), res.map((r) => r.status).join(','));
+  const kept = Number(sql(`select count(*) from command.course_pins where learner_id='${id}' and anchor like 'race-%' and resolved_at is null`));
+  assert.equal(saved, kept, `answered saved ${saved}, kept ${kept}`);
+  assert.equal(sql(`select count(*) from command.course_pins where learner_id='${id}'`), '200');
   resetLimits();
 });

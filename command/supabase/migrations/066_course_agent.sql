@@ -77,3 +77,28 @@ revoke all on function command.course_agent_tokens_cap() from public, anon, auth
 create or replace trigger course_agent_tokens_cap
   before insert on command.course_agent_tokens
   for each row execute function command.course_agent_tokens_cap();
+
+-- How many hits (bucket, key) holds in the last p_window_seconds, without
+-- recording one (command.rate_take, migration 057, always records). HAND
+-- Learn's sign-in counts only WRONG passcodes against an email, so it must
+-- look at the count before it knows whether this try is wrong. Read-only;
+-- service role only, like rate_take.
+create or replace function command.rate_count(
+  p_bucket text,
+  p_key text,
+  p_window_seconds integer
+) returns integer
+language sql
+stable
+security definer
+set search_path = command, pg_temp
+as $$
+  select count(*)::integer
+  from command.rate_hits
+  where bucket = p_bucket
+    and key = p_key
+    and created_at > now() - make_interval(secs => p_window_seconds);
+$$;
+
+revoke all on function command.rate_count(text, text, integer) from public, anon, authenticated;
+grant execute on function command.rate_count(text, text, integer) to service_role;

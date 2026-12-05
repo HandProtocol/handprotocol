@@ -62,7 +62,8 @@ describe('signup', () => {
     assert.match(row.passcode_hash, /^s2\$[0-9a-f]{32}\$[0-9a-f]{128}$/);
     assert.ok(!JSON.stringify(res.json).includes('passcode_hash'));
     assert.equal(pingsMatching(h.backend, /New course learner/).length, 1);
-    assert.equal(h.backend.emails.length, 2);
+    // The welcome email only; the ops copy is off unless LEARN_SIGNUP_OPS_EMAIL is set.
+    assert.equal(h.backend.emails.length, 1);
     assert.ok(h.backend.tables.course_events.some((e) => e.kind === 'signup'));
   });
   test('honeypot gets a quiet ok and no account', async (t) => {

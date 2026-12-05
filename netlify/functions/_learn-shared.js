@@ -131,19 +131,27 @@ const LIMITS = {
   // A classroom behind one router signs up within minutes; mistakes on the
   // form (a 400) never take from it, only real tries do.
   signupIp: ['learn:signup:ip', 60 * MINUTE, 60],
-  // Sign-in, three ways, all fail closed. Per network; per email from one
-  // network (so one stranger runs out on their own network, not the
-  // learner's); per email from everywhere, set above what one network can
-  // send in its window (4 x 8 = 32 an hour), so one stranger can never lock
-  // a learner out, while guessing stays at 40 tries an hour at most.
+  // Sign-in, all fail closed. loginIp counts every try from a network (a
+  // right passcode too): the one ceiling a correct sign-in can meet. The
+  // other two count WRONG passcodes only (looked at with command.rate_count
+  // before the passcode check, taken after a wrong one), so a stranger can
+  // never use up a learner's sign-ins: per email from one network (IPv6 by
+  // its /48), 8 in 15 minutes, which only someone on that network can fill;
+  // per email from everywhere, 40 an hour, past which the email is under
+  // attack and each network may make only LOGIN_STRICT_PER_NET wrong tries an
+  // hour. See actionLogin for the guessing numbers.
   loginIp: ['learn:login:ip', 10 * MINUTE, 60],
+  loginWrongNet: ['learn:login:wrong-net', 15 * MINUTE, 8],
+  loginWrongEmail: ['learn:login:wrong', 60 * MINUTE, 40],
+  // Before migration 066 (no rate_count): the old rules, every try counted.
   loginEmailNet: ['learn:login:email-net', 15 * MINUTE, 8],
   loginEmail: ['learn:login:email', 60 * MINUTE, 40],
   coachIp: ['learn:coach:ip', 10 * MINUTE, 30],
-  // Wrong or right, every coach password try for the whole site. The page
-  // sends the password once, then a coach token; 100 an hour is far above
-  // a coach's own use and bounds guessing from many networks.
-  coachAll: ['learn:coach:all', 60 * MINUTE, 100],
+  // Wrong coach passwords for the whole site. Not a lockout (one network
+  // could fill it and keep the real coach out): past 100 in an hour, one
+  // Telegram alert an hour (coachAlert, inside the site alert budget).
+  coachWrongAll: ['learn:coach:wrong-all', 60 * MINUTE, 100],
+  coachAlert: ['learn:coach:alert', 60 * MINUTE, 1],
   agentLink: ['learn:agent:link', 60 * MINUTE, 10],
   // The coding-agent endpoint (learn-mcp.js), per token and per IP.
   mcpToken: ['learn:mcp:token', 10 * MINUTE, 300],
@@ -251,6 +259,51 @@ async function deliverAlert(sent, topic, message) {
       'Every one is saved. Stuck learners show on the coach view: https://handprotocol.org/learn/coach/',
     ],
   });
+}
+
+// While an email has had LIMITS.loginWrongEmail wrong passcodes in the hour,
+// a network may try it only if it sent fewer than this many of them.
+const LOGIN_STRICT_PER_NET = 3;
+
+// command.rate_count (migration 066): hits (bucket, key) holds in the window,
+// without recording one. Wraps the RPC here rather than in _ratelimit.js,
+// which other functions share. { ok, n } | { ok: false, missing } (066 not
+// applied: the function is not in the schema cache) | { ok: false }.
+async function rateCount(bucket, key, windowSeconds) {
+  const url = env('SUPABASE_URL');
+  const serviceKey = env('SUPABASE_SERVICE_ROLE_KEY');
+  if (!url || !serviceKey) return { ok: false };
+  try {
+    const res = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/rate_count`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceKey,
+        Authorization: `Bearer ${serviceKey}`,
+        'Content-Type': 'application/json',
+        'Content-Profile': 'command',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({ p_bucket: bucket, p_key: hashKey(key), p_window_seconds: windowSeconds }),
+    });
+    if (res.status === 404) return { ok: false, missing: true };
+    if (!res.ok) {
+      console.warn('learn-api rate_count failed', res.status);
+      return { ok: false };
+    }
+    const n = Number(await res.json());
+    return Number.isFinite(n) ? { ok: true, n } : { ok: false };
+  } catch (err) {
+    console.warn('learn-api rate_count threw', err && err.message);
+    return { ok: false };
+  }
+}
+
+// The wider network a wrong-passcode count keys on: an IPv4 address as is,
+// an IPv6 /64 (networkOf) widened to its /48, the block one site or one
+// tunnel-broker customer holds, so a stranger cannot step through /64s.
+function wideNetworkOf(net) {
+  const m = /^([0-9a-f]+):([0-9a-f]+):([0-9a-f]+):[0-9a-f]+::\/64$/.exec(String(net));
+  return m ? `${m[1]}:${m[2]}:${m[3]}::/48` : String(net);
 }
 
 // ---------------------------------------------------------------- helpers --
@@ -857,16 +910,53 @@ async function actionLogin(body, ip, ctx) {
   if (!EMAIL_RE.test(email) || !passcode) return fail();
   // Before the lookup and the scrypt work, so a flood costs us little. Fail
   // closed: with no counter, guessing would have no bound at all.
-  const limited =
-    (await limit(LIMITS.loginIp, `ip:${ip}`, false)) ||
-    (await limit(LIMITS.loginEmailNet, `email:${email}|net:${ip}`, false)) ||
-    (await limit(LIMITS.loginEmail, `email:${email}`, false));
-  if (limited) return limited;
+  const byNet = await limit(LIMITS.loginIp, `ip:${ip}`, false);
+  if (byNet) return byNet;
+  // Wrong passcodes only (see LIMITS). Guessing one email, per hour: at most
+  // 8 x 4 = 32 from one network until the email has 40 wrong in the hour,
+  // then 3 an hour from each network, so 40 + 3 per extra network (an IPv4
+  // address or an IPv6 /48), never more than 60 in 10 minutes from one. A
+  // right passcode is held back only by wrong tries from its own network.
+  const netKey = `email:${email}|net:${wideNetworkOf(ip)}`;
+  const emailKey = `email:${email}`;
+  const tooMany = () => json(429, { error: 'Too many tries. Wait a few minutes and try again.' },
+    { 'Retry-After': String(LIMITS.loginWrongNet[1]) });
+  const wrongNet = await rateCount(LIMITS.loginWrongNet[0], netKey, LIMITS.loginWrongNet[1]);
+  let legacyRules = false;
+  if (wrongNet.ok) {
+    if (wrongNet.n >= LIMITS.loginWrongNet[2]) return tooMany();
+    const wrongAll = await rateCount(LIMITS.loginWrongEmail[0], emailKey, LIMITS.loginWrongEmail[1]);
+    if (!wrongAll.ok) return json(503, { error: 'Please try again in a minute.' });
+    if (wrongAll.n >= LIMITS.loginWrongEmail[2]) {
+      const netHour = await rateCount(LIMITS.loginWrongNet[0], netKey, LIMITS.loginWrongEmail[1]);
+      if (!netHour.ok) return json(503, { error: 'Please try again in a minute.' });
+      if (netHour.n >= LOGIN_STRICT_PER_NET) return tooMany();
+    }
+  } else if (wrongNet.missing) {
+    // Migration 066 not applied yet: every try counts, as before.
+    legacyRules = true;
+    const limited =
+      (await limit(LIMITS.loginEmailNet, `email:${email}|net:${ip}`, false)) ||
+      (await limit(LIMITS.loginEmail, emailKey, false));
+    if (limited) return limited;
+  } else {
+    console.warn('learn-api limiter unreachable, refusing sign-in');
+    return json(503, { error: 'Please try again in a minute.' });
+  }
   const rows = await sb(`/course_learners?email=eq.${encodeURIComponent(email)}&select=*`);
   const learner = rows && rows[0];
   // The same work and the same answer whether or not the email has an account.
   const ok = verifyPasscode(passcode, learner ? learner.passcode_hash : dummyPasscodeHash());
-  if (!learner || !ok) return fail();
+  if (!learner || !ok) {
+    if (!legacyRules) {
+      // Recorded only now that it is known to be wrong. The limits are
+      // generous here (rate_take records only under its limit); the checks
+      // above are what refuse.
+      await take(LIMITS.loginWrongNet[0], hashKey(netKey), LIMITS.loginWrongEmail[1], LIMITS.loginWrongNet[2] * 4);
+      await take(LIMITS.loginWrongEmail[0], hashKey(emailKey), LIMITS.loginWrongEmail[1], LIMITS.loginWrongEmail[2]);
+    }
+    return fail();
+  }
 
   await touchLastSeen(learner.id);
   await logEvent(learner.id, ctx.course.key, null, 'login', null);
@@ -1243,23 +1333,65 @@ async function actionBaseline(learner, body, ctx) {
 // The coach page holds this short-lived signed token, not the password.
 // Signed with the session key plus a hash of the coach password, so changing
 // the password ends every coach token at once.
+// Each answer renews the token for COACH_TOKEN_HOURS, but never past
+// COACH_TOKEN_MAX_DAYS from the password sign-in it came from (carried in
+// the payload), so a stolen token cannot live on by being used.
 const COACH_TOKEN_HOURS = 12;
+const COACH_TOKEN_MAX_DAYS = 7;
 function coachKey(password) {
   return `${sessionSecret()}::coach::${crypto.createHash('sha256').update(password).digest('hex')}`;
 }
-function signCoachToken(password) {
-  const payload = `coach.${Math.floor(Date.now() / 1000) + COACH_TOKEN_HOURS * 3600}`;
+// payload: coach.<expiry>.<signed in at>, unix seconds.
+function signCoachToken(password, signedInAt) {
+  const now = Math.floor(Date.now() / 1000);
+  const since = Number.isInteger(signedInAt) ? signedInAt : now;
+  const exp = Math.min(now + COACH_TOKEN_HOURS * 3600, since + COACH_TOKEN_MAX_DAYS * 86400);
+  const payload = `coach.${exp}.${since}`;
   return `${b64url(payload)}.${crypto.createHmac('sha256', coachKey(password)).update(payload).digest('base64url')}`;
 }
+// The sign-in time (unix seconds) of a good, unexpired token, else null. A
+// token from before (coach.<expiry>) was signed in 12 hours before its expiry.
 function verifyCoachToken(token, password) {
-  if (typeof token !== 'string' || token.length > 200) return false;
+  if (typeof token !== 'string' || token.length > 200) return null;
   const dot = token.lastIndexOf('.');
-  if (dot < 1) return false;
+  if (dot < 1) return null;
   const payload = Buffer.from(token.slice(0, dot), 'base64url').toString('utf8');
   const expected = crypto.createHmac('sha256', coachKey(password)).update(payload).digest('base64url');
-  if (!constantTimeEqual(expected, token.slice(dot + 1))) return false;
-  const m = /^coach\.(\d+)$/.exec(payload);
-  return !!m && Number(m[1]) * 1000 > Date.now();
+  if (!constantTimeEqual(expected, token.slice(dot + 1))) return null;
+  const m = /^coach\.(\d{1,12})(?:\.(\d{1,12}))?$/.exec(payload);
+  if (!m) return null;
+  const now = Date.now() / 1000;
+  const since = m[2] === undefined ? Number(m[1]) - COACH_TOKEN_HOURS * 3600 : Number(m[2]);
+  if (Number(m[1]) <= now || since + COACH_TOKEN_MAX_DAYS * 86400 <= now) return null;
+  return since;
+}
+
+// The coach password should be long: the coach view holds every learner's
+// name, email and notes. A short one still works (the page must not break
+// at deploy), with one warning per instance.
+const COACH_PASSWORD_MIN = 20;
+let warnedCoachPassword = false;
+function warnShortCoachPassword(password) {
+  if (warnedCoachPassword || password.length >= COACH_PASSWORD_MIN) return;
+  warnedCoachPassword = true;
+  console.warn(`learn-api: LEARN_COACH_PASSWORD is shorter than ${COACH_PASSWORD_MIN} characters. ` +
+    'Set a longer one (a passphrase of four or more words) in the site environment.');
+}
+
+// A wrong coach password: counted for the whole site; past the count, one
+// alert an hour so a person knows someone is guessing.
+async function coachWrong() {
+  const [bucket, windowSeconds, max] = LIMITS.coachWrongAll;
+  const r = await take(bucket, 'site', windowSeconds, max);
+  if (!r.ok || r.allowed) return;
+  const once = await take(LIMITS.coachAlert[0], 'site', LIMITS.coachAlert[1], LIMITS.coachAlert[2]);
+  if (!once.ok || !once.allowed) return;
+  console.warn('learn-api coach: more than', max, 'wrong passwords this hour');
+  await deliverAlert(await alertSlot('coach'), 'alerts', {
+    title: '🔐 HAND Learn coach password guessing',
+    lines: [`More than ${max} wrong coach passwords in the last hour, from any network.`,
+      'The coach view still opens with the right password. If this keeps up, set a longer LEARN_COACH_PASSWORD.'],
+  });
 }
 
 // Learners per coach page. Each page names its learners in an in.(...) list,
@@ -1289,16 +1421,18 @@ async function actionCoach(body, ip, ctx) {
       code: 'coach_not_configured',
     });
   }
-  if (!verifyCoachToken(body.coach_token, expected)) {
-    // Fail closed: no counter, no password guessing. Per network, and for
-    // the whole site, since one host can hold many networks.
-    const limited =
-      (await limit(LIMITS.coachIp, `ip:${ip}`, false)) ||
-      (await limit(LIMITS.coachAll, 'site', false));
+  warnShortCoachPassword(expected);
+  let signedInAt = verifyCoachToken(body.coach_token, expected);
+  if (signedInAt === null) {
+    // Fail closed: no counter, no password guessing. Per network; the
+    // site-wide count of wrong ones raises an alert, never a lockout.
+    const limited = await limit(LIMITS.coachIp, `ip:${ip}`, false);
     if (limited) return limited;
     if (!constantTimeEqual(String(body.password || ''), expected)) {
+      await coachWrong();
       return json(401, { error: body.coach_token ? 'Please sign in again.' : 'Wrong password.' });
     }
+    signedInAt = undefined;
   }
 
   const course = ctx.course;
@@ -1359,7 +1493,7 @@ async function actionCoach(body, ip, ctx) {
     achievements: achievements || [],
     page,
     more,
-    coach_token: signCoachToken(expected),
+    coach_token: signCoachToken(expected, signedInAt),
   });
 }
 
@@ -1473,7 +1607,7 @@ async function actionAgentRevoke(learner, body, ctx) {
 
 module.exports = {
   registry, RETIRED, COURSES, LEGACY_COURSE, courseHomeUrl, resolveCourse, legacyTabOf, translateLegacy,
-  courseSummaries, LIMITS, PINS_MAX, writeBudget, json, clientIp, lowerHeaders, networkOf, allowedOrigins, originAllowed, crossSiteRefusal, limit, clip,
+  courseSummaries, LIMITS, PINS_MAX, writeBudget, json, clientIp, lowerHeaders, networkOf, wideNetworkOf, rateCount, allowedOrigins, originAllowed, crossSiteRefusal, limit, clip,
   cleanName, greetingName, sendLearnEmail, env, signToken, verifyToken, verifySession, sessionCurrent, sessionFor, SESSION_DAYS, constantTimeEqual,
   sb, sbAll, publicLearner, loadState, loadProgressRow, loadEnrollment, upsertEnrollment, parseDoor, missingMigration,
   getLearner, logEvent, touchLastSeen, graduate,

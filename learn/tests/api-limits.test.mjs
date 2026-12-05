@@ -65,18 +65,22 @@ describe('signup limit (per network, 60 an hour, fail closed)', () => {
   }
 });
 
-describe('login limits (8 per email per network per 15 min, 40 per email an hour, 60 per network per 10 min, fail closed)', () => {
+describe('login limits (8 wrong per email per network per 15 min, 40 wrong per email an hour, 60 per network per 10 min, fail closed)', () => {
   test('buckets, windows and limits', async (t) => {
     const h = withApi(t);
     await h.call({ action: 'login', email: 'a@example.com', passcode: 'fake-pass-1' }, { ip: IP });
-    const byEmailNet = h.backend.rateCalls.find((c) => c.bucket === 'learn:login:email-net');
-    const byEmail = h.backend.rateCalls.find((c) => c.bucket === 'learn:login:email');
+    const peekNet = h.backend.countCalls.find((c) => c.bucket === 'learn:login:wrong-net');
+    const peekEmail = h.backend.countCalls.find((c) => c.bucket === 'learn:login:wrong');
     const byIp = h.backend.rateCalls.find((c) => c.bucket === 'learn:login:ip');
-    assert.deepEqual([byEmailNet.window, byEmailNet.limit], [900, 8]);
-    assert.deepEqual([byEmail.window, byEmail.limit], [3600, 40]);
+    assert.equal(peekNet.window, 900);
+    assert.equal(peekEmail.window, 3600);
     assert.deepEqual([byIp.window, byIp.limit], [600, 60]);
-    assert.ok(!byEmail.key.includes('a@example.com'));
-    assert.ok(!byEmailNet.key.includes('a@example.com'));
+    // A wrong passcode (no such account here) is then recorded against both.
+    const wrongNet = h.backend.rateCalls.find((c) => c.bucket === 'learn:login:wrong-net');
+    const wrongEmail = h.backend.rateCalls.find((c) => c.bucket === 'learn:login:wrong');
+    assert.deepEqual([wrongEmail.window, wrongEmail.limit], [3600, 40]);
+    assert.ok(wrongNet, 'the wrong try is recorded per network');
+    for (const c of [peekNet, peekEmail, wrongNet, wrongEmail]) assert.ok(!c.key.includes('a@example.com'), 'hashed key');
   });
   test('the 9th try for one email from one network is a 429 before any lookup or passcode check', async (t) => {
     const h = withApi(t);

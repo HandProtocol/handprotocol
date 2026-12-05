@@ -224,3 +224,136 @@ describe('item 2: workshop day', () => {
     assert.deepEqual(Object.keys(old.json), ['token', 'learner', 'progress', 'pins']);
   });
 });
+
+describe('item 3: only wrong passcodes count against an email', () => {
+  const login = (h, email, passcode, ip) => h.call({ action: 'login', v: 2, email, passcode }, { ip });
+
+  test('a stranger on five networks cannot keep the learner out: the right passcode from her own network always signs in', async (t) => {
+    const h = withApi(t);
+    const store = useStore(h);
+    await h.signup({ email: 'learner@example.com', passcode: 'river-otter-42' });
+    let mine = 0;
+    let tries = 0;
+    for (let round = 0; round < 12; round++) {
+      // Every 15 minutes, eight wrong tries from each of five networks.
+      for (let n = 0; n < 5; n++) {
+        for (let i = 0; i < 8; i++) await login(h, 'learner@example.com', `guess-${round}-${n}-${i}`, `192.0.2.${n + 1}`);
+      }
+      const r = await login(h, 'learner@example.com', 'river-otter-42', '203.0.113.200');
+      tries++;
+      if (r.status === 200) mine++;
+      store.advance(15 * 60);
+    }
+    assert.equal(mine, tries, 'every sign-in of hers went through');
+  });
+
+  test('a right passcode takes nothing from the per-email counters', async (t) => {
+    const h = withApi(t);
+    await h.signup({ email: 'ok@example.com', passcode: 'river-otter-42' });
+    const r = await login(h, 'ok@example.com', 'river-otter-42', '203.0.113.5');
+    assert.equal(r.status, 200);
+    assert.equal(h.backend.rateCalls.filter((c) => /^learn:login:wrong/.test(c.bucket)).length, 0);
+  });
+
+  test('guessing stays bounded: five IPv4 networks get at most 40 + 3 x 5 checks an hour, a whole IPv6 /48 counts as one network', async (t) => {
+    const h = withApi(t);
+    const store = useStore(h);
+    await h.signup({ email: 'target@example.com', passcode: 'river-otter-42' });
+    const checked = [];
+    for (let hour = 0; hour < 3; hour++) {
+      let n401 = 0;
+      for (let minute = 0; minute < 60; minute += 5) {
+        for (let n = 0; n < 5; n++) {
+          for (let i = 0; i < 6; i++) {
+            const r = await login(h, 'target@example.com', `g${hour}-${minute}-${n}-${i}`, `192.0.2.${n + 1}`);
+            if (r.status === 401) n401++;
+          }
+        }
+        store.advance(5 * 60);
+      }
+      checked.push(n401);
+    }
+    for (const n of checked) assert.ok(n <= 40 + 3 * 5, `checked passcodes in an hour: ${checked}`);
+    // IPv6: a hundred /64s out of one /48.
+    let v6 = 0;
+    for (let i = 0; i < 100; i++) {
+      const r = await login(h, 'target@example.com', `v6-${i}`, `2001:db8:77:${i.toString(16)}::1`);
+      if (r.status === 401) v6++;
+    }
+    assert.ok(v6 <= 8, `one /48 checked ${v6} guesses`);
+  });
+
+  test('under attack, the learner\'s own two typos and then her passcode still sign her in', async (t) => {
+    const h = withApi(t);
+    useStore(h);
+    await h.signup({ email: 'typo@example.com', passcode: 'river-otter-42' });
+    for (let n = 0; n < 5; n++) for (let i = 0; i < 8; i++) await login(h, 'typo@example.com', `x${n}${i}`, `192.0.2.${n + 1}`);
+    assert.equal((await login(h, 'typo@example.com', 'river-otter-41', '203.0.113.9')).status, 401);
+    assert.equal((await login(h, 'typo@example.com', 'river-otter-24', '203.0.113.9')).status, 401);
+    assert.equal((await login(h, 'typo@example.com', 'river-otter-42', '203.0.113.9')).status, 200);
+  });
+
+  test('without migration 066 (no rate_count) the old rules hold: every try counts, no 500', async (t) => {
+    const h = withApi(t);
+    await h.signup({ email: 'old@example.com', passcode: 'river-otter-42' });
+    h.backend.rateCount = () => 'missing';
+    const r = await login(h, 'old@example.com', 'river-otter-42', '203.0.113.6');
+    assert.equal(r.status, 200);
+    assert.ok(h.backend.rateCalls.some((c) => c.bucket === 'learn:login:email'));
+    h.backend.rateCount = () => 'error';
+    assert.equal((await login(h, 'old@example.com', 'river-otter-42', '203.0.113.6')).status, 503, 'counter unreadable: fail closed');
+  });
+});
+
+describe('item 4: the coach is never locked out', () => {
+  const PW = 'fake-coach-password';
+  const forge = (payload, pw = PW) => {
+    const key = `fake-session-secret::coach::${crypto.createHash('sha256').update(pw).digest('hex')}`;
+    return `${Buffer.from(payload).toString('base64url')}.${crypto.createHmac('sha256', key).update(payload).digest('base64url')}`;
+  };
+  const payloadOf = (tok) => Buffer.from(tok.slice(0, tok.lastIndexOf('.')), 'base64url').toString('utf8');
+
+  test('150 wrong tries in 40 minutes: the real coach from her own network gets in with the right password', async (t) => {
+    const h = withApi(t);
+    const store = useStore(h);
+    const codes = {};
+    for (let i = 0; i < 150; i++) {
+      const r = await h.call({ action: 'coach', password: `guess-${i}` }, { ip: `192.0.2.${66 + (i % 3)}` });
+      codes[r.status] = (codes[r.status] || 0) + 1;
+      store.advance(16);
+    }
+    assert.deepEqual(codes, { 401: 150 });
+    const burst = [];
+    for (let i = 0; i < 31; i++) burst.push((await h.call({ action: 'coach', password: 'x' }, { ip: '192.0.2.99' })).status);
+    assert.equal(burst[30], 429, 'one network still meets its own limit');
+    const real = await h.call({ action: 'coach', v: 2, course: 'claude-code', password: PW }, { ip: '203.0.113.150' });
+    assert.equal(real.status, 200);
+    assert.equal(h.backend.telegram.filter((m) => /coach password guessing/.test(m.text)).length, 1, 'one alert');
+  });
+
+  test('a coach token renews for 12 hours at a time but never past 7 days from the password', async (t) => {
+    const h = withApi(t);
+    const first = await h.call({ action: 'coach', v: 2, course: 'claude-code', password: PW });
+    const [, , since] = payloadOf(first.json.coach_token).split('.');
+    const again = await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: first.json.coach_token });
+    assert.equal(again.status, 200);
+    assert.equal(payloadOf(again.json.coach_token).split('.')[2], since, 'the sign-in time rides along');
+    const now = Math.floor(Date.now() / 1000);
+    const stale = forge(`coach.${now + 3600}.${now - 7 * 86400 - 5}`);
+    const r = await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: stale });
+    assert.equal(r.status, 401);
+    const nearly = forge(`coach.${now + 3600}.${now - 7 * 86400 + 600}`);
+    const ok = await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: nearly });
+    assert.equal(ok.status, 200);
+    const exp = Number(payloadOf(ok.json.coach_token).split('.')[1]);
+    assert.ok(exp <= now - 7 * 86400 + 600 + 7 * 86400 + 1, 'the renewal stops at the 7-day mark');
+    const old = await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: forge(`coach.${now + 3600}`) });
+    assert.equal(old.status, 200, 'a token from before keeps working');
+  });
+
+  test('a short LEARN_COACH_PASSWORD still opens the coach view, with one warning', async (t) => {
+    const h = withApi(t, { env: { LEARN_COACH_PASSWORD: 'short-pw' } });
+    for (let i = 0; i < 2; i++) assert.equal((await h.call({ action: 'coach', password: 'short-pw' })).status, 200);
+    assert.equal(h.logs.filter(([, m]) => /LEARN_COACH_PASSWORD is shorter than 20/.test(m)).length, 1);
+  });
+});

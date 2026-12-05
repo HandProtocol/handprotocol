@@ -68,7 +68,7 @@ describe('066_course_agent.sql', () => {
   test('every statement is safe to run twice', () => {
     for (const s of statements) {
       if (s.startsWith('create')) assert.match(s, /^create (table|index) if not exists |^create or replace (function|trigger) /, s.slice(0, 80));
-      else assert.match(s, /^(alter table [a-z_.]+ enable row level security|revoke all|grant select)/, s.slice(0, 80));
+      else assert.match(s, /^(alter table [a-z_.]+ enable row level security|revoke all|grant select|grant execute on function command\.rate_count\(text, text, integer\) to service_role)/, s.slice(0, 80));
     }
     // "on delete cascade" and the service role's grant are the only deletes.
     assert.doesNotMatch(code.replace(/on delete cascade/g, '').replace(/grant select, insert, update, delete/g, ''), /\b(drop|delete|update|truncate)\b/);
@@ -84,6 +84,16 @@ describe('066_course_agent.sql', () => {
     assert.equal(Number(/revoked_at is null\) >= (\d+)/.exec(body)[1]), shared.AGENT_TOKENS_MAX_LIVE);
     assert.match(body, /raise exception 'course_agent_tokens_cap/);
     assert.match(code, /revoke all on function command\.course_agent_tokens_cap\(\) from public, anon, authenticated/);
+  });
+
+  test('rate_count reads the rate_hits window without writing, service role only', () => {
+    const fn = statements.find((s) => s.startsWith('create or replace function command.rate_count'));
+    assert.ok(fn, 'rate_count is defined');
+    assert.match(fn, /returns integer language sql stable security definer set search_path = command, pg_temp/);
+    const body = BODIES.find((x) => /rate_hits/.test(x)).replace(/\s+/g, ' ');
+    assert.match(body, /from command\.rate_hits where bucket = p_bucket and key = p_key and created_at > now\(\) - make_interval\(secs => p_window_seconds\)/);
+    assert.doesNotMatch(body, /\b(insert|delete|update)\b/);
+    assert.match(code, /revoke all on function command\.rate_count\(text, text, integer\) from public, anon, authenticated/);
   });
 
   test('the fake backend knows both tables and the source check', () => {
