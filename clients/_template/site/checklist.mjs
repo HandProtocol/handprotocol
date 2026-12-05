@@ -47,10 +47,10 @@ const photos = {
   id: 'photos',
   title: 'Add your own photos',
   why: 'Real photos of your work beat placeholders every time, and the featured photo is the first thing people see.',
-  actions: [{ label: 'Open Media', kind: 'tab', target: 'media' }],
+  actions: [{ label: 'Open Photos', kind: 'tab', target: 'media' }],
   check: { kind: 'media' },
   phone: [
-    'Tap **Open Media**, then **Add photos**. Pick straight from your camera roll; big files are fine, they are resized on your phone.',
+    'Tap **Open Photos**, then **Add photos**. Pick straight from your camera roll; big files are fine, they are resized on your phone.',
     'Tap **Set featured** on the photo you want at the top of the page.',
     'Use the arrows to order the rest, and **Replace** to swap any photo without losing its spot.',
   ],
@@ -79,7 +79,7 @@ const hours = {
 const bookingTest = {
   id: 'booking_test',
   title: 'Send yourself a test booking',
-  why: 'Requests land in the Bookings tab and email you with one-tap Confirm and Decline links. Prove the whole loop works before a real customer finds it.',
+  why: 'Requests land in Bookings and email you with one-tap Confirm and Decline links. Prove the whole loop works before a real customer finds it.',
   actions: [
     { label: 'Open the booking form', kind: 'site', target: '#book' },
     { label: 'Open Bookings', kind: 'tab', target: 'bookings' },
@@ -91,8 +91,8 @@ const bookingTest = {
     'Within a minute, check your inbox: one email titled **Booking request: <your name>** with **Confirm** and **Decline** buttons, and one "got your request" email addressed to you as the customer.',
     'Tap **Confirm** in the email, or tap **Open Bookings** and confirm it there.',
   ],
-  ask: 'If nothing arrives within five minutes, tell HAND. We will check the mail logs.',
-  done: 'Your test request shows under Confirmed in the Bookings tab and both emails arrived.',
+  ask: 'If nothing arrives within five minutes, tell HAND and we will find out why.',
+  done: 'Your test request shows under Confirmed in Bookings and both emails arrived.',
 };
 
 const calendarPhone = {
@@ -116,7 +116,7 @@ const contactTest = {
     'Tap **Open the site**, then the main button, and go through it as a customer would.',
     'Check that the call, text, email, or booking lands where you expect.',
   ],
-  ask: 'If nothing arrives, tell HAND. We check the logs.',
+  ask: 'If nothing arrives, tell HAND and we will find out why.',
   done: 'You received your own test.',
 };
 
@@ -150,8 +150,8 @@ const claudeCode = {
 
 const supabase = {
   id: 'supabase',
-  title: 'Create your Supabase account',
-  why: 'Everything you edit here lives in a database. Today HAND hosts it inside a shared project. With your own free Supabase account, HAND can move your data into a project that belongs to you.',
+  title: 'Own the place your site keeps its data',
+  why: 'Everything you edit here (words, photos, bookings) is stored for you by HAND today, next to other sites. With your own free account at Supabase, the service that stores it, HAND can move your data into a space that belongs to you.',
   actions: [{ label: 'Sign up at Supabase', kind: 'url', target: 'https://supabase.com/dashboard/sign-up' }],
   phone: [
     'Tap **Sign up at Supabase** and sign up with your GitHub account (fastest).',

@@ -42,6 +42,71 @@ export function isDark(hex) {
   return luminance(hex) < 0.4;
 }
 
+// WCAG contrast ratio of two hex colours (1 to 21).
+export function contrast(a, b) {
+  const x = luminance(a) + 0.05, y = luminance(b) + 0.05;
+  return x > y ? x / y : y / x;
+}
+
+// Body text and button labels must read at 4.5:1 (WCAG AA) whatever colours
+// a client brings.
+export const AA = 4.5;
+
+// `color` moved the least distance toward `target` that reads at `min` on
+// every surface; null when even `target` does not.
+function fit(color, surfaces, target, min = AA) {
+  const ok = (c) => surfaces.every((s) => contrast(c, s) >= min);
+  if (ok(color)) return color;
+  if (!ok(target)) return null;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 24; i++) {
+    const m = (lo + hi) / 2;
+    if (ok(mix(color, target, m))) hi = m;
+    else lo = m;
+  }
+  return mix(color, target, hi);
+}
+
+// The pole (white or black) that reads best on `bg`.
+const poleFor = (bg) => (contrast('#ffffff', bg) >= contrast('#000000', bg) ? '#ffffff' : '#000000');
+
+// The guarantee, applied to the merged admin tokens (so a pack's own values
+// are held to it too): every text colour reads at 4.5:1 on the canvas, cards
+// and sheets (bg, bg-2, bg-3), moved toward ink and then toward white/black
+// only as far as needed; the button label (on-accent) is the one of the
+// pack's own, white or near-black that reads on the accent; and each colour
+// the primary button is painted with is nudged away from that label until it
+// reads too.
+export function ensureReadable(tokens) {
+  const t = { ...tokens };
+  const hex = (v) => (hexToRgb(v) ? v : null);
+  const surfaces = ['bg', 'bg-2', 'bg-3'].map((k) => hex(t[k])).filter(Boolean);
+  if (!surfaces.length) return t;
+  const pole = poleFor(t.bg);
+  const settle = (key, toward) => {
+    if (!hex(t[key])) return;
+    t[key] = fit(t[key], surfaces, toward) || fit(t[key], surfaces, pole) || pole;
+  };
+  settle('ink', pole);
+  for (const key of ['ink-2', 'ink-3']) settle(key, hex(t.ink) || pole);
+  for (const key of ['accent-2', 'accent-3', 'ok', 'bad']) settle(key, pole);
+
+  const accent = hex(t.accent);
+  if (!accent) return t;
+  if (!(hex(t['on-accent']) && contrast(t['on-accent'], accent) >= AA)) {
+    const best = contrast('#ffffff', accent) >= contrast('#111111', accent) ? '#ffffff' : '#111111';
+    t['on-accent'] = contrast(best, accent) >= AA ? best : poleFor(accent);
+  }
+  const label = t['on-accent'], away = poleFor(label);
+  const paint = String(t['btn-primary-bg'] || '');
+  t['btn-primary-bg'] = paint.replace(/var\(--([\w-]+)\)|#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi, (m, name) => {
+    const c = name ? hex(t[name]) : m;
+    if (!c || contrast(label, c) >= AA) return m;
+    return fit(c, [label], away) || away;
+  });
+  return t;
+}
+
 // :root declarations for any token object (a pack uses this to inject an
 // alternate palette when the owner picks a different theme at runtime).
 export function themeVarsFor(tokens) {
@@ -66,9 +131,9 @@ export function siteThemeVars() {
   return declarations({ ...palette, 'font-display': config.fonts.display, 'font-body': config.fonts.body });
 }
 
-// The admin's full token set: pack palette, derived gaps, feel defaults.
-export function adminTheme() {
-  const t = config.theme;
+// The admin's full token set: pack palette, derived gaps, feel defaults,
+// then held to 4.5:1 (ensureReadable). `t` defaults to the site's theme.
+export function adminTheme(t = config.theme) {
   const { admin: feel = {}, ...palette } = t;
   const bg = t.bg, ink = t.ink, accent = t.accent;
   const dark = isDark(bg);
@@ -83,7 +148,7 @@ export function adminTheme() {
     'accent-3': mix(accent, toward, dark ? 0.5 : 0.3),
     'accent-deep': mix(accent, '#000000', 0.3),
     'accent-hi': mix(accent, '#ffffff', 0.12),
-    'on-accent': luminance(accent) > 0.45 ? '#111111' : '#ffffff',
+    'on-accent': contrast('#ffffff', accent) >= contrast('#111111', accent) ? '#ffffff' : '#111111',
     sheen: dark ? '#ffffff' : '#000000',
     ok: dark ? '#57e6a1' : '#1e9e63',
     bad: dark ? '#ff6b8a' : '#c8324f',
@@ -105,7 +170,7 @@ export function adminTheme() {
     'btn-primary-shadow': '0 8px 24px -8px rgb(var(--accent-rgb) / 0.7)',
     'glow-opacity': '1', // the soft accent radials behind the editor
   };
-  return {
+  return ensureReadable({
     ...derived,
     ...palette,
     ...FEEL,
@@ -113,7 +178,7 @@ export function adminTheme() {
     'font-display': config.fonts.display,
     'font-body': config.fonts.body,
     'color-scheme': dark ? 'dark' : 'light',
-  };
+  });
 }
 
 export function adminThemeVars() {
