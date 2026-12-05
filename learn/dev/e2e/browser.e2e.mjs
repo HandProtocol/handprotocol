@@ -111,7 +111,7 @@ async function shot(page, state, width) {
 }
 
 async function journey(name, fn) {
-  if (ONLY.length && !ONLY.includes(name)) return;
+  if (ONLY.length && !ONLY.some((o) => name.startsWith(o))) return; // a name or its start (names may hold commas)
   const t0 = Date.now();
   const notes = [];
   try {
@@ -376,7 +376,7 @@ async function main() {
         expect(notes, mine && mine.status === row.status, `@${width} ${k}: store ${mine && mine.status} vs db ${row.status}`);
       }
       expect(notes, s.enrollments['local-audit'] && s.enrollments['local-audit'].door === 'owner', `@${width} door missing from store`);
-      expect(notes, s.pins.length === 2, `@${width} pins in store: ${s.pins.length}`);
+      expect(notes, s.pins.length === 3, `@${width} pins in store: ${s.pins.length} (two signed in, one made signed out)`);
       const cards = await page.$$eval('.module-card[data-lesson]', (els) => els.map((e) => `${e.getAttribute('data-lesson')}:${e.className}`));
       expect(notes, cards.some((c) => /context:.*(complete|done)/.test(c)), `@${width} map does not show context done: ${cards.join(' ')}`);
       await shot(page, 'course-home-signed-in', width);

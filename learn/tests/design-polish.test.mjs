@@ -143,3 +143,13 @@ test('the signature: the home picture numbers arrive in order once, and the firs
   assert.match(CSS, /@keyframes marker-in \{ from \{ opacity: 0; transform: scale\(0\.3\); \} \}/);
   assert.match(LEARN_JS, /function initMarkerTour\(lessonKey\)[\s\S]*?course\.modules\[0\]\.key !== lessonKey[\s\S]*?setAttribute\('aria-hidden', 'true'\)/);
 });
+
+test('the coach sign-in is a card with one plain line on who it is for, gone once the dashboard opens', () => {
+  const html = read('web/learn/coach/index.html');
+  assert.match(html, /<div class="coach-gate">[\s\S]*<form class="coach-form" data-coach-form>[\s\S]*This page is for the HAND guides who support learners\./);
+  assert.match(html, /<button class="btn btn--primary btn--block" type="submit">Open dashboard<\/button>/);
+  const card = rules(CSS).find(([s]) => s === '.coach-form')[1];
+  assert.match(card, /box-shadow: var\(--shadow-card\)/);
+  assert.match(card, /border-radius: var\(--radius-lg\)/);
+  assert.match(CSS, /\.coach-gate:has\(> \.coach-form\[hidden\]\) \{ display: none; \}/);
+});

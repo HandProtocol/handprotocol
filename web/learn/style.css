@@ -1050,7 +1050,21 @@ a:hover { color: var(--color-accent-action-hover); }
 
 /* ------------------------------------------------------------ coach page -- */
 
-.coach-form { max-width: 380px; margin: var(--space-6) 0 var(--space-16); }
+/* Signed out: the same card and voice as the learner sign-in, beside a
+   plain word on what the dashboard is. Gone once the dashboard opens. */
+.coach-gate {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--space-12);
+  align-items: start; padding-top: var(--space-8); padding-bottom: var(--space-16);
+}
+.coach-gate:has(> .coach-form[hidden]) { display: none; }
+@media (max-width: 880px) { .coach-gate { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); } }
+.coach-form {
+  background: var(--color-bg); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: var(--space-8);
+}
+.coach-form__title { font-size: var(--text-h3); letter-spacing: -0.015em; margin: var(--space-2) 0 var(--space-1); }
+.coach-form__lead { font-size: var(--text-ui); color: var(--color-text-secondary); margin-bottom: var(--space-6); }
+@media (max-width: 640px) { .coach-form { padding: var(--space-6); } }
 .coach-course { max-width: 380px; }
 .coach-section-title { margin: var(--space-8) 0 var(--space-3); }
 .key-value { margin: var(--space-6) 0; max-width: 380px; font-size: var(--text-ui); }
