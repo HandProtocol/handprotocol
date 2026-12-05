@@ -24,13 +24,16 @@
 //   TELEGRAM_BOT_TOKEN, FORUM_GROUP_ID,
 //   ALERTS_TOPIC_ID, ACTIVITY_TOPIC_ID             — optional pings (best effort)
 //   RESEND_API_KEY, EMAIL_FROM                     — optional welcome email
+//   LEARN_EMAIL_DAILY_CAP                          — optional; Learn's own daily email
+//                                                    budget (default 20), taken before
+//                                                    the site-wide EMAIL_DAILY_CAP
 
 //
 // The work is in _learn-shared.js (shared with learn-mcp.js, the coding-agent
 // endpoint); this file is the request handler.
 
 const {
-  json, env, clientIp, resolveCourse, legacyTabOf, translateLegacy, verifyToken, getLearner, missingMigrationOf,
+  json, env, clientIp, networkOf, crossSiteRefusal, resolveCourse, legacyTabOf, translateLegacy, verifyToken, getLearner, missingMigrationOf,
   actionSignup, actionLogin, actionMe, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
   actionEnroll, actionBaseline, actionCoach, actionAgentLink, actionAgentTokens, actionAgentRevoke,
 } = require('./_learn-shared.js');
@@ -52,11 +55,19 @@ exports.handler = async (event) => {
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, { error: 'Bad JSON.' });
   const action = String(body.action || '');
-  const ip = clientIp(event);
+  // Limits key on the network, not the address: an IPv6 host holds a /64.
+  const ip = networkOf(clientIp(event));
   const course = resolveCourse(body);
   if (!course) return json(400, { error: 'Unknown course.' });
   const ctx = { course, v2: Number(body.v) >= 2, legacyTab: legacyTabOf(body, course), oldLesson: null, held: false };
   if (ctx.legacyTab) ({ body, oldLesson: ctx.oldLesson, held: ctx.held } = translateLegacy(body, course));
+
+  // The three actions that take no session token are the ones a hostile
+  // page could make its visitors post: JSON from our own pages only.
+  if (action === 'signup' || action === 'login' || action === 'coach') {
+    const refused = crossSiteRefusal(event);
+    if (refused) return refused;
+  }
 
   try {
     if (action === 'signup') return await actionSignup(body, ip, ctx);

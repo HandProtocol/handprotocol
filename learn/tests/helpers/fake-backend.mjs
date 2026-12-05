@@ -317,10 +317,12 @@ export function setup({ env = {}, registry = LEGACY_RETIRED ? preSwitchRegistry(
   if (registry) cache.set(path.join(REPO, 'learn/courses.json'), { exports: registry });
   const api = loadCjs(API_FILE, cache);
 
-  async function call(body, { ip = '203.0.113.7', method = 'POST', raw } = {}) {
+  // headers: extra request headers (an Origin, another Content-Type); the
+  // page's own requests are JSON, so that is the default.
+  async function call(body, { ip = '203.0.113.7', method = 'POST', raw, headers = {} } = {}) {
     const res = await api.handler({
       httpMethod: method,
-      headers: { 'x-nf-client-connection-ip': ip },
+      headers: { 'x-nf-client-connection-ip': ip, 'content-type': 'application/json', ...headers },
       body: raw !== undefined ? raw : JSON.stringify(body),
     });
     let json = null;

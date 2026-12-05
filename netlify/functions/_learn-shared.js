@@ -152,12 +152,62 @@ function json(statusCode, body, extraHeaders) {
   };
 }
 
+// Header names as Netlify gives them are lower case already; a test or a
+// local server may not, so every reader goes through this.
+function lowerHeaders(event) {
+  const out = {};
+  for (const [k, v] of Object.entries((event && event.headers) || {})) out[k.toLowerCase()] = v;
+  return out;
+}
+
 function clientIp(event) {
-  const headers = event.headers || {};
+  const headers = lowerHeaders(event);
   // Netlify sets x-nf-client-connection-ip itself; callers can't spoof it.
   return String(headers['x-nf-client-connection-ip'] || headers['client-ip'] || 'unknown')
     .split(',')[0]
     .trim();
+}
+
+// The network an address belongs to, as a limit key: an IPv4 address as is,
+// an IPv6 address by its /64 (one host usually holds a whole /64, so the
+// full address would give it 2^64 fresh keys). Returns a string.
+function networkOf(ip) {
+  const s = String(ip || '').trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/%.*$/, '');
+  if (!s.includes(':')) return s || 'unknown';
+  // An IPv4-mapped IPv6 address is that IPv4 address.
+  const mapped = /^[0:]*:ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(s);
+  if (mapped) return mapped[1];
+  const [head, tail] = s.includes('::') ? s.split('::') : [s, null];
+  const left = head ? head.split(':') : [];
+  const right = tail ? tail.split(':') : [];
+  const groups = tail === null ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return `${groups.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(':')}::/64`;
+}
+
+// The sites allowed to post to Learn from a browser: ours, and this deploy's
+// own URLs (deploy previews, the local stack).
+const SITE = 'https://handprotocol.org';
+function allowedOrigins() {
+  const list = [SITE, 'https://www.handprotocol.org'];
+  for (const name of ['URL', 'DEPLOY_URL', 'DEPLOY_PRIME_URL']) if (env(name)) list.push(env(name).replace(/\/$/, ''));
+  return list;
+}
+
+// A sign-up, sign-in or coach post must be a JSON post from our own pages
+// or from a client that sends no Origin (curl, an agent, a test). That stops
+// a hostile page from making its visitors' browsers post for it (a plain
+// form or text/plain post needs no CORS check, so the browser would send
+// it). Returns null, or the response to send.
+function crossSiteRefusal(event) {
+  const headers = lowerHeaders(event);
+  const type = String(headers['content-type'] || '').toLowerCase();
+  if (!/^application\/json\s*(;|$)/.test(type)) return json(415, { error: 'Send JSON (Content-Type: application/json).' });
+  const origin = headers.origin;
+  if (origin && origin !== 'null' && !allowedOrigins().includes(String(origin).replace(/\/$/, ''))) {
+    return json(403, { error: 'Origin not allowed.' });
+  }
+  if (origin === 'null') return json(403, { error: 'Origin not allowed.' });
+  return null;
 }
 
 // One hit against a limit. Returns null to proceed, or the response to send.
@@ -183,6 +233,44 @@ async function limit([bucket, windowSeconds, max], key, failOpen) {
 function clip(value, max) {
   const v = (value == null ? '' : String(value)).trim();
   return v.length > max ? v.slice(0, max) : v;
+}
+
+// A name as stored: control characters (line breaks included) become
+// spaces, so the name can never break a header line or a log line.
+function cleanName(value) {
+  return clip(String(value == null ? '' : value).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' '), 80);
+}
+
+// The name as an email greeting may show it: the first word only, letters
+// and a few marks, at most 24 characters. Anyone can sign up with any
+// address, so a sign-up must not be able to put a sentence of its own
+// choosing into a message HAND sends to a stranger. 'there' when nothing is left.
+function greetingName(value) {
+  const first = String(value == null ? '' : value).trim().split(/\s+/)[0] || '';
+  const safe = first.replace(/[^\p{L}\p{M}'’-]/gu, '').slice(0, 24);
+  return safe || 'there';
+}
+
+// Learn's own daily email budget, taken before the site-wide one in
+// _email.js, so sign-ups can never spend the budget the rest of
+// handprotocol.org mails from. Fail closed: no counter, no email (the
+// sign-up itself still succeeds).
+const LEARN_EMAIL_DEFAULT_CAP = 20;
+function learnEmailCap() {
+  const n = Number.parseInt(env('LEARN_EMAIL_DAILY_CAP'), 10);
+  return Number.isFinite(n) && n >= 0 ? n : LEARN_EMAIL_DEFAULT_CAP;
+}
+
+async function sendLearnEmail(message) {
+  // Unconfigured email sends nothing; do not spend the budget on it.
+  if (!env('RESEND_API_KEY') || !env('EMAIL_FROM')) return { ok: false, reason: 'email-unconfigured' };
+  const budget = await take('email:learn', 'site', 24 * 3600, learnEmailCap());
+  if (!budget.ok || !budget.allowed) {
+    console.warn(`learn-api email skipped: ${budget.ok ? 'Learn daily email cap reached' : 'Learn email budget unreadable'}`);
+    return { ok: false, reason: budget.ok ? 'learn-email-cap' : 'learn-email-budget-unknown' };
+  }
+  const clean = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ');
+  return sendEmail({ ...message, subject: clean(message.subject) });
 }
 
 function env(name) {
@@ -471,7 +559,7 @@ async function actionSignup(body, ip, ctx) {
   if (limited) return limited;
 
   const course = ctx.course;
-  const name = clip(body.name, 80);
+  const name = cleanName(body.name);
   const email = clip(body.email, 160).toLowerCase();
   const passcode = String(body.passcode || '');
   const mode = body.mode === 'guided' ? 'guided' : 'solo';
@@ -518,7 +606,8 @@ async function actionSignup(body, ip, ctx) {
       ...(door.door ? [`Door: ${escapeHtml(course.doors[door.door])}`] : []),
     ],
   });
-  await sendEmail({
+  // Both emails come out of Learn's own small daily budget (sendLearnEmail).
+  await sendLearnEmail({
     to: process.env.EMAIL_TO_OPS || 'hand@handprotocol.org',
     replyTo: email,
     subject: `New HAND Learn signup: ${name}`,
@@ -528,11 +617,13 @@ async function actionSignup(body, ip, ctx) {
       `Course: ${course.title}\n` +
       `Coach dashboard: https://handprotocol.org/learn/coach/\n`,
   });
-  await sendEmail({
+  // Nobody has proved they own this address, so the email carries no text
+  // the sign-up chose beyond a first name cut down to letters.
+  await sendLearnEmail({
     to: email,
     subject: `Welcome to HAND Learn: your ${course.short} course`,
     text:
-      `Hi ${name},\n\n` +
+      `Hi ${greetingName(name)},\n\n` +
       `You're signed up for "${course.title}."\n\n` +
       `Your course home: https://handprotocol.org${courseHomeUrl(course)}\n` +
       `Sign in with this email and the passcode you chose. Your progress and\n` +
@@ -1021,7 +1112,8 @@ async function actionAgentRevoke(learner, body, ctx) {
 
 module.exports = {
   registry, RETIRED, COURSES, LEGACY_COURSE, courseHomeUrl, resolveCourse, legacyTabOf, translateLegacy,
-  courseSummaries, LIMITS, json, clientIp, limit, clip, env, signToken, verifyToken, constantTimeEqual,
+  courseSummaries, LIMITS, json, clientIp, lowerHeaders, networkOf, allowedOrigins, crossSiteRefusal, limit, clip,
+  cleanName, greetingName, sendLearnEmail, env, signToken, verifyToken, constantTimeEqual,
   sb, sbAll, publicLearner, loadState, loadProgressRow, loadEnrollment, upsertEnrollment, parseDoor, missingMigration,
   getLearner, logEvent, touchLastSeen, graduate,
   actionSignup, actionLogin, actionMe, actionView, actionProgress, actionStuck, actionPin, actionUnpin,

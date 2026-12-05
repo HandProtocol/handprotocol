@@ -21,7 +21,7 @@ const lessons = require('./_learn-lessons.json');
 const shared = require('./_learn-shared.js');
 
 const {
-  registry, COURSES, RETIRED, resolveCourse, LIMITS, clientIp, limit, env, sb, loadState, loadProgressRow,
+  registry, COURSES, RETIRED, resolveCourse, LIMITS, clientIp, networkOf, allowedOrigins, limit, env, sb, loadState, loadProgressRow,
   upsertEnrollment, logEvent, touchLastSeen, checkAgentToken, missingMigrationOf,
   actionView, actionProgress, actionStuck,
 } = shared;
@@ -622,12 +622,6 @@ const rpcResult = (id, result, status = 200) => httpJson(status, { jsonrpc: '2.0
 const rpcError = (id, code, message, status = 200, data) =>
   httpJson(status, { jsonrpc: '2.0', id: id === undefined ? null : id, error: { code, message, ...(data ? { data } : {}) } });
 
-function allowedOrigins() {
-  const list = [SITE, 'https://www.handprotocol.org'];
-  for (const name of ['URL', 'DEPLOY_URL', 'DEPLOY_PRIME_URL']) if (env(name)) list.push(env(name).replace(/\/$/, ''));
-  return list;
-}
-
 function bearerOf(headers) {
   const m = /^Bearer\s+(\S+)\s*$/i.exec(String(headers.authorization || ''));
   return m ? m[1] : null;
@@ -749,7 +743,7 @@ exports.handler = async (event) => {
 
   try {
     // Fail closed: a limiter outage must not open the door to token guessing.
-    const ip = clientIp(event);
+    const ip = networkOf(clientIp(event));
     const byIp = await limit(LIMITS.mcpIp, `ip:${ip}`, false);
     if (byIp) return byIp;
     const token = bearerOf(headers);
