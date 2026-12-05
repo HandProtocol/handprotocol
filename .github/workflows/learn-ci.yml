@@ -1,0 +1,34 @@
+name: HAND Learn CI
+
+on:
+  pull_request:
+    paths:
+      - "learn/**"
+      - "web/learn/**"
+      - "netlify/functions/learn-api.js"
+      - ".github/workflows/learn-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "learn/**"
+      - "web/learn/**"
+      - "netlify/functions/learn-api.js"
+      - ".github/workflows/learn-ci.yml"
+  workflow_dispatch:
+
+jobs:
+  test-and-check:
+    name: Test and check the build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The round-trip test reads the hand-written pages from an older commit.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run tests
+        run: node --test learn/tests/*.test.mjs
+      - name: Built pages are up to date
+        run: node learn/build.mjs --check
