@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 05 · SEO basics · HAND Learn</title>
+  <meta name="description" content="How a search engine reads a page, and the plain habits that help a local business: titles and descriptions, headings and place words, one copy of each page, a sitemap and Search Console.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=0894cea6">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+  <script>(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}if(!d&&s.local&&s.local[c])d=s.local[c].door;if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})("local-audit",["rep","owner"]);</script>
+  <style>
+    html[data-door="rep"] [data-door]:not([data-door="rep"]),
+    html[data-door="owner"] [data-door]:not([data-door="owner"]) { display: none !important; }
+  </style>
+</head>
+<body data-lesson="seo-basics" data-course="local-audit">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
+        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/local-audit/">Course home</a>
+        <a class="nav__link" href="/learn/review/">My review list</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+      <div class="lesson-header__crumbs">
+        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 05 of 08</span>
+      </div>
+      <h1>SEO basics</h1>
+      <div class="lesson-header__meta">
+        <span>⏱ About 12 minutes</span>
+        <span>🔎 Plain habits, no magic</span>
+        <span class="lesson-status" data-lesson-status></span>
+        <button class="door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch" hidden>Pick your door</button>
+      </div>
+    </header>
+    <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
+      <p class="door-switch__lead">Pick the door that fits you. A few boxes change; the lessons stay the same.</p>
+      <div class="door-picker__options">
+        <button class="door-picker__option" type="button" data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</button>
+        <button class="door-picker__option" type="button" data-door-choice="owner" aria-pressed="false">I own the business</button>
+      </div>
+      <p class="door-picker__status" role="status" data-door-status></p>
+    </div>
+
+
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+          <a class="btn btn--small btn--ghost" href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</a>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#seo-how-search-reads" data-section-link="seo-how-search-reads">How search reads a page</a></li>
+            <li><a href="#seo-title-description" data-section-link="seo-title-description">Title and description</a></li>
+            <li><a href="#seo-headings-place" data-section-link="seo-headings-place">Headings and place words</a></li>
+            <li><a href="#seo-one-copy" data-section-link="seo-one-copy">One copy of each page</a></li>
+            <li><a href="#seo-sitemap" data-section-link="seo-sitemap">A sitemap</a></li>
+            <li><a href="#seo-structured-data" data-section-link="seo-structured-data">Describing the business in data search engines read</a></li>
+            <li><a href="#seo-search-console" data-section-link="seo-search-console">Search Console</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
+    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+        "SEO" is just short for making a page easy for a search engine to read. For a
+        local business that comes down to a handful of plain habits, none of them magic.
+      </p>
+
+      <section data-pin id="seo-how-search-reads">
+        <h2>How search reads a page</h2>
+        <p>
+          A search engine sends a program (a <strong>crawler</strong>) to visit a site
+          and read it, the way a very fast person would. It looks at the page's title, its
+          description, its headings and its words, follows its links, and notes what the
+          business is and where it works. Then it decides which searches the page fits.
+        </p>
+        <p>
+          The crawler cannot see your intention. It reads what is actually on the page.
+          If the page never says the city, the crawler does not know the city. If the
+          title says "Home", that is what it gets. Most of this module is simply making
+          sure the page says the useful things in the places a crawler looks.
+        </p>
+        <div class="callout callout--teal">
+          <span class="callout__label">Likely, not guaranteed</span>
+          <p>Doing these things makes a page much more likely to be understood and shown
+          for the right searches. Nobody controls the exact order. Be wary of anyone who
+          promises page one.</p>
+        </div>
+      </section>
+
+      <section data-pin id="seo-title-description">
+        <h2>Title and description</h2>
+        <p>
+          The <strong>title</strong> is the blue line in a search result and the label on
+          a browser tab. The <strong>description</strong> is the gray text underneath. The
+          owner writes both once per page, and they do a lot of work.
+        </p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th></th><th>Aim for</th><th>Example shape</th></tr>
+          <tr><td><strong>Title</strong></td><td>About 60 characters. Service, place and business name, with the most important words first.</td><td>Mobile Mechanic in Austin | Name of the Shop</td></tr>
+          <tr><td><strong>Description</strong></td><td>About 150 characters (results show about 160). One or two sentences a searcher would want to click: who it is for, what they get, where.</td><td>Mobile car repair that comes to your driveway in Austin. Call for a same-week visit.</td></tr>
+        </table>
+        </div>
+        <p>
+          Longer ones get cut off. Missing ones leave Google to guess, and it guesses
+          badly. Every page needs its own, never the same line copied across pages.
+        </p>
+        <div data-door="owner"><span class="door-tag">Owner door</span>
+          <ol>
+            <li>On your phone, search your business name plus the city.</li>
+            <li>Find your website in the results.</li>
+            <li>Read its blue title and the gray text under it.</li>
+            <li>Ask: does it say what you do, where, and your name?</li>
+          </ol>
+          <p><strong>Done when</strong> you can say yes to all three, or you have written down what is missing.</p>
+        </div>
+        <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            On HAND engine sites, the title and description are changed in the site's
+            editor under <strong>Search &amp; sharing</strong>, not in the code. The
+            stored copy wins over the defaults in the code, so a code change alone does
+            nothing on a published site.
+          </p>
+          <div class="prompt-card">
+            <div class="prompt-card__bar">
+              <span class="prompt-card__label">Copy into Claude Code: draft a title and description</span>
+              <button class="prompt-card__copy" type="button">Copy</button>
+            </div>
+            <pre>Write a page title (about 60 characters) and a meta description (about 150 characters) for the home page of this business. Use only these facts the owner has confirmed: [name, service, city, one true differentiator]. Put the service and city early in the title. Do not add any claim I have not given you. Give two options for each and the character counts.</pre>
+          </div>
+        </div>
+      </section>
+
+      <section data-pin id="seo-headings-place">
+        <h2>Headings and place words</h2>
+        <p>
+          A page has one <strong>main heading</strong> (the biggest line on the page),
+          and smaller headings under it for each section. The main heading should say
+          what the page is about in the words a customer would use.
+        </p>
+        <ul>
+          <li>One main heading per page, not zero and not three.</li>
+          <li>Smaller headings step down in order, like an outline.</li>
+          <li>The page says its language (the browser does this behind the scenes).</li>
+        </ul>
+        <p>
+          <strong>Place words</strong> matter more for a local business than almost
+          anything else on the page. Say the city, the neighborhoods and the service
+          area in plain sentences, in the title, the main heading and the first
+          paragraph. "We repair phones" says less than "We repair phones in East
+          Austin".
+        </p>
+        <div class="callout callout--rose">
+          <span class="callout__label">Do not guess the place</span>
+          <p>If the page names no city, ask the owner where they work and whether
+          customers come to them, they go to customers, or both. Do not fill in a city
+          or a list of neighborhoods the owner did not give you.</p>
+        </div>
+      </section>
+
+      <section data-pin id="seo-one-copy">
+        <h2>One copy of each page</h2>
+        <p>
+          Search engines get confused when the same page lives at several addresses.
+          All of these should end up at one:
+        </p>
+        <ul>
+          <li><code>http://</code> and <code>https://</code></li>
+          <li>with and without <code>www.</code></li>
+          <li><code>/index.html</code> and the plain address</li>
+          <li>a free preview address (like <code>name.netlify.app</code>) and the real domain</li>
+        </ul>
+        <p>
+          The fix is that every extra address <strong>redirects</strong> (sends the
+          visitor on) to the one true address, and each page names its own true address
+          in a <strong>canonical tag</strong> (a line in the page's hidden header that
+          says "this is the real address of this page"). A missing page should also
+          answer with a real "not found" page, not a blank success page.
+        </p>
+        <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            HAND's baseline treats this as one line: https, canonical tags, no
+            <code>/index.html</code> twin. Retire any old copy of the site once the new
+            one is live, so nobody finds two versions.
+          </p>
+        </div>
+      </section>
+
+      <section data-pin id="seo-sitemap">
+        <h2>A sitemap</h2>
+        <p>
+          A <strong>sitemap</strong> is a plain list of every real page on the site, kept
+          at <code>/sitemap.xml</code>. It tells search engines what exists. It should
+          list every real page and nothing else (no test pages, no redirects).
+          A second small file, <code>robots.txt</code>, tells crawlers what they may
+          read, and should point to the sitemap. Make sure it does not block the whole
+          site by mistake.
+        </p>
+        <div data-door="owner"><span class="door-tag">Owner door</span>
+          <ol>
+            <li>On your phone, open your website address and add <strong>/sitemap.xml</strong> at the end.</li>
+            <li>You should see a list of web addresses, one for each page.</li>
+            <li>Now add <strong>/robots.txt</strong> instead. You should see a few short lines of plain text.</li>
+          </ol>
+          <p><strong>Done when</strong> both open and the sitemap lists your real pages. If either shows "not found" or a normal-looking web page, tell whoever built the site.</p>
+        </div>
+      </section>
+
+      <section data-pin id="seo-structured-data">
+        <h2>Describing the business in data search engines read</h2>
+        <p>
+          Hidden in a page there can be a small block of <strong>structured data</strong>:
+          the business's name, address or service area, phone, hours and links, in a
+          fixed format that crawlers read exactly. It is how a page tells Google "this
+          is a local business, here are its facts". Nobody sees it on screen.
+        </p>
+        <ul>
+          <li>It must hold <strong>true facts only</strong>. No placeholders. No hours
+            or prices that are not real.</li>
+          <li>It must match what the page shows, and what the Business Profile says.</li>
+          <li>It should include links to the business's other profiles (Business
+            Profile, social pages).</li>
+        </ul>
+        <p>
+          The owner does not write this. Whoever builds the site adds it. The owner's
+          part is giving the facts and checking they are right.
+        </p>
+        <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            On HAND engine sites, the facts come from the site config's
+            <code>seo</code> block. Record what the owner confirms with
+            <code>seo.mjs facts &lt;slug&gt; set key=value</code> so the audit checks the page against
+            the same facts, and an unknown one stays a question.
+          </p>
+        </div>
+      </section>
+
+      <section data-pin id="seo-search-console">
+        <h2>Search Console</h2>
+        <p>
+          <strong>Search Console</strong> is Google's free dashboard for a website's
+          owner. It tells you what Google found, what is broken, and which searches
+          brought people in. Setting it up also lets you submit the sitemap.
+        </p>
+        <div data-door="owner"><span class="door-tag">Owner door</span>
+          <ol>
+            <li>Sign in to Google with the business account.</li>
+            <li>Open <strong>search.google.com/search-console</strong> and tap <strong>Add property</strong>.</li>
+            <li>Choose <strong>URL prefix</strong>, paste your site address, and tap <strong>Continue</strong>.</li>
+            <li>Choose <strong>HTML tag</strong> and tap <strong>Copy</strong>.</li>
+            <li>Send the code to whoever runs your site and ask them to publish it.</li>
+            <li>When they say it is live, tap <strong>Verify</strong>.</li>
+            <li>Open <strong>Sitemaps</strong>, type <strong>sitemap.xml</strong>, and tap <strong>Submit</strong>.</li>
+          </ol>
+          <p><strong>Done when</strong> it says "Ownership verified" and the sitemap shows "Success".</p>
+        </div>
+        <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            Walk the owner through it in a session. After the code is published and the
+            sitemap is submitted, re-run the audit. Once the site moves to its own
+            domain, add the new domain as a property too. The tool prints these steps
+            with <code>seo.mjs google &lt;slug&gt;</code> and records each tick with
+            <code>--done=search-console</code>.
+          </p>
+        </div>
+        <p>
+          It is optional but strongly recommended: without it the owner cannot see which
+          searches bring in customers, and Module 08 uses it to tell whether the work paid
+          off.
+        </p>
+      </section>
+
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
+        <div class="checkpoint__head">
+          <p class="eyebrow eyebrow--accent">Checkpoint</p>
+          <h2>Search basics check</h2>
+        </div>
+        <div class="checkpoint__body">
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">1 · A site's home page title is just "Home". What is the problem?</p>
+            <label><input type="radio" name="q1" value="a"> Titles do not matter on small sites</label>
+            <label><input type="radio" name="q1" value="b"> It tells a searcher and a crawler nothing about what the business does or where</label>
+            <label><input type="radio" name="q1" value="c"> It is too long</label>
+            <p class="quiz-q__why">A good title carries the service, the place and the name, in about 60 characters.</p>
+          </div>
+          <div class="quiz-q" data-correct="c">
+            <p class="quiz-q__text">2 · The same page opens at both http:// and https:// and with and without www. What should happen?</p>
+            <label><input type="radio" name="q2" value="a"> Nothing, more addresses are better</label>
+            <label><input type="radio" name="q2" value="b"> Delete the sitemap</label>
+            <label><input type="radio" name="q2" value="c"> Every extra address redirects to one true address</label>
+            <p class="quiz-q__why">One copy of each page keeps search engines from splitting or doubting the site.</p>
+          </div>
+          <div class="quiz-q" data-correct="a">
+            <p class="quiz-q__text">3 · The page does not name a city. What do you do?</p>
+            <label><input type="radio" name="q3" value="a"> Ask the owner where they work, then put it in the title, copy and data</label>
+            <label><input type="radio" name="q3" value="b"> Pick the biggest nearby city</label>
+            <label><input type="radio" name="q3" value="c"> List twenty neighborhoods to be safe</label>
+            <p class="quiz-q__why">A place word is a fact, and an unknown fact is a question for the owner.</p>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">4 · What does Search Console give a business owner?</p>
+            <label><input type="radio" name="q4" value="a"> A guaranteed ranking</label>
+            <label><input type="radio" name="q4" value="b"> What Google found, what is broken, and which searches brought people in</label>
+            <label><input type="radio" name="q4" value="c"> A paid ad slot</label>
+            <p class="quiz-q__why">It is a free dashboard. It reports, it does not promise.</p>
+          </div>
+          <div class="check-list">
+            <label><input type="checkbox"> I read my chosen business's title and description in a search result</label>
+            <label><input type="checkbox"> I opened its <code>/sitemap.xml</code> and noted what I saw</label>
+            <label><input type="checkbox"> I checked whether the page names the city or service area</label>
+            <label data-door="owner"><input type="checkbox"> <span class="door-tag">Owner door</span> I started Search Console for my site</label>
+            <label data-door="rep"><input type="checkbox"> <span class="door-tag">Rep door</span> I know where a title and description are edited on a HAND engine site</label>
+          </div>
+          <div class="checkpoint__actions">
+            <button class="btn btn--primary" data-check type="button">Complete Module 05</button>
+            <span class="checkpoint__result"></span>
+          </div>
+          <div class="lesson-done" data-lesson-done>Module complete. Your progress is saved. Next: listings.</div>
+        </div>
+      </div>
+      <nav class="lesson-nav">
+        <a href="/learn/local-audit/website-basics/" class="lesson-nav--prev">
+          <span class="lesson-nav__dir">← Previous</span>
+          <span class="lesson-nav__title">Module 04 · What a website needs</span>
+        </a>
+        <a href="/learn/local-audit/listings/" class="lesson-nav--next">
+          <span class="lesson-nav__dir">Next →</span>
+          <span class="lesson-nav__title">Module 06 · Listings and consistency</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <button class="stuck-fab" data-stuck-fab type="button">
+    <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
+  </button>
+
+  <div class="modal-backdrop" data-stuck-modal>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
+      <h3>Stuck? That's normal. Let's fix it.</h3>
+      <p data-stuck-intro>
+        Tell us what's happening in your own words: what you tried, what you expected,
+        what you saw instead. A real person at HAND gets this immediately and will reach
+        out.
+      </p>
+      <div class="field">
+        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+      </div>
+      <p data-stuck-done style="display:none">
+        💛 Got it. A real person has been pinged with your note and where you are in the
+        course. They'll reach out soon.
+      </p>
+      <div class="modal__actions">
+        <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/review/">My review list</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=646fd880" defer></script>
+  <script src="/learn/learn-core.js?v=b2b1bff3" defer></script>
+  <script src="/learn/learn.js?v=bf83776e" defer></script>
+</body>
+</html>

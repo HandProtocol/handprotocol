@@ -139,7 +139,7 @@ describe('actions per course', () => {
   });
   test('the same lesson key and anchor in two courses are two rows', async (t) => {
     const reg = fixtureRegistry();
-    reg.courses[1].modules[0].key = '00-welcome';
+    reg.courses.at(-1).modules[0].key = '00-welcome';
     const h2 = setup({ registry: reg });
     t.after(h2.restore);
     const s = await h2.signup();
@@ -370,8 +370,8 @@ describe('coach', () => {
     assert.deepEqual(Object.keys(res.json.lessons), ['start', 'wrap-up']);
     assert.deepEqual(res.json.progress.map((p) => [p.learner_id, p.lesson_key]), [[b.learner.id, 'start']]);
     assert.ok(res.json.events.every((e) => e.course_key === FX));
-    assert.deepEqual(res.json.courses.map((c) => c.key), [LEGACY, FX]);
-    assert.deepEqual(res.json.courses[1].modules.map((m) => m.num), ['00', '01']);
+    assert.deepEqual(res.json.courses.map((c) => c.key), [LEGACY, 'local-audit', FX]);
+    assert.deepEqual(res.json.courses.at(-1).modules.map((m) => m.num), ['00', '01']);
     const fxEnrolled = res.json.enrollments.filter((e) => e.course_key === FX);
     assert.deepEqual(fxEnrolled.map((e) => [e.learner_id, e.door]), [[b.learner.id, 'owner']]);
     assert.equal(res.json.enrollments.filter((e) => e.course_key === LEGACY).length, 2);

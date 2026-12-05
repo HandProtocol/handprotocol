@@ -133,6 +133,134 @@
           "video": null
         }
       ]
+    },
+    {
+      "key": "local-audit",
+      "slug": "local-audit",
+      "status": "draft",
+      "doors": [
+        {
+          "key": "rep",
+          "label": "I help businesses as a HAND rep"
+        },
+        {
+          "key": "owner",
+          "label": "I own the business"
+        }
+      ],
+      "baseline": true,
+      "title": "Get found: a digital audit for local business",
+      "short": "Digital audit",
+      "summary": "A free, human-backed course: learn how people find a local business on their phone, check one real business the same way, and turn what you find into a short plan. For HAND reps and for owners.",
+      "final": "audit-to-action",
+      "mapTagline": "one real audit and a plan at the end",
+      "homeChips": [
+        "⏱ About 10 minutes each",
+        "📱 A phone is enough to start",
+        "🧑‍🤝‍🧑 A real human has your back"
+      ],
+      "modules": [
+        {
+          "key": "start-here",
+          "title": "Start here",
+          "desc": "Pick your door, choose one real business to practice on, and see how the course works.",
+          "summary": "How the course works, the two doors (rep or owner), and what to have ready before you start.",
+          "minutes": 5,
+          "minutesLabel": "About 5 minutes",
+          "tagline": "🚪 Pick your door",
+          "testOut": false,
+          "video": null
+        },
+        {
+          "key": "how-people-find-you",
+          "title": "How people find a local business",
+          "desc": "The two ways people search, the three places that matter, and which one matters most.",
+          "summary": "How people search for a local business on a phone, the three places that decide whether they find it, and what an audit is for.",
+          "minutes": 10,
+          "minutesLabel": "About 10 minutes",
+          "tagline": "📱 A phone is all you need",
+          "testOut": true,
+          "video": null
+        },
+        {
+          "key": "google-business-profile",
+          "title": "Google Business Profile",
+          "desc": "Why it brings more calls than the website, and how to claim it, verify it and keep it true.",
+          "summary": "Why the Business Profile brings more calls than the website, and how to claim it, verify it, fill it in truthfully and keep it current.",
+          "minutes": 12,
+          "minutesLabel": "About 12 minutes",
+          "tagline": "📍 Usually the first thing to fix",
+          "testOut": true,
+          "video": null
+        },
+        {
+          "key": "reviews",
+          "title": "Reviews",
+          "desc": "The real review link, asking everyone, replying well, and never faking or filtering.",
+          "summary": "Why reviews matter, where the real review link comes from, how to ask and reply, and why reviews are never faked or filtered.",
+          "minutes": 10,
+          "minutesLabel": "About 10 minutes",
+          "tagline": "⭐ Ask everyone, fake nothing",
+          "testOut": true,
+          "video": null
+        },
+        {
+          "key": "website-basics",
+          "title": "What a website needs",
+          "desc": "A way to reach you, works on a phone, fast and secure, its own domain, real words.",
+          "summary": "The short list a small business site needs: a true way to reach the business, a page that works on a phone, loads fast and is secure, its own domain, and real words and photos.",
+          "minutes": 10,
+          "minutesLabel": "About 10 minutes",
+          "tagline": "✅ A short checklist",
+          "testOut": true,
+          "video": null
+        },
+        {
+          "key": "seo-basics",
+          "title": "SEO basics",
+          "desc": "How search reads a page: titles, headings, place words, a sitemap and Search Console.",
+          "summary": "How a search engine reads a page, and the plain habits that help a local business: titles and descriptions, headings and place words, one copy of each page, a sitemap and Search Console.",
+          "minutes": 12,
+          "minutesLabel": "About 12 minutes",
+          "tagline": "🔎 Plain habits, no magic",
+          "testOut": true,
+          "video": null
+        },
+        {
+          "key": "listings",
+          "title": "Listings and consistency",
+          "desc": "The same name, address and phone everywhere, and the free listings worth having.",
+          "summary": "Why the name, address and phone must match everywhere, the free listings worth having, and why paid listing packages are skipped.",
+          "minutes": 8,
+          "minutesLabel": "About 8 minutes",
+          "tagline": "📇 Short on purpose",
+          "testOut": true,
+          "video": null
+        },
+        {
+          "key": "run-the-audit",
+          "title": "Run the audit",
+          "desc": "Score one real business with the scorecard, read the result and save what you found.",
+          "summary": "Run the audit scorecard on one real business, read the result, and save what you found.",
+          "minutes": 40,
+          "minutesLabel": "About 30 to 45 minutes",
+          "tagline": "📋 The scorecard, on a real business",
+          "testOut": false,
+          "scorecard": true,
+          "video": null
+        },
+        {
+          "key": "audit-to-action",
+          "title": "From audit to action",
+          "desc": "Turn what you found into a fix order, a 30-day plan and a way to know it worked.",
+          "summary": "Turn the audit into a short plan: the fix order, who does what, a 30-day plan, and how to know it worked.",
+          "minutes": 12,
+          "minutesLabel": "About 12 minutes",
+          "tagline": "🗓 A 30-day plan",
+          "testOut": true,
+          "video": null
+        }
+      ]
     }
   ]
 }

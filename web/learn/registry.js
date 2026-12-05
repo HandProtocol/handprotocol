@@ -302,6 +302,728 @@ window.HAND_LEARN = {
           ]
         }
       ]
+    },
+    {
+      "key": "local-audit",
+      "slug": "local-audit",
+      "title": "Get found: a digital audit for local business",
+      "short": "Digital audit",
+      "status": "draft",
+      "home": "/learn/local-audit/",
+      "doors": [
+        {
+          "key": "rep",
+          "label": "I help businesses as a HAND rep"
+        },
+        {
+          "key": "owner",
+          "label": "I own the business"
+        }
+      ],
+      "baseline": true,
+      "baselineDef": {
+        "intro": "Ten quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+        "questions": [
+          {
+            "id": "b1",
+            "module": "how-people-find-you",
+            "text": "Someone searches \"plumber near me\" on a phone. What usually shows first?",
+            "options": [
+              {
+                "value": "a",
+                "label": "A map with a few businesses, each with a rating and a call button"
+              },
+              {
+                "value": "b",
+                "label": "A list of plumbers' websites"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b2",
+            "module": "google-business-profile",
+            "text": "Has the business claimed and verified its Google Business Profile?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Yes, it says Verified"
+              },
+              {
+                "value": "b",
+                "label": "No, or not yet"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b3",
+            "module": "reviews",
+            "text": "Do you have the business's real review link, the one that opens the review box directly, and do you send it to customers?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Yes, and we send it to every customer"
+              },
+              {
+                "value": "b",
+                "label": "No, or only to some people"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b4",
+            "module": "reviews",
+            "text": "A shop wants to send review requests only to customers who seemed happy. What is that called, and is it allowed?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Fine, it saves the bad ones for private feedback"
+              },
+              {
+                "value": "b",
+                "label": "Review gating, and Google bans it. Ask everyone with the same link."
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
+          },
+          {
+            "id": "b5",
+            "module": "website-basics",
+            "text": "On a phone, can a visitor tap the phone number on the business's website and reach the right number?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Yes, I have checked it myself"
+              },
+              {
+                "value": "b",
+                "label": "No, or there is no website"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b6",
+            "module": "seo-basics",
+            "text": "Does the home page title say what the business does, where, and its name, in about 60 characters?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Yes"
+              },
+              {
+                "value": "b",
+                "label": "No, or there is no website"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b7",
+            "module": "seo-basics",
+            "text": "Is the website set up in Google Search Console, with its sitemap submitted?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Yes"
+              },
+              {
+                "value": "b",
+                "label": "No, or there is no website"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b8",
+            "module": "listings",
+            "text": "Do the business's name, address (or service area) and phone number read exactly the same on Google, Bing, Apple Maps and social media?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Yes, I have checked"
+              },
+              {
+                "value": "b",
+                "label": "No, or I have not looked"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b9",
+            "module": "run-the-audit",
+            "text": "Have you ever audited a local business's online presence and ended with a written list of what to fix?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Yes, more than once"
+              },
+              {
+                "value": "b",
+                "label": "No, never"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b10",
+            "module": "audit-to-action",
+            "text": "You find ten problems. Which one do you fix first?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Whatever keeps people from finding or reaching the business, like a wrong phone number"
+              },
+              {
+                "value": "b",
+                "label": "The link preview image"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          }
+        ]
+      },
+      "scorecardDef": {
+        "areas": [
+          {
+            "key": "profile",
+            "title": "Google Business Profile",
+            "weight": 25,
+            "items": [
+              {
+                "id": "gbp-verified",
+                "text": "Does the business have a Google Business Profile that says Verified, with no \"Claim this business\" link?",
+                "how": "Search the business name plus the city on your phone. Look at the panel or map entry. A verified profile has no claim link, and the owner can open it from their Google account.",
+                "fix": "Claim it or create it, then verify it. Google usually asks for a short video of the outside, the sign or tools, and something only the owner can open.",
+                "module": "google-business-profile"
+              },
+              {
+                "id": "gbp-details-true",
+                "text": "Are the name, category, hours and phone number on the profile correct, and the same as on the website?",
+                "how": "Read the profile next to the website. Call the number once. Compare the hours to what the owner says is true.",
+                "fix": "Correct the profile. If the profile and website disagree, ask the owner which is right before changing either. Never guess hours or a number.",
+                "module": "google-business-profile"
+              },
+              {
+                "id": "gbp-photos-real",
+                "text": "Does the profile show several real photos of the place or the work, and no stock images?",
+                "how": "Open the profile and look at the Photos. Count the real ones. Check that the outside shows the door or sign.",
+                "fix": "Add a handful of real phone photos: outside, inside, the work, the people (with permission).",
+                "module": "google-business-profile"
+              },
+              {
+                "id": "gbp-address-right",
+                "text": "Does the profile show either a real public address, or a service area with the home address hidden?",
+                "how": "On the profile, look at the address line. If customers do not visit the business, it should show the cities served and not a home address.",
+                "fix": "Ask the owner whether customers come to them, they go to customers, or both. For home or mobile businesses, hide the address and list the service area.",
+                "module": "google-business-profile"
+              }
+            ]
+          },
+          {
+            "key": "reviews",
+            "title": "Reviews",
+            "weight": 20,
+            "items": [
+              {
+                "id": "rev-link",
+                "text": "Does the owner have the real review link, and does it open the review box when tapped?",
+                "how": "Ask the owner to send it, or look in the profile under Ask for reviews, then Copy link. Open it on your phone.",
+                "fix": "In the Business Profile, tap Ask for reviews, then Copy link. Save it where it is easy to send.",
+                "module": "reviews"
+              },
+              {
+                "id": "rev-recent",
+                "text": "Does the profile have at least 20 reviews, and at least one from the last three months?",
+                "how": "Open the profile and read the review count and the date of the newest review.",
+                "fix": "Send the review link to every customer after each job, every week. Never pay for reviews, filter who is asked, or write fake ones.",
+                "module": "reviews"
+              },
+              {
+                "id": "rev-replies",
+                "text": "Has the owner replied to the most recent reviews, including any bad ones?",
+                "how": "Open the last five reviews and see whether the business answered.",
+                "fix": "Reply to each in a few short, warm sentences. For a bad review, apologize once, say what you will do, and offer a phone call.",
+                "module": "reviews"
+              },
+              {
+                "id": "rev-site-link",
+                "text": "Does the website link to the Business Profile or the review link, and avoid showing its own reviews as star ratings?",
+                "how": "Look for a \"Leave a review\" link near the contact details. Check that the site quotes reviews as plain text, not a row of stars marked up for search.",
+                "fix": "Add a plain \"Leave a review\" link and a link to the profile. Show real quotes as text. Remove any self-made star markup.",
+                "module": "reviews"
+              }
+            ]
+          },
+          {
+            "key": "reach",
+            "title": "Reaching the business",
+            "weight": 20,
+            "items": [
+              {
+                "id": "reach-contact-path",
+                "text": "Is there at least one real way to contact or book on the website: a phone link, email link, form or booking link?",
+                "how": "Open the site on your phone and try the main button. A button that only scrolls the page does not count.",
+                "fix": "Ask the owner which route they want: a call, a text, an email or a booking link. Add one that really works.",
+                "module": "website-basics"
+              },
+              {
+                "id": "reach-phone-tap",
+                "text": "Is the phone number near the top of the site, and does tapping it start a call?",
+                "how": "On your phone, find the number in the header or first screen and tap it.",
+                "fix": "Show the number in the header or contact section as a tap-to-call link.",
+                "module": "website-basics"
+              },
+              {
+                "id": "reach-phone-true",
+                "text": "Is the phone number the same on the website, the profile and what the owner says it is?",
+                "how": "Compare the digits on the site, the profile and the owner's answer. Call it once.",
+                "fix": "Confirm the number with the owner digit by digit, then fix whichever place is wrong. Never guess a number.",
+                "module": "website-basics"
+              },
+              {
+                "id": "reach-no-leftovers",
+                "text": "Is the site free of placeholder text, \"coming soon\" lines, demo or preview banners, and builder badges?",
+                "how": "Scroll the whole site on your phone, top to bottom, and read every line and the footer.",
+                "fix": "Replace placeholder words with true ones from the owner, or remove the section. Delete demo banners and builder badges.",
+                "module": "website-basics"
+              }
+            ]
+          },
+          {
+            "key": "page",
+            "title": "How search reads the site",
+            "weight": 15,
+            "items": [
+              {
+                "id": "page-title",
+                "text": "Does the home page title say what the business does, where, and its name?",
+                "how": "Search the business name plus the city and read the blue title line, or look at the browser tab. It should be about 60 characters or less.",
+                "fix": "Rewrite it as service, place and name, with the most important words first. Use only facts the owner confirmed.",
+                "module": "seo-basics"
+              },
+              {
+                "id": "page-description",
+                "text": "Is there a short description under the title in search results, about 150 characters, that says who it is for and where?",
+                "how": "Read the gray text under the site's blue title in the search results.",
+                "fix": "Write one or two sentences a searcher would want to click: who it is for, what they get, where.",
+                "module": "seo-basics"
+              },
+              {
+                "id": "page-place",
+                "text": "Does the page say the city or service area in its visible words?",
+                "how": "Read the first screen and the main heading. Look for the city or neighborhoods.",
+                "fix": "Ask the owner where they work, then put it in the title, heading and first paragraph. Do not guess a city.",
+                "module": "seo-basics"
+              },
+              {
+                "id": "page-search-console",
+                "text": "Is the site set up in Google Search Console, with its sitemap submitted and showing Success?",
+                "how": "Ask the owner to open Search Console and check for \"Ownership verified\". Also open yoursite.com/sitemap.xml on your phone: it should list the real pages.",
+                "fix": "Add the site as a URL prefix property, verify it with the HTML tag, then submit sitemap.xml under Sitemaps.",
+                "module": "seo-basics"
+              }
+            ]
+          },
+          {
+            "key": "listings",
+            "title": "Listings elsewhere",
+            "weight": 10,
+            "items": [
+              {
+                "id": "list-match",
+                "text": "Do the name, address (or service area) and phone read exactly the same on the profile, the website and the social pages?",
+                "how": "Open each one and compare the three facts side by side. Look for old numbers, abbreviations and old names.",
+                "fix": "Settle the four listing facts with the owner (place, phone, email, how to book), write them down once, and copy from that note.",
+                "module": "listings"
+              },
+              {
+                "id": "list-bing-apple",
+                "text": "Does the business show up correctly in Bing and in Apple Maps?",
+                "how": "Search the business name in Bing, and in the Maps app on an iPhone. Check the name, phone and hours.",
+                "fix": "Claim Bing Places and Apple Business, importing from the Business Profile. Do not pay for a listing package.",
+                "module": "listings"
+              },
+              {
+                "id": "list-social",
+                "text": "Do the business's social profiles show the same phone and link to the real website?",
+                "how": "Open each social page. Check the phone, hours and website link.",
+                "fix": "Update each profile to the same facts and link it to the website, and link back from the site.",
+                "module": "listings"
+              }
+            ]
+          },
+          {
+            "key": "speed",
+            "title": "Speed and security",
+            "weight": 10,
+            "items": [
+              {
+                "id": "speed-https",
+                "text": "Does the site open with a padlock, even if you start the address with http://?",
+                "how": "Type the address with http:// on your phone. It should switch to https and show a padlock, with no \"Not secure\" warning.",
+                "fix": "Ask whoever runs the site to turn on https and redirect http visitors to it.",
+                "module": "website-basics"
+              },
+              {
+                "id": "speed-phone-layout",
+                "text": "Can you read the first screen on a phone without zooming, with nothing running off the side?",
+                "how": "Open the site on your phone and scroll the page. Look for tiny text or content cut off on the right.",
+                "fix": "The site needs to be set up for phones. Ask whoever built it to fix the layout.",
+                "module": "website-basics"
+              },
+              {
+                "id": "speed-loads",
+                "text": "Does the first screen appear within about three seconds on mobile data?",
+                "how": "Turn off Wi-Fi, open the site, and count. Slow pages are usually caused by large photos.",
+                "fix": "Make the photos smaller (under about 400 KB each) and sized for the screen.",
+                "module": "website-basics"
+              }
+            ]
+          }
+        ]
+      },
+      "final": "audit-to-action",
+      "modules": [
+        {
+          "key": "start-here",
+          "num": "00",
+          "title": "Start here",
+          "url": "/learn/local-audit/start-here/",
+          "testOut": false,
+          "video": null,
+          "sections": [
+            {
+              "id": "what-this-is",
+              "title": "What you will be able to do"
+            },
+            {
+              "id": "pick-a-door",
+              "title": "Pick your door"
+            },
+            {
+              "id": "how-it-works",
+              "title": "How the course works"
+            },
+            {
+              "id": "what-you-need",
+              "title": "What to have ready"
+            }
+          ]
+        },
+        {
+          "key": "how-people-find-you",
+          "num": "01",
+          "title": "How people find a local business",
+          "url": "/learn/local-audit/how-people-find-you/",
+          "testOut": true,
+          "video": null,
+          "sections": [
+            {
+              "id": "find-two-ways",
+              "title": "Two ways people search"
+            },
+            {
+              "id": "find-three-places",
+              "title": "The three places that matter"
+            },
+            {
+              "id": "find-rough-weight",
+              "title": "Which one matters most"
+            },
+            {
+              "id": "find-no-website",
+              "title": "\"But we do not have a website\""
+            },
+            {
+              "id": "find-what-audit-is-for",
+              "title": "What an audit is for"
+            }
+          ]
+        },
+        {
+          "key": "google-business-profile",
+          "num": "02",
+          "title": "Google Business Profile",
+          "url": "/learn/local-audit/google-business-profile/",
+          "testOut": true,
+          "video": null,
+          "sections": [
+            {
+              "id": "gbp-why",
+              "title": "Why it brings more calls than the website"
+            },
+            {
+              "id": "gbp-claim",
+              "title": "Claim it or create it"
+            },
+            {
+              "id": "gbp-verify",
+              "title": "Verify it"
+            },
+            {
+              "id": "gbp-details",
+              "title": "Name, category, hours, phone"
+            },
+            {
+              "id": "gbp-photos",
+              "title": "Photos that are really theirs"
+            },
+            {
+              "id": "gbp-service-area",
+              "title": "Service area, and hiding a home address"
+            },
+            {
+              "id": "gbp-keep-current",
+              "title": "Keep it current"
+            }
+          ]
+        },
+        {
+          "key": "reviews",
+          "num": "03",
+          "title": "Reviews",
+          "url": "/learn/local-audit/reviews/",
+          "testOut": true,
+          "video": null,
+          "sections": [
+            {
+              "id": "reviews-why",
+              "title": "Why reviews matter"
+            },
+            {
+              "id": "reviews-link",
+              "title": "The real review link"
+            },
+            {
+              "id": "reviews-asking",
+              "title": "Asking, and the rule about who you ask"
+            },
+            {
+              "id": "reviews-replying",
+              "title": "Replying, including to a bad one"
+            },
+            {
+              "id": "reviews-never-fake",
+              "title": "Never fake it, and never filter it"
+            }
+          ]
+        },
+        {
+          "key": "website-basics",
+          "num": "04",
+          "title": "What a website needs",
+          "url": "/learn/local-audit/website-basics/",
+          "testOut": true,
+          "video": null,
+          "sections": [
+            {
+              "id": "web-job",
+              "title": "The site's one job"
+            },
+            {
+              "id": "web-reach",
+              "title": "1 · A way to reach you, and a true phone number"
+            },
+            {
+              "id": "web-phone-works",
+              "title": "2 · Works on a phone"
+            },
+            {
+              "id": "web-fast-secure",
+              "title": "3 · Loads fast and is secure"
+            },
+            {
+              "id": "web-own-domain",
+              "title": "4 · Your own domain"
+            },
+            {
+              "id": "web-real-words",
+              "title": "5 · Real words, real photos, nothing left over"
+            },
+            {
+              "id": "web-no-site",
+              "title": "If there is no site yet"
+            }
+          ]
+        },
+        {
+          "key": "seo-basics",
+          "num": "05",
+          "title": "SEO basics",
+          "url": "/learn/local-audit/seo-basics/",
+          "testOut": true,
+          "video": null,
+          "sections": [
+            {
+              "id": "seo-how-search-reads",
+              "title": "How search reads a page"
+            },
+            {
+              "id": "seo-title-description",
+              "title": "Title and description"
+            },
+            {
+              "id": "seo-headings-place",
+              "title": "Headings and place words"
+            },
+            {
+              "id": "seo-one-copy",
+              "title": "One copy of each page"
+            },
+            {
+              "id": "seo-sitemap",
+              "title": "A sitemap"
+            },
+            {
+              "id": "seo-structured-data",
+              "title": "Describing the business in data search engines read"
+            },
+            {
+              "id": "seo-search-console",
+              "title": "Search Console"
+            }
+          ]
+        },
+        {
+          "key": "listings",
+          "num": "06",
+          "title": "Listings and consistency",
+          "url": "/learn/local-audit/listings/",
+          "testOut": true,
+          "video": null,
+          "sections": [
+            {
+              "id": "listings-same-everywhere",
+              "title": "The same name, address and phone everywhere"
+            },
+            {
+              "id": "listings-bing-apple",
+              "title": "Bing Places and Apple Business"
+            },
+            {
+              "id": "listings-free-directories",
+              "title": "Free directories worth having"
+            },
+            {
+              "id": "listings-social",
+              "title": "Social profiles are listings too"
+            },
+            {
+              "id": "listings-do-not-pay",
+              "title": "Do not pay for listing packages"
+            }
+          ]
+        },
+        {
+          "key": "run-the-audit",
+          "num": "07",
+          "title": "Run the audit",
+          "url": "/learn/local-audit/run-the-audit/",
+          "testOut": false,
+          "scorecard": true,
+          "video": null,
+          "sections": [
+            {
+              "id": "audit-pick",
+              "title": "Before you start"
+            },
+            {
+              "id": "audit-scorecard",
+              "title": "Run the scorecard"
+            },
+            {
+              "id": "audit-reading",
+              "title": "Read the result"
+            },
+            {
+              "id": "audit-rep-tool",
+              "title": "Run HAND's audit tool"
+            },
+            {
+              "id": "audit-rep-report",
+              "title": "How to read the report"
+            },
+            {
+              "id": "audit-save",
+              "title": "Save what you found"
+            }
+          ]
+        },
+        {
+          "key": "audit-to-action",
+          "num": "08",
+          "title": "From audit to action",
+          "url": "/learn/local-audit/audit-to-action/",
+          "testOut": true,
+          "video": null,
+          "sections": [
+            {
+              "id": "action-fix-order",
+              "title": "The fix order"
+            },
+            {
+              "id": "action-who",
+              "title": "Who does what"
+            },
+            {
+              "id": "action-30-days",
+              "title": "A 30-day plan"
+            },
+            {
+              "id": "action-know-it-worked",
+              "title": "How to know it worked"
+            },
+            {
+              "id": "action-talk-to-owner",
+              "title": "Talking with an owner about the findings"
+            }
+          ]
+        }
+      ]
     }
   ]
 };

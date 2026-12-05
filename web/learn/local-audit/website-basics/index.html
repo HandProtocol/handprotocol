@@ -1,4 +1,90 @@
-      <p style="font-size:1.0625rem">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 04 · What a website needs · HAND Learn</title>
+  <meta name="description" content="The short list a small business site needs: a true way to reach the business, a page that works on a phone, loads fast and is secure, its own domain, and real words and photos.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=0894cea6">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+  <script>(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}if(!d&&s.local&&s.local[c])d=s.local[c].door;if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})("local-audit",["rep","owner"]);</script>
+  <style>
+    html[data-door="rep"] [data-door]:not([data-door="rep"]),
+    html[data-door="owner"] [data-door]:not([data-door="owner"]) { display: none !important; }
+  </style>
+</head>
+<body data-lesson="website-basics" data-course="local-audit">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
+        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/local-audit/">Course home</a>
+        <a class="nav__link" href="/learn/review/">My review list</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+      <div class="lesson-header__crumbs">
+        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 04 of 08</span>
+      </div>
+      <h1>What a website needs</h1>
+      <div class="lesson-header__meta">
+        <span>⏱ About 10 minutes</span>
+        <span>✅ A short checklist</span>
+        <span class="lesson-status" data-lesson-status></span>
+        <button class="door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch" hidden>Pick your door</button>
+      </div>
+    </header>
+    <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
+      <p class="door-switch__lead">Pick the door that fits you. A few boxes change; the lessons stay the same.</p>
+      <div class="door-picker__options">
+        <button class="door-picker__option" type="button" data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</button>
+        <button class="door-picker__option" type="button" data-door-choice="owner" aria-pressed="false">I own the business</button>
+      </div>
+      <p class="door-picker__status" role="status" data-door-status></p>
+    </div>
+
+
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+          <a class="btn btn--small btn--ghost" href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</a>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#web-job" data-section-link="web-job">The site's one job</a></li>
+            <li><a href="#web-reach" data-section-link="web-reach">1 · A way to reach you, and a true phone number</a></li>
+            <li><a href="#web-phone-works" data-section-link="web-phone-works">2 · Works on a phone</a></li>
+            <li><a href="#web-fast-secure" data-section-link="web-fast-secure">3 · Loads fast and is secure</a></li>
+            <li><a href="#web-own-domain" data-section-link="web-own-domain">4 · Your own domain</a></li>
+            <li><a href="#web-real-words" data-section-link="web-real-words">5 · Real words, real photos, nothing left over</a></li>
+            <li><a href="#web-no-site" data-section-link="web-no-site">If there is no site yet</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
+    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
         A small business site does not need to be fancy. It needs to be true, quick and
         easy to act on from a phone. This module is the checklist for that.
       </p>
@@ -51,7 +137,7 @@
           text readable without zooming, buttons big enough for a thumb, nothing running
           off the side. A page not set up for phones shows a tiny desktop layout.
         </p>
-        <div data-door="owner">
+        <div data-door="owner"><span class="door-tag">Owner door</span>
           <ol>
             <li>On your phone, search for your own business name.</li>
             <li>Tap your website link.</li>
@@ -61,10 +147,10 @@
           </ol>
           <p><strong>Done when</strong> you can find the phone number and call without pinching or zooming.</p>
         </div>
-        <div data-door="rep">
+        <div data-door="rep"><span class="door-tag">Rep door</span>
           <p>
             You can do the same by hand, and the audit tool does it with a browser at
-            phone width (<code>--lab</code>, in Module 8). Do it by hand once on a
+            phone width (<code>--lab</code>, in Module 07). Do it by hand once on a
             real phone anyway: the tool does not feel what a thumb feels.
           </p>
         </div>
@@ -85,7 +171,7 @@
           automatically. A site without it shows "Not secure" in the browser, which
           scares people off.
         </p>
-        <div data-door="owner">
+        <div data-door="owner"><span class="door-tag">Owner door</span>
           <ol>
             <li>Type your website address on your phone, but start it with <strong>http://</strong> (no s).</li>
             <li>Watch the address bar once the page loads.</li>
@@ -110,7 +196,7 @@
           <li>When the address changes, the Business Profile and every social profile
             should be updated to match.</li>
         </ul>
-        <div data-door="rep">
+        <div data-door="rep"><span class="door-tag">Rep door</span>
           <p>
             HAND points an owner's domain at the site and then re-tests. The order
             matters: export anything the old site holds first, then move the domain, then
@@ -146,7 +232,7 @@
           business or a customer quote the owner has not given you. A site full of true,
           plain words beats one full of polished guesses every time.</p>
         </div>
-        <div data-door="rep">
+        <div data-door="rep"><span class="door-tag">Rep door</span>
           <p>
             Placeholder text, demo leftovers and unfinished copy are launch blockers in
             HAND's tool. Check them before the first audit so the report is not mostly
@@ -165,7 +251,7 @@
         </p>
       </section>
 
-      <div class="checkpoint" data-checkpoint>
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
         <div class="checkpoint__head">
           <p class="eyebrow eyebrow--accent">Checkpoint</p>
           <h2>Website basics check</h2>
@@ -197,12 +283,63 @@
             <label><input type="checkbox"> I tapped its phone number and it dialed the right one</label>
             <label><input type="checkbox"> I checked for the padlock and for leftover placeholder text</label>
             <label><input type="checkbox"> I noted whether the page names the city or service area</label>
-            <label data-door="owner"><input type="checkbox"> I wrote down any fact on my site that is out of date</label>
+            <label data-door="owner"><input type="checkbox"> <span class="door-tag">Owner door</span> I wrote down any fact on my site that is out of date</label>
           </div>
           <div class="checkpoint__actions">
-            <button class="btn btn--primary" data-check type="button">Complete Module 05</button>
+            <button class="btn btn--primary" data-check type="button">Complete Module 04</button>
             <span class="checkpoint__result"></span>
           </div>
           <div class="lesson-done" data-lesson-done>Module complete. Your progress is saved. Next: how search reads a page.</div>
         </div>
       </div>
+      <nav class="lesson-nav">
+        <a href="/learn/local-audit/reviews/" class="lesson-nav--prev">
+          <span class="lesson-nav__dir">← Previous</span>
+          <span class="lesson-nav__title">Module 03 · Reviews</span>
+        </a>
+        <a href="/learn/local-audit/seo-basics/" class="lesson-nav--next">
+          <span class="lesson-nav__dir">Next →</span>
+          <span class="lesson-nav__title">Module 05 · SEO basics</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <button class="stuck-fab" data-stuck-fab type="button">
+    <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
+  </button>
+
+  <div class="modal-backdrop" data-stuck-modal>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
+      <h3>Stuck? That's normal. Let's fix it.</h3>
+      <p data-stuck-intro>
+        Tell us what's happening in your own words: what you tried, what you expected,
+        what you saw instead. A real person at HAND gets this immediately and will reach
+        out.
+      </p>
+      <div class="field">
+        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+      </div>
+      <p data-stuck-done style="display:none">
+        💛 Got it. A real person has been pinged with your note and where you are in the
+        course. They'll reach out soon.
+      </p>
+      <div class="modal__actions">
+        <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/review/">My review list</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=646fd880" defer></script>
+  <script src="/learn/learn-core.js?v=b2b1bff3" defer></script>
+  <script src="/learn/learn.js?v=bf83776e" defer></script>
+</body>
+</html>

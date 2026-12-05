@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HAND Learn: Get found: a digital audit for local business</title>
+  <meta name="description" content="A free, human-backed course: learn how people find a local business on their phone, check one real business the same way, and turn what you find into a short plan. For HAND reps and for owners.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=0894cea6">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+  <script>(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}if(!d&&s.local&&s.local[c])d=s.local[c].door;if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})("local-audit",["rep","owner"]);</script>
+  <style>
+    html[data-door="rep"] [data-door]:not([data-door="rep"]),
+    html[data-door="owner"] [data-door]:not([data-door="owner"]) { display: none !important; }
+  </style>
+</head>
+<body data-page="home" data-course="local-audit">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
+        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/review/">My review list</a>
+        <a class="nav__link" href="/" title="HAND Protocol main site">handprotocol.org</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="hero container">
+      <p class="eyebrow eyebrow--accent">A HAND Protocol course · Free</p>
+      <h1 class="hero__title" style="margin-top:14px">Get found: a digital audit for <em>local&nbsp;business</em></h1>
+      <p class="hero__lede">
+        Most people find a plumber, a haircut or a taco on their phone. This course shows
+        you how to check one real business the way they do, see what is in the way, and
+        turn it into a short list of things to fix. A phone is enough to start.
+      </p>
+      <div class="hero__meta">
+        <span>📚 9 modules</span>
+        <span>⏱ About 10 minutes each</span>
+        <span>📱 A phone is enough to start</span>
+        <span>🧑‍🤝‍🧑 A real human has your back</span>
+      </div>
+    </header>
+
+    <section class="door-picker container" data-door-picker hidden aria-labelledby="door-picker-title">
+      <div class="door-picker__card">
+        <p class="eyebrow eyebrow--accent">Pick your door</p>
+        <h2 id="door-picker-title">How are you taking this course?</h2>
+        <p class="door-picker__lead">The lessons are the same for everyone. A few boxes change with your door, and you can switch any time.</p>
+        <div class="door-picker__options">
+          <button class="door-picker__option" type="button" data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</button>
+          <button class="door-picker__option" type="button" data-door-choice="owner" aria-pressed="false">I own the business</button>
+        </div>
+        <p class="door-picker__status" role="status" data-door-status></p>
+      </div>
+    </section>
+
+    <section class="container auth-wrap" id="join">
+      <div>
+        <p class="eyebrow">How this course works</p>
+        <h2 style="margin:8px 0 18px; letter-spacing:-0.022em">Two doors, one set of lessons</h2>
+        <p style="color:var(--color-text-secondary); font-size:1.0313rem; line-height:1.75; margin-bottom:14px">
+          <strong>Rep door:</strong> you help businesses as a HAND rep. You learn each
+          check by hand first, then use HAND's own audit tool and learn how to talk an
+          owner through what it found.
+        </p>
+        <p style="color:var(--color-text-secondary); font-size:1.0313rem; line-height:1.75; margin-bottom:14px">
+          <strong>Owner door:</strong> you own the business. Every step works on your
+          phone with free tools, and nothing needs installing.
+        </p>
+        <p style="color:var(--color-text-secondary); font-size:1.0313rem; line-height:1.75">
+          Your progress saves as you go. On every lesson there is an
+          <strong>"I'm stuck"</strong> button that reaches a real person at HAND, and a
+          pin to keep anything fuzzy on your review list.
+        </p>
+        <blockquote class="pullquote">Nobody builds alone. That's the whole point of HAND.</blockquote>
+      </div>
+
+      <div class="auth-card" data-auth-card>
+        <div class="auth-card__forms">
+          <div class="auth-card__tabs" role="tablist">
+            <button class="auth-card__tab is-active" data-auth-tab="signup" type="button">Create account</button>
+            <button class="auth-card__tab" data-auth-tab="login" type="button">Sign in</button>
+          </div>
+
+          <form data-auth-panel="signup" data-signup-form novalidate>
+            <div class="form-error" role="alert"></div>
+            <div class="field">
+              <label for="su-name">Your name</label>
+              <input id="su-name" name="name" type="text" autocomplete="name" required maxlength="80" placeholder="What should we call you?">
+            </div>
+            <div class="field">
+              <label for="su-email">Email</label>
+              <input id="su-email" name="email" type="email" autocomplete="email" required maxlength="160" placeholder="you@example.com">
+            </div>
+            <div class="field">
+              <label for="su-pass">Choose a passcode</label>
+              <input id="su-pass" name="passcode" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
+              <p class="field__hint">Just for this course. Don't reuse an important password.</p>
+            </div>
+            <div class="field">
+              <label for="su-mode">How are you taking the course?</label>
+              <select id="su-mode" name="mode">
+                <option value="guided">With a HAND guide (someone is helping me)</option>
+                <option value="solo">On my own, at my own pace</option>
+              </select>
+            </div>
+            <div class="hp" aria-hidden="true">
+              <label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+            </div>
+            <button class="btn btn--primary" type="submit" style="width:100%">Start learning, it's free</button>
+            <p class="field__hint" style="margin-top:10px">
+              We use this to save your progress and to know when you need a hand.
+              No spam, ever.
+            </p>
+          </form>
+
+          <form data-auth-panel="login" data-login-form style="display:none" novalidate>
+            <div class="form-error" role="alert"></div>
+            <div class="field">
+              <label for="li-email">Email</label>
+              <input id="li-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+            </div>
+            <div class="field">
+              <label for="li-pass">Passcode</label>
+              <input id="li-pass" name="passcode" type="password" autocomplete="current-password" required>
+            </div>
+            <button class="btn btn--primary" type="submit" style="width:100%">Sign in</button>
+            <p class="field__hint" style="margin-top:10px">
+              Forgot your passcode? Press "I'm stuck" on any lesson or email
+              <a href="mailto:team@handprotocol.org">team@handprotocol.org</a>. A human will sort you out.
+            </p>
+          </form>
+        </div>
+
+        <div class="auth-card__signed">
+          <p class="eyebrow eyebrow--accent">Signed in</p>
+          <h3 style="margin:8px 0 6px">Welcome back, <span data-signed-name>friend</span> 👋</h3>
+          <p style="font-size:0.9063rem; color:var(--color-text-secondary); margin-bottom:18px" data-signed-mode></p>
+          <a class="btn btn--primary" data-resume-link href="/learn/local-audit/start-here/" style="width:100%">Start the course →</a>
+          <button class="btn btn--quiet" data-signout type="button" style="width:100%; margin-top:8px">Sign out</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="baseline container" id="start-here" data-baseline>
+      <div class="baseline__card">
+        <p class="eyebrow eyebrow--accent">Start here · About 3 minutes</p>
+        <h2>What do you already know?</h2>
+        <p class="baseline__intro">Ten quick questions, about two minutes. Nothing is graded. Answer honestly and
+        we will point out the modules you can skim or skip. "Not sure" is a good answer:
+        it tells us where to start.</p>
+        <p class="baseline__privacy">Your answers are visible to the HAND coach who supports you.</p>
+        <button class="btn btn--primary" type="button" data-baseline-start aria-expanded="false" aria-controls="baseline-form">Take the Start here check</button>
+        <form class="baseline__form" id="baseline-form" data-baseline-form hidden novalidate>
+          <fieldset class="baseline__q">
+            <legend>1 · Someone searches "plumber near me" on a phone. What usually shows first?</legend>
+            <label><input type="radio" name="b1" value="a"> A map with a few businesses, each with a rating and a call button</label>
+            <label><input type="radio" name="b1" value="b"> A list of plumbers' websites</label>
+            <label><input type="radio" name="b1" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>2 · Has the business claimed and verified its Google Business Profile?</legend>
+            <label><input type="radio" name="b2" value="a"> Yes, it says Verified</label>
+            <label><input type="radio" name="b2" value="b"> No, or not yet</label>
+            <label><input type="radio" name="b2" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>3 · Do you have the business's real review link, the one that opens the review box directly, and do you send it to customers?</legend>
+            <label><input type="radio" name="b3" value="a"> Yes, and we send it to every customer</label>
+            <label><input type="radio" name="b3" value="b"> No, or only to some people</label>
+            <label><input type="radio" name="b3" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>4 · A shop wants to send review requests only to customers who seemed happy. What is that called, and is it allowed?</legend>
+            <label><input type="radio" name="b4" value="a"> Fine, it saves the bad ones for private feedback</label>
+            <label><input type="radio" name="b4" value="b"> Review gating, and Google bans it. Ask everyone with the same link.</label>
+            <label><input type="radio" name="b4" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>5 · On a phone, can a visitor tap the phone number on the business's website and reach the right number?</legend>
+            <label><input type="radio" name="b5" value="a"> Yes, I have checked it myself</label>
+            <label><input type="radio" name="b5" value="b"> No, or there is no website</label>
+            <label><input type="radio" name="b5" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>6 · Does the home page title say what the business does, where, and its name, in about 60 characters?</legend>
+            <label><input type="radio" name="b6" value="a"> Yes</label>
+            <label><input type="radio" name="b6" value="b"> No, or there is no website</label>
+            <label><input type="radio" name="b6" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>7 · Is the website set up in Google Search Console, with its sitemap submitted?</legend>
+            <label><input type="radio" name="b7" value="a"> Yes</label>
+            <label><input type="radio" name="b7" value="b"> No, or there is no website</label>
+            <label><input type="radio" name="b7" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>8 · Do the business's name, address (or service area) and phone number read exactly the same on Google, Bing, Apple Maps and social media?</legend>
+            <label><input type="radio" name="b8" value="a"> Yes, I have checked</label>
+            <label><input type="radio" name="b8" value="b"> No, or I have not looked</label>
+            <label><input type="radio" name="b8" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>9 · Have you ever audited a local business's online presence and ended with a written list of what to fix?</legend>
+            <label><input type="radio" name="b9" value="a"> Yes, more than once</label>
+            <label><input type="radio" name="b9" value="b"> No, never</label>
+            <label><input type="radio" name="b9" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>10 · You find ten problems. Which one do you fix first?</legend>
+            <label><input type="radio" name="b10" value="a"> Whatever keeps people from finding or reaching the business, like a wrong phone number</label>
+            <label><input type="radio" name="b10" value="b"> The link preview image</label>
+            <label><input type="radio" name="b10" value="c"> Not sure</label>
+          </fieldset>
+          <button class="btn btn--primary" type="submit">See where to start</button>
+        </form>
+        <div class="baseline__result" data-baseline-result tabindex="-1" hidden></div>
+      </div>
+    </section>
+
+    <section class="modules container" id="modules">
+      <div class="modules__head">
+        <p class="eyebrow">The course</p>
+        <h2>Nine modules, one real audit and a plan at the end</h2>
+        <div class="course-progress" data-course-progress>
+          <div class="course-progress__bar"><div class="course-progress__fill"></div></div>
+          <span data-progress-label>0 of 9 modules complete</span>
+        </div>
+      </div>
+
+      <div class="module-list">
+        <a class="module-card" data-lesson="start-here" href="/learn/local-audit/start-here/">
+          <span class="module-card__num">00</span>
+          <span>
+            <span class="module-card__title">Start here</span>
+            <span class="module-card__desc">Pick your door, choose one real business to practice on, and see how the course works.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="how-people-find-you" href="/learn/local-audit/how-people-find-you/">
+          <span class="module-card__num">01</span>
+          <span>
+            <span class="module-card__title">How people find a local business</span>
+            <span class="module-card__desc">The two ways people search, the three places that matter, and which one matters most.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="google-business-profile" href="/learn/local-audit/google-business-profile/">
+          <span class="module-card__num">02</span>
+          <span>
+            <span class="module-card__title">Google Business Profile</span>
+            <span class="module-card__desc">Why it brings more calls than the website, and how to claim it, verify it and keep it true.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="reviews" href="/learn/local-audit/reviews/">
+          <span class="module-card__num">03</span>
+          <span>
+            <span class="module-card__title">Reviews</span>
+            <span class="module-card__desc">The real review link, asking everyone, replying well, and never faking or filtering.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="website-basics" href="/learn/local-audit/website-basics/">
+          <span class="module-card__num">04</span>
+          <span>
+            <span class="module-card__title">What a website needs</span>
+            <span class="module-card__desc">A way to reach you, works on a phone, fast and secure, its own domain, real words.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="seo-basics" href="/learn/local-audit/seo-basics/">
+          <span class="module-card__num">05</span>
+          <span>
+            <span class="module-card__title">SEO basics</span>
+            <span class="module-card__desc">How search reads a page: titles, headings, place words, a sitemap and Search Console.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="listings" href="/learn/local-audit/listings/">
+          <span class="module-card__num">06</span>
+          <span>
+            <span class="module-card__title">Listings and consistency</span>
+            <span class="module-card__desc">The same name, address and phone everywhere, and the free listings worth having.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="run-the-audit" href="/learn/local-audit/run-the-audit/">
+          <span class="module-card__num">07</span>
+          <span>
+            <span class="module-card__title">Run the audit</span>
+            <span class="module-card__desc">Score one real business with the scorecard, read the result and save what you found.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="audit-to-action" href="/learn/local-audit/audit-to-action/">
+          <span class="module-card__num">08</span>
+          <span>
+            <span class="module-card__title">From audit to action</span>
+            <span class="module-card__desc">Turn what you found into a fix order, a 30-day plan and a way to know it worked.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/review/">My review list</a> · <a href="/learn/coach/">Coach view</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=646fd880" defer></script>
+  <script src="/learn/learn-core.js?v=b2b1bff3" defer></script>
+  <script src="/learn/learn.js?v=bf83776e" defer></script>
+</body>
+</html>

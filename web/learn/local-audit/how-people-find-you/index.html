@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 01 · How people find a local business · HAND Learn</title>
+  <meta name="description" content="How people search for a local business on a phone, the three places that decide whether they find it, and what an audit is for.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=0894cea6">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+  <script>(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}if(!d&&s.local&&s.local[c])d=s.local[c].door;if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})("local-audit",["rep","owner"]);</script>
+  <style>
+    html[data-door="rep"] [data-door]:not([data-door="rep"]),
+    html[data-door="owner"] [data-door]:not([data-door="owner"]) { display: none !important; }
+  </style>
+</head>
+<body data-lesson="how-people-find-you" data-course="local-audit">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
+        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/local-audit/">Course home</a>
+        <a class="nav__link" href="/learn/review/">My review list</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+      <div class="lesson-header__crumbs">
+        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 01 of 08</span>
+      </div>
+      <h1>How people find a local business</h1>
+      <div class="lesson-header__meta">
+        <span>⏱ About 10 minutes</span>
+        <span>📱 A phone is all you need</span>
+        <span class="lesson-status" data-lesson-status></span>
+        <button class="door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch" hidden>Pick your door</button>
+      </div>
+    </header>
+    <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
+      <p class="door-switch__lead">Pick the door that fits you. A few boxes change; the lessons stay the same.</p>
+      <div class="door-picker__options">
+        <button class="door-picker__option" type="button" data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</button>
+        <button class="door-picker__option" type="button" data-door-choice="owner" aria-pressed="false">I own the business</button>
+      </div>
+      <p class="door-picker__status" role="status" data-door-status></p>
+    </div>
+
+
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+          <a class="btn btn--small btn--ghost" href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</a>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#find-two-ways" data-section-link="find-two-ways">Two ways people search</a></li>
+            <li><a href="#find-three-places" data-section-link="find-three-places">The three places that matter</a></li>
+            <li><a href="#find-rough-weight" data-section-link="find-rough-weight">Which one matters most</a></li>
+            <li><a href="#find-no-website" data-section-link="find-no-website">"But we do not have a website"</a></li>
+            <li><a href="#find-what-audit-is-for" data-section-link="find-what-audit-is-for">What an audit is for</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
+    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+        Before you can check whether a business is easy to find, you need to know how
+        people actually look. It is less mysterious than it sounds.
+      </p>
+
+      <section data-pin id="find-two-ways">
+        <h2>Two ways people search</h2>
+        <p>
+          Someone needs a taco truck, a dog groomer or a roofer. They pick up a phone and
+          type or say something like "tacos near me" or "dog groomer East Austin". What
+          comes back is usually two different things on one screen:
+        </p>
+        <ul>
+          <li><strong>The map results.</strong> A small map with three businesses under
+            it, each with a star rating, a phone button and a directions button. This is
+            sometimes called the <strong>local pack</strong>.</li>
+          <li><strong>The web results.</strong> A list of websites underneath, the way
+            search worked before maps.</li>
+        </ul>
+        <p>
+          The map results come first on a phone, and for a local business they are where
+          most of the calls come from. The businesses in the map results are not websites.
+          They are <strong>Business Profiles</strong>, free listings that Google keeps for
+          every place that serves customers. We will come back to this.
+        </p>
+        <div class="callout callout--teal">
+          <span class="callout__label">Try it now</span>
+          <p>On your phone, search for what your chosen business does, plus the
+          neighborhood: for example "plumber Austin". Look at the first thing on the
+          screen. Is it a map with three businesses? Is your business one of them?</p>
+        </div>
+      </section>
+
+      <section data-pin id="find-three-places">
+        <h2>The three places that matter</h2>
+        <p>
+          For a small local business, almost everything comes down to three places. A
+          person checks one, two or all three before they decide.
+        </p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th>Place</th><th>What it is</th><th>What people do there</th></tr>
+          <tr><td><strong>Business Profile</strong></td><td>The free Google listing: the map entry and the panel on the right (or top, on a phone) when you search a business name</td><td>Call, get directions, check hours, look at photos</td></tr>
+          <tr><td><strong>Website</strong></td><td>The business's own pages, on its own web address</td><td>Read what it does, see prices or a menu, book, send a message</td></tr>
+          <tr><td><strong>Reviews</strong></td><td>What customers said, mostly on the Business Profile</td><td>Decide whether to trust you</td></tr>
+        </table>
+        </div>
+        <p>
+          The three feed each other. A website with no Business Profile is hard to find
+          on a map. A Business Profile with no reviews is hard to trust. A review
+          pointing to a phone number that is wrong on the website is a lost customer.
+        </p>
+        <p>
+          One more group exists around these three: <strong>listings</strong>, meaning
+          every other place the business's name and phone number appear (Bing, Apple Maps,
+          Yelp, social media, directories). They matter less, but they should agree with
+          each other. Module 06 covers them.
+        </p>
+      </section>
+
+      <section data-pin id="find-rough-weight">
+        <h2>Which one matters most</h2>
+        <p>
+          Nobody outside Google knows the exact recipe, and it changes. But people who
+          study local search survey it every year, and the rough picture has stayed
+          steady: for a local business, the Business Profile counts most, reviews come
+          next, and the website and the rest of the listings trail behind.
+        </p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th>What</th><th>How much it counts for map results</th></tr>
+          <tr><td>Business Profile (category, completeness, details)</td><td>Counts most</td></tr>
+          <tr><td>Reviews (how many, how recent, how good)</td><td>Counts next</td></tr>
+          <tr><td>Listings elsewhere ("citations")</td><td>Counts least of the three</td></tr>
+        </table>
+        </div>
+        <p>
+          Treat this order as <strong>rough</strong>. It comes from a yearly survey of
+          local-search specialists (the Local Search Ranking Factors survey), not from
+          Google, and the details shift a little from year to year. The shape is what to remember: profile first, reviews second,
+          listings a distant third. That is why this course spends two full modules on
+          the profile and reviews before it gets to the website.
+        </p>
+        <p>
+          The website still matters. Many people click through to it, and a site that is
+          broken or missing a phone number loses the customer the profile just won. It
+          just comes after the profile and the reviews when you decide what to fix first.
+        </p>
+      </section>
+
+      <section data-pin id="find-no-website">
+        <h2>"But we do not have a website"</h2>
+        <p>
+          Plenty of good small businesses run on a Business Profile and an Instagram
+          page. HAND's outreach tools sort a business's website into three groups, and
+          this is a handy way to think about it:
+        </p>
+        <ul>
+          <li><strong>None.</strong> The Business Profile lists no website at all.</li>
+          <li><strong>Poor.</strong> The "website" link goes to a social page, a link
+            list or a page on a booking or ordering service, not a site the business
+            owns.</li>
+          <li><strong>OK.</strong> The link goes to the business's own site.</li>
+        </ul>
+        <p>
+          A business in the first two groups is not failing. It just has an easy,
+          large win available. Everything else in this course still applies: the profile
+          and reviews do most of the work either way.
+        </p>
+        <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            When you size up a business before you contact the owner, look at its
+            Business Profile first and note which of the three groups it falls in. It
+            tells you what the first conversation will be about.
+          </p>
+        </div>
+      </section>
+
+      <section data-pin id="find-what-audit-is-for">
+        <h2>What an audit is for</h2>
+        <p>
+          An audit is a short, honest look at the three places, ending in a list. It is
+          not a grade for its own sake and it is not a sales pitch. It answers three
+          questions:
+        </p>
+        <ol>
+          <li><strong>Can people find the business?</strong> Does it show up when they
+            search?</li>
+          <li><strong>Can they reach it?</strong> Is there a true phone number, correct
+            hours, a way to book or write, that works on a phone?</li>
+          <li><strong>Do they trust it?</strong> Are there recent reviews, real photos,
+            and nothing broken or half-finished?</li>
+        </ol>
+        <p>
+          The output is the fix list in Module 08: what to do first, who does it, and how
+          to tell whether it worked. Everything in between exists so that list is true.
+        </p>
+        <div data-door="owner"><span class="door-tag">Owner door</span>
+          <p>
+            You are the best person to audit your own business because you know the
+            facts. The trade-off: it is harder to see what a stranger sees. Do the
+            "Try it now" search from Section 1 on a friend's phone as well as your own
+            and watch what they tap.
+          </p>
+        </div>
+      </section>
+
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
+        <div class="checkpoint__head">
+          <p class="eyebrow eyebrow--accent">Checkpoint</p>
+          <h2>How people find you</h2>
+        </div>
+        <div class="checkpoint__body">
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">1 · When someone on a phone searches "dog groomer near me", what usually shows first?</p>
+            <label><input type="radio" name="q1" value="a"> A list of the groomers' websites</label>
+            <label><input type="radio" name="q1" value="b"> A map with a few businesses, each with a rating and a call button</label>
+            <label><input type="radio" name="q1" value="c"> Ads from the biggest national chains only</label>
+            <p class="quiz-q__why">The map results sit above the web list on a phone. Those entries are Business Profiles, not websites.</p>
+          </div>
+          <div class="quiz-q" data-correct="c">
+            <p class="quiz-q__text">2 · For a local business, which order matches the rough weights in this lesson, most important first?</p>
+            <label><input type="radio" name="q2" value="a"> Listings, website, Business Profile</label>
+            <label><input type="radio" name="q2" value="b"> Website, listings, reviews</label>
+            <label><input type="radio" name="q2" value="c"> Business Profile, reviews, listings</label>
+            <p class="quiz-q__why">Profile first, reviews second, listings a distant third. The survey is rough, but the order holds.</p>
+          </div>
+          <div class="quiz-q" data-correct="a">
+            <p class="quiz-q__text">3 · A business has no website. What is the right conclusion?</p>
+            <label><input type="radio" name="q3" value="a"> It has a large, easy win available, and the profile and reviews still matter most</label>
+            <label><input type="radio" name="q3" value="b"> There is nothing to audit</label>
+            <label><input type="radio" name="q3" value="c"> It should buy a listing package first</label>
+            <p class="quiz-q__why">No website is a common starting point, not a failure. The three places still apply.</p>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">4 · What does a good audit end with?</p>
+            <label><input type="radio" name="q4" value="a"> A score to put on a poster</label>
+            <label><input type="radio" name="q4" value="b"> A short list of fixes, in order, with who does what</label>
+            <label><input type="radio" name="q4" value="c"> A promise of page one</label>
+            <p class="quiz-q__why">The audit exists to produce the fix list. No one can promise a ranking.</p>
+          </div>
+          <div class="check-list">
+            <label><input type="checkbox"> I searched for my chosen business's type plus its area on a phone</label>
+            <label><input type="checkbox"> I noted whether the business shows in the map results</label>
+            <label><input type="checkbox"> I noted which group its website falls in: none, poor or OK</label>
+          </div>
+          <div class="checkpoint__actions">
+            <button class="btn btn--primary" data-check type="button">Complete Module 01</button>
+            <span class="checkpoint__result"></span>
+          </div>
+          <div class="lesson-done" data-lesson-done>Module complete. Your progress is saved. Next: the Business Profile.</div>
+        </div>
+      </div>
+      <nav class="lesson-nav">
+        <a href="/learn/local-audit/start-here/" class="lesson-nav--prev">
+          <span class="lesson-nav__dir">← Previous</span>
+          <span class="lesson-nav__title">Module 00 · Start here</span>
+        </a>
+        <a href="/learn/local-audit/google-business-profile/" class="lesson-nav--next">
+          <span class="lesson-nav__dir">Next →</span>
+          <span class="lesson-nav__title">Module 02 · Google Business Profile</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <button class="stuck-fab" data-stuck-fab type="button">
+    <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
+  </button>
+
+  <div class="modal-backdrop" data-stuck-modal>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
+      <h3>Stuck? That's normal. Let's fix it.</h3>
+      <p data-stuck-intro>
+        Tell us what's happening in your own words: what you tried, what you expected,
+        what you saw instead. A real person at HAND gets this immediately and will reach
+        out.
+      </p>
+      <div class="field">
+        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+      </div>
+      <p data-stuck-done style="display:none">
+        💛 Got it. A real person has been pinged with your note and where you are in the
+        course. They'll reach out soon.
+      </p>
+      <div class="modal__actions">
+        <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/review/">My review list</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=646fd880" defer></script>
+  <script src="/learn/learn-core.js?v=b2b1bff3" defer></script>
+  <script src="/learn/learn.js?v=bf83776e" defer></script>
+</body>
+</html>

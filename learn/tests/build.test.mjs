@@ -112,7 +112,9 @@ describe('round trip against the hand-written pages', () => {
   }
 
   test('every declared text fix is used by some page', () => {
-    const pages = [...outputs.keys()].filter((k) => k.endsWith('.html'));
+    // Pages that existed at the legacy commit: today's course, its home, review and coach.
+    const pages = [...course.modules.map((m) => modulePagePath(course, m)),
+      'web/learn/index.html', 'web/learn/review/index.html', 'web/learn/coach/index.html'];
     const all = pages.map((rel) => norm(legacy(rel))).join('\n');
     for (const d of DECLARED_DIFFERENCES) {
       for (const [before] of d.fix || []) assert.ok(all.includes(norm(before)), `unused fix: ${before}`);
@@ -137,7 +139,8 @@ describe('generated chrome', () => {
       'registry.js': stamp(outputs.get('web/learn/registry.js')),
     };
     const pages = [...outputs.keys()].filter((k) => k.endsWith('.html'));
-    assert.equal(pages.length, 12);
+    // Each course's modules and home, plus review and coach.
+    assert.equal(pages.length, reg.courses.reduce((n, c) => n + c.modules.length + 1, 0) + 2);
     for (const rel of pages) {
       const html = outputs.get(rel);
       for (const [name, hash] of Object.entries(want)) {

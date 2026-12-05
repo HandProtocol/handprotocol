@@ -22,8 +22,8 @@ describe('the committed registry', () => {
     assert.deepEqual(validateRegistry(REAL), []);
     assert.ok(loadRegistry(REPO));
   });
-  test('one course, today\'s key, flat URLs, the nine module keys in order', () => {
-    assert.equal(REAL.courses.length, 1);
+  test('today\'s course first: its key, flat URLs, the nine module keys in order', () => {
+    assert.equal(REAL.courses[0].key, 'claude-code-101');
     const c = defaultCourse(REAL);
     assert.equal(c.key, 'claude-code-101');
     assert.equal(c.legacyFlatUrls, true);
@@ -77,7 +77,7 @@ describe('validation errors', () => {
   test('a second nested course with its own keys is fine', () => {
     assert.equal(errs((r) => {
       const c = JSON.parse(JSON.stringify(r.courses[0]));
-      c.key = 'local-audit'; c.slug = 'local-audit'; delete c.legacyFlatUrls;
+      c.key = 'another-course'; c.slug = 'another-course'; delete c.legacyFlatUrls;
       c.modules = c.modules.slice(0, 2).map((m, i) => ({ ...m, key: ['setup', 'findings'][i] }));
       c.final = 'findings';
       r.courses.push(c);
@@ -116,10 +116,10 @@ describe('validation errors', () => {
   test('course homes: /learn/ for the default while it is the only live course, else /learn/<slug>/', () => {
     const draft = fixtureRegistry();
     assert.equal(courseHomeUrl(draft, draft.courses[0]), '/learn/');
-    assert.equal(courseHomeUrl(draft, draft.courses[1]), `/learn/${FIXTURE_COURSE.slug}/`);
+    assert.equal(courseHomeUrl(draft, draft.courses.at(-1)), `/learn/${FIXTURE_COURSE.slug}/`);
     const live = fixtureRegistry({ live: true });
     assert.equal(courseHomeUrl(live, live.courses[0]), '/learn/claude-code-101/');
-    assert.equal(courseHomeUrl(live, live.courses[1]), `/learn/${FIXTURE_COURSE.slug}/`);
+    assert.equal(courseHomeUrl(live, live.courses.at(-1)), `/learn/${FIXTURE_COURSE.slug}/`);
   });
   test('loadRegistry fails with every problem listed', () => {
     const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'learn-reg-'));

@@ -1,4 +1,90 @@
-      <p style="font-size:1.0625rem">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 02 · Google Business Profile · HAND Learn</title>
+  <meta name="description" content="Why the Business Profile brings more calls than the website, and how to claim it, verify it, fill it in truthfully and keep it current.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=0894cea6">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+  <script>(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}if(!d&&s.local&&s.local[c])d=s.local[c].door;if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})("local-audit",["rep","owner"]);</script>
+  <style>
+    html[data-door="rep"] [data-door]:not([data-door="rep"]),
+    html[data-door="owner"] [data-door]:not([data-door="owner"]) { display: none !important; }
+  </style>
+</head>
+<body data-lesson="google-business-profile" data-course="local-audit">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
+        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/local-audit/">Course home</a>
+        <a class="nav__link" href="/learn/review/">My review list</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+      <div class="lesson-header__crumbs">
+        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 02 of 08</span>
+      </div>
+      <h1>Google Business Profile</h1>
+      <div class="lesson-header__meta">
+        <span>⏱ About 12 minutes</span>
+        <span>📍 Usually the first thing to fix</span>
+        <span class="lesson-status" data-lesson-status></span>
+        <button class="door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch" hidden>Pick your door</button>
+      </div>
+    </header>
+    <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
+      <p class="door-switch__lead">Pick the door that fits you. A few boxes change; the lessons stay the same.</p>
+      <div class="door-picker__options">
+        <button class="door-picker__option" type="button" data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</button>
+        <button class="door-picker__option" type="button" data-door-choice="owner" aria-pressed="false">I own the business</button>
+      </div>
+      <p class="door-picker__status" role="status" data-door-status></p>
+    </div>
+
+
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+          <a class="btn btn--small btn--ghost" href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</a>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#gbp-why" data-section-link="gbp-why">Why it brings more calls than the website</a></li>
+            <li><a href="#gbp-claim" data-section-link="gbp-claim">Claim it or create it</a></li>
+            <li><a href="#gbp-verify" data-section-link="gbp-verify">Verify it</a></li>
+            <li><a href="#gbp-details" data-section-link="gbp-details">Name, category, hours, phone</a></li>
+            <li><a href="#gbp-photos" data-section-link="gbp-photos">Photos that are really theirs</a></li>
+            <li><a href="#gbp-service-area" data-section-link="gbp-service-area">Service area, and hiding a home address</a></li>
+            <li><a href="#gbp-keep-current" data-section-link="gbp-keep-current">Keep it current</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
+    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
         The Business Profile is the single most useful free thing a local business can
         have online. It is the one you will fix first more often than any other.
       </p>
@@ -36,7 +122,7 @@
           duplicates can mislead customers, and a duplicate may not show in Search or
           Maps at all.
         </p>
-        <div data-door="owner">
+        <div data-door="owner"><span class="door-tag">Owner door</span>
           <ol>
             <li>Open <strong>business.google.com</strong> in your phone's browser and sign in with the Google account the business will use.</li>
             <li>Tap <strong>Manage now</strong>.</li>
@@ -47,7 +133,7 @@
           </ol>
           <p><strong>Done when</strong> your business name and category show in your Business Profile screen.</p>
         </div>
-        <div data-door="rep">
+        <div data-door="rep"><span class="door-tag">Rep door</span>
           <p>
             Do the claim with the owner, not for them. Google wants the owner to confirm
             who they are, and the profile should stay in the owner's name. Prepare the
@@ -81,7 +167,7 @@
           <li>The sign, or the tools of the trade.</li>
           <li>Something only the owner can open, such as a lock, a till or a back room.</li>
         </ul>
-        <div data-door="owner">
+        <div data-door="owner"><span class="door-tag">Owner door</span>
           <ol>
             <li>Tap <strong>Verify</strong> when Google offers it.</li>
             <li>Choose the video option if you are given a choice.</li>
@@ -124,7 +210,7 @@
           you do not know it, that is a question for the owner. A wrong phone number on a
           live profile is the one mistake that costs real customers the same day.</p>
         </div>
-        <div data-door="rep">
+        <div data-door="rep"><span class="door-tag">Rep door</span>
           <p>
             Keep the name, phone and city exactly the same as on the website. If you
             find a mismatch, ask the owner which one is correct before you change either.
@@ -160,7 +246,7 @@
           This keeps a home address private and still lets the business show up for
           people nearby. The owner chooses it during setup, and can change it later.
         </p>
-        <div data-door="owner">
+        <div data-door="owner"><span class="door-tag">Owner door</span>
           <ol>
             <li>In your Business Profile, tap <strong>Edit profile</strong>, then <strong>Location</strong>.</li>
             <li>Next to <strong>Business location</strong>, tap <strong>Edit</strong>. If customers do not come to you, turn off <strong>Show business address to customers</strong> and save.</li>
@@ -168,7 +254,7 @@
           </ol>
           <p><strong>Done when</strong> a search for your business no longer shows your home address. Changes can take a day or two to show.</p>
         </div>
-        <div data-door="rep">
+        <div data-door="rep"><span class="door-tag">Rep door</span>
           <p>
             Ask the owner plainly: "Do customers come to you, do you go to them, or
             both?" The answer decides whether the address is public. Do not decide for
@@ -188,7 +274,7 @@
             changes.</li>
           <li><strong>Photos.</strong> Add a few new ones when something changes (a new
             sign, a finished job).</li>
-          <li><strong>Reviews.</strong> Reply to new ones. Module 4 covers this.</li>
+          <li><strong>Reviews.</strong> Reply to new ones. Module 03 covers this.</li>
           <li><strong>Booking or website link.</strong> If the address changes, update it
             here too.</li>
         </ul>
@@ -198,7 +284,7 @@
         </p>
       </section>
 
-      <div class="checkpoint" data-checkpoint>
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
         <div class="checkpoint__head">
           <p class="eyebrow eyebrow--accent">Checkpoint</p>
           <h2>Business Profile check</h2>
@@ -229,13 +315,64 @@
             <label><input type="checkbox"> I searched my chosen business's name and found out whether a profile exists</label>
             <label><input type="checkbox"> I know whether it is claimed and verified</label>
             <label><input type="checkbox"> I compared its name, phone and hours to what the owner says is true</label>
-            <label data-door="owner"><input type="checkbox"> I started or finished claiming my own profile</label>
-            <label data-door="rep"><input type="checkbox"> I drafted the category, service area and description for a profile session</label>
+            <label data-door="owner"><input type="checkbox"> <span class="door-tag">Owner door</span> I started or finished claiming my own profile</label>
+            <label data-door="rep"><input type="checkbox"> <span class="door-tag">Rep door</span> I drafted the category, service area and description for a profile session</label>
           </div>
           <div class="checkpoint__actions">
-            <button class="btn btn--primary" data-check type="button">Complete Module 03</button>
+            <button class="btn btn--primary" data-check type="button">Complete Module 02</button>
             <span class="checkpoint__result"></span>
           </div>
           <div class="lesson-done" data-lesson-done>Module complete. Your progress is saved. Next: reviews.</div>
         </div>
       </div>
+      <nav class="lesson-nav">
+        <a href="/learn/local-audit/how-people-find-you/" class="lesson-nav--prev">
+          <span class="lesson-nav__dir">← Previous</span>
+          <span class="lesson-nav__title">Module 01 · How people find a local business</span>
+        </a>
+        <a href="/learn/local-audit/reviews/" class="lesson-nav--next">
+          <span class="lesson-nav__dir">Next →</span>
+          <span class="lesson-nav__title">Module 03 · Reviews</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <button class="stuck-fab" data-stuck-fab type="button">
+    <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
+  </button>
+
+  <div class="modal-backdrop" data-stuck-modal>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
+      <h3>Stuck? That's normal. Let's fix it.</h3>
+      <p data-stuck-intro>
+        Tell us what's happening in your own words: what you tried, what you expected,
+        what you saw instead. A real person at HAND gets this immediately and will reach
+        out.
+      </p>
+      <div class="field">
+        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+      </div>
+      <p data-stuck-done style="display:none">
+        💛 Got it. A real person has been pinged with your note and where you are in the
+        course. They'll reach out soon.
+      </p>
+      <div class="modal__actions">
+        <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/review/">My review list</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=646fd880" defer></script>
+  <script src="/learn/learn-core.js?v=b2b1bff3" defer></script>
+  <script src="/learn/learn.js?v=bf83776e" defer></script>
+</body>
+</html>

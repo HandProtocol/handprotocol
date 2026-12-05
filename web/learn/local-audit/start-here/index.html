@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Module 00 · Start here · HAND Learn</title>
+  <meta name="description" content="How the course works, the two doors (rep or owner), and what to have ready before you start.">
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/learn/style.css?v=0894cea6">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+  <script>(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}if(!d&&s.local&&s.local[c])d=s.local[c].door;if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})("local-audit",["rep","owner"]);</script>
+  <style>
+    html[data-door="rep"] [data-door]:not([data-door="rep"]),
+    html[data-door="owner"] [data-door]:not([data-door="owner"]) { display: none !important; }
+  </style>
+</head>
+<body data-lesson="start-here" data-course="local-audit">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
+        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/local-audit/">Course home</a>
+        <a class="nav__link" href="/learn/review/">My review list</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+      <div class="lesson-header__crumbs">
+        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Module 00 of 08</span>
+      </div>
+      <h1>Start here</h1>
+      <div class="lesson-header__meta">
+        <span>⏱ About 5 minutes</span>
+        <span>🚪 Pick your door</span>
+        <span class="lesson-status" data-lesson-status></span>
+        <button class="door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch" hidden>Pick your door</button>
+      </div>
+    </header>
+    <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
+      <p class="door-switch__lead">Pick the door that fits you. A few boxes change; the lessons stay the same.</p>
+      <div class="door-picker__options">
+        <button class="door-picker__option" type="button" data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</button>
+        <button class="door-picker__option" type="button" data-door-choice="owner" aria-pressed="false">I own the business</button>
+      </div>
+      <p class="door-picker__status" role="status" data-door-status></p>
+    </div>
+
+    <section class="door-picker container container--doc" data-door-picker hidden aria-labelledby="door-picker-title">
+      <div class="door-picker__card">
+        <p class="eyebrow eyebrow--accent">Pick your door</p>
+        <h2 id="door-picker-title">How are you taking this course?</h2>
+        <p class="door-picker__lead">The lessons are the same for everyone. A few boxes change with your door, and you can switch any time.</p>
+        <div class="door-picker__options">
+          <button class="door-picker__option" type="button" data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</button>
+          <button class="door-picker__option" type="button" data-door-choice="owner" aria-pressed="false">I own the business</button>
+        </div>
+        <p class="door-picker__status" role="status" data-door-status></p>
+      </div>
+    </section>
+
+
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#what-this-is" data-section-link="what-this-is">What you will be able to do</a></li>
+            <li><a href="#pick-a-door" data-section-link="pick-a-door">Pick your door</a></li>
+            <li><a href="#how-it-works" data-section-link="how-it-works">How the course works</a></li>
+            <li><a href="#what-you-need" data-section-link="what-you-need">What to have ready</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
+    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+        Most people who need a plumber, a haircut or a taco search on their phone and
+        call the first place that looks real. This course teaches you to look at one
+        small local business the way those people do, find what is in the way, and turn
+        it into a short list of things to fix.
+      </p>
+
+      <section data-pin id="what-this-is">
+        <h2>What you will be able to do</h2>
+        <p>
+          By the end you will have run a plain <strong>digital audit</strong> (a
+          check-up of how easily people can find and reach a business online) on one
+          real business, and written a 30-day action list from it. No jargon needed.
+          Every new word is explained the first time it shows up.
+        </p>
+        <ul>
+          <li>Nine short modules, about 10 minutes each.</li>
+          <li>You pick one real business to practice on. Your own, a friend's, or a place
+            you like.</li>
+          <li>The last two modules are where it all comes together: you run the audit,
+            then turn it into a plan.</li>
+        </ul>
+        <div class="callout callout--teal">
+          <span class="callout__label">No promises about ranking</span>
+          <p>Nobody can promise a spot on page one of Google, and this course does not.
+          It teaches the things that are in a business's control, and which of them
+          matter most.</p>
+        </div>
+      </section>
+
+      <section data-pin id="pick-a-door">
+        <h2>Pick your door</h2>
+        <p>
+          The lessons are the same for everyone. Two things change, depending on who you
+          are, and you can switch at any time.
+        </p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th>Door</th><th>Who it is for</th><th>What you will use</th></tr>
+          <tr><td><strong>Rep</strong></td><td>A HAND-trained person who audits businesses and helps fix what turns up</td><td>Your phone or laptop, plus Claude Code and HAND's own audit tool</td></tr>
+          <tr><td><strong>Owner</strong></td><td>A business owner who wants to check their own business</td><td>Only your phone and free tools. Nothing to install, no Claude Code.</td></tr>
+        </table>
+        </div>
+        <p>
+          Pick the one that fits. Extra boxes appear for your door only. The rest of the
+          text is the same for both, so nothing important is hidden from either of you.
+        </p>
+        <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            As a rep, you will do the same checks by hand that an owner does, so you
+            know what each one means. Then you will let the tool do the heavy lifting.
+            You need to understand the checks before you hand them to a tool, and before
+            you explain a finding to an owner.
+          </p>
+        </div>
+        <div data-door="owner"><span class="door-tag">Owner door</span>
+          <p>
+            As an owner, every step in this course can be done on your phone with free
+            tools. When a step needs something you do not have (say, a login you never
+            set up), the lesson tells you, and the <strong>I'm stuck</strong> button
+            reaches a real person.
+          </p>
+        </div>
+      </section>
+
+      <section data-pin id="how-it-works">
+        <h2>How the course works</h2>
+        <ul>
+          <li><strong>Pin a section.</strong> Next to each section there is a small pin.
+            If something feels fuzzy, pin it and add a note about what is unclear. It
+            lands on your personal review list for later, on your own or with a person.</li>
+          <li><strong>I'm stuck reaches a real person.</strong> Every lesson has the
+            button. Press it, say in your own words what you tried and what happened, and
+            someone at HAND gets a ping and reaches out.</li>
+          <li><strong>Each module ends in a checkpoint.</strong> A few quick questions
+            and a short list of things to tick off. Complete it and your progress is
+            saved.</li>
+          <li><strong>You can skip what you know.</strong> Before you start there is a
+            short "what do you already know" check. If you already have a verified
+            Business Profile, you do not need to read about it. Skip ahead.</li>
+        </ul>
+      </section>
+
+      <section data-pin id="what-you-need">
+        <h2>What to have ready</h2>
+        <p>
+          You will get the most out of this course if you have one business in mind from
+          the start. Choose now, even if you change your mind later.
+        </p>
+        <ul>
+          <li>The business name, exactly as it appears on the door or the sign.</li>
+          <li>Its website address, if it has one. No website is fine, and a common
+            starting point.</li>
+          <li>A Google account you can sign in to. A free one is enough.</li>
+          <li>About 10 minutes per module, and a phone you can use to search.</li>
+        </ul>
+        <div class="callout">
+          <span class="callout__label">One rule for the whole course</span>
+          <p>Never make up a fact about a business: a phone number, hours, an address, a
+          service, an award, a review. If you do not know it, it is a question for the
+          owner. Every module comes back to this.</p>
+        </div>
+        <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            You will use your own laptop for the tool in Module 07. Everything before that
+            works on a phone.
+          </p>
+        </div>
+      </section>
+
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
+        <div class="checkpoint__head">
+          <p class="eyebrow eyebrow--accent">Checkpoint</p>
+          <h2>Ready to start</h2>
+        </div>
+        <div class="checkpoint__body">
+          <div class="check-list">
+            <label><input type="checkbox"> I know which door I am using</label>
+            <label><input type="checkbox"> I picked one real business to audit through the course</label>
+            <label><input type="checkbox"> I found the pin and the <strong>I'm stuck</strong> button on this page</label>
+            <label><input type="checkbox"> I can sign in to a Google account</label>
+            <label data-door="rep"><input type="checkbox"> <span class="door-tag">Rep door</span> I can open Claude Code and the HAND repository on my laptop</label>
+          </div>
+          <div class="checkpoint__actions">
+            <button class="btn btn--primary" data-check type="button">Complete Module 00</button>
+            <span class="checkpoint__result"></span>
+          </div>
+          <div class="lesson-done" data-lesson-done>Module complete. Your progress is saved. On to how people find a business.</div>
+        </div>
+      </div>
+      <nav class="lesson-nav">
+        <a href="/learn/local-audit/" class="lesson-nav--prev">
+          <span class="lesson-nav__dir">← Back</span>
+          <span class="lesson-nav__title">Course home</span>
+        </a>
+        <a href="/learn/local-audit/how-people-find-you/" class="lesson-nav--next">
+          <span class="lesson-nav__dir">Next →</span>
+          <span class="lesson-nav__title">Module 01 · How people find a local business</span>
+        </a>
+      </nav>
+    </article>
+  </main>
+
+  <button class="stuck-fab" data-stuck-fab type="button">
+    <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
+  </button>
+
+  <div class="modal-backdrop" data-stuck-modal>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="I'm stuck">
+      <h3>Stuck? That's normal. Let's fix it.</h3>
+      <p data-stuck-intro>
+        Tell us what's happening in your own words: what you tried, what you expected,
+        what you saw instead. A real person at HAND gets this immediately and will reach
+        out.
+      </p>
+      <div class="field">
+        <textarea maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+      </div>
+      <p data-stuck-done style="display:none">
+        💛 Got it. A real person has been pinged with your note and where you are in the
+        course. They'll reach out soon.
+      </p>
+      <div class="modal__actions">
+        <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/review/">My review list</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=646fd880" defer></script>
+  <script src="/learn/learn-core.js?v=b2b1bff3" defer></script>
+  <script src="/learn/learn.js?v=bf83776e" defer></script>
+</body>
+</html>
