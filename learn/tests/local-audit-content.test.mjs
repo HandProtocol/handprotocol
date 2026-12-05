@@ -144,3 +144,18 @@ describe('second review: lessons and checkpoints', () => {
     assert.ok(core.scoreBaseline({ modules: COURSE.modules.map((m) => m.key), questions: b.questions }, { b2: 'a', b11: 'b' }).known.includes('google-business-profile'));
   });
 });
+
+describe('claims say only what their sources say (checked 2026-12-05)', () => {
+  test('the ranking order is the course\'s judgment, linked to the survey, not attributed to it', () => {
+    const t = read('how-people-find-you.html').replace(/\s+/g, ' ');
+    assert.doesNotMatch(t, /ranks it this way|the one the specialists keep giving|It is the specialists' judgment/);
+    assert.match(t, /href="https:\/\/whitespark\.ca\/local-search-ranking-factors\/"/);
+    assert.match(t, /This course uses a simple order/);
+  });
+  test('builder menu paths match the vendors\' help pages', () => {
+    const t = read('seo-basics.html').replace(/\s+/g, ' ');
+    assert.match(t, /open <strong>Analytics<\/strong>, then <strong>Search keywords<\/strong>, then <strong>Connect<\/strong>/);
+    assert.match(t, /find <strong>Site Verification<\/strong> under Tools and settings/);
+    assert.doesNotMatch(t, /the <strong>SEO<\/strong> settings, <strong>Site Verification<\/strong>/);
+  });
+});
