@@ -37,7 +37,7 @@
       </div>
       <h1>Loop engineering and graduation</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 30 minutes</span>
+        <span>⏱ About 35 minutes</span>
         <span>🎓 Ends with a diploma-shaped feeling</span>
         <span class="lesson-status" data-lesson-status></span>
       </div>
@@ -59,8 +59,8 @@
             <li><a href="#what-a-loop-is" data-section-link="what-a-loop-is">What a loop is</a></li>
             <li><a href="#provable-finish-line" data-section-link="provable-finish-line">A finish line it can prove</a></li>
             <li><a href="#goal-command" data-section-link="goal-command">The /goal command</a></li>
-            <li><a href="#goal-for-your-app" data-section-link="goal-for-your-app">Set a goal for your app</a></li>
             <li><a href="#git" data-section-link="git">Save points (git)</a></li>
+            <li><a href="#goal-for-your-app" data-section-link="goal-for-your-app">Set a goal for your app</a></li>
             <li><a href="#watch-a-long-job" data-section-link="watch-a-long-job">Watching a long job</a></li>
             <li><a href="#habit-stack" data-section-link="habit-stack">The habit stack, on one card</a></li>
             <li><a href="#whats-next" data-section-link="whats-next">Where to go from here</a></li>
@@ -74,7 +74,18 @@
         You've built and shipped. This last module is about big jobs: the ones that take
         many steps and that you'd like to leave running. The trick isn't to ask Claude to
         "keep going." It's to give it a <strong>finish line it can prove</strong>. Then it
-        talks honestly about what's next.
+        talks honestly about what's next. Plan on about 35 minutes.
+      </p>
+
+      <div class="callout callout--teal">
+        <span class="callout__label">Already use a coding agent?</span>
+        <p>New here: <code>/goal</code> with a finish line you can prove, a limit on turns, and a save point before a long unattended job. Jump to <a href="#goal-command">The /goal command</a> and <a href="#goal-for-your-app">Set a goal for your app</a>. Use <strong>I know this</strong> on any section you can skip, or try the checkpoint at the bottom to test out of the module.</p>
+      </div>
+
+      <p>
+        This module assumes the files from the build module (<code>BRIEF.md</code> and
+        <code>ACCEPTANCE.md</code>). If you skipped it, ask Claude to write a short
+        <code>ACCEPTANCE.md</code> for any project you have, and use that.
       </p>
 
       <p>Prefer to watch first? This module follows the "Loop engineering" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=1543s" rel="noopener" target="_blank">watch from 25:43</a>.</p>
@@ -150,6 +161,31 @@
         </p>
       </section>
 
+      <section data-pin id="git">
+        <h2>Save points (git)</h2>
+        <p>
+          Long jobs make many changes. Ever wished you could snapshot your project when it
+          works, so you could experiment fearlessly and rewind if needed? That exists. It's
+          called <strong>git</strong>, and it's the save-point system developers
+          everywhere use. The reputation is "hard"; the reality with Claude is one prompt:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code, in your project folder</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Set up git in this project and make a first commit called "version 1, live on the internet". Then explain in two sentences what you just did. From now on, whenever I say "save my work", commit the current state with a short description of what changed.</pre>
+        </div>
+        <p>
+          From then on your workflow grows exactly one phrase: after anything you like,
+          say <em>"save my work."</em> If an experiment goes sideways:
+          <em>"take us back to the last save."</em> You never have to learn git
+          commands. You just have to remember save points exist. They are also stronger
+          than rewind alone, because rewind only covers what Claude edited itself.
+        </p>
+        <p><strong>Done when</strong> Claude confirms the first commit, and you can say in your own words what "save my work" does.</p>
+      </section>
+
       <section data-pin id="goal-for-your-app">
         <h2>Set a goal for your app</h2>
         <p>
@@ -158,7 +194,7 @@
           ("every image has a short description"). Then:
         </p>
         <ol>
-          <li>Make sure your save point exists (see "Save points" below), so you can undo.</li>
+          <li>Make sure you made your first save point in the section above, so you can undo.</li>
           <li>Type <code>/goal</code> with your finish line, using the shape above.</li>
           <li>Watch the first couple of turns. If Claude drifts, press <kbd>Esc</kbd> and redirect.</li>
           <li>When the goal is met, open the app yourself and check at least two lines by eye.</li>
@@ -174,30 +210,6 @@
         </div>
       </section>
 
-      <section data-pin id="git">
-        <h2>Save points (git)</h2>
-        <p>
-          Long jobs make many changes. Ever wished you could snapshot your project when it
-          works, so you could experiment fearlessly and rewind if needed? That exists. It's
-          called <strong>git</strong>, and it's the save-point system developers
-          everywhere use. The reputation is "hard"; the reality with Claude is one prompt:
-        </p>
-        <div class="prompt-card">
-          <div class="prompt-card__bar">
-            <span class="prompt-card__label">Copy into Claude Code, in your project folder</span>
-            <button class="prompt-card__copy" type="button">Copy</button>
-          </div>
-          <pre>Set up git in this project and make a first commit called "version 1, live on the internet". Then explain in two sentences what you just did. From now on, whenever I say "save a checkpoint", commit the current state with a short description of what changed.</pre>
-        </div>
-        <p>
-          From then on your workflow grows exactly one phrase: after anything you like,
-          say <em>"save a checkpoint."</em> If an experiment goes sideways:
-          <em>"take us back to the last checkpoint."</em> You never have to learn git
-          commands. You just have to remember save points exist. They are also stronger
-          than rewind alone, because rewind only covers what Claude edited itself.
-        </p>
-      </section>
-
       <section data-pin id="watch-a-long-job">
         <h2>Watching a long job</h2>
         <ul>
@@ -206,8 +218,8 @@
           <li><strong>Read the checker's reason.</strong> Each round, the goal status
             shows why it said "not yet." That's your window into what Claude is working on.</li>
           <li><strong>Mind your allowance.</strong> Long jobs use a lot, and the checker adds
-            a little on top. If you hit a usage limit, the goal pauses and picks up when it
-            resets.</li>
+            a little on top. If you hit a usage limit, the goal pauses and tells you so; read the
+            notice before you continue.</li>
           <li><strong>Clear it if it's wrong.</strong> <code>/goal clear</code>, rewrite a tighter
             finish line, start again. Two bad rounds means the goal needs work, not more
             rounds.</li>
@@ -228,7 +240,7 @@
           <li><strong>Write the checks first.</strong> A list of yes-or-no lines you can prove.</li>
           <li><strong>Hand reading to helpers.</strong> Keep your own session clear.</li>
           <li><strong>Bug reports in three lines.</strong> Did / expected / instead, plus screenshots.</li>
-          <li><strong>Save checkpoints.</strong> Experiment fearlessly, rewind freely.</li>
+          <li><strong>Save your work.</strong> Experiment fearlessly, go back freely.</li>
           <li><strong>Stuck quietly is the only mistake.</strong> Humans are a button away.</li>
         </ul>
         <p>Pin this section. It's the whole course on one card. The short version: give it a plan, check its work against a list you wrote, and keep its context clean.</p>
@@ -246,12 +258,12 @@
             build module with their project; it'll take a third of the time.</li>
           <li><strong>Build with HAND.</strong> HAND Protocol exists to put skills like
             your new one to work for communities that need them: real projects, real
-            people, hands helping hands. Reply to your welcome email or tell your guide
-            you want in, and we'll find where your hands fit.</li>
+            people, hands helping hands. Tell your guide, or use the "I'm stuck" button and say you want in, and we'll find where your hands fit.</li>
         </ul>
+        <p>You made a real thing and put it at a real link. That is the part that counts.</p>
         <blockquote class="pullquote">
           You didn't just learn a tool. You changed what "I'm not technical" means when
-          you say it. You can't quite say it anymore.
+          you say it. You can say something truer now.
         </blockquote>
       </section>
 
@@ -260,35 +272,42 @@
           <p class="eyebrow eyebrow--accent">Final checkpoint</p>
           <h2>Graduation</h2>
           <p>Completing this saves your graduation, and yes, the humans at HAND get a
-          little notification and cheer. Loudly.</p>
+          notification.</p>
         </div>
         <div class="checkpoint__body">
           <div class="check-list">
-            <label><input type="checkbox"> Git is set up and I made my first checkpoint commit</label>
+            <label><input type="checkbox"> Git is set up and I made my first save point</label>
             <label><input type="checkbox"> I set a <code>/goal</code> with a finish line I could prove, and checked the result myself</label>
             <label><input type="checkbox"> I reviewed my pinned sections (or confirmed my <a href="/learn/review/">review list</a> is empty)</label>
             <label><input type="checkbox"> I know my next project (even roughly)</label>
           </div>
           <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">1 · Which finish line works best for a long, unattended job?</p>
-            <label><input type="radio" name="q1" value="a"> "Make the site really nice"</label>
-            <label><input type="radio" name="q1" value="b"> "Keep going until you feel done"</label>
+            <label><input type="radio" name="q1" value="a"> "Make the site really nice, and tell me when it feels done"</label>
+            <label><input type="radio" name="q1" value="b"> "Keep going until every page has been looked at once"</label>
             <label><input type="radio" name="q1" value="c"> "Every check in ACCEPTANCE.md passes, shown with evidence, or stop after 20 turns"</label>
-            <p class="quiz-q__why">One measurable end, a way to prove it, and a limit.</p>
+            <p class="quiz-q__why">One measurable end, a way to prove it, and a limit. "Looked at once" and "feels done" are things Claude can claim without proof.</p>
           </div>
           <div class="quiz-q" data-correct="a">
             <p class="quiz-q__text">2 · The goal checker says "met," but a page looks wrong to you. What now?</p>
-            <label><input type="radio" name="q2" value="a"> Trust your eyes: tell Claude what you see and tighten the checks so they'd have caught it</label>
-            <label><input type="radio" name="q2" value="b"> Trust the checker; your eyes are wrong</label>
-            <label><input type="radio" name="q2" value="c"> Delete the project</label>
-            <p class="quiz-q__why">The checker only sees what Claude showed it. Improve the list, and always look yourself.</p>
+            <label><input type="radio" name="q2" value="a"> Trust your eyes: tell Claude what you see</label>
+            <label><input type="radio" name="q2" value="b"> Trust the checker, since it reads Claude's evidence and you do not</label>
+            <label><input type="radio" name="q2" value="c"> Switch the goal off and never use it again</label>
+            <p class="quiz-q__why">The checker only sees what Claude showed it. Tell Claude what you see, and add a line to your checks so they would have caught it next time. Always look yourself.</p>
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">3 · Last question. Six months from now, something you build breaks in a way you've never seen. What do you do?</p>
-            <label><input type="radio" name="q3" value="a"> Accept that it was fun while it lasted</label>
-            <label><input type="radio" name="q3" value="b"> Three-line bug report to Claude, screenshot attached, rewind to a checkpoint if needed, and ask a human if I'm still stuck</label>
-            <label><input type="radio" name="q3" value="c"> Buy a new computer</label>
+            <label><input type="radio" name="q3" value="a"> Start again from a blank folder</label>
+            <label><input type="radio" name="q3" value="b"> Three-line bug report to Claude with a screenshot, go back to a save point if needed, and ask a human if still stuck</label>
+            <label><input type="radio" name="q3" value="c"> Wait for the next version of Claude Code to fix it</label>
             <p class="quiz-q__why">That's a builder's answer. Congratulations, graduate.</p>
+          </div>
+          <div class="quiz-q" data-correct="c">
+            <p class="quiz-q__text">4 · You are about to start a long /goal job on your app. What do you do first?</p>
+            <label><input type="radio" name="q4" value="a"> Switch to Auto mode and walk away</label>
+            <label><input type="radio" name="q4" value="b"> Nothing: the goal itself protects your files</label>
+            <label><input type="radio" name="q4" value="c"> Make a save point, so you can go back if the job goes sideways</label>
+            <p class="quiz-q__why">A goal does not protect your files. A save point does, and it makes the long job a safe experiment.</p>
           </div>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Graduate</button>
@@ -343,7 +362,7 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=457fcc08" defer></script>
+  <script src="/learn/registry.js?v=4d46d2b0" defer></script>
   <script src="/learn/learn-core.js?v=d944f28a" defer></script>
   <script src="/learn/learn.js?v=cc055479" defer></script>
 </body>

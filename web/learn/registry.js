@@ -1106,7 +1106,7 @@ window.HAND_LEARN = {
       "doors": null,
       "baseline": true,
       "baselineDef": {
-        "intro": "Ten quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+        "intro": "A short set of questions, about three minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
         "questions": [
           {
             "id": "b1",
@@ -1129,17 +1129,57 @@ window.HAND_LEARN = {
             "knows": "a"
           },
           {
+            "id": "b1m",
+            "module": "setup",
+            "text": "When you start a new Claude Code session, what should you check before your first message?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Which permission mode it is in, because it can start in Auto and I may want Manual"
+              },
+              {
+                "value": "b",
+                "label": "Nothing: it always starts the same way"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
             "id": "b2",
             "module": "prompting",
             "text": "What does plan mode do?",
             "options": [
               {
                 "value": "a",
-                "label": "Claude researches and proposes a plan without changing your files"
+                "label": "Claude proposes a plan and changes no files until you approve"
               },
               {
                 "value": "b",
-                "label": "Claude builds everything at once, faster"
+                "label": "Claude plans the steps, then builds them without asking"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b2r",
+            "module": "prompting",
+            "text": "What does /rewind do?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Takes you back to an earlier point, restoring code, the conversation, or both"
+              },
+              {
+                "value": "b",
+                "label": "Undoes everything Claude did, including anything its commands changed"
               },
               {
                 "value": "c",
@@ -1151,22 +1191,22 @@ window.HAND_LEARN = {
           {
             "id": "b3",
             "module": "context",
-            "text": "Have you used /clear, /compact or /resume to manage a long session?",
+            "text": "You finish one task and start an unrelated one. What is the best move?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, I use them"
+                "label": "Keep going in the same chat, so Claude remembers everything"
               },
               {
                 "value": "b",
-                "label": "No, or I only know the names"
+                "label": "Run /clear or start a new session"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b4",
@@ -1175,23 +1215,23 @@ window.HAND_LEARN = {
             "options": [
               {
                 "value": "a",
-                "label": "Only what Claude can't work out by reading the project, kept short"
+                "label": "Every rule and detail about the project, so nothing is missed"
               },
               {
                 "value": "b",
-                "label": "Everything about the project, as long as possible"
+                "label": "Only what Claude can't work out from the project itself, kept short"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b5",
             "module": "connectors",
-            "text": "Have you connected Claude Code to another tool (a connector, MCP server, or command-line tool)?",
+            "text": "Have you connected Claude Code to another tool through a connector or MCP server (not only a command-line tool)?",
             "options": [
               {
                 "value": "a",
@@ -1269,17 +1309,37 @@ window.HAND_LEARN = {
             "knows": "a"
           },
           {
+            "id": "b8c",
+            "module": "build-the-app",
+            "text": "You put a website online by dropping a folder on a host. What should be in that folder?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Only the files the website needs, because anyone with the link can see them"
+              },
+              {
+                "value": "b",
+                "label": "The whole project, including notes and plans, so nothing is missing"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
             "id": "b9",
             "module": "subagents",
             "text": "Why would you hand a big reading job to a subagent?",
             "options": [
               {
                 "value": "a",
-                "label": "It reads on its own context desk and returns only a short summary, keeping your session clear"
+                "label": "The reading stays on its own desk and only a short summary comes back to yours"
               },
               {
                 "value": "b",
-                "label": "Subagents are free and never wrong"
+                "label": "It checks Claude's work, so the answers are more accurate"
               },
               {
                 "value": "c",
@@ -1291,7 +1351,7 @@ window.HAND_LEARN = {
           {
             "id": "b10",
             "module": "loop-engineering",
-            "text": "Have you used /goal (or another way) to give Claude a finish line it can prove for a long job?",
+            "text": "Have you used /goal to give Claude a finish line it can prove for a long job?",
             "options": [
               {
                 "value": "a",
@@ -1299,7 +1359,7 @@ window.HAND_LEARN = {
               },
               {
                 "value": "b",
-                "label": "No, I just tell it to keep going"
+                "label": "No"
               },
               {
                 "value": "c",
@@ -1373,12 +1433,12 @@ window.HAND_LEARN = {
             {
               "key": "installed-claude-code",
               "title": "Installed Claude Code",
-              "how": "Claude Code (desktop app or terminal) is installed and you are signed in with a paid plan."
+              "how": "You tell the coach Claude Code (desktop app or terminal) is installed and you are signed in."
             },
             {
               "key": "first-prompt-ran",
               "title": "Ran your first prompt",
-              "how": "You opened a project folder and Claude answered your hello message."
+              "how": "You tell the coach you opened a project folder and Claude answered your hello message."
             }
           ],
           "sections": [
@@ -1432,12 +1492,12 @@ window.HAND_LEARN = {
             {
               "key": "declined-a-change",
               "title": "Declined a change on purpose",
-              "how": "You rejected a proposed edit and confirmed the file stayed untouched."
+              "how": "You tell the coach you rejected a proposed edit and that the file stayed untouched."
             },
             {
               "key": "used-plan-mode",
               "title": "Used plan mode",
-              "how": "You entered plan mode, read the plan, and approved or changed it before any building."
+              "how": "You switched to Plan (or used /plan), read the written plan before any file changed, approved it, and set the mode back to Manual."
             }
           ],
           "sections": [
@@ -1479,11 +1539,11 @@ window.HAND_LEARN = {
             },
             {
               "id": "steer-and-input",
-              "title": "Typing and steering tricks"
+              "title": "Later: typing and steering tricks"
             },
             {
               "id": "model-and-effort",
-              "title": "Skill 5 · Choose the model and the effort"
+              "title": "Later: choose the model and the effort"
             },
             {
               "id": "when-weird",
@@ -1502,12 +1562,12 @@ window.HAND_LEARN = {
             {
               "key": "cleared-a-session",
               "title": "Started a task fresh",
-              "how": "You ran /clear (or opened a new session) between two tasks."
+              "how": "You tell the coach you ran /clear (or opened a new session) between two tasks, and what the second task was. The coach checks again afterwards, because /clear wipes what it remembers."
             },
             {
               "key": "wrote-lean-claude-md",
               "title": "Wrote a lean CLAUDE.md",
-              "how": "Your project has a CLAUDE.md you reviewed and trimmed to what Claude cannot work out itself."
+              "how": "Your project has a CLAUDE.md and you tell the coach which line you added or cut and why."
             }
           ],
           "sections": [
@@ -1658,7 +1718,7 @@ window.HAND_LEARN = {
             {
               "key": "app-is-online",
               "title": "Put your app online",
-              "how": "Your app is live at a real link and you opened it on your phone."
+              "how": "You tell the coach your app is live at a real link, that only the website's own files were published, and that you opened it on your phone."
             }
           ],
           "sections": [
@@ -1688,7 +1748,7 @@ window.HAND_LEARN = {
             },
             {
               "id": "database-and-sign-in",
-              "title": "Optional · When your app needs to remember things"
+              "title": "Optional, skip for Tracks A and B · When your app needs to remember things"
             },
             {
               "id": "the-loop",
@@ -1806,12 +1866,12 @@ window.HAND_LEARN = {
             {
               "key": "set-save-point",
               "title": "Made a save point",
-              "how": "Git is set up in your project and you made a first checkpoint commit."
+              "how": "Git is set up in your project and you made a first commit (a save point)."
             },
             {
               "key": "set-provable-goal",
               "title": "Set a provable finish line",
-              "how": "You ran /goal with a measurable end, a way to prove it, and a limit, and the goal was met."
+              "how": "The conversation shows a /goal with a measurable end, a way to prove it and a limit, and the goal was reported met."
             }
           ],
           "sections": [
@@ -1828,12 +1888,12 @@ window.HAND_LEARN = {
               "title": "The /goal command"
             },
             {
-              "id": "goal-for-your-app",
-              "title": "Set a goal for your app"
-            },
-            {
               "id": "git",
               "title": "Save points (git)"
+            },
+            {
+              "id": "goal-for-your-app",
+              "title": "Set a goal for your app"
             },
             {
               "id": "watch-a-long-job",

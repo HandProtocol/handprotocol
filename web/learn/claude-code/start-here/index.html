@@ -37,7 +37,7 @@
       </div>
       <h1>Start here: what you'll build and how this works</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 12 minutes</span>
+        <span>⏱ About 15 minutes</span>
         <span>🛠 Nothing to install yet</span>
         <span class="lesson-status" data-lesson-status></span>
       </div>
@@ -74,8 +74,14 @@
 
     <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
         Welcome. This is the short module: what you will build, how the course works, and
-        what Claude Code actually is. No installing yet.
+        what Claude Code actually is. No installing yet. It takes about 15 minutes, and
+        the whole course takes about five and a half hours, in as many sittings as you like.
       </p>
+
+      <div class="callout callout--teal">
+        <span class="callout__label">Already use a coding agent?</span>
+        <p>New here: the Manual-versus-Auto choice in the desktop Code tab (Setup), the "could Claude find this itself?" test for CLAUDE.md (Context), an acceptance list with evidence (Build), and a <code>/goal</code> with a finish line you can prove (the last module). Jump to <a href="#safety-model">the permissions section</a> here, then <a href="/learn/">the Start here check on the course home</a>, which marks what you can skim. Use <strong>I know this</strong> on any section you can skip, or try the checkpoint at the bottom to test out of the module.</p>
+      </div>
 
       <section data-pin id="who-this-is-for">
         <h2>Who this course is for</h2>
@@ -92,8 +98,8 @@
         </p>
         <p>
           You will not become a programmer. You'll become something just as useful:
-          <strong>a person who can direct one</strong>. An AI one that works fast, doesn't
-          judge, and never gets tired of your questions.
+          <strong>a person who can direct one</strong>. An AI one that works fast and
+          doesn't mind repeated questions.
         </p>
       </section>
 
@@ -131,7 +137,7 @@
         </p>
         <div class="callout">
           <span class="callout__label">Good to know</span>
-          <p>You picked guided or solo when you created your account, but it's not a
+          <p>If you chose guided or solo when you signed up, that's not a
           contract. Work solo at midnight, bring questions to your guide later. Mix
           freely. And if you already know a topic, take the quick quiz at the end of that
           module, or skip ahead. Nobody is checking your attendance.</p>
@@ -160,7 +166,7 @@
             <p>See the pin button at the top-right of this section? Click it. Add a note
             if you like ("just testing"). Then visit
             <a href="/learn/review/">your review list</a> to see it saved, and come back
-            here. That's the whole system. Use it shamelessly.</p>
+            here. That's the whole system. Use it whenever something is fuzzy.</p>
           </div>
         </div>
         <h3>3. "I'm stuck", the human button</h3>
@@ -180,17 +186,21 @@
       <section data-pin id="what-you-need">
         <h2>What you'll need</h2>
         <ul>
-          <li><strong>A computer.</strong> A Mac (macOS 13 or newer) or Windows (Windows 10
-            or 11). Not a tablet or phone: you need a real keyboard and a file system.</li>
+          <li><strong>A computer.</strong> A Mac or a Windows PC. Not a tablet or phone:
+            you need a real keyboard and a file system. The Setup module links to the
+            official download for each.</li>
           <li><strong>A Claude account with a paid plan.</strong> Claude Code is not
             part of the free plan. See the
             <a href="https://claude.com/pricing" target="_blank" rel="noopener">official pricing page</a>
             for what each plan includes today. We'll set this up together in the next
             module. If cost is a barrier, mention it to your HAND contact. That's a
             solvable problem, not a stop sign.</li>
-          <li><strong>About 10 to 15 minutes per module</strong> of reading, plus the
-            time to try things. The build module is longer. Take breaks between modules
-            rather than in the middle of one.</li>
+          <li><strong>About five and a half hours in all</strong>, over nine modules, and
+            you choose the pace. Rough times, reading and doing together: this module 15
+            minutes, Setup 35, Prompting 35, Context 25, Connectors 25, Skills 25, Build
+            the app about two hours, Subagents 25, and the last module 35. The build module
+            has marked stopping points, so you can do it over two or three days. Every
+            module ends in a checkpoint, so stop there and pick it up another day.</li>
         </ul>
         <div class="callout callout--teal">
           <span class="callout__label">Screens change, ideas don't</span>
@@ -209,7 +219,7 @@
           wishes you luck.
         </p>
         <p>
-          <strong>Claude Code is different in one enormous way: it can actually do
+          <strong>Claude Code is different in one big way: it can actually do
           things on your computer.</strong> It can create files, edit them, organize
           folders, run programs, and check its own work. When Claude Code builds you a
           recipe app, the app <em>exists</em>: real files, on your machine, that open in
@@ -292,9 +302,9 @@
           Later you can loosen this. There are modes that auto-approve routine file edits,
           and an <strong>Auto</strong> mode where a separate safety checker reviews each
           action instead of you. Be aware that some ways of starting Claude Code, such as
-          the terminal, may begin in Auto. In the Setup module we check the mode together
-          and choose <strong>Manual</strong> for the first lessons. Best training wheels
-          ever invented.
+          the terminal, may begin in Auto. In the Setup module you check the mode and
+          choose <strong>Manual</strong> for the first lessons. Training wheels are a good
+          idea at the start.
         </p>
       </section>
 
@@ -330,20 +340,28 @@
             <label><input type="checkbox"> I pinned a section and found it on my <a href="/learn/review/">review list</a></label>
             <label><input type="checkbox"> I know where the "I'm stuck" button is (look bottom-right, right now)</label>
             <label><input type="checkbox"> I have a Mac or Windows computer I can use for this course</label>
+            <label><input type="checkbox"> I know the course takes about five and a half hours and I can stop at any checkpoint</label>
           </div>
           <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">What's the big difference between chatbot Claude and Claude Code?</p>
-            <label><input type="radio" name="q1" value="a"> Claude Code is smarter</label>
-            <label><input type="radio" name="q1" value="b"> Claude Code can actually create and change files and run programs on your computer</label>
-            <label><input type="radio" name="q1" value="c"> Claude Code is free and the chatbot isn't</label>
-            <p class="quiz-q__why">Same brain, different hands: Claude Code acts on your computer instead of only chatting.</p>
+            <p class="quiz-q__text">1 · What's the big difference between chatbot Claude and Claude Code?</p>
+            <label><input type="radio" name="q1" value="a"> Claude Code gives longer, more detailed answers than the chatbot does</label>
+            <label><input type="radio" name="q1" value="b"> Claude Code can create and change files and run programs on your own computer</label>
+            <label><input type="radio" name="q1" value="c"> Claude Code remembers every earlier conversation you have had with it</label>
+            <p class="quiz-q__why">Same family, different hands: Claude Code acts on your computer instead of only chatting. It does not remember past sessions by itself, which is why the Context module exists.</p>
           </div>
           <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">Claude says "Done!" What's the healthy habit?</p>
-            <label><input type="radio" name="q2" value="a"> Trust it; checking would be rude</label>
-            <label><input type="radio" name="q2" value="b"> Delete everything and start over just in case</label>
-            <label><input type="radio" name="q2" value="c"> Look at the actual result. It's fast, talented, and occasionally confidently wrong</label>
-            <p class="quiz-q__why">Trust, then verify. Looking at results is the single habit that separates people who thrive with AI tools.</p>
+            <p class="quiz-q__text">2 · Claude says "Done!" What's the healthy habit?</p>
+            <label><input type="radio" name="q2" value="a"> Trust it, because it says it checked its own work</label>
+            <label><input type="radio" name="q2" value="b"> Ask "are you sure?" and believe the answer</label>
+            <label><input type="radio" name="q2" value="c"> Open or run the result yourself and compare it with what you asked for</label>
+            <p class="quiz-q__why">Trust, then verify. Claude is fast and talented and occasionally confidently wrong, and asking it to confirm itself is not the same as looking.</p>
+          </div>
+          <div class="quiz-q" data-correct="a">
+            <p class="quiz-q__text">3 · You are in Manual mode and Claude wants to change a file. What happens?</p>
+            <label><input type="radio" name="q3" value="a"> It pauses, shows the change as a diff, and waits for you to approve or decline</label>
+            <label><input type="radio" name="q3" value="b"> It makes the change and tells you afterwards, and you can undo it</label>
+            <label><input type="radio" name="q3" value="c"> It makes the change only if the file is small</label>
+            <p class="quiz-q__why">Manual mode asks before every edit and command. Nothing changes until you approve, and declining is always allowed.</p>
           </div>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 00</button>
@@ -399,7 +417,7 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=457fcc08" defer></script>
+  <script src="/learn/registry.js?v=4d46d2b0" defer></script>
   <script src="/learn/learn-core.js?v=d944f28a" defer></script>
   <script src="/learn/learn.js?v=cc055479" defer></script>
 </body>

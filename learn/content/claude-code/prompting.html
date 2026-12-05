@@ -2,7 +2,14 @@
         Open Claude Code in your <code>claude-practice</code> folder. In this module you
         make your first page, watch the permission system work, say "no" on purpose, and
         pick up the handful of habits that separate fighting the AI from flowing with it.
+        Plan on about 35 minutes. The last two sections are optional extras you can come
+        back to.
       </p>
+
+      <div class="callout callout--teal">
+        <span class="callout__label">Already use a coding agent?</span>
+        <p>New here: plan mode as a habit before big changes, what each permission mode really allows, and what rewind can and cannot undo. Jump to <a href="#plan-mode">Skill 3, plan mode</a> and <a href="#permission-modes">Skill 4, permission modes</a>. Use <strong>I know this</strong> on any section you can skip, or try the checkpoint at the bottom to test out of the module.</p>
+      </div>
 
       <p>Prefer to watch first? This module follows the "Prompting" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=237s" rel="noopener" target="_blank">watch from 3:57</a>.</p>
 
@@ -22,7 +29,7 @@
           <li>It <strong>pauses and asks permission</strong> to create the file, showing
             you the content it wants to write. This is the permission prompt from the
             Start Here module, live.</li>
-          <li>Read it. You'll be surprised how much of it makes sense. Then approve it.</li>
+          <li>Read it. You'll be surprised how much of it makes sense. Then approve it: choose the option that lets Claude go ahead (the wording varies a little between versions).</li>
           <li>Claude confirms, and <code>hello.html</code> now exists in your folder.
             Not in a chat window. On your computer.</li>
         </ol>
@@ -78,7 +85,7 @@
         </div>
         <p>
           When the permission prompt appears, <strong>decline it</strong> (the
-          Reject or No choice; in the terminal, <kbd>Esc</kbd> also declines). Your file
+          choice that says no or reject; in the terminal, <kbd>Esc</kbd> also declines). Your file
           is completely untouched (refresh the browser and check), and Claude doesn't
           sulk. Tell it:
         </p>
@@ -196,6 +203,33 @@
         <p>
           Measure twice, cut once, except the measuring is free and takes ninety seconds.
         </p>
+        <p>Try it now on the page you already have, in six small steps:</p>
+        <ol>
+          <li><strong>Switch to Plan.</strong> In the mode selector under the prompt box,
+            choose <strong>Plan</strong>. In the terminal, press <kbd>Shift</kbd> +
+            <kbd>Tab</kbd> until the mode line says plan mode. If you can't find the
+            selector, start the next message with <code>/plan</code> instead. The selector
+            should now say Plan.</li>
+          <li><strong>Send this request.</strong>
+            <div class="prompt-card">
+              <div class="prompt-card__bar">
+                <span class="prompt-card__label">Copy into Claude Code, in Plan mode</span>
+                <button class="prompt-card__copy" type="button">Copy</button>
+              </div>
+              <pre>Propose how you would add a small footer to hello.html with today's date and a line that says "Made in the Build your first app course". Don't change any files yet.</pre>
+            </div></li>
+          <li><strong>Read the plan.</strong> It is written in plain English, and Claude asks
+            how to proceed. Nothing has changed yet: refresh <code>hello.html</code> in your
+            browser and there is no footer.</li>
+          <li><strong>Ask for one change to the plan.</strong> Choose the option that keeps
+            planning (it reads something like "No, keep planning") and send: <em>Make the
+            footer text smaller than the main text.</em> Read the updated plan.</li>
+          <li><strong>Approve it.</strong> If Claude asks how much to be asked during the
+            build, choose the option that still asks before each edit. Then approve the edit
+            you see in the diff and refresh the browser.</li>
+          <li><strong>Set the mode back to Manual</strong> in the selector.</li>
+        </ol>
+        <p><strong>Done when</strong> you saw a written plan before any file changed, the footer appears after you approved it, and the selector says Manual again.</p>
       </section>
 
       <section data-pin id="permission-modes">
@@ -224,12 +258,12 @@
       </section>
 
       <section data-pin id="steer-and-input">
-        <h2>Typing and steering tricks</h2>
-        <p>A handful of controls make long prompts and mid-task corrections easy. Where the key differs between the desktop app and the terminal, both are listed.</p>
+        <h2>Later: typing and steering tricks</h2>
+        <p><em>Optional. Skim it now and come back when you need it.</em> A handful of controls make long prompts and mid-task corrections easy. Where the key differs between the desktop app and the terminal, both are listed.</p>
         <div class="table-scroll">
         <table class="term-table">
           <tr><th>You want to</th><th>Do this</th></tr>
-          <tr><td>Write a long prompt on several lines</td><td>Desktop: the docs do not list a line-break key, so try <kbd>Shift</kbd> + <kbd>Enter</kbd> and, if it sends instead, paste your text in already written. Terminal: type <code>\</code> then press Enter, or press <kbd>Ctrl</kbd> + <kbd>J</kbd>. Pasting a block of text also works.</td></tr>
+          <tr><td>Write a long prompt on several lines</td><td>Desktop: try <kbd>Shift</kbd> + <kbd>Enter</kbd>; if it sends the message instead, write your text elsewhere and paste it in. Terminal: type <code>\</code> then press Enter, or press <kbd>Ctrl</kbd> + <kbd>J</kbd>. Pasting a block of text also works.</td></tr>
           <tr><td>Show Claude a screenshot</td><td>Desktop: the <strong>+</strong> button, or drag the picture in. Terminal: copy the image, then <kbd>Ctrl</kbd> + <kbd>V</kbd> (<kbd>Alt</kbd> + <kbd>V</kbd> on Windows).</td></tr>
           <tr><td>Stop Claude mid-task</td><td>The stop button, or <kbd>Esc</kbd>. Claude keeps the work done so far.</td></tr>
           <tr><td>Add a thought while it works</td><td>Type it and press Enter. It's queued and sent when Claude reaches a good moment.</td></tr>
@@ -247,26 +281,13 @@
       </section>
 
       <section data-pin id="model-and-effort">
-        <h2>Skill 5 · Choose the model and the effort</h2>
+        <h2>Later: choose the model and the effort</h2>
         <p>
-          Two dials control how much thinking Claude does, and both trade speed and usage
-          for care:
-        </p>
-        <ul>
-          <li><strong>The model.</strong> Claude comes in sizes. The larger models think
-            harder on tough problems and use your plan's allowance faster. The smaller ones
-            are quicker and lighter for routine jobs. Change it with the model picker, or
-            type <code>/model</code>.</li>
-          <li><strong>The effort level.</strong> Type <code>/effort</code> to set how long
-            Claude thinks before answering. Levels run from <code>low</code> up to
-            <code>max</code>, with a sensible middle as the usual default.</li>
-        </ul>
-        <p>
-          A good rule: leave both alone while you're learning. Turn effort <em>up</em> for
-          a stubborn bug or a tricky change where details are easy to miss. Turn it
-          <em>down</em> for quick back-and-forth like brainstorming. Save the very top for
-          hard problems you want it to chew on alone, because on everyday jobs it tends to
-          overthink.
+          <em>Optional.</em> Two dials trade speed and usage for care: the model picker
+          (or <code>/model</code>) and the effort level (<code>/effort</code>, from
+          <code>low</code> up to <code>max</code>). Leave both alone while you're learning.
+          Turn effort <em>up</em> for a stubborn bug, and <em>down</em> for quick
+          brainstorming.
         </p>
       </section>
 
@@ -300,35 +321,42 @@
             <label><input type="checkbox"> I approved an edit after reading its diff</label>
             <label><input type="checkbox"> I declined a change on purpose and the file stayed untouched</label>
             <label><input type="checkbox"> I asked Claude to explain the file to me</label>
-            <label><input type="checkbox"> I used plan mode (the selector or <code>/plan</code>) and read the plan before approving</label>
+            <label><input type="checkbox"> I used plan mode (the selector or <code>/plan</code>), read the plan before approving, and set the mode back to Manual</label>
           </div>
           <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">1 · In a diff, what do the green and red lines mean?</p>
             <label><input type="radio" name="q1" value="a"> Green is code that works, red is code with errors</label>
-            <label><input type="radio" name="q1" value="b"> Green is Claude's code, red is my code</label>
+            <label><input type="radio" name="q1" value="b"> Green is the old version of the file, red is the new version</label>
             <label><input type="radio" name="q1" value="c"> Green is being added, red is being removed</label>
-            <p class="quiz-q__why">A diff is a before/after: red = taken out, green = put in. Reading the shape of diffs gets comfortable fast.</p>
+            <p class="quiz-q__why">A diff is a before/after: red = taken out, green = put in. Neither color says whether the code works. Reading the shape of diffs gets comfortable fast.</p>
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">2 · Which request will get the best result?</p>
-            <label><input type="radio" name="q2" value="a"> "Make my page cooler"</label>
-            <label><input type="radio" name="q2" value="b"> "Make the photos bigger and put them in two columns on desktop"</label>
-            <label><input type="radio" name="q2" value="c"> "Do whatever a professional would do"</label>
-            <p class="quiz-q__why">Specific outcome, specific place. Claude is only as good as the target you give it.</p>
-          </div>
-          <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">3 · You want to add a whole new photo-gallery section, a big change. First move?</p>
-            <label><input type="radio" name="q3" value="a"> Ask it to just build everything and hope</label>
-            <label><input type="radio" name="q3" value="b"> Learn JavaScript first</label>
-            <label><input type="radio" name="q3" value="c"> Plan mode: get a proposal, read it, then approve</label>
-            <p class="quiz-q__why">Plan mode explores without touching files. Review the approach before any building starts.</p>
+            <label><input type="radio" name="q2" value="a"> "Make my page look more modern and professional"</label>
+            <label><input type="radio" name="q2" value="b"> "Make the photos bigger and put them in two columns on a desktop screen"</label>
+            <label><input type="radio" name="q2" value="c"> "Fix the page so it feels right, you know what I mean"</label>
+            <p class="quiz-q__why">Specific outcome, specific place. Words like "modern" and "professional" leave Claude guessing; naming what changes and where does not.</p>
           </div>
           <div class="quiz-q" data-correct="a">
+            <p class="quiz-q__text">3 · You want to add a whole photo-gallery section, a big change. First move?</p>
+            <label><input type="radio" name="q3" value="a"> Switch to plan mode, get a proposal, read it, then approve</label>
+            <label><input type="radio" name="q3" value="b"> Ask for the whole gallery in one message and fix what breaks afterwards</label>
+            <label><input type="radio" name="q3" value="c"> Make the change yourself in a text editor, since big changes are risky for Claude</label>
+            <p class="quiz-q__why">Plan mode explores without touching files. Review the approach before any building starts, while changing your mind is still free.</p>
+          </div>
+          <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">4 · Claude is mid-task doing something that looks wrong. You should...</p>
-            <label><input type="radio" name="q4" value="a"> Press stop (or Esc), then say what you expected instead</label>
-            <label><input type="radio" name="q4" value="b"> Let it finish, because interrupting is rude</label>
-            <label><input type="radio" name="q4" value="c"> Close your laptop</label>
-            <p class="quiz-q__why">Stopping is always allowed, and Claude keeps what it did so far. Interrupt early, redirect clearly.</p>
+            <label><input type="radio" name="q4" value="a"> Let it finish, then ask for the opposite</label>
+            <label><input type="radio" name="q4" value="b"> Delete the folder and start again</label>
+            <label><input type="radio" name="q4" value="c"> Press stop (or Esc), then say what you expected instead</label>
+            <p class="quiz-q__why">Stopping is always allowed, and Claude keeps what it did so far. Interrupt early, redirect clearly. Deleting the folder throws away good work too.</p>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">5 · You choose Plan and send a request. What is true when Claude shows its plan?</p>
+            <label><input type="radio" name="q5" value="a"> The files are already changed, and the plan is a summary of what it did</label>
+            <label><input type="radio" name="q5" value="b"> No files have changed; the plan is a proposal you can approve or revise</label>
+            <label><input type="radio" name="q5" value="c"> A backup was made and the original files were changed</label>
+            <p class="quiz-q__why">Plan mode is read-only: it explores and proposes. You decide whether anything gets built, and you can still ask for changes to the plan first.</p>
           </div>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete this module</button>

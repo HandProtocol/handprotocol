@@ -73,7 +73,17 @@
         Remember the context desk? Some jobs need a lot of reading before they can be
         answered. Instead of piling all that reading on your desk, you can send a helper
         to read it and bring back a short report. Those helpers are called
-        <strong>subagents</strong>.
+        <strong>subagents</strong>. Plan on about 25 minutes.
+      </p>
+
+      <div class="callout callout--teal">
+        <span class="callout__label">Already use a coding agent?</span>
+        <p>New here: the helper pattern: read-only jobs on a separate desk, a length limit on every report, and running independent helpers side by side. Jump to <a href="#run-several">Run several side by side</a> and <a href="#helper-costs">The honest costs</a>. Use <strong>I know this</strong> on any section you can skip, or try the checkpoint at the bottom to test out of the module.</p>
+      </div>
+
+      <p>
+        This module works best on the app from the build module. If you skipped it, ask
+        Claude to make a small site with two or three pages in a new folder, and use that.
       </p>
 
       <p>Prefer to watch first? This module follows the "Subagents" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=1478s" rel="noopener" target="_blank">watch from 24:38</a>.</p>
@@ -103,7 +113,7 @@
         <h2>When to hand a job off</h2>
         <p>Good jobs for a helper:</p>
         <ul>
-          <li><strong>Read-heavy questions.</strong> "Where do I mention opening hours across the whole site?"</li>
+          <li><strong>Read-heavy questions.</strong> "Where do I mention my email address or phone number across the whole site?"</li>
           <li><strong>Checks that don't need your conversation.</strong> A fresh pair of eyes reviewing the pages.</li>
           <li><strong>Side research</strong> you don't want cluttering the main thread.</li>
         </ul>
@@ -135,18 +145,18 @@
           up with every file the helper opened.
         </p>
         <p>
-          Asking for "only read, not change" is a good habit. Edits a subagent makes are
-          not covered by rewind, so use read-only helpers for research and keep the
-          building in your main session.
+          Asking for "only read, not change" is a good habit. Rewind only tracks edits
+          Claude makes with its own file tools, so use read-only helpers for research and
+          keep the building in your main session.
         </p>
-        <p><strong>Done when</strong> a short report came back and you can say what the helper looked at.</p>
+        <p><strong>Done when</strong> a short report came back and you can say what the helper looked at. If your project has only one page, ask Claude to read NOTES.md and BRIEF.md and tell you whether they disagree.</p>
       </section>
 
       <section data-pin id="helper-worked-example">
         <h2>Worked example: one research job, one report</h2>
         <p>
-          Your shop's opening hours might appear on several pages, and you suspect they
-          don't all agree. Searching is a pure reading job, so hand it to a helper.
+          Say a fact such as your email address, phone number or opening hours appears on
+          several pages, and you suspect they don't all agree. Searching is a pure reading job, so hand it to a helper.
           Claude Code has a built-in read-only helper for this called Explore. Type:
         </p>
         <div class="prompt-card">
@@ -154,13 +164,13 @@
             <span class="prompt-card__label">Copy into Claude Code</span>
             <button class="prompt-card__copy" type="button">Copy</button>
           </div>
-          <pre>Use the Explore subagent to find every place in this project that mentions our opening hours. Report back as a short list: the file, and the hours it shows. Say whether they all match. Don't change anything.</pre>
+          <pre>Use the Explore subagent to find every place in this project that mentions my contact details (email, phone, hours, or social links). Report back as a short list: the file, and what it shows. Say whether they all match. Don't change anything.</pre>
         </div>
         <p>
           <strong>What you'll see:</strong> a line in the conversation showing the
           helper's name and a short task description while it works.
-          <strong>What comes back:</strong> a short list, for example "home page: 11 to 9;
-          contact page: 11 to 8; footer: 11 to 9. They don't all match."
+          <strong>What comes back:</strong> a short list, for example "home page: hello@example.com;
+          contact page: hello@example.org; footer: hello@example.com. They don't all match."
         </p>
         <p>
           <strong>Why your main session stays clean:</strong> the helper starts with its
@@ -250,24 +260,31 @@
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">1 · Why use a subagent for a big reading job?</p>
-            <label><input type="radio" name="q1" value="a"> It's free</label>
+            <label><input type="radio" name="q1" value="a"> It always gets the answer right the first time</label>
             <label><input type="radio" name="q1" value="b"> The reading happens on its own context desk, and only a short summary lands on yours</label>
-            <label><input type="radio" name="q1" value="c"> It never makes mistakes</label>
-            <p class="quiz-q__why">The main benefit is a clean session, not a free or perfect result.</p>
+            <label><input type="radio" name="q1" value="c"> It lets Claude read files it could not open before</label>
+            <p class="quiz-q__why">The main benefit is a clean session, not a perfect result or extra access. A helper can still be wrong, which is why you ask for a short report and check it.</p>
           </div>
           <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">2 · Which jobs fit "run side by side"?</p>
             <label><input type="radio" name="q2" value="a"> Step two needs the answer from step one</label>
             <label><input type="radio" name="q2" value="b"> Two helpers editing the same file</label>
             <label><input type="radio" name="q2" value="c"> Independent checks, like wording, phone layout, and links</label>
-            <p class="quiz-q__why">If one job needs the other's result, run them in order. Independent jobs can share the clock.</p>
+            <p class="quiz-q__why">If one job needs the other's result, run them in order. Two helpers editing one file can clash. Independent jobs can share the clock.</p>
           </div>
           <div class="quiz-q" data-correct="a">
             <p class="quiz-q__text">3 · A friend says helpers are free because they have their own desk. What's the catch?</p>
             <label><input type="radio" name="q3" value="a"> They still count toward your plan's usage limits</label>
-            <label><input type="radio" name="q3" value="b"> They only work on weekends</label>
-            <label><input type="radio" name="q3" value="c"> There is no catch</label>
+            <label><input type="radio" name="q3" value="b"> They fill your own context desk faster than reading yourself would</label>
+            <label><input type="radio" name="q3" value="c"> They only work in the terminal</label>
             <p class="quiz-q__why">Separate desks keep your session clean, but each helper still does real work that counts against your allowance.</p>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">4 · Which request is best to hand to a helper?</p>
+            <label><input type="radio" name="q4" value="a"> "What does the /compact command do?" (a tiny question)</label>
+            <label><input type="radio" name="q4" value="b"> "Check all my pages for matching contact details and report in under 10 lines"</label>
+            <label><input type="radio" name="q4" value="c"> "Change one button's color while I watch the details"</label>
+            <p class="quiz-q__why">A helper suits a read-heavy job with a short report. A tiny question is quicker in the chat (or with /btw), and a change you want to watch belongs in your main session.</p>
           </div>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 07</button>
@@ -322,7 +339,7 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=457fcc08" defer></script>
+  <script src="/learn/registry.js?v=4d46d2b0" defer></script>
   <script src="/learn/learn-core.js?v=d944f28a" defer></script>
   <script src="/learn/learn.js?v=cc055479" defer></script>
 </body>
