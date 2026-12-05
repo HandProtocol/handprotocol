@@ -253,7 +253,7 @@ describe('the second reviewer\'s businesses score sensibly, with the right first
     ['E mobile, everything right', mk('y', { 'biz-visit': 'n' }), [100, 100], null],
     ['F strong profile, wrong phone on site', mk('y', { 'reach-phone-true': 'n' }), [79, 79], 'reach-phone-true'],
     ['G everything right, shop', mk('y'), [100, 100], null],
-    ['H everything right, Android owner', mk('y', { 'list-apple': 'u', 'list-apple-phone': 'u' }), [79, 79], null],
+    ['H everything right, Android owner', mk('y', { 'list-apple': 'u', 'list-apple-phone': 'u' }), [90, 99], null],
     ['I all not sure', mk('u'), [0, 0], null],
     ['J strong but no reviews yet', mk('y', { 'rev-count': 'n', 'rev-recent': 'n', 'rev-replies': 'n' }), [75, 85], 'rev-count'],
     ['K wrong hours only', mk('y', { 'gbp-details-true': 'n' }), [79, 79], 'gbp-details-true'],
@@ -273,10 +273,30 @@ describe('the second reviewer\'s businesses score sensibly, with the right first
     assert.ok(r.unknownUrgent >= 1);
     assert.equal(r.capped, false);
   });
-  test('H, the Android owner: unchecked Apple Maps phone holds 79 until someone with an iPhone looks; it heads the list to find out', () => {
+  test('H, the Android owner: an Apple Maps phone nobody could check is something to find out, but it does not hold the score at 79', () => {
     const r = core.scoreScorecard(BROWSER, R2[8][1]);
-    assert.deepEqual([r.capped, r.unknownUrgent, r.best], [true, 1, 100]);
-    assert.equal(r.toFindOut[0].id, 'list-apple-phone');
+    assert.deepEqual([r.capped, r.unknownUrgent, r.urgent, r.best], [false, 0, 0, 100]);
+    assert.ok(r.total >= 90 && r.total < 100, `scored ${r.total}`);
+    assert.deepEqual(r.toFindOut.map((f) => f.id), ['list-apple-phone', 'list-apple']);
+    assert.match(byId['list-apple'].how, /answer Not sure/);
     assert.match(byId['list-apple-phone'].how, /Ask someone who has one/);
+    // The same for the Bing phone; only the two listing phone checks are marked.
+    const bing = core.scoreScorecard(BROWSER, mk('y', { 'list-bing-phone': 'u' }));
+    assert.deepEqual([bing.capped, bing.unknownUrgent, bing.toFindOut.map((f) => f.id)], [false, 0, ['list-bing-phone']]);
+    assert.deepEqual(items.filter((it) => it.unsureCaps === false).map((it) => it.id), ['list-bing-phone', 'list-apple-phone']);
+    // A wrong number there is still a fix that holds the score.
+    const wrong = core.scoreScorecard(BROWSER, mk('y', { 'list-apple-phone': 'n' }));
+    assert.deepEqual([wrong.total, wrong.capped, wrong.fixes[0].id], [79, true, 'list-apple-phone']);
+    // Every other urgent not-sure still holds it (the profile phone above, and each one here).
+    for (const it of items.filter((x) => x.urgency === LEVELS[0] && x.scored !== false && x.unsureCaps !== false)) {
+      const u = core.scoreScorecard(BROWSER, mk('y', { [it.id]: 'u' }));
+      assert.deepEqual([u.total, u.capped, u.unknownUrgent], [79, true, 1], it.id);
+    }
+  });
+  test('unsureCaps may only be false', () => {
+    const course = { key: 'local-audit', modules: JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8')).courses.find((c) => c.key === 'local-audit').modules };
+    const bad = JSON.parse(JSON.stringify(DEF));
+    bad.areas[0].items[0].unsureCaps = true;
+    assert.ok(validateScorecard(bad, course).some((e) => /unsureCaps may only be false/.test(e)));
   });
 });

@@ -653,7 +653,7 @@ window.HAND_LEARN = {
                 "text": "Does the map pin sit on the business's own building?",
                 "how": "Tap the address to open the map and zoom in. Yes if the pin sits on the business's own door, not the next building or the middle of the street.",
                 "module": "google-business-profile",
-                "fix": "Check the address in Edit profile first: the pin follows it. If the address is right and the pin is still off, edit the address again and look for the option to adjust the pin on the map.",
+                "fix": "Check the address in Edit profile first: the pin follows it. If the address is right and the pin is still off, sign in at business.google.com on a computer, choose Edit profile, then Location, and use Adjust to move the pin.",
                 "urgency": "now",
                 "if": [
                   {
@@ -1062,6 +1062,7 @@ window.HAND_LEARN = {
                 "module": "listings",
                 "fix": "Claim the entry at bing.com/forbusiness and correct the number. Never guess a number.",
                 "urgency": "now",
+                "unsureCaps": false,
                 "if": {
                   "id": "list-bing-apple",
                   "is": "y",
@@ -1083,6 +1084,7 @@ window.HAND_LEARN = {
                 "module": "listings",
                 "fix": "Claim the place at business.apple.com and correct the number. Never guess a number.",
                 "urgency": "now",
+                "unsureCaps": false,
                 "if": {
                   "id": "list-apple",
                   "is": "y",

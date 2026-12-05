@@ -342,8 +342,9 @@
   // listed, in the same order, as things to find out. `best` is the total if
   // every "not sure" turned out yes; `urgent` counts the fixes of the first
   // urgency level (the ones that can lose a caller today), `unknownUrgent`
-  // the items of that level answered "not sure". With def.urgentCap set, the
-  // total stays at or below it while any urgent item is No or not sure, and
+  // the items of that level answered "not sure" (leaving out items marked
+  // unsureCaps: false). With def.urgentCap set, the
+  // total stays at or below it while any urgent item is No or counted not sure, and
   // best stays at or below it while any urgent item is No (`capped` says the
   // cap lowered a number): a business cannot look nearly perfect while a
   // caller can be lost today, or while nobody has checked whether one can.
@@ -421,7 +422,10 @@
       } else if (given[item.id] === 'u') {
         var t = { id: item.id, text: item.text, how: item.how, module: item.module };
         if (item.urgency) t.urgency = item.urgency;
-        if (isUrgent && item.scored !== false) unknownUrgent++;
+        // unsureCaps: false (the Bing and Apple Maps phone checks, which an
+        // owner without the right phone cannot make): "not sure" there is
+        // still something to find out, but it does not hold the score.
+        if (isUrgent && item.scored !== false && item.unsureCaps !== false) unknownUrgent++;
         toFindOut.push(t);
       }
     });
