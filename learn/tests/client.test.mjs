@@ -1236,6 +1236,46 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     assert.equal(page.calls.length, 0);
   });
 
+  test('signed in on a device with an older copy: the newer saved scorecard from the server is drawn, and an edit keeps its answers', async () => {
+    const [first, second] = ALL_IDS;
+    const radios = [];
+    for (const id of [first, second]) {
+      for (const v of ['y', 'n', 'u']) radios.push(stubEl({ name: `sc-${id}`, value: v, checked: false }));
+    }
+    const list = () => stubEl({ innerHTML: '', children: [], appendChild(n) { this.children.push(n); } });
+    const fixes = stubEl({ hidden: true }); const fixList = list(); fixes.querySelector = () => fixList;
+    const unsure = stubEl({ hidden: true }); const unsureList = list(); unsure.querySelector = () => unsureList;
+    const nodes = {
+      '[data-scorecard-total]': stubEl(), '[data-scorecard-total-note]': stubEl(), '[data-scorecard-areas]': list(), '[data-scorecard-fixes]': fixes,
+      '[data-scorecard-unsure]': unsure, '[data-scorecard-result]': stubEl({ hidden: true }),
+      '[data-scorecard-saved]': stubEl(), '[data-scorecard-biz]': stubEl({ value: '' }), '[data-scorecard-date]': stubEl({ value: '' }),
+    };
+    const box = stubEl({
+      querySelector: (sel) => nodes[sel] || null,
+      querySelectorAll: (sel) => (sel === 'input[type=radio]' ? radios : []),
+    });
+    // This device last saw nothing; the account holds a card made on another device.
+    const storage = signedInStore({ lastCourse: LA });
+    const server = { scorecard: { a: { [first]: 'n', [second]: 'y' }, biz: 'Other Device Diner', at: '2026-11-20T10:00:00.000Z' } };
+    const page = bootPage({
+      storage, bodyAttrs: { 'data-lesson': 'run-the-audit', 'data-course': LA },
+      selectors: { '[data-scorecard]': box },
+      respond: (b) => ({ status: 200, json: { ok: true, learner: LEARNER, pins: [],
+        progress: b.action === 'me' || b.action === 'progress' ? [{ course_key: LA, lesson_key: 'run-the-audit', status: 'in_progress', checkpoint: server }] : [] } }),
+    });
+    await settle();
+    assert.equal(radios[1].checked, true, 'the other device\'s No is drawn');
+    assert.equal(radios[3].checked, true, 'and its Yes');
+    assert.equal(nodes['[data-scorecard-biz]'].value, 'Other Device Diner');
+    radios[5].checked = true; // second: Not sure
+    radios[5].handlers.change();
+    await new Promise((r) => setTimeout(r, 900));
+    await settle();
+    const sent = page.calls.filter((c) => c.action === 'progress').pop();
+    assert.deepEqual(sent.checkpoint.scorecard.a, { [first]: 'n', [second]: 'u' }, 'the edit keeps the answers made elsewhere');
+    assert.equal(sent.checkpoint.scorecard.biz, 'Other Device Diner');
+  });
+
   test('no website: the website questions hide with a reason, those areas leave the score, and fixes carry urgency headings', async () => {
     // One fieldset stub per area, each with one stub per item.
     const itemNodes = {};
@@ -1617,5 +1657,76 @@ describe('sign-out tells the server (security round, finding 5)', () => {
     await settle();
     assert.equal(page.calls.find((b) => b.action === 'signout').everywhere, true);
     assert.equal(page.store().token, null);
+  });
+});
+
+describe('pins made while HAND Learn was away, and a sign-out from another device', () => {
+  const section = (id) => stubEl({ id });
+  const pinBtnFor = (page, n) => page.created.filter((c) => c.className === 'pin-btn')[n];
+
+  test('a pin still queued shows as pinned after a reload, and one the server sends after load is drawn too', async () => {
+    const storage = signedInStore({
+      outbox: [{ action: 'pin', learner_id: 'learner-1', data: { course: LEGACY, lesson: '02-set-up', anchor: 'a1', title: 'A1' }, at: 'x' }],
+    });
+    const page = bootPage({
+      storage,
+      bodyAttrs: { 'data-lesson': '02-set-up' },
+      selectorsAll: { '[data-pin]': [section('a1'), section('a2')] },
+      // Still down: me fails, so the queued pin stays queued.
+      respond: () => ({ status: 503, json: { error: 'Please try again in a minute.' } }),
+    });
+    assert.equal(pinBtnFor(page, 0).classList.contains('is-pinned'), true, 'queued pin drawn at load');
+    assert.equal(pinBtnFor(page, 1).classList.contains('is-pinned'), false);
+    await settle();
+    assert.equal(page.store().outbox.length, 1);
+
+    // Back up: the server already holds a2 (pinned on another device) and takes a1.
+    const both = [
+      { course_key: LEGACY, lesson_key: '02-set-up', anchor: 'a1', title: 'A1', resolved_at: null },
+      { course_key: LEGACY, lesson_key: '02-set-up', anchor: 'a2', title: 'A2', resolved_at: null },
+    ];
+    const next = bootPage({
+      storage,
+      bodyAttrs: { 'data-lesson': '02-set-up' },
+      selectorsAll: { '[data-pin]': [section('a1'), section('a2')] },
+      respond: (b) => ({ status: 200, json: { ok: true, learner: LEARNER, progress: [], pins: b.action === 'view' ? [] : both } }),
+    });
+    await settle();
+    assert.deepEqual(next.store().outbox, []);
+    assert.deepEqual(next.calls.filter((c) => c.action === 'pin').length, 1, 'sent once');
+    assert.equal(pinBtnFor(next, 0).classList.contains('is-pinned'), true);
+    assert.equal(pinBtnFor(next, 1).classList.contains('is-pinned'), true, 'a pin that arrived with me is drawn without another reload');
+  });
+
+  test('a queued unpin shows the section unpinned even though the server still lists it', async () => {
+    const storage = signedInStore({
+      pins: [{ course_key: LEGACY, lesson_key: '02-set-up', anchor: 'a1', title: 'A1', resolved_at: null }],
+      outbox: [{ action: 'unpin', learner_id: 'learner-1', data: { course: LEGACY, lesson: '02-set-up', anchor: 'a1' }, at: 'x' }],
+    });
+    const page = bootPage({
+      storage,
+      bodyAttrs: { 'data-lesson': '02-set-up' },
+      selectorsAll: { '[data-pin]': [section('a1')] },
+      respond: () => ({ status: 503, json: { error: 'Please try again in a minute.' } }),
+    });
+    await settle();
+    assert.equal(pinBtnFor(page, 0).classList.contains('is-pinned'), false);
+  });
+
+  test('a 401 on load (signed out on every device elsewhere) turns the auth card to signed out', async () => {
+    const card = stubEl();
+    const root = stubEl();
+    const page = bootPage({
+      storage: signedInStore(),
+      bodyAttrs: { 'data-page': 'home', 'data-course': LEGACY },
+      selectors: { '[data-auth-card]': card },
+      docExtra: { documentElement: root },
+      respond: () => ({ status: 401, json: { error: 'Please sign in again.' } }),
+    });
+    assert.equal(card.classList.contains('is-signed-in'), true, 'drawn signed in from storage first');
+    await settle();
+    assert.equal(page.store().token, null);
+    assert.equal(card.classList.contains('is-signed-in'), false);
+    assert.equal(root.classList.contains('signed-in'), false);
   });
 });

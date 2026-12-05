@@ -250,7 +250,21 @@
     return p && p.checkpoint && typeof p.checkpoint === 'object' ? p.checkpoint : {};
   }
 
+  // The open pin for a section: a pin or unpin still queued (made while
+  // HAND Learn could not be reached) wins over what the server last said,
+  // so a reload before it is sent shows the section as the learner left it.
   function openPinFor(courseKey, lesson, anchor) {
+    if (signedIn()) {
+      for (var q = store.outbox.length - 1; q >= 0; q--) {
+        var e = store.outbox[q];
+        if ((e.action === 'pin' || e.action === 'unpin') && e.learner_id === store.learner.id && e.data &&
+            e.data.course === courseKey && e.data.lesson === lesson && e.data.anchor === anchor) {
+          return e.action === 'pin'
+            ? { course_key: courseKey, lesson_key: lesson, anchor: anchor, title: e.data.title || null, note: e.data.note || null, queued: true }
+            : null;
+        }
+      }
+    }
     for (var i = 0; i < store.pins.length; i++) {
       var p = store.pins[i];
       if (p.course_key === courseKey && p.lesson_key === lesson && p.anchor === anchor && !p.resolved_at) return p;
@@ -276,8 +290,14 @@
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (json) {
         if (res.status === 401 && action !== 'login' && action !== 'coach') {
+          // Signed out by the server (a sign-out on every device, an expired
+          // session): the page stops looking signed in, not only the chip.
           clearSession();
           renderAccountChip();
+          renderAuthState();
+          if (document.documentElement && document.documentElement.classList) {
+            document.documentElement.classList.remove('signed-in');
+          }
         }
         if (!res.ok) {
           // The server's own words when it sent some; otherwise say what
@@ -754,6 +774,13 @@
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/></svg>';
 
+  // Every pin button on the page, so the state that arrives after load (the
+  // server's answer, a queued pin sent) can be drawn on them.
+  var pinButtons = [];
+  function refreshPinButtons() {
+    pinButtons.forEach(function (b) { b.setPinned(!!openPinFor(currentCourse, b.lesson, b.anchor)); });
+  }
+
   function initPins(lessonKey) {
     var sections = document.querySelectorAll('[data-pin]');
     sections.forEach(function (section) {
@@ -785,6 +812,7 @@
         btn.title = pinned ? 'Pinned. Click to mark reviewed' : 'Pin for review later';
       }
 
+      pinButtons.push({ lesson: lessonKey, anchor: anchor, setPinned: setPinned });
       var existing = openPinFor(currentCourse, lessonKey, anchor);
       if (existing) {
         setPinned(true);
@@ -1042,6 +1070,7 @@
   // moment after each change (signed out: on this device) and print.
 
   var scorecard = null; // { a, biz, date, at } for this page
+  var refreshScorecard = function () {}; // set by initScorecard
 
   function scorecardDef() {
     var c = courseByKey(currentCourse);
@@ -1256,13 +1285,41 @@
       });
     }
 
+    var touched = false;
     function changed() {
+      touched = true;
       renderScorecardApplies(box);
       renderScorecardResult(box);
       renderScorecardGate(lessonKey);
       if (timer) clearTimeout(timer);
       timer = setTimeout(save, 800);
     }
+
+    // The answers drawn on the inputs (at load, and again when a newer saved
+    // card arrives from the server before anything was changed here).
+    function drawInputs() {
+      box.querySelectorAll('input[type=radio]').forEach(function (input) {
+        input.checked = scorecard.a[input.name.replace(/^sc-/, '')] === input.value;
+      });
+      var bizIn = box.querySelector('[data-scorecard-biz]');
+      if (bizIn) bizIn.value = scorecard.biz;
+      var dateIn = box.querySelector('[data-scorecard-date]');
+      if (dateIn) dateIn.value = scorecard.date;
+    }
+    // After sign-in state arrives (me): this device may hold an older copy
+    // than the account (filled in on another device, or before this tab
+    // last synced). Untouched, the page takes the newer saved card, so a
+    // first answer here never saves over the answers made elsewhere.
+    refreshScorecard = function () {
+      if (touched) return;
+      var saved = core().normalizeScorecard(checkpointOf(currentCourse, lessonKey).scorecard, def);
+      if (!core().scorecardNewer(saved, scorecard)) return;
+      scorecard = saved;
+      drawInputs();
+      renderScorecardApplies(box);
+      renderScorecardResult(box);
+      renderScorecardGate(lessonKey);
+    };
 
     box.querySelectorAll('input[type=radio]').forEach(function (input) {
       var id = input.name.replace(/^sc-/, '');
@@ -2618,8 +2675,10 @@
           renderDoor();
           renderLessonStatus(lessonKey);
           renderSectionMarks(lessonKey);
+          refreshPinButtons();
+          refreshScorecard();
           renderDoReal(lessonKey);
-        }), function () { renderLessonStatus(lessonKey); });
+        }), function () { renderLessonStatus(lessonKey); renderSectionMarks(lessonKey); refreshPinButtons(); });
       }
 
       var completeBtn = document.querySelector('[data-mark-complete]');
