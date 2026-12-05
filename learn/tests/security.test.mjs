@@ -420,3 +420,51 @@ describe('sessions (finding 5)', () => {
     assert.equal(h.logs.filter(([, l]) => /LEARN_SESSION_SECRET is not set/.test(l)).length, 1);
   });
 });
+
+describe('coach (findings 6 and 7)', () => {
+  const PW = 'fake-coach-password';
+
+  test('wrong passwords from many networks meet a site-wide limit (100 an hour, fail closed)', async (t) => {
+    const h = withApi(t);
+    h.backend.rate = countingLimiter();
+    const codes = new Set();
+    for (let i = 0; i < 101; i++) codes.add((await h.call({ action: 'coach', password: `guess${i}` }, { ip: `203.0.113.${i}` })).status);
+    assert.deepEqual([...codes], [401, 429]);
+    const call = h.backend.rateCalls.find((c) => c.bucket === 'learn:coach:all');
+    assert.deepEqual([call.window, call.limit], [3600, 100]);
+    h.backend.rate = (bucket) => (bucket === 'learn:coach:all' ? 'error' : true);
+    assert.equal((await h.call({ action: 'coach', password: PW })).status, 503);
+  });
+
+  test('the password buys a signed coach token; the token works without the password, a forged or expired one does not', async (t) => {
+    const h = withApi(t);
+    const first = await h.call({ action: 'coach', v: 2, course: 'claude-code', password: PW });
+    assert.ok(first.json.coach_token);
+    const again = await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: first.json.coach_token });
+    assert.equal(again.status, 200);
+    const bad = await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: first.json.coach_token.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A')) });
+    assert.equal(bad.status, 401);
+    // A token from before a password change does not work after it.
+    process.env.LEARN_COACH_PASSWORD = 'a-new-coach-password';
+    assert.equal((await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: first.json.coach_token })).status, 401);
+  });
+
+  test('returns only the course viewed: its learners, enrollments and rows; no quiz answers, no baseline answers', async (t) => {
+    const h = withApi(t);
+    const ann = await h.signup({ v: 2, course: 'claude-code', name: 'Ann Owner', email: 'ann@example.com' });
+    await h.signup({ v: 2, course: 'local-audit', name: 'Bob Other', email: 'bob@example.com' });
+    await h.call({ action: 'progress', v: 2, course: 'claude-code', token: ann.token, lesson: 'setup', status: 'complete', checkpoint: { quiz: { q1: 'a' }, tasks_done: true } });
+    await h.call({ action: 'stuck', v: 2, course: 'claude-code', token: ann.token, lesson: 'context', note: 'my phone is 555 0100' });
+    await h.call({ action: 'pin', v: 2, course: 'claude-code', token: ann.token, lesson: 'setup', anchor: 'gone' });
+    await h.call({ action: 'unpin', v: 2, course: 'claude-code', token: ann.token, lesson: 'setup', anchor: 'gone' });
+    await h.call({ action: 'pin', v: 2, course: 'claude-code', token: ann.token, lesson: 'setup', anchor: 'open', note: 'why?' });
+    const r = await h.call({ action: 'coach', v: 2, course: 'claude-code', password: PW });
+    assert.deepEqual(r.json.learners.map((l) => l.name), ['Ann Owner']);
+    assert.ok(r.json.enrollments.every((e) => e.course_key === 'claude-code'));
+    const rows = Object.fromEntries(r.json.progress.map((p) => [p.lesson_key, p]));
+    assert.equal(rows.setup.checkpoint, null, 'quiz answers are not sent');
+    assert.equal(rows.context.checkpoint.stuck_note, 'my phone is 555 0100', 'the stuck note the page shows');
+    assert.deepEqual(r.json.pins.map((p) => p.anchor), ['open'], 'open pins only');
+    assert.ok(!JSON.stringify(r.json).includes('bob@example.com'));
+  });
+});

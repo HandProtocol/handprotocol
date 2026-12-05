@@ -93,13 +93,19 @@ function parseQuery(search) {
     else if (k === 'offset') offset = Number(v);
     else if (k === 'on_conflict') onConflict = v.split(',');
     else if (v.startsWith('eq.')) filters.push([k, v.slice(3)]);
+    else if (v.startsWith('in.(') && v.endsWith(')')) filters.push([k, { in: v.slice(4, -1).split(',').filter(Boolean) }]);
+    else if (v === 'is.null') filters.push([k, { isNull: true }]);
     else throw new Error(`fake supabase: unsupported filter ${k}=${v}`);
   }
   return { filters, select, order, limit, offset, onConflict };
 }
 
 function matches(row, filters) {
-  return filters.every(([k, v]) => String(row[k]) === v);
+  return filters.every(([k, v]) => {
+    if (v && v.in) return v.in.includes(String(row[k]));
+    if (v && v.isNull) return row[k] == null;
+    return String(row[k]) === v;
+  });
 }
 
 function project(row, select) {

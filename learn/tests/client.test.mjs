@@ -554,6 +554,34 @@ describe('coach view per course', () => {
     assert.equal((card.match(/class="mod-dot/g) || []).length, FIXTURE_COURSE.modules.length);
   });
 
+  test('keeps the coach token, never the password, and fetches every page before drawing (security round)', async (t) => {
+    const dom = coachDom();
+    const saved = { hand_learn_coach: 'old-raw-password' };
+    const sessionStorage = {
+      getItem: (k) => (k in saved ? saved[k] : null),
+      setItem: (k, v) => { saved[k] = String(v); },
+      removeItem: (k) => { delete saved[k]; },
+    };
+    const page2 = { ...payload, learners: [{ ...payload.learners[1], id: 'c', name: 'Cy' }], enrollments: [{ learner_id: 'c', course_key: FX, door: 'owner' }], progress: [], events: [] };
+    const page = bootPage({
+      storage: signedInStore({ lastCourse: FX }),
+      registryJs: buildOutputs(fixtureRoot(t)).get('web/learn/registry.js'),
+      bodyAttrs: { 'data-page': 'coach' },
+      selectors: { '[data-coach]': dom.page },
+      windowExtra: { sessionStorage },
+      respond: (b) => ({ status: 200, json: b.page === 0 ? { ...payload, more: true, page: 0, coach_token: 'coach-tok-1' } : { ...page2, more: false, page: 1, coach_token: 'coach-tok-2' } }),
+    });
+    await settle();
+    assert.equal(saved.hand_learn_coach, undefined, 'a raw password left by an older page is removed');
+    dom.nodes['[data-coach-form]'].handlers.submit({ preventDefault() {} });
+    await settle();
+    const reqs = page.calls.filter((c) => c.action === 'coach');
+    assert.deepEqual(reqs.map((r) => [r.page, !!r.password, r.coach_token || null]), [[0, true, null], [1, false, 'coach-tok-1']]);
+    assert.equal(saved.hand_learn_coach_token, 'coach-tok-2');
+    assert.ok(!Object.values(saved).includes('fake-coach-password'), 'the password is never stored');
+    assert.equal(dom.learnersOut.length, 2, 'learners from both pages');
+  });
+
   test('an older server without enrollments still lists everyone', async () => {
     const dom = coachDom();
     bootPage({

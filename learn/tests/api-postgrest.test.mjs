@@ -32,8 +32,19 @@ test('coach view: every progress, achievement and enrollment row past the 1000-r
     for (const m of MODULES) T.course_progress.push({ learner_id: id, course_key: 'claude-code', lesson_key: m, status: 'complete', checkpoint: null, updated_at: now });
     for (let a = 0; a < 8; a++) T.course_achievements.push({ learner_id: id, course_key: 'claude-code', achievement_key: `a${a}`, source: 'agent', note: null, created_at: now });
   }
-  const res = await h.call({ action: 'coach', v: 2, course: 'claude-code', password: 'fake-coach-password' });
-  assert.equal(res.status, 200);
+  // The coach view comes in pages of 100 learners; within a page every list
+  // still reads past the cap (a page here is 900 progress rows, so play a
+  // smaller cap too).
+  h.backend.maxRows = 250;
+  const first = await h.call({ action: 'coach', v: 2, course: 'claude-code', password: 'fake-coach-password' });
+  assert.equal(first.status, 200);
+  assert.equal(first.json.more, true);
+  const second = await h.call({ action: 'coach', v: 2, course: 'claude-code', coach_token: first.json.coach_token, page: 1 });
+  assert.equal(second.json.more, false);
+  assert.equal(second.json.events.length, 0, 'events come with the first page only');
+  const res = { json: {} };
+  for (const k of ['progress', 'achievements', 'enrollments', 'learners']) res.json[k] = [...first.json[k], ...second.json[k]];
+  assert.equal(res.json.learners.length, 150);
   assert.equal(res.json.progress.length, 1350, 'no progress row is lost to the cap');
   assert.equal(res.json.achievements.length, 1200, 'no achievement is lost to the cap');
   assert.equal(res.json.enrollments.length, 150);

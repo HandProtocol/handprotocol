@@ -374,7 +374,9 @@ describe('coach', () => {
     assert.deepEqual(res.json.courses.at(-1).modules.map((m) => m.num), ['00', '01']);
     const fxEnrolled = res.json.enrollments.filter((e) => e.course_key === FX);
     assert.deepEqual(fxEnrolled.map((e) => [e.learner_id, e.door]), [[b.learner.id, 'owner']]);
-    assert.equal(res.json.enrollments.filter((e) => e.course_key === LEGACY).length, 2);
+    // Only the course asked about: another course's learners are not the coach's to see here.
+    assert.equal(res.json.enrollments.filter((e) => e.course_key === LEGACY).length, 0);
+    assert.deepEqual(res.json.learners.map((l) => l.id), [b.learner.id]);
   });
   test('carries what the Phase 3 coach view reads: baseline with its date, test-out and skipped rows', async (t) => {
     const h = withApi(t);
@@ -386,13 +388,16 @@ describe('coach', () => {
     const res = await h.call({ action: 'coach', v: 2, course: FX, password: 'fake-coach-password' });
     assert.equal(res.status, 200);
     const enr = res.json.enrollments.find((e) => e.learner_id === b.learner.id && e.course_key === FX);
-    assert.deepEqual(enr.baseline, { answers: { b1: 'a', b2: 'no' }, known: ['start'], start: 'wrap-up' });
+    // What the page shows (how many known, where to start); the answers stay in the database.
+    assert.deepEqual(enr.baseline, { known: ['start'], start: 'wrap-up' });
     assert.ok(enr.baseline_at);
     const rows = Object.fromEntries(res.json.progress.map((p) => [p.lesson_key, p]));
     assert.equal(rows.start.status, 'complete');
     assert.equal(rows.start.checkpoint.via, 'testout');
     assert.equal(rows['wrap-up'].status, 'skipped', 'a known-sections save keeps the skip');
-    assert.deepEqual(rows['wrap-up'].checkpoint, { known: ['last-idea'] });
+    // Saved checkpoint bodies are not sent; only via, the stuck note and the scorecard are.
+    assert.equal(rows['wrap-up'].checkpoint, null);
+    assert.deepEqual(rows.start.checkpoint, { via: 'testout' });
   });
   test('course homes in the payload follow the same rule as the build', async (t) => {
     for (const live of [false, true]) {

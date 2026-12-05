@@ -2036,28 +2036,52 @@
     var coachCourse = courseByKey(sessionStorage.getItem(COURSE_KEY))
       ? sessionStorage.getItem(COURSE_KEY) : currentCourse;
 
-    function load(password) {
-      api('coach', { password: password, course: coachCourse })
+    // The page keeps a short-lived coach token the server signs, never the
+    // password. The view comes in pages of learners; every page is fetched,
+    // then drawn once.
+    var TOKEN_KEY = 'hand_learn_coach_token';
+    sessionStorage.removeItem && sessionStorage.removeItem('hand_learn_coach'); // the raw password, from before
+    var LISTS = ['learners', 'enrollments', 'progress', 'pins', 'events', 'achievements'];
+
+    function fetchAll(auth) {
+      var all = null;
+      function next(page) {
+        return api('coach', Object.assign({ course: coachCourse, page: page }, auth)).then(function (json) {
+          if (json.coach_token) {
+            sessionStorage.setItem(TOKEN_KEY, json.coach_token);
+            auth = { coach_token: json.coach_token };
+          }
+          if (!all) all = json;
+          else LISTS.forEach(function (k) { if (Array.isArray(json[k])) all[k] = (all[k] || []).concat(json[k]); });
+          return json.more && page < 50 ? next(page + 1) : all;
+        });
+      }
+      return next(0);
+    }
+
+    function load(auth) {
+      fetchAll(auth)
         .then(function (json) {
-          sessionStorage.setItem('hand_learn_coach', password);
           form.style.display = 'none';
           dash.style.display = '';
           renderDash(json);
         })
         .catch(function (err) {
+          if (auth.coach_token) sessionStorage.removeItem(TOKEN_KEY);
+          form.style.display = '';
           var box = form.querySelector('.form-error');
-          box.textContent = err.message;
+          box.textContent = auth.coach_token && err.status === 401 ? 'Please enter the password again.' : err.message;
           box.classList.add('is-visible');
         });
     }
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      load(form.password.value);
+      load({ password: form.password.value });
     });
 
-    var cached = sessionStorage.getItem('hand_learn_coach');
-    if (cached) load(cached);
+    var cached = sessionStorage.getItem(TOKEN_KEY);
+    if (cached) load({ coach_token: cached });
 
     // A course switcher, only when the registry has more than one course.
     function renderSwitcher() {
@@ -2079,8 +2103,8 @@
       wrap.querySelector('select').addEventListener('change', function (e) {
         coachCourse = e.target.value;
         sessionStorage.setItem(COURSE_KEY, coachCourse);
-        var cachedPassword = sessionStorage.getItem('hand_learn_coach');
-        if (cachedPassword) load(cachedPassword);
+        var cachedToken = sessionStorage.getItem(TOKEN_KEY);
+        if (cachedToken) load({ coach_token: cachedToken });
       });
     }
 

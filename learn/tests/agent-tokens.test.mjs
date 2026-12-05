@@ -209,6 +209,8 @@ describe('achievements in state and in the coach payload', () => {
       { learner_id: me.id, course_key: 'claude-code', achievement_key: 'made-first-page', source: 'agent', note: 'Made hello.html and opened it.', created_at: new Date().toISOString() },
       { learner_id: me.id, course_key: 'local-audit', achievement_key: 'other', source: 'agent', note: null, created_at: new Date().toISOString() },
     );
+    // The coach view lists the learners enrolled in the course (a check-off enrolls them).
+    await h.call({ action: 'enroll', v: 2, course: 'claude-code', token: me.token });
     const r = await h.call({ action: 'coach', v: 2, course: 'claude-code', password: 'fake-coach-password' });
     assert.equal(r.status, 200);
     assert.deepEqual(r.json.achievements.map((a) => [a.learner_id, a.achievement_key]), [[me.id, 'made-first-page']]);

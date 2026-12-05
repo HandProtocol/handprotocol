@@ -138,6 +138,10 @@ const LIMITS = {
   loginEmailNet: ['learn:login:email-net', 15 * MINUTE, 8],
   loginEmail: ['learn:login:email', 60 * MINUTE, 40],
   coachIp: ['learn:coach:ip', 10 * MINUTE, 30],
+  // Wrong or right, every coach password try for the whole site. The page
+  // sends the password once, then a coach token; 100 an hour is far above
+  // a coach's own use and bounds guessing from many networks.
+  coachAll: ['learn:coach:all', 60 * MINUTE, 100],
   agentLink: ['learn:agent:link', 60 * MINUTE, 10],
   // The coding-agent endpoint (learn-mcp.js), per token and per IP.
   mcpToken: ['learn:mcp:token', 10 * MINUTE, 300],
@@ -1117,6 +1121,47 @@ async function actionBaseline(learner, body, ctx) {
   return json(200, { ok: true, ...state });
 }
 
+// The coach page holds this short-lived signed token, not the password.
+// Signed with the session key plus a hash of the coach password, so changing
+// the password ends every coach token at once.
+const COACH_TOKEN_HOURS = 12;
+function coachKey(password) {
+  return `${sessionSecret()}::coach::${crypto.createHash('sha256').update(password).digest('hex')}`;
+}
+function signCoachToken(password) {
+  const payload = `coach.${Math.floor(Date.now() / 1000) + COACH_TOKEN_HOURS * 3600}`;
+  return `${b64url(payload)}.${crypto.createHmac('sha256', coachKey(password)).update(payload).digest('base64url')}`;
+}
+function verifyCoachToken(token, password) {
+  if (typeof token !== 'string' || token.length > 200) return false;
+  const dot = token.lastIndexOf('.');
+  if (dot < 1) return false;
+  const payload = Buffer.from(token.slice(0, dot), 'base64url').toString('utf8');
+  const expected = crypto.createHmac('sha256', coachKey(password)).update(payload).digest('base64url');
+  if (!constantTimeEqual(expected, token.slice(dot + 1))) return false;
+  const m = /^coach\.(\d+)$/.exec(payload);
+  return !!m && Number(m[1]) * 1000 > Date.now();
+}
+
+// Learners per coach page. Each page names its learners in an in.(...) list,
+// so this also keeps the request URLs short.
+const COACH_PAGE = 100;
+const COACH_EVENTS = 60;
+
+// The parts of a saved checkpoint the coach page shows: how a module was
+// passed (via), the stuck note, and the audit scorecard. Quiz answers and
+// everything else stay in the database.
+function coachCheckpoint(cp) {
+  if (!cp || typeof cp !== 'object') return null;
+  const out = {};
+  for (const k of ['via', 'stuck_note', 'stuck_at', 'scorecard']) if (cp[k] !== undefined) out[k] = cp[k];
+  return Object.keys(out).length ? out : null;
+}
+
+// The coach view of ONE course: its learners (a page of COACH_PAGE at a
+// time, newest first; `more` says another page follows), their progress,
+// open pins and things done for real in that course, and on the first page
+// the latest events. { password } or { coach_token }, course, page.
 async function actionCoach(body, ip, ctx) {
   const expected = env('LEARN_COACH_PASSWORD');
   if (!expected) {
@@ -1125,48 +1170,62 @@ async function actionCoach(body, ip, ctx) {
       code: 'coach_not_configured',
     });
   }
-  // Fail closed: no counter, no password guessing.
-  const limited = await limit(LIMITS.coachIp, `ip:${ip}`, false);
-  if (limited) return limited;
-  if (!constantTimeEqual(String(body.password || ''), expected)) {
-    return json(401, { error: 'Wrong password.' });
+  if (!verifyCoachToken(body.coach_token, expected)) {
+    // Fail closed: no counter, no password guessing. Per network, and for
+    // the whole site, since one host can hold many networks.
+    const limited =
+      (await limit(LIMITS.coachIp, `ip:${ip}`, false)) ||
+      (await limit(LIMITS.coachAll, 'site', false));
+    if (limited) return limited;
+    if (!constantTimeEqual(String(body.password || ''), expected)) {
+      return json(401, { error: body.coach_token ? 'Please sign in again.' : 'Wrong password.' });
+    }
   }
 
   const course = ctx.course;
+  const page = Number.isInteger(body.page) && body.page >= 0 && body.page < 1000 ? body.page : 0;
+  const listed = (await sb(
+    `/course_enrollments?course_key=eq.${course.key}` +
+      '&select=learner_id,course_key,door,baseline,baseline_at,started_at,graduated_at' +
+      `&order=started_at.desc,learner_id.asc&limit=${COACH_PAGE + 1}&offset=${page * COACH_PAGE}`
+  )) || [];
+  const more = listed.length > COACH_PAGE;
+  const enrollments = listed.slice(0, COACH_PAGE).map((e) => ({
+    ...e,
+    // The page shows how many modules they knew and where they started.
+    baseline: e.baseline && typeof e.baseline === 'object'
+      ? { known: Array.isArray(e.baseline.known) ? e.baseline.known : [], start: e.baseline.start || null }
+      : null,
+  }));
+  const ids = enrollments.map((e) => e.learner_id).filter((id) => UUID_RE.test(String(id)));
+  const inIds = `in.(${ids.join(',')})`;
   // An open coach tab from before (no course in its request) keeps today's
   // unfiltered event feed; a request naming a course gets that course's events.
   const eventFilter = body.course == null ? '' : `course_key=eq.${course.key}&`;
-  // Lists that can pass PostgREST's 1000-row cap are read in pages (sbAll),
-  // each in an order with a unique tie-break so no row is skipped or repeated.
-  const [learners, progress, pins, events, enrollments, achievements] = await Promise.all([
-    sb(
-      '/course_learners?select=id,name,email,mode,created_at,last_seen_at,graduated_at' +
-        '&order=created_at.desc&limit=500'
-    ),
-    sbAll(
-      `/course_progress?course_key=eq.${course.key}&select=learner_id,course_key,lesson_key,status,checkpoint,updated_at` +
-        '&order=learner_id.asc,lesson_key.asc',
-      20000
-    ),
-    sb(
-      `/course_pins?course_key=eq.${course.key}` +
-        '&select=learner_id,course_key,lesson_key,anchor,title,note,created_at,resolved_at&order=created_at.desc&limit=1000'
-    ),
-    sb(
-      `/course_events?${eventFilter}select=learner_id,course_key,lesson_key,kind,detail,created_at` +
-        '&order=created_at.desc&limit=300'
-    ),
-    sbAll(
-      '/course_enrollments?select=learner_id,course_key,door,baseline,baseline_at,started_at,graduated_at' +
-        '&order=started_at.desc,learner_id.asc,course_key.asc',
+  const none = Promise.resolve([]);
+  const [learners, progress, pins, events, achievements] = await Promise.all([
+    ids.length ? sb(`/course_learners?id=${inIds}&select=id,name,email,mode,created_at,last_seen_at,graduated_at`) : none,
+    ids.length ? sbAll(
+      `/course_progress?course_key=eq.${course.key}&learner_id=${inIds}` +
+        '&select=learner_id,course_key,lesson_key,status,checkpoint,updated_at&order=learner_id.asc,lesson_key.asc',
+      COACH_PAGE * 100
+    ) : none,
+    ids.length ? sbAll(
+      `/course_pins?course_key=eq.${course.key}&learner_id=${inIds}&resolved_at=is.null` +
+        '&select=learner_id,course_key,lesson_key,anchor,title,note,created_at,resolved_at' +
+        '&order=created_at.desc,learner_id.asc,lesson_key.asc,anchor.asc',
       2000
-    ),
-    sbAll(
-      `/course_achievements?course_key=eq.${course.key}` +
+    ) : none,
+    page === 0 ? sb(
+      `/course_events?${eventFilter}select=learner_id,course_key,lesson_key,kind,detail,created_at` +
+        `&order=created_at.desc&limit=${COACH_EVENTS}`
+    ) : none,
+    ids.length ? sbAll(
+      `/course_achievements?course_key=eq.${course.key}&learner_id=${inIds}` +
         '&select=learner_id,course_key,achievement_key,source,note,created_at' +
         '&order=created_at.desc,learner_id.asc,achievement_key.asc',
-      2000
-    ),
+      COACH_PAGE * 50
+    ) : none,
   ]);
   return json(200, {
     // Kept for a coach tab still running the old client (lesson key -> title).
@@ -1174,11 +1233,14 @@ async function actionCoach(body, ip, ctx) {
     course: course.key,
     courses: courseSummaries(),
     learners: learners || [],
-    enrollments: enrollments || [],
-    progress: progress || [],
+    enrollments,
+    progress: (progress || []).map((p) => ({ ...p, checkpoint: coachCheckpoint(p.checkpoint) })),
     pins: pins || [],
     events: events || [],
     achievements: achievements || [],
+    page,
+    more,
+    coach_token: signCoachToken(expected),
   });
 }
 
