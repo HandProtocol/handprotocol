@@ -1,0 +1,13 @@
+{
+  "name": "hand-protocol",
+  "description": "Plugins from HAND Protocol. hand-learn takes your HAND Learn course inside Claude Code.",
+  "owner": { "name": "HAND Protocol", "url": "https://handprotocol.org" },
+  "plugins": [
+    {
+      "name": "hand-learn",
+      "source": "./learn/plugin/claude",
+      "description": "Take your HAND Learn course inside Claude Code: it reads your progress, teaches the next lesson, checks off what you really do and runs your checkpoints.",
+      "category": "learning"
+    }
+  ]
+}

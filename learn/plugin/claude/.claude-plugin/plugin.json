@@ -1,0 +1,19 @@
+{
+  "name": "hand-learn",
+  "displayName": "HAND Learn",
+  "version": "0.1.0",
+  "description": "Take your HAND Learn course inside Claude Code: it reads your progress, teaches the next lesson, checks off what you really do and runs your checkpoints.",
+  "author": { "name": "HAND Protocol", "url": "https://handprotocol.org" },
+  "homepage": "https://handprotocol.org/learn/",
+  "repository": "https://github.com/HandProtocol/handprotocol",
+  "keywords": ["course", "learning", "hand-learn"],
+  "userConfig": {
+    "learn_token": {
+      "type": "string",
+      "title": "HAND Learn code",
+      "description": "The code from the Connect your coding agent card on your course home. It is kept in secure storage, never in a file.",
+      "sensitive": true,
+      "required": true
+    }
+  }
+}

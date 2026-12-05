@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "learn": {
+      "type": "http",
+      "url": "https://handprotocol.org/.netlify/functions/learn-mcp",
+      "headers": { "Authorization": "Bearer ${user_config.learn_token}" }
+    }
+  }
+}
