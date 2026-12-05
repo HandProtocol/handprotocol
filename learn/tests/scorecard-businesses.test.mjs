@@ -1,0 +1,177 @@
+// The audit scorecard gives results a sensible person agrees with: imaginary
+// businesses (fixtures/scorecard-businesses.mjs) score in the range their
+// story deserves and get the right first fix; items that do not apply
+// (no website, no shop) neither count nor become fixes; the fix list runs by
+// urgency, not area weight; "not sure" is its own list; scorecards saved
+// before the change still load and score.
+
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadCjs } from './helpers/load-cjs.mjs';
+import { REPO } from './helpers/fake-backend.mjs';
+import { businesses } from './fixtures/scorecard-businesses.mjs';
+import { scorecardForBrowser, validateScorecard } from '../lib/scorecard.mjs';
+
+const core = loadCjs(path.join(REPO, 'learn/lib/core.js'));
+const DEF = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/content/local-audit/scorecard.json'), 'utf8'));
+const BROWSER = scorecardForBrowser(DEF);
+const items = DEF.areas.flatMap((a) => a.items.map((it) => ({ ...it, area: a.key })));
+const byId = Object.fromEntries(items.map((it) => [it.id, it]));
+const needsSite = (id) => [].concat(byId[id].if || []).some((c) => c.id === 'site-exists');
+const LEVELS = DEF.urgency.map((u) => u.key);
+
+describe('imaginary businesses score as common sense says', () => {
+  for (const b of businesses) {
+    test(`${b.name}: ${b.expect.min} to ${b.expect.max}`, () => {
+      // The browser copy of the scorecard scores the same as the file.
+      const r = core.scoreScorecard(BROWSER, b.answers);
+      assert.deepEqual(r, core.scoreScorecard(DEF, b.answers));
+      assert.ok(r.total >= b.expect.min && r.total <= b.expect.max, `${b.key} scored ${r.total}: ${b.why}`);
+      assert.equal(r.complete, true, `${b.key} answers every question that applies`);
+      assert.equal(r.fixes[0] ? r.fixes[0].id : null, b.expect.first);
+      if (b.expect.urgent !== undefined) assert.equal(r.urgent, b.expect.urgent);
+      // Fixes run by urgency: never a later level before an earlier one.
+      const ranks = r.fixes.map((f) => LEVELS.indexOf(f.urgency));
+      assert.deepEqual(ranks, [...ranks].sort((x, y) => x - y));
+    });
+  }
+
+  test('the profile outweighs the website: no site but all else right beats a polished site nobody finds on the map', () => {
+    const a = core.scoreScorecard(DEF, businesses.find((b) => b.key === 'A').answers);
+    const b = core.scoreScorecard(DEF, businesses.find((x) => x.key === 'B').answers);
+    assert.ok(a.total - b.total >= 20, `A ${a.total} vs B ${b.total}`);
+  });
+
+  test('the weights follow the course: profile, then reviews, then the website, then listings', () => {
+    const w = Object.fromEntries(DEF.areas.map((a) => [a.key, a.weight]));
+    const site = w.reach + w.page + w.speed;
+    assert.ok(w.profile > w.reviews && w.reviews > w.listings && site > w.listings);
+    assert.ok(w.profile + w.reviews > site, 'profile and reviews together count more than the website');
+    assert.equal(DEF.urgentCap, 79);
+  });
+});
+
+describe('no website, no shop: what does not apply is skipped', () => {
+  const A = businesses.find((b) => b.key === 'A').answers;
+  test('a business with no website is never told to fix a website detail; its first fix is getting a site', () => {
+    const r = core.scoreScorecard(DEF, A);
+    assert.deepEqual(r.fixes.map((f) => f.id), ['site-exists']);
+    assert.match(r.fixes[0].fix, /simple one-page site/);
+    assert.ok(r.fixes.every((f) => !needsSite(f.id)));
+    for (const id of items.filter((it) => needsSite(it.id)).map((it) => it.id)) assert.ok(r.skipped.includes(id), id);
+    // The page and speed areas are left out of the total, not scored zero.
+    const page = r.areas.find((x) => x.key === 'page');
+    assert.deepEqual([page.applies, page.of, page.skipped], [false, 0, 4]);
+    // Old answers to skipped questions change nothing.
+    const withOld = core.scoreScorecard(DEF, { ...A, 'page-title': 'n', 'speed-https': 'n', 'reach-phone-tap': 'u' });
+    assert.equal(withOld.total, r.total);
+    assert.deepEqual(withOld.fixes, r.fixes);
+    assert.deepEqual(withOld.toFindOut, []);
+  });
+  test('a website "not sure" keeps every website question open', () => {
+    const r = core.scoreScorecard(DEF, { ...A, 'site-exists': 'u' });
+    assert.equal(r.complete, false);
+    assert.deepEqual(r.skipped, ['gbp-service-area'], 'only the shop answer skips anything');
+  });
+  test('a business customers never visit skips the street address; a shop skips the service area', () => {
+    assert.deepEqual(core.scorecardApplies(DEF, { 'biz-visit': 'n' }), { 'gbp-address-right': 'skip' });
+    assert.deepEqual(core.scorecardApplies(DEF, { 'biz-visit': 'y' }), { 'gbp-service-area': 'skip' });
+    assert.deepEqual(core.scorecardApplies(DEF, { 'biz-visit': 'u' }), {});
+  });
+  test('not on the map: profile and review questions wait, count as No, and only "get on the map" is listed', () => {
+    const r = core.scoreScorecard(DEF, businesses.find((b) => b.key === 'B').answers);
+    assert.equal(r.areas.find((a) => a.key === 'reviews').score, 0);
+    assert.ok(r.fixes.every((f) => !f.id.startsWith('rev-link') && !f.id.startsWith('gbp-') || f.id === 'gbp-exists'));
+    assert.equal(r.fixes.filter((f) => byId[f.id].area === 'profile' || byId[f.id].area === 'reviews').length, 1);
+  });
+  test('the "do customers visit" fact never scores and is never a fix, but "not sure" is something to find out', () => {
+    const base = businesses.find((b) => b.key === 'E').answers;
+    assert.equal(core.scoreScorecard(DEF, { ...base, 'biz-visit': 'n' }).total, 100);
+    const unsure = core.scoreScorecard(DEF, { ...base, 'biz-visit': 'u' });
+    assert.ok(unsure.toFindOut.some((f) => f.id === 'biz-visit'));
+    assert.ok(!unsure.fixes.some((f) => f.id === 'biz-visit'));
+  });
+});
+
+describe('not sure is a list to find out, not a silent fail', () => {
+  const C = businesses.find((b) => b.key === 'C').answers;
+  test('the plumber\'s not-sure answers are listed, most urgent first, with how to find out, and the best case is shown', () => {
+    const r = core.scoreScorecard(DEF, C);
+    assert.deepEqual(r.toFindOut.map((f) => f.id), ['reach-phone-true', 'list-social', 'speed-loads', 'list-apple', 'page-description']);
+    assert.ok(r.toFindOut.every((f) => f.how));
+    assert.equal(r.unsure, 5);
+    assert.ok(r.best > r.total);
+  });
+});
+
+describe('an urgent problem caps the total', () => {
+  test('a near-perfect business with a wrong profile number stops at the cap, and the cap lifts once it is fixed', () => {
+    const E = businesses.find((b) => b.key === 'E').answers;
+    const r = core.scoreScorecard(DEF, { ...E, 'gbp-phone-right': 'n' });
+    assert.equal(r.total, 79);
+    assert.equal(r.capped, true);
+    assert.equal(r.fixes[0].id, 'gbp-phone-right');
+    assert.equal(core.scoreScorecard(DEF, E).capped, false);
+    // Low scores are not touched by the cap.
+    assert.equal(core.scoreScorecard(DEF, businesses.find((b) => b.key === 'C').answers).capped, false);
+  });
+});
+
+describe('scorecards saved before this change still load', () => {
+  // The 22 answers an earlier scorecard saved (old ids, some now split or
+  // moved), plus ids that no longer exist and junk values.
+  const OLD = {
+    a: {
+      'gbp-verified': 'y', 'gbp-details-true': 'y', 'gbp-photos-real': 'n', 'gbp-address-right': 'y',
+      'rev-link': 'y', 'rev-recent': 'n', 'rev-replies': 'u', 'rev-site-link': 'n',
+      'reach-contact-path': 'y', 'reach-phone-tap': 'n', 'reach-phone-true': 'y', 'reach-no-leftovers': 'y',
+      'page-title': 'n', 'page-description': 'u', 'page-place': 'y', 'page-search-console': 'n',
+      'list-match': 'y', 'list-bing-apple': 'n', 'list-social': 'y',
+      'speed-https': 'y', 'speed-phone-layout': 'y', 'speed-loads': 'u',
+      'gone-item': 'y', 'rev-count': 'maybe',
+    },
+    biz: 'Taco Stand', date: '2026-11-30', at: '2026-11-30T10:00:00Z',
+  };
+  test('every old id is still in the scorecard', () => {
+    for (const id of Object.keys(OLD.a).filter((k) => k !== 'gone-item' && k !== 'rev-count')) assert.ok(byId[id], id);
+  });
+  test('they normalize, score and list without throwing; the new questions are simply unanswered', () => {
+    const saved = core.normalizeScorecard(OLD, BROWSER);
+    assert.equal(saved.a['gone-item'], undefined);
+    assert.equal(saved.a['rev-count'], undefined);
+    const r = core.scoreScorecard(BROWSER, saved.a);
+    assert.equal(r.complete, false);
+    // Open: gbp-exists, biz-visit, the profile phone, name, category, service
+    // area, review count, site-exists and Apple Maps.
+    assert.equal(r.of - r.answered, 9);
+    assert.ok(r.total > 0 && r.total < 100);
+    assert.equal(r.fixes[0].id, 'reach-phone-tap');
+    assert.ok(r.toFindOut.some((f) => f.id === 'rev-replies'));
+  });
+  test('an empty, missing or broken saved scorecard scores 0 and never throws', () => {
+    for (const bad of [null, undefined, {}, { a: null }, { a: [] }, { a: 'y' }, 'text', 42]) {
+      const r = core.scoreScorecard(BROWSER, core.normalizeScorecard(bad, BROWSER).a);
+      assert.equal(r.total, 0);
+      assert.equal(r.answered, 0);
+    }
+    assert.doesNotThrow(() => core.scoreScorecard({ areas: [{ key: 'x', weight: 1, items: [{ id: 'a', if: 'nonsense' }, { id: 'b', if: [null, { id: 3 }] }] }] }, { a: 'y' }));
+  });
+});
+
+describe('every question can be answered on a phone in about a minute', () => {
+  test('one question each, with a short how-to that needs only a phone or a browser', () => {
+    for (const it of items) {
+      assert.match(it.text, /\?$/, `${it.id} is a question`);
+      assert.ok(it.text.length <= 120, `${it.id} is short (${it.text.length})`);
+      assert.ok(it.how.length <= 260, `${it.id} how is short (${it.how.length})`);
+      assert.doesNotMatch(it.text, /\band (avoid|does|is)\b|, and /i, `${it.id} asks one thing`);
+      assert.doesNotMatch(it.how, /laptop|desktop|terminal|install/i, `${it.id} needs only a phone`);
+      if (it.scored !== false) assert.ok(LEVELS.includes(it.urgency), `${it.id} has an urgency`);
+    }
+  });
+  test('the scorecard is valid', () => {
+    assert.deepEqual(validateScorecard(DEF, { key: 'local-audit', modules: JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8')).courses.find((c) => c.key === 'local-audit').modules }), []);
+  });
+});
