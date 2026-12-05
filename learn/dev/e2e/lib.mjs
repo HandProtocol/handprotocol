@@ -52,9 +52,10 @@ export async function mcp(token, msg, { headers = {}, method = 'POST', ip = '10.
   return { status: res.status, json, text, headers: res.headers };
 }
 
-// Two stacks on one machine: LEARN_E2E_PG names this run's Postgres container
-// and LEARN_E2E_STACK its stack script, so a run never touches another's.
-const PG_CONTAINER = process.env.LEARN_E2E_PG || 'learn-e2e-pg';
+// Two stacks on one machine: stack.sh names its containers from LEARN_E2E_DIR
+// and writes the names to stack.env, so a run never touches another's.
+// LEARN_E2E_PG / LEARN_E2E_STACK still override.
+export const PG_CONTAINER = process.env.LEARN_E2E_PG || ENV.PG_CONTAINER || 'learn-e2e-pg';
 const STACK_SCRIPT = process.env.LEARN_E2E_STACK || path.join(ROOT, 'learn/dev/stack.sh');
 
 export function sql(query) {

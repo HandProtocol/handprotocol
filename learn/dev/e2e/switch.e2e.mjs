@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn, execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { ENV, STATE, ROOT, HERE, sql, sqlJson, api, freshIp, email } from './lib.mjs';
+import { ENV, STATE, PG_CONTAINER, ROOT, HERE, sql, sqlJson, api, freshIp, email } from './lib.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_DIR || path.join(os.homedir(), '.cache/design-kit/node_modules/playwright'));
@@ -46,7 +46,7 @@ async function main() {
   }
   await api({ action: 'pin', lesson: '04-core-skills', anchor: 'claude-md', title: 'CLAUDE.md', token: pre.json.token });
   // Runbook step 8: re-run 065 so rows written before the switch are copied.
-  execFileSync('podman', ['exec', '-i', 'learn-e2e-pg', 'psql', '-U', 'postgres', '-h', 'localhost', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q'],
+  execFileSync('podman', ['exec', '-i', PG_CONTAINER, 'psql', '-U', 'postgres', '-h', 'localhost', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-q'],
     { input: fs.readFileSync(path.join(ROOT, 'command/supabase/migrations/065_course_claude_code_remap.sql')), stdio: ['pipe', 'ignore', 'inherit'] });
   const rows = Object.fromEntries(sqlJson(`select p.lesson_key, p.status from command.course_progress p join command.course_learners l on l.id=p.learner_id where l.email='${mail}' and p.course_key='claude-code'`).map((r) => [r.lesson_key, r.status]));
   check(rows['start-here'] === 'complete', `065: start-here (00 + 01 both complete) is complete: ${rows['start-here']}`);
