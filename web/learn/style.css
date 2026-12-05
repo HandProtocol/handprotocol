@@ -54,6 +54,10 @@ body {
 
 img { max-width: 100%; }
 
+/* The hidden attribute wins over any display a class sets (.btn is
+   inline-flex, video is block): learn.js shows and hides with it. */
+[hidden] { display: none !important; }
+
 a { color: var(--color-accent-hover); text-decoration: none; }
 a:hover { color: var(--color-accent-action-hover); }
 
@@ -205,7 +209,7 @@ a:hover { color: var(--color-accent-action-hover); }
   padding: 10px 13px; border: 1px solid var(--color-border-strong);
   border-radius: 8px; background: var(--color-bg); color: var(--color-text);
 }
-.field input:focus, .field select:focus, .field textarea:focus {
+.field input:focus, .field input:focus-within, .field select:focus, .field textarea:focus {
   outline: 2px solid var(--color-accent); outline-offset: 1px;
   border-color: var(--color-accent);
 }
@@ -265,8 +269,8 @@ a:hover { color: var(--color-accent-action-hover); }
   display: flex; align-items: center; justify-content: center;
   background: var(--color-bg-alt); border: 1px solid var(--color-border-light);
 }
-.module-card__title { font-weight: 700; font-size: 1.0313rem; letter-spacing: -0.01em; }
-.module-card__desc { font-size: 0.875rem; color: var(--color-text-secondary); margin-top: 3px; }
+.module-card__title { display: block; font-weight: 700; font-size: 1.0313rem; letter-spacing: -0.01em; line-height: 1.4; }
+.module-card__desc { display: block; font-size: 0.875rem; line-height: 1.55; color: var(--color-text-secondary); margin-top: 3px; }
 .module-card__state {
   font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 700;
   letter-spacing: 0.08em; text-transform: uppercase;
@@ -306,12 +310,13 @@ a:hover { color: var(--color-accent-action-hover); }
 .baseline__q { border: 0; padding: 0; margin: 0 0 22px; }
 .baseline__q legend { font-weight: 600; margin-bottom: 8px; line-height: 1.5; }
 .baseline__q label {
-  display: flex; align-items: center; gap: 12px; min-height: 44px;
+  display: flex; align-items: flex-start; gap: 12px; min-height: 44px;
   padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 1rem;
   color: var(--color-text-secondary);
 }
 .baseline__q label:has(input:checked) { background: var(--color-accent-light); color: var(--color-text); }
-.baseline__q input { width: 20px; height: 20px; flex: none; accent-color: var(--color-accent-action); }
+/* Top-aligned with the first line, so a two-line answer reads as one item. */
+.baseline__q input { width: 20px; height: 20px; flex: none; margin: 3px 0 0; accent-color: var(--color-accent-action); }
 .baseline__result:focus { outline: none; }
 .baseline__lead { margin-bottom: 16px; color: var(--color-text-secondary); }
 .baseline__list { list-style: none; margin: 0 0 16px; }
@@ -537,14 +542,16 @@ a:hover { color: var(--color-accent-action-hover); }
 
 .quiz-q { margin-bottom: 22px; }
 .quiz-q__text { font-weight: 600; margin-bottom: 10px; color: var(--color-text); }
+/* Block, not flex: a <code> or door tag inside an answer stays in the
+   sentence instead of becoming its own column. The box sits in the gutter. */
 .quiz-q label {
-  display: flex; gap: 10px; align-items: flex-start;
-  padding: 9px 13px; border: 1px solid var(--color-border); border-radius: 8px;
+  display: block; position: relative;
+  padding: 9px 13px 9px 36px; border: 1px solid var(--color-border); border-radius: 8px;
   margin-bottom: 7px; cursor: pointer; font-size: 0.9375rem;
   color: var(--color-text-secondary); transition: border-color 0.12s ease;
 }
 .quiz-q label:hover { border-color: var(--color-border-strong); }
-.quiz-q input { margin-top: 4px; accent-color: var(--color-accent-action); }
+.quiz-q input { position: absolute; left: 13px; top: 15px; margin: 0; accent-color: var(--color-accent-action); }
 .quiz-q.is-right label.is-chosen { border-color: var(--color-teal); background: var(--color-teal-light); }
 .quiz-q.is-wrong label.is-chosen { border-color: var(--color-rose); background: var(--color-rose-light); }
 .quiz-q__why {
@@ -554,12 +561,15 @@ a:hover { color: var(--color-accent-action-hover); }
 .quiz-q.is-answered .quiz-q__why { display: block; }
 
 .check-list label {
-  display: flex; gap: 12px; align-items: flex-start;
-  padding: 11px 14px; border: 1px solid var(--color-border); border-radius: 8px;
+  display: block; position: relative;
+  padding: 11px 14px 11px 42px; border: 1px solid var(--color-border); border-radius: 8px;
   margin-bottom: 8px; cursor: pointer; font-size: 0.9375rem;
   color: var(--color-text-secondary);
 }
-.check-list input { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--color-accent-action); }
+.check-list input {
+  position: absolute; left: 14px; top: 15px; margin: 0;
+  width: 16px; height: 16px; accent-color: var(--color-accent-action);
+}
 .check-list label.is-checked { border-color: var(--color-teal); background: #F6FBFA; }
 
 .checkpoint__actions {
@@ -747,6 +757,7 @@ a:hover { color: var(--color-accent-action-hover); }
   .module-card { grid-template-columns: 44px 1fr; }
   /* Under the description on a phone, so skipped and known still show. */
   .module-card__state { grid-column: 2; white-space: normal; }
+  .module-card__state:empty { display: none; }
   .lesson-nav { flex-direction: column; }
   .lesson-nav a { max-width: none; }
   .lesson-nav a.lesson-nav--next { text-align: left; }
@@ -769,14 +780,24 @@ a:hover { color: var(--color-accent-action-hover); }
   .section-list a { padding-top: 11px; padding-bottom: 11px; }
   .footer a { display: inline-block; padding: 8px 2px; }
   .lesson-header__crumbs a { padding: 10px 2px; }
+  .section-list summary { padding-top: 12px; padding-bottom: 12px; }
+  /* Chip under the module name every time, not beside some and under others. */
+  .baseline__list li { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .scorecard__actions .btn { min-height: 44px; }
+}
+/* The narrowest phones: a course whose home is not /learn/ keeps both nav
+   links, so the wordmark steps aside (still read out; the mark stays). */
+@media (max-width: 360px) {
+  .nav__logo > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
 }
 
 /* ------------------------------------------------------------------ doors -- */
 /* A course with doors: the head script sets html[data-door] and an inline
    style hides the other door's blocks. With no door, each block says whose it is. */
 
-.door-picker[hidden], .door-switch[hidden], .door-chip[hidden],
-.checkpoint__gate[hidden], .scorecard [hidden] { display: none; }
 .door-tag {
   display: block; width: fit-content; margin-bottom: 6px;
   font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 700;
@@ -784,10 +805,18 @@ a:hover { color: var(--color-accent-action-hover); }
   border-radius: 99px; padding: 3px 10px;
   background: var(--color-teal-light); color: var(--color-teal-dark);
 }
-label > .door-tag { display: inline-block; margin: 0 8px 0 0; }
+label > .door-tag { display: inline-block; margin: 0 4px 0 0; }
+/* No door chosen: a light frame shows where each door's block ends. */
+html:not([data-door]) .lesson div[data-door]:not(.quiz-q) {
+  border: 1px solid var(--color-teal-light); border-radius: var(--radius);
+  padding: 12px 16px 2px; margin: 16px 0;
+}
 html[data-door] .door-tag { display: none; }
 
 .door-picker { padding-top: 28px; }
+/* On a course home it sits between the hero (which brings its own space
+   above) and the sign-up row (which brings none). */
+.hero + .door-picker { padding-top: 0; padding-bottom: 48px; }
 .door-picker__card {
   max-width: var(--container-doc);
   background: var(--color-bg-warm); border: 1px solid var(--color-border);
@@ -801,6 +830,7 @@ html[data-door] .door-tag { display: none; }
 }
 .door-picker__options { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .door-picker__option {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
   min-height: 56px; padding: 14px 18px; text-align: left;
   font: inherit; font-size: 1rem; font-weight: 600; line-height: 1.35; color: var(--color-text);
   background: var(--color-bg); border: 1px solid var(--color-border-strong); border-radius: var(--radius);
@@ -810,7 +840,7 @@ html[data-door] .door-tag { display: none; }
 .door-picker__option[aria-pressed="true"] {
   background: var(--color-accent-light); border-color: var(--color-accent-action);
 }
-.door-picker__option[aria-pressed="true"]::after { content: " ✓"; color: var(--color-accent-action); }
+.door-picker__option[aria-pressed="true"]::after { content: "✓"; flex: none; color: var(--color-accent-action); }
 .door-picker__status { font-size: 0.875rem; color: var(--color-text); margin-top: 10px; }
 .door-picker__status:empty { display: none; }
 .door-switch { padding-top: 14px; padding-bottom: 4px; }
@@ -819,8 +849,14 @@ html[data-door] .door-tag { display: none; }
   letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
   border-radius: 99px; padding: 6px 12px; min-height: 32px; cursor: pointer;
   background: var(--color-teal-light); color: var(--color-teal-dark); border: 1px solid transparent;
+  /* A 44px tap area around the 32px chip, without a louder chip. */
+  position: relative;
 }
+.door-chip::before { content: ""; position: absolute; inset: -6px -2px; }
 .door-chip:hover { border-color: var(--color-teal); }
+/* Start here carries the full picker under the header (it shows the chosen
+   door too), so the chip and its switch would only repeat it. */
+body:has(.door-picker:not([hidden])) .door-chip { display: none; }
 .badge--door { background: var(--color-teal-light); color: var(--color-teal-dark); border-color: transparent; }
 .door-picker :focus-visible, .door-switch :focus-visible, .door-chip:focus-visible,
 .scorecard :focus-visible {
@@ -834,7 +870,7 @@ html[data-door] .door-tag { display: none; }
 /* -------------------------------------------------------------- scorecard -- */
 
 .scorecard { margin: 22px 0; }
-.scorecard__note { font-size: 0.9375rem; color: var(--color-text-secondary); margin-bottom: 10px; }
+.scorecard .scorecard__note { font-size: 0.9375rem; color: var(--color-text-secondary); margin-bottom: 10px; }
 .scorecard__meta { display: grid; grid-template-columns: 1fr; gap: 0 16px; margin: 16px 0 4px; }
 .scorecard__meta input { font-size: 1rem; }
 .scorecard__area { border: 0; padding: 0; margin: 22px 0 0; min-width: 0; }
@@ -848,8 +884,8 @@ html[data-door] .door-tag { display: none; }
   margin-left: 6px; white-space: nowrap;
 }
 .scorecard__item { padding: 14px 0; border-bottom: 1px solid var(--color-border); }
-.scorecard__q { font-weight: 600; line-height: 1.5; margin-bottom: 4px; color: var(--color-text); }
-.scorecard__how { font-size: 0.875rem; line-height: 1.6; color: var(--color-text-secondary); margin-bottom: 8px; }
+.scorecard .scorecard__q { font-weight: 600; line-height: 1.5; margin-bottom: 4px; color: var(--color-text); }
+.scorecard .scorecard__how { font-size: 0.875rem; line-height: 1.6; color: var(--color-text-secondary); margin-bottom: 8px; }
 .scorecard__how-label { font-weight: 600; color: var(--color-text); }
 .scorecard__choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .scorecard__choices label {
@@ -860,15 +896,19 @@ html[data-door] .door-tag { display: none; }
 .scorecard__choices label:has(input:checked) {
   background: var(--color-accent-light); border-color: var(--color-accent-action); color: var(--color-text);
 }
+.scorecard__choices label:has(input:focus-visible) {
+  outline: 2px solid var(--color-accent-action); outline-offset: 2px;
+}
+.scorecard .scorecard__choices input:focus-visible { outline: none; }
 .scorecard__choices input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--color-accent-action); }
 .scorecard__result {
   margin-top: 24px; background: var(--color-bg-warm); border-radius: var(--radius-lg); padding: 20px;
 }
-.scorecard__result h3 { font-size: 1.125rem; margin-bottom: 6px; }
+.scorecard__result h3 { font-size: 1.125rem; margin: 0 0 6px; }
 .scorecard__result h4 { font-size: 1rem; margin: 18px 0 8px; }
-.scorecard__total { font-size: 1.25rem; font-weight: 700; color: var(--color-text); margin-bottom: 10px; }
-.scorecard__areas { list-style: none; margin: 0; padding: 0; }
-.scorecard__areas li { padding: 6px 0; border-bottom: 1px solid var(--color-border-light); font-size: 0.9375rem; }
+.scorecard .scorecard__total { font-size: 1.25rem; font-weight: 700; color: var(--color-text); margin-bottom: 10px; }
+.scorecard .scorecard__areas { list-style: none; margin: 0; padding: 0; }
+.scorecard__areas li { padding: 6px 0; margin: 0; line-height: 1.5; border-bottom: 1px solid var(--color-border-light); font-size: 0.9375rem; }
 .scorecard__areas li span { color: var(--color-text-muted); }
 .scorecard__list ol, .scorecard__list ul { margin: 0; padding-left: 22px; }
 .scorecard__list li { margin-bottom: 12px; font-size: 0.9375rem; line-height: 1.55; }
@@ -876,7 +916,7 @@ html[data-door] .door-tag { display: none; }
 .scorecard__list li a { font-weight: 600; }
 .scorecard__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
 .scorecard__saved { font-size: 0.8125rem; color: var(--color-text-muted); }
-.checkpoint__gate { flex-basis: 100%; font-size: 0.875rem; color: var(--color-text-secondary); margin: 0; }
+.checkpoint .checkpoint__gate { flex-basis: 100%; font-size: 0.875rem; color: var(--color-text-secondary); margin: 0; }
 .learner-card__scorecard { margin-top: 8px; }
 .learner-card__scorecard summary { cursor: pointer; }
 .learner-card__scorecard ul { margin: 6px 0 0; padding-left: 18px; }
@@ -895,13 +935,43 @@ html[data-door] .door-tag { display: none; }
   body { background: #fff; color: #000; }
   .scorecard__item, .scorecard__areas li, .scorecard__list li { break-inside: avoid; }
   .scorecard__area legend { break-after: avoid; }
-  .scorecard__choices label { min-height: 0; padding: 2px 8px; }
+  .scorecard__choices label { min-height: 0; padding: 0 4px; gap: 4px; border: 0; font-size: 9pt; }
+  .scorecard__choices input { width: 12px; height: 12px; }
   .scorecard__result { background: none; border: 1px solid #999; break-inside: auto; }
   .is-printing-scorecard .print-path > *:not(.print-path):not([data-scorecard]) { display: none !important; }
   .is-printing-scorecard .print-path { margin: 0 !important; padding: 0 !important; }
-  .is-printing-scorecard .scorecard__item { padding: 6px 0; }
-  .is-printing-scorecard .scorecard__how { margin-bottom: 4px; }
+  /* The scorecard alone fits two sheets: one line per question with its
+     three answers beside it. "How to check" stays on screen (and in the
+     result's things to find out); the "saved with your progress" note goes. */
+  .is-printing-scorecard body { font-size: 10pt; line-height: 1.35; }
+  .is-printing-scorecard .scorecard__note:first-child,
+  .is-printing-scorecard .scorecard .scorecard__how { display: none; }
+  .is-printing-scorecard .scorecard .scorecard__note { font-size: 9pt; margin-bottom: 4px; }
+  .is-printing-scorecard .scorecard__meta { grid-template-columns: 1fr 1fr; margin: 4px 0 0; }
+  .is-printing-scorecard .scorecard__meta .field { margin-bottom: 4px; }
+  .is-printing-scorecard .scorecard__meta label { font-size: 8.5pt; margin-bottom: 2px; }
+  .is-printing-scorecard .scorecard__meta input { padding: 3px 8px; font-size: 10pt; }
+  .is-printing-scorecard .scorecard__area { margin-top: 8px; }
+  .is-printing-scorecard .scorecard__area legend { font-size: 11pt; padding-bottom: 2px; border-bottom-width: 1px; }
+  .is-printing-scorecard .scorecard__item {
+    display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; padding: 3px 0;
+  }
+  .is-printing-scorecard .scorecard .scorecard__q { font-size: 9pt; font-weight: 500; line-height: 1.3; margin: 0; }
+  .is-printing-scorecard .scorecard__choices { flex-wrap: nowrap; gap: 0; }
+  .is-printing-scorecard .scorecard__result { margin-top: 10px; padding: 8px 12px; border-radius: 6px; }
+  .is-printing-scorecard .scorecard__result h3 { font-size: 11pt; margin-bottom: 2px; }
+  .is-printing-scorecard .scorecard__result h4 { font-size: 10pt; margin: 6px 0 3px; }
+  .is-printing-scorecard .scorecard .scorecard__total { font-size: 11pt; margin-bottom: 4px; }
+  .is-printing-scorecard .scorecard .scorecard__areas { columns: 2; column-gap: 24px; }
+  .is-printing-scorecard .scorecard__areas li { font-size: 9pt; line-height: 1.3; padding: 1px 0; margin: 0; border: 0; }
+  .is-printing-scorecard .scorecard__list li { font-size: 9pt; line-height: 1.3; margin-bottom: 3px; }
+  .is-printing-scorecard .scorecard__list li strong { display: block; }
+  /* The fix and its "Learn how" pointer share a line on paper. */
+  .is-printing-scorecard .scorecard__list li p { display: inline; font-size: 9pt; line-height: 1.3; margin: 0; }
+  .is-printing-scorecard .scorecard__list li p + a::before { content: " "; }
+  .is-printing-scorecard .scorecard__list li a { font-weight: 500; }
 }
+@page { margin: 12mm; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
