@@ -291,10 +291,24 @@
     return rows;
   }
 
+  // The open pin for a section: a pin or unpin still queued (made while
+  // HAND Learn could not be reached) wins over what the server last said,
+  // so a reload before it is sent shows the section as the learner left it.
   function openPinFor(courseKey, lesson, anchor) {
     if (!signedIn()) {
       var mine = localPins(courseKey)[lesson + '#' + anchor];
       return mine ? { course_key: courseKey, lesson_key: lesson, anchor: anchor, note: mine.note || '', local: true } : null;
+    }
+    if (signedIn()) {
+      for (var q = store.outbox.length - 1; q >= 0; q--) {
+        var e = store.outbox[q];
+        if ((e.action === 'pin' || e.action === 'unpin') && e.learner_id === store.learner.id && e.data &&
+            e.data.course === courseKey && e.data.lesson === lesson && e.data.anchor === anchor) {
+          return e.action === 'pin'
+            ? { course_key: courseKey, lesson_key: lesson, anchor: anchor, title: e.data.title || null, note: e.data.note || null, queued: true }
+            : null;
+        }
+      }
     }
     for (var i = 0; i < store.pins.length; i++) {
       var p = store.pins[i];
@@ -321,8 +335,14 @@
     }).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (json) {
         if (res.status === 401 && action !== 'login' && action !== 'coach') {
+          // Signed out by the server (a sign-out on every device, an expired
+          // session): the page stops looking signed in, not only the chip.
           clearSession();
           renderAccountChip();
+          renderAuthState();
+          if (document.documentElement && document.documentElement.classList) {
+            document.documentElement.classList.remove('signed-in');
+          }
         }
         if (!res.ok) {
           // The server's own words when it sent some; otherwise say what
@@ -842,6 +862,13 @@
     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
     '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/></svg>';
 
+  // Every pin button on the page, so the state that arrives after load (the
+  // server's answer, a queued pin sent) can be drawn on them.
+  var pinButtons = [];
+  function refreshPinButtons() {
+    pinButtons.forEach(function (b) { b.setPinned(!!openPinFor(currentCourse, b.lesson, b.anchor)); });
+  }
+
   function initPins(lessonKey) {
     var sections = document.querySelectorAll('[data-pin]');
     sections.forEach(function (section) {
@@ -877,6 +904,7 @@
         btn.title = pinned ? 'Pinned. Click to mark reviewed' : 'Pin for review later';
       }
 
+      pinButtons.push({ lesson: lessonKey, anchor: anchor, setPinned: setPinned });
       var existing = openPinFor(currentCourse, lessonKey, anchor);
       if (existing) {
         setPinned(true);
@@ -1153,6 +1181,7 @@
   // moment after each change (signed out: on this device) and print.
 
   var scorecard = null; // { a, biz, date, at } for this page
+  var refreshScorecard = function () {}; // set by initScorecard
 
   function scorecardDef() {
     var c = courseByKey(currentCourse);
@@ -1245,6 +1274,27 @@
     });
   }
 
+  // The result leads with this many fixes (Module 08: "a list of three").
+  var SCORECARD_FIRST = 3;
+  var SCORECARD_FIRST_HEADS = ['', 'Start with this one', 'Start with these two', 'Start with these three'];
+  // Below this, a finished scorecard adds one warm line about starting low.
+  var SCORECARD_LOW = 50;
+
+  // With "no website" answered (scorecard.json site-exists), how many website
+  // detail questions that skips; 0 otherwise.
+  var SCORECARD_SITE_ID = 'site-exists';
+  function scorecardNoSite(def, r) {
+    if (scorecard.a[SCORECARD_SITE_ID] !== 'n') return 0;
+    var n = 0;
+    def.areas.forEach(function (area) {
+      area.items.forEach(function (item) {
+        var waits = [].concat(item['if'] || []).some(function (c) { return c && c.id === SCORECARD_SITE_ID; });
+        if (waits && r.skipped.indexOf(item.id) !== -1) n++;
+      });
+    });
+    return n;
+  }
+
   function renderScorecardResult(box) {
     var def = scorecardDef();
     var r = core().scoreScorecard(def, scorecard.a);
@@ -1256,14 +1306,34 @@
       else {
         line = 'Score: ' + r.total + ' out of 100' + (r.complete ? '' : ' so far');
         if (!r.complete) notes.push(r.answered + ' of ' + r.of + ' questions answered.');
+        // A low score, warmly: where many start, and the next step.
+        if (r.complete && r.total < SCORECARD_LOW) {
+          notes.push('A low score is a starting point, not a grade, and a new business often starts here. ' +
+            (r.fixes.length ? 'Start with the first fix below: each one you finish moves the score up.'
+              : 'Start with the things to find out below.'));
+        }
         if (r.urgent) {
           notes.push((r.urgent === 1 ? 'One thing' : r.urgent + ' things') +
-            ' can lose a caller today: fix ' + (r.urgent === 1 ? 'it' : 'them') + ' first.' +
-            (r.capped ? ' Until then the score stops at ' + r.total + '.' : ''));
+            ' can lose a caller today: fix ' + (r.urgent === 1 ? 'it' : 'them') + ' first.');
+        }
+        // "Not sure" on something that can lose a caller is not a pass.
+        if (r.unknownUrgent) {
+          notes.push((r.unknownUrgent === 1 ? 'One thing that can lose a caller today is'
+            : r.unknownUrgent + ' things that can lose a caller today are') +
+            ' not known yet: find ' + (r.unknownUrgent === 1 ? 'this out first. It comes' : 'these out first. They come') +
+            ' first in the things to find out.');
+        }
+        if (r.capped && typeof def.urgentCap === 'number') {
+          notes.push('Until then the score cannot go above ' + def.urgentCap + '.');
         }
         if (r.best > r.total) {
           notes.push('It could be up to ' + r.best + ' once you find out the ' +
             (r.unsure === 1 ? 'one not-sure answer.' : r.unsure + ' not-sure answers.'));
+        }
+        var noSite = scorecardNoSite(def, r);
+        if (noSite) {
+          notes.push('Having no website does cost points, since a website is one of the places people look, but none of the ' +
+            noSite + ' website detail questions count.');
         }
       }
       total.textContent = line;
@@ -1299,19 +1369,21 @@
         areas.appendChild(li);
       });
     }
-    // The fixes, most urgent first. The first fix of each urgency level
-    // carries the level's heading (scorecard.json urgency titles).
+    // The fixes, most urgent first: the first three lead ("Start with these
+    // three"), the rest wait in a closed "After that" list. The first fix of
+    // each urgency level in each list carries the level's heading
+    // (scorecard.json urgency titles).
     var fixWrap = box.querySelector('[data-scorecard-fixes]');
     if (fixWrap) {
       fixWrap.hidden = !r.fixes.length;
-      var fixList = fixWrap.querySelector('ol');
-      if (fixList) {
-        fixList.innerHTML = '';
-        var titles = {};
-        scorecardLevels(def).forEach(function (lv) { titles[lv.key] = lv.title; });
+      var titles = {};
+      scorecardLevels(def).forEach(function (lv) { titles[lv.key] = lv.title; });
+      var urgentKey = (scorecardLevels(def)[0] || {}).key;
+      var fillFixes = function (list, fixes) {
+        if (!list) return;
+        list.innerHTML = '';
         var lastLevel = null;
-        var urgentKey = (scorecardLevels(def)[0] || {}).key;
-        r.fixes.forEach(function (f) {
+        fixes.forEach(function (f) {
           var li = el('li');
           if (f.urgency && f.urgency !== lastLevel && titles[f.urgency]) {
             li.appendChild(el('h5', 'scorecard__level' + (f.urgency === urgentKey ? ' scorecard__level--now' : ''), titles[f.urgency]));
@@ -1325,8 +1397,23 @@
             a.href = lesson.url;
             li.appendChild(a);
           }
-          fixList.appendChild(li);
+          list.appendChild(li);
         });
+      };
+      var first = r.fixes.slice(0, SCORECARD_FIRST);
+      var later = r.fixes.slice(SCORECARD_FIRST);
+      var firstHead = fixWrap.querySelector('[data-scorecard-first-head]');
+      if (firstHead) firstHead.textContent = SCORECARD_FIRST_HEADS[first.length] || SCORECARD_FIRST_HEADS[SCORECARD_FIRST];
+      fillFixes(fixWrap.querySelector('[data-scorecard-first]'), first);
+      var laterBox = fixWrap.querySelector('[data-scorecard-later]');
+      if (laterBox) {
+        laterBox.hidden = !later.length;
+        var laterHead = laterBox.querySelector('[data-scorecard-later-head]');
+        if (laterHead) {
+          laterHead.textContent = 'After that: ' + (later.length === 1 ? 'one more fix' : later.length + ' more fixes') +
+            ', most urgent first';
+        }
+        fillFixes(laterBox.querySelector('[data-scorecard-later-list]'), later);
       }
     }
     var unsureWrap = box.querySelector('[data-scorecard-unsure]');
@@ -1367,13 +1454,41 @@
       });
     }
 
+    var touched = false;
     function changed() {
+      touched = true;
       renderScorecardApplies(box);
       renderScorecardResult(box);
       renderScorecardGate(lessonKey);
       if (timer) clearTimeout(timer);
       timer = setTimeout(save, 800);
     }
+
+    // The answers drawn on the inputs (at load, and again when a newer saved
+    // card arrives from the server before anything was changed here).
+    function drawInputs() {
+      box.querySelectorAll('input[type=radio]').forEach(function (input) {
+        input.checked = scorecard.a[input.name.replace(/^sc-/, '')] === input.value;
+      });
+      var bizIn = box.querySelector('[data-scorecard-biz]');
+      if (bizIn) bizIn.value = scorecard.biz;
+      var dateIn = box.querySelector('[data-scorecard-date]');
+      if (dateIn) dateIn.value = scorecard.date;
+    }
+    // After sign-in state arrives (me): this device may hold an older copy
+    // than the account (filled in on another device, or before this tab
+    // last synced). Untouched, the page takes the newer saved card, so a
+    // first answer here never saves over the answers made elsewhere.
+    refreshScorecard = function () {
+      if (touched) return;
+      var saved = core().normalizeScorecard(checkpointOf(currentCourse, lessonKey).scorecard, def);
+      if (!core().scorecardNewer(saved, scorecard)) return;
+      scorecard = saved;
+      drawInputs();
+      renderScorecardApplies(box);
+      renderScorecardResult(box);
+      renderScorecardGate(lessonKey);
+    };
 
     box.querySelectorAll('input[type=radio]').forEach(function (input) {
       var id = input.name.replace(/^sc-/, '');
@@ -1423,11 +1538,17 @@
         document.body.classList.add('print-path');
         path.push(document.body);
         root.classList.add('is-printing-scorecard');
+        // Paper keeps the order of the screen, the first three first, and
+        // carries the rest too: "After that" prints open.
+        var later = box.querySelector('[data-scorecard-later]');
+        var laterWasOpen = !!(later && later.open);
+        if (later) later.open = true;
         var cleared = false;
         var clear = function () {
           if (cleared) return;
           cleared = true;
           if (window.removeEventListener) window.removeEventListener('afterprint', clear);
+          if (later) later.open = laterWasOpen;
           root.classList.remove('is-printing-scorecard');
           path.forEach(function (p) { p.classList.remove('print-path'); });
         };
@@ -2790,8 +2911,10 @@
           renderDoor();
           renderLessonStatus(lessonKey);
           renderSectionMarks(lessonKey);
+          refreshPinButtons();
+          refreshScorecard();
           renderDoReal(lessonKey);
-        }), function () { renderLessonStatus(lessonKey); });
+        }), function () { renderLessonStatus(lessonKey); renderSectionMarks(lessonKey); refreshPinButtons(); });
       }
 
       var completeBtn = document.querySelector('[data-mark-complete]');

@@ -149,6 +149,12 @@ describe('the local-audit course', () => {
     assert.match(page, /saved with your progress, and the HAND coach who supports you can see it/);
     assert.match(page, /Never guess a fact about the business/);
     assert.match(page, /data-scorecard-print/);
+    // The result leads with three fixes; the rest wait in a closed list; the
+    // areas come after (screen and paper keep this order).
+    const result = page.slice(page.indexOf('data-scorecard-result'));
+    const order = ['Start with these three', '<details data-scorecard-later hidden>', 'After that', 'Things to find out', 'Score by area'].map((s) => result.indexOf(s));
+    assert.ok(order.every((n) => n > 0), order.join());
+    assert.deepEqual(order, [...order].sort((x, y) => x - y));
   });
 });
 

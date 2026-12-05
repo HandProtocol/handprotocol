@@ -143,7 +143,7 @@ ${items}
   return `<div class="scorecard" id="scorecard" data-scorecard>
           <p class="scorecard__note">Your scorecard is saved with your progress, and the HAND coach who supports you can see it.</p>
           <p class="scorecard__note">Never guess a fact about the business. If you cannot tell, answer <strong>Not sure</strong>. It is not a fail: it goes on a short list of things to find out.</p>
-          <p class="scorecard__note">No website, or no shop customers visit? Say so in those questions, and the ones that do not apply are skipped.</p>
+          <p class="scorecard__note">No website, or no shop customers visit? Say so in those questions, and the ones that do not apply are skipped. Having no website does cost points, since a website is one of the places people look, but none of the website detail questions count.</p>
           <div class="scorecard__meta">
             <div class="field">
               <label for="scorecard-biz">Business name (optional)</label>
@@ -158,15 +158,20 @@ ${areas}
           <div class="scorecard__result" data-scorecard-result hidden>
             <h3>Your result</h3>
             <p class="scorecard__total" role="status" aria-live="polite" data-scorecard-total></p>
-            <ul class="scorecard__areas" data-scorecard-areas></ul>
             <div class="scorecard__list" data-scorecard-fixes hidden>
-              <h4>What to fix, most urgent first</h4>
-              <ol></ol>
+              <h4 data-scorecard-first-head>Start with these three</h4>
+              <ol data-scorecard-first></ol>
+              <details data-scorecard-later hidden>
+                <summary><strong data-scorecard-later-head>After that</strong></summary>
+                <ol start="4" data-scorecard-later-list></ol>
+              </details>
             </div>
             <div class="scorecard__list" data-scorecard-unsure hidden>
               <h4>Things to find out</h4>
               <ul></ul>
             </div>
+            <h4>Score by area</h4>
+            <ul class="scorecard__areas" data-scorecard-areas></ul>
             <div class="scorecard__actions">
               <button class="btn btn--ghost btn--small" type="button" data-scorecard-print>Print the scorecard</button>
               <span class="scorecard__saved" data-scorecard-saved></span>

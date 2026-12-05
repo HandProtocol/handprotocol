@@ -274,7 +274,7 @@
       "final": "loop-engineering",
       "mapTagline": "one real app at the end",
       "homeChips": [
-        "⏱ About 5 and a half hours in all, at your own pace",
+        "⏱ About 7 hours in all, at your own pace",
         "🧑‍🤝‍🧑 A real human has your back",
         "📌 Pin anything to review later"
       ],
@@ -378,8 +378,8 @@
           "title": "Build the app and put it online",
           "desc": "Plan, prototype, write an acceptance list, build and improve your app, then put it online with a real link.",
           "summary": "Pick a project, write a plan file, prototype it, write an acceptance list, optionally add a database and sign-in, iterate, and deploy to Netlify.",
-          "minutes": 120,
-          "minutesLabel": "About 2 hours, in two or three sittings",
+          "minutes": 210,
+          "minutesLabel": "About 3 and a half hours, in four or five sittings",
           "tagline": "🚀 Ends with a link you can text a friend",
           "stuckIntro": "Debugging is where everyone earns their stripes, and where help matters most. Use the three-line script if you can: what you did, what you expected, what happened instead. A real person at HAND will reach out.",
           "testOut": true,

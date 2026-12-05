@@ -70,14 +70,32 @@ describe('no website, no shop: what does not apply is skipped', () => {
     assert.deepEqual(withOld.fixes, r.fixes);
     assert.deepEqual(withOld.toFindOut, []);
   });
+  test('the words agree with the maths: no website costs points, its detail questions do not', () => {
+    const r = core.scoreScorecard(DEF, A);
+    const withSite = core.scoreScorecard(DEF, { ...A, 'site-exists': 'y', ...Object.fromEntries(items.filter((it) => needsSite(it.id)).map((it) => [it.id, 'y'])) });
+    assert.ok(r.total < withSite.total, 'no website costs points');
+    // Every detail answer changes nothing once there is no website.
+    const allNo = core.scoreScorecard(DEF, { ...A, ...Object.fromEntries(items.filter((it) => needsSite(it.id)).map((it) => [it.id, 'n'])) });
+    assert.equal(allNo.total, r.total);
+    const SAYS = /Having no website does cost points, since a website is one of the places people look, but none of the (website )?detail questions count/;
+    const read = (f) => fs.readFileSync(path.join(REPO, f), 'utf8').replace(/\s+/g, ' ');
+    assert.match(read('learn/content/local-audit/run-the-audit.html'), SAYS);
+    assert.match(read('learn/content/local-audit/website-basics.html'), SAYS);
+    assert.match(read('learn/lib/scorecard.mjs'), SAYS);
+    assert.match(read('web/learn/learn.js'), /Having no website does cost points, since a website is one of the places people look, but none of the ' \+/);
+    assert.match(byId['site-exists'].how, /No website does cost points.*none of the website detail questions count/);
+    for (const f of ['run-the-audit.html', 'website-basics.html', 'scorecard.json']) {
+      assert.doesNotMatch(read(`learn/content/local-audit/${f}`), /do not count against/i, f);
+    }
+  });
   test('a website "not sure" keeps every website question open', () => {
     const r = core.scoreScorecard(DEF, { ...A, 'site-exists': 'u' });
     assert.equal(r.complete, false);
-    assert.deepEqual(r.skipped, ['gbp-service-area'], 'only the shop answer skips anything');
+    assert.deepEqual(r.skipped, ['gbp-service-area', 'gbp-address-hidden'], 'only the shop answer skips anything');
   });
   test('a business customers never visit skips the street address; a shop skips the service area', () => {
-    assert.deepEqual(core.scorecardApplies(DEF, { 'biz-visit': 'n' }), { 'gbp-address-right': 'skip' });
-    assert.deepEqual(core.scorecardApplies(DEF, { 'biz-visit': 'y' }), { 'gbp-service-area': 'skip' });
+    assert.deepEqual(core.scorecardApplies(DEF, { 'biz-visit': 'n' }), { 'gbp-address-right': 'skip', 'gbp-pin-right': 'skip' });
+    assert.deepEqual(core.scorecardApplies(DEF, { 'biz-visit': 'y' }), { 'gbp-service-area': 'skip', 'gbp-address-hidden': 'skip' });
     assert.deepEqual(core.scorecardApplies(DEF, { 'biz-visit': 'u' }), {});
   });
   test('not on the map: profile and review questions wait, count as No, and only "get on the map" is listed', () => {
@@ -99,9 +117,9 @@ describe('not sure is a list to find out, not a silent fail', () => {
   const C = businesses.find((b) => b.key === 'C').answers;
   test('the plumber\'s not-sure answers are listed, most urgent first, with how to find out, and the best case is shown', () => {
     const r = core.scoreScorecard(DEF, C);
-    assert.deepEqual(r.toFindOut.map((f) => f.id), ['reach-phone-true', 'list-social', 'speed-loads', 'list-apple', 'page-description']);
+    assert.deepEqual(r.toFindOut.map((f) => f.id), ['reach-phone-true', 'list-social', 'list-apple-phone', 'speed-loads', 'list-apple', 'page-description']);
     assert.ok(r.toFindOut.every((f) => f.how));
-    assert.equal(r.unsure, 5);
+    assert.equal(r.unsure, 6);
     assert.ok(r.best > r.total);
   });
 });
@@ -116,6 +134,33 @@ describe('an urgent problem caps the total', () => {
     assert.equal(core.scoreScorecard(DEF, E).capped, false);
     // Low scores are not touched by the cap.
     assert.equal(core.scoreScorecard(DEF, businesses.find((b) => b.key === 'C').answers).capped, false);
+  });
+});
+
+describe('"not sure" on something that can lose a caller is not a pass', () => {
+  const E = businesses.find((b) => b.key === 'E').answers;
+  test('an unconfirmed profile phone holds the total at the cap; it leads the things to find out; best shows the way up', () => {
+    const r = core.scoreScorecard(DEF, { ...E, 'gbp-phone-right': 'u' });
+    assert.equal(r.total, 79);
+    assert.equal(r.capped, true);
+    assert.equal(r.unknownUrgent, 1);
+    assert.equal(r.urgent, 0);
+    assert.equal(r.best, 100, 'once it is confirmed right, nothing holds the score');
+    assert.deepEqual(r.fixes, []);
+    assert.equal(r.toFindOut[0].id, 'gbp-phone-right');
+    // Found out: right lifts the cap, wrong keeps it as a fix.
+    assert.equal(core.scoreScorecard(DEF, { ...E, 'gbp-phone-right': 'y' }).total, 100);
+    const wrong = core.scoreScorecard(DEF, { ...E, 'gbp-phone-right': 'n' });
+    assert.deepEqual([wrong.total, wrong.best, wrong.fixes[0].id], [79, 79, 'gbp-phone-right']);
+  });
+  test('a not-sure that is not urgent, or a low score, is not capped', () => {
+    const r = core.scoreScorecard(DEF, { ...E, 'page-description': 'u' });
+    assert.equal(r.unknownUrgent, 0);
+    assert.equal(r.capped, false);
+    assert.ok(r.total > 79);
+    const all = core.scoreScorecard(DEF, Object.fromEntries(items.map((it) => [it.id, 'u'])));
+    assert.deepEqual([all.total, all.capped], [0, false]);
+    assert.ok(all.unknownUrgent > 0);
   });
 });
 
@@ -143,12 +188,24 @@ describe('scorecards saved before this change still load', () => {
     assert.equal(saved.a['rev-count'], undefined);
     const r = core.scoreScorecard(BROWSER, saved.a);
     assert.equal(r.complete, false);
-    // Open: gbp-exists, biz-visit, the profile phone, name, category, service
-    // area, review count, site-exists and Apple Maps.
-    assert.equal(r.of - r.answered, 9);
+    // Open: gbp-exists, biz-visit, the profile phone, name, category, pin,
+    // service area, hidden address, review count, site-exists, the profile's
+    // website link, the hours on the site, Apple Maps and its phone (Bing's
+    // phone is skipped: the old card said not on Bing).
+    assert.equal(r.of - r.answered, 14);
     assert.ok(r.total > 0 && r.total < 100);
     assert.equal(r.fixes[0].id, 'reach-phone-tap');
     assert.ok(r.toFindOut.some((f) => f.id === 'rev-replies'));
+  });
+  test('answers to the questions that were split keep their narrower meaning; the new halves wait for an answer', () => {
+    // Before: "on Bing with the right phone", "street address with the pin right",
+    // "address hidden with towns listed", "in Apple Maps with the right phone".
+    const shop = core.scoreScorecard(BROWSER, core.normalizeScorecard({ a: { 'biz-visit': 'y', 'gbp-exists': 'y', 'gbp-address-right': 'y', 'list-bing-apple': 'y', 'list-apple': 'n' } }, BROWSER).a);
+    assert.ok(!shop.skipped.includes('gbp-pin-right') && !shop.skipped.includes('list-bing-phone'), 'pin and Bing phone are asked');
+    assert.ok(shop.skipped.includes('list-apple-phone'), 'not in Apple Maps: its phone question does not apply');
+    assert.ok(!shop.fixes.some((f) => ['gbp-pin-right', 'list-bing-phone', 'list-apple-phone'].includes(f.id)), 'an unanswered half is never a fix');
+    const mobile = core.scoreScorecard(BROWSER, { 'biz-visit': 'n', 'gbp-exists': 'y', 'gbp-service-area': 'y' });
+    assert.ok(mobile.skipped.includes('gbp-pin-right') && !mobile.skipped.includes('gbp-address-hidden'));
   });
   test('an empty, missing or broken saved scorecard scores 0 and never throws', () => {
     for (const bad of [null, undefined, {}, { a: null }, { a: [] }, { a: 'y' }, 'text', 42]) {
@@ -166,12 +223,60 @@ describe('every question can be answered on a phone in about a minute', () => {
       assert.match(it.text, /\?$/, `${it.id} is a question`);
       assert.ok(it.text.length <= 120, `${it.id} is short (${it.text.length})`);
       assert.ok(it.how.length <= 260, `${it.id} how is short (${it.how.length})`);
-      assert.doesNotMatch(it.text, /\band (avoid|does|is)\b|, and /i, `${it.id} asks one thing`);
+      assert.doesNotMatch(it.text, /\band (avoid|does|is)\b|, and |, with the |with the right/i, `${it.id} asks one thing`);
       assert.doesNotMatch(it.how, /laptop|desktop|terminal|install/i, `${it.id} needs only a phone`);
       if (it.scored !== false) assert.ok(LEVELS.includes(it.urgency), `${it.id} has an urgency`);
     }
   });
   test('the scorecard is valid', () => {
     assert.deepEqual(validateScorecard(DEF, { key: 'local-audit', modules: JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8')).courses.find((c) => c.key === 'local-audit').modules }), []);
+  });
+});
+
+// The second reviewer's businesses (battle round 2), built the way the
+// reviewer built them: every question the same answer, then a few changed.
+// H is the realistic Android case: no iPhone, so both Apple questions are
+// Not sure.
+describe('the second reviewer\'s businesses score sensibly, with the right first fix', () => {
+  const ids = items.map((it) => it.id);
+  const mk = (base, over = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, base])), ...over });
+  const R2 = [
+    ['A no website, all else right (shop)', mk('y', { 'site-exists': 'n' }), [70, 80], 'site-exists'],
+    ['A2 the same, a mobile business', mk('y', { 'site-exists': 'n', 'biz-visit': 'n' }), [70, 80], 'site-exists'],
+    ['B polished site, not on Maps', mk('y', { 'gbp-exists': 'n', 'list-bing-apple': 'n', 'list-apple': 'n' }), [30, 45], 'gbp-exists'],
+    ['C typical plumber', mk('y', {
+      'biz-visit': 'n', 'gbp-service-area': 'n', 'gbp-details-true': 'u', 'gbp-photos-real': 'n', 'rev-link': 'n', 'rev-count': 'n', 'rev-recent': 'n', 'rev-replies': 'n',
+      'reach-phone-tap': 'n', 'reach-no-leftovers': 'n', 'rev-site-link': 'n', 'page-title': 'n', 'page-description': 'n', 'page-place': 'n', 'page-search-console': 'n',
+      'speed-phone-layout': 'n', 'speed-https': 'n', 'speed-loads': 'n', 'list-match': 'n', 'list-bing-apple': 'n', 'list-apple': 'u', 'list-apple-phone': 'u',
+    }), [30, 45], 'reach-phone-tap'],
+    ['D brand new, nothing online', mk('n', { 'biz-visit': 'n', 'list-social': 'y' }), [0, 10], 'gbp-exists'],
+    ['E mobile, everything right', mk('y', { 'biz-visit': 'n' }), [100, 100], null],
+    ['F strong profile, wrong phone on site', mk('y', { 'reach-phone-true': 'n' }), [79, 79], 'reach-phone-true'],
+    ['G everything right, shop', mk('y'), [100, 100], null],
+    ['H everything right, Android owner', mk('y', { 'list-apple': 'u', 'list-apple-phone': 'u' }), [79, 79], null],
+    ['I all not sure', mk('u'), [0, 0], null],
+    ['J strong but no reviews yet', mk('y', { 'rev-count': 'n', 'rev-recent': 'n', 'rev-replies': 'n' }), [75, 85], 'rev-count'],
+    ['K wrong hours only', mk('y', { 'gbp-details-true': 'n' }), [79, 79], 'gbp-details-true'],
+    ['L perfect except 19 reviews', mk('y', { 'rev-count': 'n' }), [90, 96], 'rev-count'],
+    ['M not secure only', mk('y', { 'speed-https': 'n' }), [95, 99], 'speed-https'],
+  ];
+  for (const [name, answers, [min, max], first] of R2) {
+    test(`${name}: ${min} to ${max}, first fix ${first}`, () => {
+      const r = core.scoreScorecard(BROWSER, answers);
+      assert.ok(r.total >= min && r.total <= max, `${name} scored ${r.total}`);
+      assert.equal(r.fixes[0] ? r.fixes[0].id : null, first);
+    });
+  }
+  test('C, the plumber: a not-sure on the hours is something to find out first, but a low score is not capped', () => {
+    const r = core.scoreScorecard(BROWSER, R2[3][1]);
+    assert.deepEqual(r.fixes.slice(0, 3).map((f) => f.id), ['reach-phone-tap', 'speed-phone-layout', 'gbp-photos-real']);
+    assert.ok(r.unknownUrgent >= 1);
+    assert.equal(r.capped, false);
+  });
+  test('H, the Android owner: unchecked Apple Maps phone holds 79 until someone with an iPhone looks; it heads the list to find out', () => {
+    const r = core.scoreScorecard(BROWSER, R2[8][1]);
+    assert.deepEqual([r.capped, r.unknownUrgent, r.best], [true, 1, 100]);
+    assert.equal(r.toFindOut[0].id, 'list-apple-phone');
+    assert.match(byId['list-apple-phone'].how, /Ask someone who has one/);
   });
 });

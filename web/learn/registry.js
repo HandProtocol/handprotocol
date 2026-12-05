@@ -323,7 +323,7 @@ window.HAND_LEARN = {
       ],
       "baseline": true,
       "baselineDef": {
-        "intro": "Ten quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+        "intro": "Eleven quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
         "questions": [
           {
             "id": "b1",
@@ -348,15 +348,15 @@ window.HAND_LEARN = {
           {
             "id": "b2",
             "module": "google-business-profile",
-            "text": "Has the business verified its Google Business Profile, and has someone checked its hours and phone number against the truth in the last three months?",
+            "text": "Has the business verified its Google Business Profile?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, to both"
+                "label": "Yes, and I have seen the profile's edit buttons"
               },
               {
                 "value": "b",
-                "label": "No, to one or both"
+                "label": "No, or it is still waiting"
               },
               {
                 "value": "c",
@@ -364,6 +364,26 @@ window.HAND_LEARN = {
               }
             ],
             "knows": "a"
+          },
+          {
+            "id": "b11",
+            "module": "google-business-profile",
+            "text": "A holiday is coming and the business will close early that day. What should happen on its Google profile?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Nothing: people expect holiday hours to differ"
+              },
+              {
+                "value": "b",
+                "label": "Set the hours for that day ahead of time"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
           },
           {
             "id": "b3",
@@ -388,15 +408,15 @@ window.HAND_LEARN = {
           {
             "id": "b4",
             "module": "reviews",
-            "text": "A shop wants to send review requests only to customers who seemed happy. What is that called, and is it allowed?",
+            "text": "A shop wants to send review requests only to customers who seemed happy. Is that allowed?",
             "options": [
               {
                 "value": "a",
-                "label": "Fine, it saves the bad ones for private feedback"
+                "label": "Yes: it saves the unhappy ones for private feedback"
               },
               {
                 "value": "b",
-                "label": "Review gating. Ask everyone with the same link."
+                "label": "No: that is review gating. Ask everyone with the same link."
               },
               {
                 "value": "c",
@@ -488,22 +508,22 @@ window.HAND_LEARN = {
           {
             "id": "b9",
             "module": "run-the-audit",
-            "text": "Have you ever checked how your business, or someone else's, shows up online, and ended with a written list of what to fix?",
+            "text": "An audit finds eighteen things to fix. What do you hand the owner first?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, more than once"
+                "label": "All eighteen, so nothing is hidden"
               },
               {
                 "value": "b",
-                "label": "No, never"
+                "label": "The three most urgent, with the rest kept for after"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b10",
@@ -610,10 +630,30 @@ window.HAND_LEARN = {
               },
               {
                 "id": "gbp-address-right",
-                "text": "Does the profile show the street address, with the map pin on the right building?",
-                "how": "Tap the address to open the map. The pin should sit on the business's own door.",
+                "text": "Is the street address on the profile right?",
+                "how": "Read the address on the profile and check the number and street against the real ones (owner: your own; rep: ask the owner).",
                 "module": "google-business-profile",
-                "fix": "Correct the address in Edit profile, then check the pin on the map again.",
+                "fix": "Correct the address in Edit profile. Google checks changes before they show. Never guess an address.",
+                "urgency": "now",
+                "if": [
+                  {
+                    "id": "biz-visit",
+                    "is": "y",
+                    "otherwise": "skip"
+                  },
+                  {
+                    "id": "gbp-exists",
+                    "is": "y",
+                    "otherwise": "zero"
+                  }
+                ]
+              },
+              {
+                "id": "gbp-pin-right",
+                "text": "Does the map pin sit on the business's own building?",
+                "how": "Tap the address to open the map and zoom in. Yes if the pin sits on the business's own door, not the next building or the middle of the street.",
+                "module": "google-business-profile",
+                "fix": "Check the address in Edit profile first: the pin follows it. If the address is right and the pin is still off, edit the address again and look for the option to adjust the pin on the map.",
                 "urgency": "now",
                 "if": [
                   {
@@ -630,10 +670,30 @@ window.HAND_LEARN = {
               },
               {
                 "id": "gbp-service-area",
-                "text": "Is the home address hidden, with the towns the business serves listed instead?",
-                "how": "Open the profile. Yes if it shows no street address and names the area served.",
+                "text": "Does the profile name the towns or area the business serves?",
+                "how": "Open the profile and look for the area served. Yes if it names the towns or area the business really goes to.",
                 "module": "google-business-profile",
-                "fix": "In Edit profile, open Location: add the towns you serve, and turn off showing the business address. Google's help describes hiding the address on a computer, so you may need one for that step.",
+                "fix": "In Edit profile, open Location and add the towns you serve. Use only places you really serve.",
+                "urgency": "reach",
+                "if": [
+                  {
+                    "id": "biz-visit",
+                    "is": "n",
+                    "otherwise": "skip"
+                  },
+                  {
+                    "id": "gbp-exists",
+                    "is": "y",
+                    "otherwise": "zero"
+                  }
+                ]
+              },
+              {
+                "id": "gbp-address-hidden",
+                "text": "Is the street address hidden from the profile?",
+                "how": "Open the profile as a customer would. Yes if it shows no street address. A business customers never visit does not need one on show.",
+                "module": "google-business-profile",
+                "fix": "In Edit profile, open Location and turn off showing the business address. Google's help describes this on a computer, so you may need one for that step.",
                 "urgency": "reach",
                 "if": [
                   {
@@ -756,10 +816,30 @@ window.HAND_LEARN = {
               {
                 "id": "site-exists",
                 "text": "Does the business have its own website?",
-                "how": "Tap Website on the profile, or search the name. A social page, a link list or a booking page alone counts as No. If No, the website questions are skipped.",
+                "how": "Tap Website on the profile, or search the name. A social page, a link list or a booking page alone counts as No. No website does cost points, since a site is one place people look, but none of the website detail questions count.",
                 "module": "website-basics",
                 "fix": "Get a simple one-page site with the phone number, hours, area, a few real photos and a way to book or write. Until then, keep the profile strong: it brings most of the calls.",
                 "urgency": "reach"
+              },
+              {
+                "id": "reach-profile-link",
+                "text": "Does the Website button on the Google profile open this website?",
+                "how": "On the profile, tap Website. Yes if it opens the business's own site, not an old address or a social page.",
+                "module": "google-business-profile",
+                "fix": "Correct the website link in Edit profile, the same place as the phone number, and tap Save.",
+                "urgency": "reach",
+                "if": [
+                  {
+                    "id": "site-exists",
+                    "is": "y",
+                    "otherwise": "skip"
+                  },
+                  {
+                    "id": "gbp-exists",
+                    "is": "y",
+                    "otherwise": "zero"
+                  }
+                ]
               },
               {
                 "id": "reach-contact-path",
@@ -793,6 +873,19 @@ window.HAND_LEARN = {
                 "how": "Read the two numbers side by side, digit by digit.",
                 "module": "website-basics",
                 "fix": "Settle the right number with the owner, then fix whichever place is wrong. Never guess a number.",
+                "urgency": "now",
+                "if": {
+                  "id": "site-exists",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
+              },
+              {
+                "id": "reach-hours-true",
+                "text": "Are the hours on the website the same as the ones on the profile?",
+                "how": "Read the hours on the site and on the profile side by side, day by day. If the site shows no hours, answer Yes.",
+                "module": "website-basics",
+                "fix": "Settle the real hours with the owner, then fix whichever place is wrong. Never guess an hour.",
                 "urgency": "now",
                 "if": {
                   "id": "site-exists",
@@ -956,19 +1049,45 @@ window.HAND_LEARN = {
               },
               {
                 "id": "list-bing-apple",
-                "text": "Does the business show up in Bing with the right phone number?",
-                "how": "Search the business name on bing.com and open its map entry.",
+                "text": "Does the business show up on Bing's map when you search its name?",
+                "how": "Search the business name and town on bing.com and look for its map entry.",
                 "module": "listings",
                 "fix": "Claim it free at bing.com/forbusiness. Bing Places can import the details from the Google profile.",
                 "urgency": "reach"
               },
               {
+                "id": "list-bing-phone",
+                "text": "Is the phone number on the Bing map entry the business's real number?",
+                "how": "Open the business's entry on Bing's map and read the number digit by digit.",
+                "module": "listings",
+                "fix": "Claim the entry at bing.com/forbusiness and correct the number. Never guess a number.",
+                "urgency": "now",
+                "if": {
+                  "id": "list-bing-apple",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
+              },
+              {
                 "id": "list-apple",
-                "text": "Does the business show up in Apple Maps with the right phone number?",
-                "how": "On an iPhone, search the name in Maps. No iPhone nearby? Answer Not sure.",
+                "text": "Does the business show up in Apple Maps when you search its name?",
+                "how": "On an iPhone, search the name in Maps. No iPhone? Ask someone who has one, or answer Not sure.",
                 "module": "listings",
                 "fix": "Claim the place at business.apple.com, then check the name, phone and hours.",
                 "urgency": "reach"
+              },
+              {
+                "id": "list-apple-phone",
+                "text": "Is the phone number on the Apple Maps place the business's real number?",
+                "how": "Open the place in Apple Maps on an iPhone and read the number digit by digit. No iPhone? Ask someone who has one.",
+                "module": "listings",
+                "fix": "Claim the place at business.apple.com and correct the number. Never guess a number.",
+                "urgency": "now",
+                "if": {
+                  "id": "list-apple",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
               }
             ]
           }
@@ -1353,47 +1472,27 @@ window.HAND_LEARN = {
       "doors": null,
       "baseline": true,
       "baselineDef": {
-        "intro": "A short set of questions, about three minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+        "intro": "Nine quick questions, about three minutes. Nothing is graded. Each one checks what a module teaches, and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
         "questions": [
-          {
-            "id": "b1",
-            "module": "setup",
-            "text": "Have you installed Claude Code (the desktop app or the terminal version) and run a prompt in a project folder?",
-            "options": [
-              {
-                "value": "a",
-                "label": "Yes, it's installed and I've used it"
-              },
-              {
-                "value": "b",
-                "label": "No, not yet"
-              },
-              {
-                "value": "c",
-                "label": "Not sure"
-              }
-            ],
-            "knows": "a"
-          },
           {
             "id": "b1m",
             "module": "setup",
-            "text": "When you start a new Claude Code session, what should you check before your first message?",
+            "text": "You open a new Claude Code session to make your first change. What do you check before your first message?",
             "options": [
               {
                 "value": "a",
-                "label": "Which permission mode it is in, because it can start in Auto and I may want Manual"
+                "label": "That the model picker is set to the biggest model available"
               },
               {
                 "value": "b",
-                "label": "Nothing: it always starts the same way"
+                "label": "The permission mode, since it can start in Auto and you want Manual"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b2",
@@ -1406,27 +1505,7 @@ window.HAND_LEARN = {
               },
               {
                 "value": "b",
-                "label": "Claude plans the steps, then builds them without asking"
-              },
-              {
-                "value": "c",
-                "label": "Not sure"
-              }
-            ],
-            "knows": "a"
-          },
-          {
-            "id": "b2r",
-            "module": "prompting",
-            "text": "What does /rewind do?",
-            "options": [
-              {
-                "value": "a",
-                "label": "Takes you back to an earlier point, restoring code, the conversation, or both"
-              },
-              {
-                "value": "b",
-                "label": "Undoes everything Claude did, including anything its commands changed"
+                "label": "Claude writes a plan into a file, then builds it at once"
               },
               {
                 "value": "c",
@@ -1456,37 +1535,17 @@ window.HAND_LEARN = {
             "knows": "b"
           },
           {
-            "id": "b4",
-            "module": "context",
-            "text": "What belongs in a CLAUDE.md file?",
-            "options": [
-              {
-                "value": "a",
-                "label": "Every rule and detail about the project, so nothing is missed"
-              },
-              {
-                "value": "b",
-                "label": "Only what Claude can't work out from the project itself, kept short"
-              },
-              {
-                "value": "c",
-                "label": "Not sure"
-              }
-            ],
-            "knows": "b"
-          },
-          {
             "id": "b5",
             "module": "connectors",
-            "text": "Have you connected Claude Code to another tool through a connector or MCP server (not only a command-line tool)?",
+            "text": "A service offers both a connector and a command-line tool. Which one adds less to Claude's context before you ask for anything?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, at least one"
+                "label": "The command-line tool"
               },
               {
                 "value": "b",
-                "label": "No, not yet"
+                "label": "The connector"
               },
               {
                 "value": "c",
@@ -1498,15 +1557,15 @@ window.HAND_LEARN = {
           {
             "id": "b6",
             "module": "skills",
-            "text": "Have you written or installed a skill (a SKILL.md file)?",
+            "text": "Claude has a skill called check-my-page. When do the skill's full instructions take up room in Claude's context?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes"
+                "label": "Only when the skill is used; until then, only its short description"
               },
               {
                 "value": "b",
-                "label": "No, or I don't know what that is"
+                "label": "In every session from the start, the same as CLAUDE.md"
               },
               {
                 "value": "c",
@@ -1518,35 +1577,15 @@ window.HAND_LEARN = {
           {
             "id": "b7",
             "module": "build-the-app",
-            "text": "Before building something with Claude, do you write down yes-or-no checks for what \"done\" means?",
+            "text": "Claude says your site is done. What lets you check that claim?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, I write an acceptance list first"
+                "label": "Yes-or-no checks you wrote first, and Claude's evidence for each"
               },
               {
                 "value": "b",
-                "label": "No, I go by how it looks"
-              },
-              {
-                "value": "c",
-                "label": "Not sure"
-              }
-            ],
-            "knows": "a"
-          },
-          {
-            "id": "b8",
-            "module": "build-the-app",
-            "text": "Have you put something you built with Claude Code online, at a real link?",
-            "options": [
-              {
-                "value": "a",
-                "label": "Yes"
-              },
-              {
-                "value": "b",
-                "label": "No, not yet"
+                "label": "Asking Claude to confirm it tested everything carefully"
               },
               {
                 "value": "c",
@@ -1562,18 +1601,18 @@ window.HAND_LEARN = {
             "options": [
               {
                 "value": "a",
-                "label": "Only the files the website needs, because anyone with the link can see them"
+                "label": "The whole project, including notes and plans, so nothing is missing"
               },
               {
                 "value": "b",
-                "label": "The whole project, including notes and plans, so nothing is missing"
+                "label": "Only the files the website needs, because anyone with the link can see them"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b9",
@@ -1582,38 +1621,38 @@ window.HAND_LEARN = {
             "options": [
               {
                 "value": "a",
-                "label": "The reading stays on its own desk and only a short summary comes back to yours"
+                "label": "It double-checks Claude's work, so its answers are more accurate"
               },
               {
                 "value": "b",
-                "label": "It checks Claude's work, so the answers are more accurate"
+                "label": "The reading stays on its own desk and only a summary comes back"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b10",
             "module": "loop-engineering",
-            "text": "Have you used /goal to give Claude a finish line it can prove for a long job?",
+            "text": "Which /goal finish line works best for a long job?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes"
+                "label": "Make the site as good as you can, and stop when it feels finished"
               },
               {
                 "value": "b",
-                "label": "No"
+                "label": "Every check in ACCEPTANCE.md passes, with evidence, or stop after 20 turns"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           }
         ]
       },
@@ -1770,19 +1809,19 @@ window.HAND_LEARN = {
             },
             {
               "id": "be-specific",
-              "title": "Skill 1 · Be specific about the outcome"
+              "title": "Move 1 · Be specific about the outcome"
             },
             {
               "id": "small-steps",
-              "title": "Skill 2 · One thing at a time"
+              "title": "Move 2 · One thing at a time"
             },
             {
               "id": "plan-mode",
-              "title": "Skill 3 · Plan mode for anything big"
+              "title": "Move 3 · Plan mode for anything big"
             },
             {
               "id": "permission-modes",
-              "title": "Skill 4 · Know your permission modes"
+              "title": "Move 4 · Know your permission modes"
             },
             {
               "id": "steer-and-input",
@@ -1975,7 +2014,7 @@ window.HAND_LEARN = {
             },
             {
               "id": "new-folder",
-              "title": "Give it a home"
+              "title": "Step 1b · Give it a home"
             },
             {
               "id": "write-brief",

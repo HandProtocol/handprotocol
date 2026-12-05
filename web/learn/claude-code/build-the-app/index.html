@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
+  <script>(function(d,w){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}function q(e){var v=e&&e.viewTransition;if(v)[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){if(p&&p.catch)p.catch(function(){})})}if(w.addEventListener){w.addEventListener("pagereveal",q);w.addEventListener("pageswap",q);w.addEventListener("unhandledrejection",function(e){var r=e.reason;if(r&&r.name==="AbortError"&&/Transition was skipped/.test(r.message))e.preventDefault()})}})(document.documentElement,window);</script>
   <title>Module 06 · Build the app and put it online · HAND Learn</title>
   <meta name="description" content="Pick a project, write a plan file, prototype it, write an acceptance list, optionally add a database and sign-in, iterate, and deploy to Netlify.">
   <meta name="robots" content="noindex">
@@ -45,7 +45,7 @@
       </nav>
       <h1>Build the app and put it online</h1>
       <div class="lesson-header__meta">
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 2 hours, in two or three sittings</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 3 and a half hours, in four or five sittings</span>
         <span>🚀 Ends with a link you can text a friend</span>
         <span class="lesson-status" data-lesson-status></span>
       </div>
@@ -65,7 +65,7 @@
           <summary>On this page</summary>
           <ol>
             <li><a href="#pick-project" data-section-link="pick-project">Step 1 · Pick your project</a></li>
-            <li><a href="#new-folder" data-section-link="new-folder">Give it a home</a></li>
+            <li><a href="#new-folder" data-section-link="new-folder">Step 1b · Give it a home</a></li>
             <li><a href="#write-brief" data-section-link="write-brief">Step 2 · The plan file, with Claude interviewing you</a></li>
             <li><a href="#scaffold" data-section-link="scaffold">Step 3 · A quick prototype, planned first</a></li>
             <li><a href="#first-look" data-section-link="first-look">First look</a></li>
@@ -95,7 +95,7 @@
           <p class="section-rail__title">On this page</p>
           <ol>
             <li><a href="#pick-project" data-section-link="pick-project">Step 1 · Pick your project</a></li>
-            <li><a href="#new-folder" data-section-link="new-folder">Give it a home</a></li>
+            <li><a href="#new-folder" data-section-link="new-folder">Step 1b · Give it a home</a></li>
             <li><a href="#write-brief" data-section-link="write-brief">Step 2 · The plan file, with Claude interviewing you</a></li>
             <li><a href="#scaffold" data-section-link="scaffold">Step 3 · A quick prototype, planned first</a></li>
             <li><a href="#first-look" data-section-link="first-look">First look</a></li>
@@ -121,10 +121,12 @@
         <strong>your</strong> thing, something you'd want to exist even if this course
         didn't. That caring is fuel. The path: plan, a quick prototype you can look at, a
         list of checks you wrote, (only if the app needs it) a database and sign-in,
-        build and improve, then put it online. Plan on about two hours in all, in two or
-        three sittings: Steps 1 to 4 (about 40 minutes), Step 5 and the passes (about 50),
-        and going online (about 30). You can stop at the end of any Step and pick it up
-        another day; good stopping places are marked.
+        build and improve, then put it online. This is the longest module by far: plan on
+        about three and a half hours in all, and many beginners take four. Do it in four
+        or five sittings of under an hour each. The four places marked "A good place to
+        stop for today" split it like this: Steps 1 and 2 (about 40 minutes), Steps 3 and
+        4 (about 50), Step 5 and Pass 1 (about 40), Passes 2 and 3 and showing a human
+        (about 40), and going online (about 40).
       </p>
 
       <div class="callout callout--teal">
@@ -132,7 +134,7 @@
         <p>New here: an acceptance list with evidence (Step 4), a three-line bug report, and putting only the publishable files online (The drop). The plan-first prototype is the same plan-mode habit you know. Jump to <a href="#acceptance-list">Step 4</a> and <a href="#the-drop">The drop</a>. Use <strong>I know this</strong> on any section you can skip, or try the checkpoint at the bottom to test out of the module.</p>
       </div>
 
-      <p>Prefer to watch first? This module follows the "Building the app" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=852s" rel="noopener" target="_blank">watch from 14:12</a>. It builds a different app, but the order of steps is the same.</p>
+      <p>Prefer to watch first? AI LABS' Claude Code tutorial covers this in its "Building the App" chapter, about ten minutes long: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=852s" rel="noopener" target="_blank">watch from 14:12</a>. It builds a different app (a menu with a database) and puts it online with a different host, but its steps run in much the same order as ours.</p>
 
       <section data-pin id="pick-project">
         <h2>Step 1 · Pick your project</h2>
@@ -167,16 +169,20 @@
       </section>
 
       <section data-pin id="new-folder">
-        <h2>Give it a home</h2>
+        <h2>Step 1b · Give it a home</h2>
         <div class="section-tools" data-section-tools>
-          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Give it a home</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Step 1b · Give it a home</span></button>
           <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
         </div>
         <p>
           One project, one folder, remember? Make a fresh folder on your Desktop named
           after your project, lowercase-with-dashes: <code>rosas-tacos</code>,
-          <code>my-site</code>, <code>trip-splitter</code>. In Claude Code, start a
-          <strong>new session</strong> (the + in the sidebar) and open your new folder.
+          <code>my-site</code>, <code>trip-splitter</code>. In the desktop app, start a
+          <strong>new session</strong> (the + in the sidebar), open your new folder, and
+          check the mode says Manual. In a terminal, type <code>exit</code>, then
+          <code>cd</code> into the new folder the way you did in Setup (for example
+          <code>cd ~/Desktop/my-site</code> on a Mac), start <code>claude</code>, and press
+          <kbd>Shift</kbd> + <kbd>Tab</kbd> until the line says <code>manual mode on</code>.
           Your practice folder retires with honor.
         </p>
         <p>
@@ -216,7 +222,7 @@
         <p><strong>Done when</strong> <code>BRIEF.md</code> says what you want, in words you'd recognise as yours.</p>
         <div class="callout callout--teal">
           <span class="callout__label">A good place to stop for today</span>
-          <p>Your plan is saved in <code>BRIEF.md</code>. When you come back, open the project folder in a new session and say <em>"Read BRIEF.md and NOTES.md, then let's continue."</em></p>
+          <p>Your plan is saved in <code>BRIEF.md</code>. When you come back, open the project folder in a new session, check the mode says Manual, and say <em>"Read BRIEF.md, then let's continue."</em> The next step is Step 3.</p>
         </div>
 
       </section>
@@ -241,16 +247,31 @@
         <p>
           Read the plan like the person who ordered it, because you are. Does it match your brief?
           Anything missing or extra? Push back freely: "skip the testimonials section,
-          add a map instead." When the plan looks right, approve it and review the changes
-          as they come.
+          add a map instead."
         </p>
+        <ol>
+          <li><strong>Approve the plan, and keep being asked.</strong> When the plan looks
+            right, approve it. Claude asks how to go ahead: choose the option that still
+            asks you before each edit. In the terminal it reads <strong>Yes, manually
+            approve edits</strong>; do not pick the one that mentions auto mode or
+            auto-accepting edits.</li>
+          <li><strong>Check the mode.</strong> Approving a plan can change the mode. The
+            desktop selector should say <strong>Manual</strong>, or the terminal line
+            <code>manual mode on</code>. If it says anything else, switch it back: choose
+            Manual in the selector, or press <kbd>Shift</kbd> + <kbd>Tab</kbd> in the
+            terminal until the line says <code>manual mode on</code>.</li>
+          <li><strong>Review the changes as they come.</strong> Approve each file after a
+            look at it.</li>
+        </ol>
         <div class="callout callout--teal">
           <span class="callout__label">Why "no frameworks"?</span>
-          <p>Those requirements keep your project simple: files you can open directly,
-          host almost anywhere, and understand with Claude's help. When you outgrow them,
-          that's a great problem for after graduation.</p>
+          <p>A framework is a big toolkit developers add on top of plain web files; a
+          build tool turns your files into a different form before they can be opened.
+          You need neither. Plain files are ones you can open directly, host almost
+          anywhere, and understand with Claude's help. When you outgrow them, that's a
+          great problem for after graduation.</p>
         </div>
-        <p><strong>Done when</strong> you've approved the plan and Claude has created the files it listed.</p>
+        <p><strong>Done when</strong> you've approved the plan, the mode says Manual, and Claude has created the files it listed.</p>
       </section>
 
       <section data-pin id="first-look">
@@ -275,11 +296,7 @@
           </div>
           <pre>Create NOTES.md: summarize what we built today, and list the top 5 things I said I wanted (from BRIEF.md) that aren't in the prototype yet. Under 20 lines.</pre>
         </div>
-        <div class="callout callout--teal">
-          <span class="callout__label">A good place to stop for today</span>
-          <p>You have a first look and a to-do list in <code>NOTES.md</code>. When you come back, open the project folder in a new session and say <em>"Read BRIEF.md and NOTES.md, then let's continue."</em></p>
-        </div>
-
+        <p><strong>Done when</strong> <code>NOTES.md</code> is in your project folder. Step 4 is short, so do it in this sitting if you can.</p>
       </section>
 
       <section data-pin id="acceptance-list">
@@ -324,7 +341,7 @@ My list:
         <p><strong>Done when</strong> <code>ACCEPTANCE.md</code> exists and each line is something you could answer yes or no.</p>
         <div class="callout callout--teal">
           <span class="callout__label">A good place to stop for today</span>
-          <p>Steps 1 to 4 are the planning half, and the hardest thinking is done. When you come back, open the project folder in a new session and say <em>"Read BRIEF.md, ACCEPTANCE.md and NOTES.md, then let's continue."</em></p>
+          <p>Steps 1 to 4 are the planning half, and the hardest thinking is done. When you come back, open the project folder in a new session, check the mode says Manual, and say <em>"Read BRIEF.md, ACCEPTANCE.md and NOTES.md, then let's continue."</em> The next step is Step 5.</p>
         </div>
 
       </section>
@@ -386,7 +403,14 @@ My list:
         <p>
           Open <code>NOTES.md</code>, your top-5 missing things. That's today's menu. Work
           down it one loop at a time, and add new wishes as you spot them (ask Claude to
-          keep NOTES.md updated as you go).
+          keep NOTES.md updated as you go). Aim for <strong>at least five loops</strong>
+          before you go online; each change you make in the three passes below counts as
+          one.
+        </p>
+        <p>
+          Keep asking before each edit: Manual mode. If you notice changes landing without
+          a question, check the mode and set it back to Manual (the selector, or
+          <kbd>Shift</kbd> + <kbd>Tab</kbd> in the terminal).
         </p>
         <div class="callout callout--teal">
           <span class="callout__label">Desktop tip</span>
@@ -424,6 +448,10 @@ My list:
           into the prompt box when you want Claude to <em>see</em> something.
         </p>
         <p><strong>Done when</strong> the placeholder text is gone from the sections you filled in.</p>
+        <div class="callout callout--teal">
+          <span class="callout__label">A good place to stop for today</span>
+          <p>Your site has real words in it. When you come back, open the project folder in a new session, check the mode says Manual, and say <em>"Read BRIEF.md, ACCEPTANCE.md and NOTES.md, then let's continue."</em> The next step is Pass 2.</p>
+        </div>
       </section>
 
       <section data-pin id="style-pass">
@@ -530,7 +558,7 @@ My list:
         <p><strong>Done when</strong> every line in <code>ACCEPTANCE.md</code> has evidence you've looked at, or a fix on your list.</p>
         <div class="callout callout--teal">
           <span class="callout__label">A good place to stop for today</span>
-          <p>Your site works on your own computer. Going online is a separate half-hour, so it is fine to stop here. When you come back, open the project folder in a new session and say <em>"Read BRIEF.md and NOTES.md, then let's continue."</em></p>
+          <p>Your site works on your own computer. Going online takes about 40 minutes, so it is fine to stop here. When you come back, open the project folder in a new session, check the mode says Manual, and say <em>"Read BRIEF.md and NOTES.md, then let's continue."</em> The next step is Step 6.</p>
         </div>
 
       </section>
@@ -700,7 +728,7 @@ My list:
           <div class="check-list">
             <label><input type="checkbox"> <code>BRIEF.md</code> reflects what I want, and I used plan mode before building</label>
             <label><input type="checkbox"> <code>ACCEPTANCE.md</code> has yes-or-no checks I wrote or approved</label>
-            <label><input type="checkbox"> I ran the improve loop at least five times</label>
+            <label><input type="checkbox"> I ran the improve loop at least five times (the passes count), checking each change after a refresh</label>
             <label><input type="checkbox"> No placeholder text is left on the site</label>
             <label><input type="checkbox"> I asked Claude to check the site at phone size and fixed what it found</label>
             <label><input type="checkbox"> I put only the website's own files in a <code>site</code> folder, and my app is live at a real URL</label>
@@ -717,28 +745,28 @@ My list:
           <div class="quiz-q" data-correct="a">
             <p class="quiz-q__text">2 · Why write an acceptance list before the full build?</p>
             <label><input type="radio" name="q2" value="a"> So "done" means something you can check, not just something that looks done</label>
-            <label><input type="radio" name="q2" value="b"> So Claude cannot start building until the list exists</label>
-            <label><input type="radio" name="q2" value="c"> So the list can replace looking at the finished site yourself</label>
+            <label><input type="radio" name="q2" value="b"> So Claude cannot start building until the list is in the project folder</label>
+            <label><input type="radio" name="q2" value="c"> So the list can replace looking at the finished site with your own eyes</label>
             <p class="quiz-q__why">With yes-or-no checks, you and Claude can both prove the work, with evidence. The list does not replace looking: it gives your looking a target.</p>
           </div>
           <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">3 · You edited your site with Claude, but your live link still shows the old version. Why?</p>
-            <label><input type="radio" name="q3" value="a"> Netlify keeps old versions for a day, so you just wait</label>
-            <label><input type="radio" name="q3" value="b"> Claude did not save the files</label>
-            <label><input type="radio" name="q3" value="c"> The live site is a copy of your files, so you copy the changes into <code>site</code> and drop it again</label>
+            <label><input type="radio" name="q3" value="a"> Netlify updates sites once a day, so the change shows up tomorrow</label>
+            <label><input type="radio" name="q3" value="b"> Claude forgot to save, so ask it to make the same changes again</label>
+            <label><input type="radio" name="q3" value="c"> The live site is a copy, so you update <code>site</code> and drop it again</label>
             <p class="quiz-q__why">Edit, check locally, then drag the <code>site</code> folder onto the Deploys page again. Nothing updates the live copy by itself.</p>
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">4 · You are about to drop a folder on Netlify. Which folder?</p>
-            <label><input type="radio" name="q4" value="a"> The whole project folder, because Netlify needs everything</label>
-            <label><input type="radio" name="q4" value="b"> A folder with only the website's own files, because anyone with the link can see what you drop</label>
-            <label><input type="radio" name="q4" value="c"> The folder with BRIEF.md in it, so visitors can read your plan</label>
+            <label><input type="radio" name="q4" value="a"> The whole project folder, so Netlify has every file it might need</label>
+            <label><input type="radio" name="q4" value="b"> The <code>site</code> folder, with only website files, since all of it is public</label>
+            <label><input type="radio" name="q4" value="c"> Any folder, because Netlify only publishes the <code>index.html</code> file</label>
             <p class="quiz-q__why">A site on the web is public. Leave your notes, plans and secrets out of the folder you drop.</p>
           </div>
           <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">5 · Which line is a good acceptance check?</p>
-            <label><input type="radio" name="q5" value="a"> "It looks professional"</label>
-            <label><input type="radio" name="q5" value="b"> "It works well on phones"</label>
+            <label><input type="radio" name="q5" value="a"> "It looks professional and modern on every screen size people use"</label>
+            <label><input type="radio" name="q5" value="b"> "It works well on phones and tablets, and visitors are happy with it"</label>
             <label><input type="radio" name="q5" value="c"> "At phone width, nothing is cut off and every button is easy to tap"</label>
             <p class="quiz-q__why">A good check can be answered yes or no by looking. "Professional" and "works well" are opinions; the third names what to look at and where.</p>
           </div>
@@ -794,8 +822,8 @@ My list:
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
-  <script src="/learn/learn.js?v=009cde46" defer></script>
+  <script src="/learn/registry.js?v=a3451e9e" defer></script>
+  <script src="/learn/learn-core.js?v=94ff891e" defer></script>
+  <script src="/learn/learn.js?v=0107f03f" defer></script>
 </body>
 </html>

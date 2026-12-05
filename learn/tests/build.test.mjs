@@ -34,7 +34,7 @@ export const IN_ARTICLE = [
 ];
 const DESIGN_ROUND = [
   { what: 'head: boot script (no-js, signed-in), color-scheme, canonical, share tags',
-    strip: /\n {2}<script>\(function\(d\)[^\n]*<\/script>|\n {2}<meta name="color-scheme"[^\n]*|\n {2}<link rel="canonical"[^\n]*|\n {2}<meta property="og:[^\n]*|\n {2}<meta name="twitter:card"[^\n]*/g },
+    strip: /\n {2}<script>\(function\(d(,w)?\)[^\n]*<\/script>|\n {2}<meta name="color-scheme"[^\n]*|\n {2}<link rel="canonical"[^\n]*|\n {2}<meta property="og:[^\n]*|\n {2}<meta name="twitter:card"[^\n]*/g },
   { what: 'head: <html class="no-js">, titles under 60 and descriptions of 50 to 160 characters, font weights trimmed to the ones used',
     mask: /<html lang="en"( class="no-js")?>|<title>[^<]*<\/title>|<meta name="description" content="[^"]*">|<link href="https:\/\/fonts\.googleapis\.com\/css2[^"]*" rel="stylesheet">/g },
   { what: 'landmarks are named; crumbs are a nav naming the course; meta row icons are SVG, not emoji',
@@ -77,6 +77,8 @@ export const DECLARED_DIFFERENCES = [
   { what: 'the checkpoint element carries id="checkpoint" for the section list and test-out (Phase 3)',
     strip: CHECKPOINT_ID },
   ...DESIGN_ROUND,
+  { what: 'second design round: fonts are self-hosted (the Google preconnects and stylesheet give way to one preload of Inter) and the logo loads at low priority',
+    strip: /\n {2}<link rel="preconnect" href="https:\/\/fonts\.g[^\n]*|\n {2}<link href="https:\/\/fonts\.googleapis\.com[^\n]*|\n {2}<link rel="preload" href="\/learn\/fonts\/[^\n]*| fetchpriority="low"/g },
 ];
 
 function comparable(html, applyFixes) {
@@ -290,4 +292,30 @@ describe('build --check', () => {
     fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace(/<section data-pin id="[^"]+"/, `<section data-pin id="${first}"`));
     assert.throws(() => buildOutputs(root), new RegExp(`"${first}" is also used in 00-welcome`));
   });
+});
+
+test('every page quiets a skipped view transition before first paint, and only that error', () => {
+  const pages = fs.readdirSync(path.join(REPO, 'web/learn'), { recursive: true }).filter((f) => f.endsWith('index.html'));
+  assert.ok(pages.length > 20);
+  for (const rel of pages) {
+    const html = fs.readFileSync(path.join(REPO, 'web/learn', rel), 'utf8');
+    const head = html.slice(0, html.indexOf('</head>'));
+    const boot = /<script>(\(function\(d,w\)[^<]*)<\/script>/.exec(head);
+    assert.ok(boot, `${rel}: boot script in the head`);
+    assert.ok(head.indexOf(boot[0]) < head.indexOf('<link'), `${rel}: before any stylesheet`);
+    for (const k of ['"pagereveal"', '"pageswap"', '"unhandledrejection"', 'r.name==="AbortError"&&/Transition was skipped/']) {
+      assert.ok(boot[1].includes(k), `${rel}: ${k}`);
+    }
+    // The filter: a skipped transition is marked handled; any other rejection is left alone.
+    const prevented = [];
+    const handlers = {};
+    const win = { addEventListener: (t, fn) => { handlers[t] = fn; } };
+    const doc = { className: 'no-js' };
+    new Function('document', 'window', 'localStorage', boot[1])({ documentElement: doc }, win, { getItem: () => null });
+    for (const reason of [{ name: 'AbortError', message: 'Transition was skipped' }, { name: 'AbortError', message: 'other' }, new Error('Transition was skipped')]) {
+      handlers.unhandledrejection({ reason, preventDefault: () => prevented.push(reason) });
+    }
+    assert.equal(prevented.length, 1, rel);
+    assert.equal(doc.className, 'js', rel);
+  }
 });

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script>(function(d){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);</script>
+  <script>(function(d,w){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}function q(e){var v=e&&e.viewTransition;if(v)[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){if(p&&p.catch)p.catch(function(){})})}if(w.addEventListener){w.addEventListener("pagereveal",q);w.addEventListener("pageswap",q);w.addEventListener("unhandledrejection",function(e){var r=e.reason;if(r&&r.name==="AbortError"&&/Transition was skipped/.test(r.message))e.preventDefault()})}})(document.documentElement,window);</script>
   <title>Module 04 · What a website needs · HAND Learn</title>
   <meta name="description" content="The short list a small business site needs: a true way to reach the business, a page that works on a phone, loads fast and is secure, its own domain, and...">
   <meta name="robots" content="noindex">
@@ -313,8 +313,7 @@
           <li><strong>Placeholder text.</strong> "Lorem ipsum", "Your text here", "Coming
             soon".</li>
           <li><strong>Leftovers from the build.</strong> A banner saying "free preview"
-            or "this is a demo", a "Powered by" badge from the host, a tracker script
-            from a mock-up.</li>
+            or "this is a demo", or a "Powered by" badge from the host.</li>
           <li><strong>Stock photos with no connection to the business.</strong> A
             plumber's page full of unrelated smiling strangers.</li>
         </ul>
@@ -341,7 +340,8 @@
           <p>
             Placeholder text, demo leftovers and unfinished copy are launch blockers in
             HAND's tool. Check them before the first audit so the report is not mostly
-            noise.
+            noise. Some leftovers cannot be seen by eye, such as a tracker script from a
+            mock-up; the tool's <code>demo-leftovers</code> check finds those.
           </p>
         </div>
       </section>
@@ -360,8 +360,10 @@
         </p>
         <p>
           On the scorecard in Module 07, answer No to "Does the business have its own
-          website?" and the website questions are skipped. They do not count against
-          the business; getting a simple site becomes one item on its fix list.
+          website?" and the website detail questions are skipped. Having no website
+          does cost points, since a website is one of the places people look, but none
+          of the detail questions count; getting a simple site becomes one item on the
+          fix list.
         </p>
       </section>
 
@@ -372,18 +374,18 @@
         </div>
         <div class="checkpoint__body">
           <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">1 · A site has no phone number. What do you do?</p>
-            <label><input type="radio" name="q1" value="a"> Copy one from an old directory listing</label>
-            <label><input type="radio" name="q1" value="b"> Make up a placeholder and fix it later</label>
-            <label><input type="radio" name="q1" value="c"> Ask the owner whether they want one and which number to use</label>
-            <p class="quiz-q__why">An unknown fact is a question for the owner. A wrong number is worse than none.</p>
+            <p class="quiz-q__text">1 · The owner has confirmed the number on the site is right, but tapping it on a phone does nothing. What is the fix?</p>
+            <label><input type="radio" name="q1" value="a"> Ask the owner to confirm the number again before changing anything</label>
+            <label><input type="radio" name="q1" value="b"> Add the number a second time in bigger type</label>
+            <label><input type="radio" name="q1" value="c"> Make the number a call link, so a tap offers to call it</label>
+            <p class="quiz-q__why">The fact is already confirmed, so there is nothing to ask. The number just needs to be a call link: most people look a business up on their phone.</p>
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">2 · Which is the most serious problem on a small business site?</p>
             <label><input type="radio" name="q2" value="a"> It uses the site builder's free address instead of its own domain</label>
             <label><input type="radio" name="q2" value="b"> There is no way to contact or book</label>
-            <label><input type="radio" name="q2" value="c"> The page title is longer than 60 characters</label>
-            <p class="quiz-q__why">If no one can reach the business, nothing else on the page matters. The other two are worth fixing, later.</p>
+            <label><input type="radio" name="q2" value="c"> The design looks a few years old</label>
+            <p class="quiz-q__why">If no one can reach the business, nothing else on the page matters. An old look and a free address are worth fixing, later.</p>
           </div>
           <div class="quiz-q" data-correct="a">
             <p class="quiz-q__text">3 · The address bar says "Not secure". What is missing?</p>
@@ -391,6 +393,13 @@
             <label><input type="radio" name="q3" value="b"> A sitemap</label>
             <label><input type="radio" name="q3" value="c"> A newer website builder</label>
             <p class="quiz-q__why">https is the padlock. A business site should always have it.</p>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">4 · The home page's big button says "Get started", and tapping it only scrolls down the page. Does the site give a way to get in touch?</p>
+            <label><input type="radio" name="q4" value="a"> Yes: there is a button near the top</label>
+            <label><input type="radio" name="q4" value="b"> No: a button that only scrolls does not count, so add a call, text, email or booking button</label>
+            <label><input type="radio" name="q4" value="c"> Yes, as long as the street address is in the footer</label>
+            <p class="quiz-q__why">A way to get in touch means a tap that starts a call, a message, an email or a booking. An address alone is not a way to reach the business from the page.</p>
           </div>
           <div class="check-list">
             <label><input type="checkbox"> I opened my chosen business's site on my phone, if it has one</label>
@@ -451,8 +460,8 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=9f1df8fc" defer></script>
-  <script src="/learn/learn-core.js?v=16da6db6" defer></script>
-  <script src="/learn/learn.js?v=009cde46" defer></script>
+  <script src="/learn/registry.js?v=a3451e9e" defer></script>
+  <script src="/learn/learn-core.js?v=94ff891e" defer></script>
+  <script src="/learn/learn.js?v=0107f03f" defer></script>
 </body>
 </html>
