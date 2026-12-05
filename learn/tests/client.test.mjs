@@ -1603,12 +1603,13 @@ describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
   const LAK = 'local-audit';
   const sameTime = '2026-12-01T00:00:00Z';
 
-  test('a signed-in course home lists connected agents, makes a code once, shows it with each agent\'s setup, and revokes', async () => {
+  test('a signed-in course home shows each app\'s sign-in steps, lists connected apps, makes a code once for the fallback, and revokes', async () => {
     const inserted = [];
     const join = stubEl();
     join.parentNode = { insertBefore(node) { inserted.push(node); } };
     const go = stubEl();
     const revoke = stubEl({ getAttribute: (k) => (k === 'data-agent-revoke' ? 'tok-1' : null) });
+    const codeTab = stubEl({ getAttribute: (k) => (k === 'data-agent-tab' ? '1' : null) });
     const page = bootPage({
       storage: signedInStore({ lastCourse: CCK }),
       bodyAttrs: { 'data-page': 'home', 'data-course': CCK },
@@ -1616,7 +1617,7 @@ describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
       docExtra: {
         createElement: () => stubEl({
           querySelector: (sel) => (sel === '[data-agent-link]' ? go : null),
-          querySelectorAll: (sel) => (sel === '[data-agent-revoke]' ? [revoke] : []),
+          querySelectorAll: (sel) => (sel === '[data-agent-revoke]' ? [revoke] : sel === '[data-agent-tab]' ? [codeTab] : []),
         }),
       },
       respond: (b) => {
@@ -1629,21 +1630,27 @@ describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
     await settle();
     assert.ok(page.calls.some((c) => c.action === 'agent_tokens' && c.course === CCK));
     let box = inserted[inserted.length - 1].innerHTML;
-    assert.match(box, /Connect your coding agent/);
-    assert.match(box, /Connected agents[\s\S]*Coding agent[\s\S]*Last used never[\s\S]*>Revoke<\/button>/);
+    // Signing in first: Claude's tab is a button to claude.ai's own add box, with the address filled in.
+    assert.match(box, /role="tab"[^>]*>Claude<\/button>[\s\S]*>Claude Code<\/button>[\s\S]*>ChatGPT<\/button>[\s\S]*>Codex<\/button>[\s\S]*>Gemini CLI<\/button>[\s\S]*>Gemini app<\/button>/);
+    assert.match(box, /href="https:\/\/claude\.ai\/customize\/connectors\?modal=add-custom-connector&amp;connectorName=HAND%20Learn&amp;connectorUrl=[^"]*%2Fapi%2Flearn-mcp"/);
+    assert.match(box, /reported by your own app, on your word/);
+    assert.doesNotMatch(box, /Use a code instead/, 'claude.ai takes no code');
+    assert.match(box, /Connected apps[\s\S]*An app with a code[\s\S]*Last used never[\s\S]*>Revoke<\/button>/);
+    codeTab.handlers.click();
+    box = inserted[inserted.length - 1].innerHTML;
+    assert.match(box, /claude plugin install hand-learn@hand-protocol/);
+    assert.match(box, /<code>\/mcp<\/code>/);
+    assert.match(box, /<summary>Use a code instead<\/summary>[\s\S]*>Make a code<\/button>/);
     go.handlers.click();
     await settle();
     assert.ok(page.calls.some((c) => c.action === 'agent_link'));
     box = inserted[inserted.length - 1].innerHTML;
     assert.match(box, /It shows only this once/);
     assert.match(box, /<code>hl_FAKEfake/);
-    assert.match(box, /role="tab"[^>]*>Claude Code<\/button>[\s\S]*>Codex<\/button>[\s\S]*>Gemini CLI<\/button>/);
-    // The first tab (Claude Code) asks for the code itself; {endpoint} filling
-    // is pinned by core.fillAgentStep in agent-setup.test.
-    assert.match(box, /claude plugin install hand-learn@hand-protocol/);
-    assert.match(box, /<li><p>[^<]*secure storage[^<]*<\/p><div class="agent-copy"><code>hl_FAKEfake/);
+    // The code goes into Claude Code's fallback line, filled in.
+    assert.match(box, /--header &quot;Authorization: Bearer hl_FAKEfake/);
     assert.doesNotMatch(box, /\{token\}|\{endpoint\}/);
-    assert.doesNotMatch(box, /Connect your coding agent<\/button>/, 'the button is replaced by the code');
+    assert.doesNotMatch(box, />Make a code<\/button>/, 'the button is replaced by the code');
     assert.ok(!JSON.stringify(page.store()).includes('hl_FAKE'), 'the code is never kept on the device');
     revoke.handlers.click();
     await settle();

@@ -1,38 +1,180 @@
 [
   {
+    "key": "claude",
+    "name": "Claude",
+    "steps": [
+      {
+        "text": "On claude.ai or in the Claude desktop app, press this button, check that the name says HAND Learn, and press Add.",
+        "link": "https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=HAND%20Learn&connectorUrl={endpoint}",
+        "label": "Add HAND Learn to Claude"
+      },
+      {
+        "text": "If the button does not open the box: in Claude, open Settings, then Connectors, choose Add custom connector, name it HAND Learn and paste this address.",
+        "copy": "{endpoint}"
+      },
+      {
+        "text": "Press Connect next to HAND Learn. A HAND Learn page opens: sign in with your HAND Learn email and passcode and press Sign in and allow. It then works in the Claude phone app too."
+      },
+      {
+        "text": "In a new chat, say this to start. It reads your progress and picks up at the one next thing.",
+        "copy": "Start my HAND Learn course"
+      }
+    ]
+  },
+  {
     "key": "claude-code",
     "name": "Claude Code",
     "steps": [
-      { "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds HAND's plugin list to Claude Code.", "copy": "claude plugin marketplace add HandProtocol/handprotocol --sparse .claude-plugin learn/plugin/claude" },
-      { "text": "Paste this to install the HAND Learn plugin.", "copy": "claude plugin install hand-learn@hand-protocol" },
-      { "text": "Go to your project folder and start Claude Code.", "copy": "claude" },
-      { "text": "If Claude Code does not ask for your HAND Learn code on its own, paste this to open the box for it.", "copy": "/plugin configure hand-learn@hand-protocol" },
-      { "text": "Paste your code in the box and save. Claude Code keeps it in your computer's secure storage. Then quit Claude Code and start it again.", "copy": "{token}" },
-      { "text": "Say this to start. It reads your progress and picks up at the one next thing.", "copy": "Start my HAND Learn course" }
+      {
+        "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds HAND's plugin list to Claude Code.",
+        "copy": "claude plugin marketplace add HandProtocol/handprotocol --sparse .claude-plugin learn/plugin/claude"
+      },
+      {
+        "text": "Paste this to install the HAND Learn plugin.",
+        "copy": "claude plugin install hand-learn@hand-protocol"
+      },
+      {
+        "text": "Go to your project folder and start Claude Code.",
+        "copy": "claude"
+      },
+      {
+        "text": "Type this in Claude Code, choose the HAND Learn server and choose Authenticate. A HAND Learn page opens: sign in and press Sign in and allow.",
+        "copy": "/mcp"
+      },
+      {
+        "text": "Say this to start. It reads your progress and picks up at the one next thing.",
+        "copy": "Start my HAND Learn course"
+      }
+    ],
+    "fallback": [
+      {
+        "text": "Paste this in a terminal. It saves your code in Claude Code's own settings file and in your shell history, which is why signing in is better.",
+        "copy": "claude mcp add --transport http --scope user hand-learn {endpoint} --header \"Authorization: Bearer {token}\""
+      },
+      {
+        "text": "Start Claude Code in your project folder and say this.",
+        "copy": "Start my HAND Learn course"
+      }
+    ]
+  },
+  {
+    "key": "chatgpt",
+    "name": "ChatGPT",
+    "steps": [
+      {
+        "text": "On chatgpt.com, open Plugins, press the plus button and choose Add custom MCP server. Not every ChatGPT plan offers this; if you do not see it, use Claude or Codex."
+      },
+      {
+        "text": "Name it HAND Learn and paste this address.",
+        "copy": "{endpoint}"
+      },
+      {
+        "text": "When ChatGPT asks, a HAND Learn page opens: sign in with your HAND Learn email and passcode and press Sign in and allow."
+      },
+      {
+        "text": "In a new chat, say this to start. It reads your progress and picks up at the one next thing.",
+        "copy": "Start my HAND Learn course"
+      }
     ]
   },
   {
     "key": "codex",
     "name": "Codex",
     "steps": [
-      { "text": "On a Mac or Linux, paste this in a terminal, then paste your code when asked. It is kept in ~/.config/hand-learn/env, which only you can read, and only Codex loads it. To remove it, delete that file.", "copy": "printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs t; echo; if printf '%s' \"$t\" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then d=~/.config/hand-learn; mkdir -p \"$d\"; chmod 700 \"$d\"; (umask 077; printf \"export HAND_LEARN_TOKEN='%s'\\n\" \"$t\" > \"$d/env\"); chmod 600 \"$d/env\"; l='codex() { ( . ~/.config/hand-learn/env && command codex \"$@\" ); } # hand-learn codex'; eval \"$l\"; for f in ~/.zshrc ~/.bashrc; do grep -qsxF \"$l\" \"$f\" || echo \"$l\" >> \"$f\"; done; codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN; else echo 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi; unset t" },
-      { "text": "On Windows, paste this in PowerShell instead, then paste your code when asked. It is kept in your Windows user variable HAND_LEARN_TOKEN. To remove it: [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $null, 'User')", "copy": "$t = Read-Host 'Paste your HAND Learn code'; if ($t -cmatch '^hl_[A-Za-z0-9_-]{43}$') { [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN } else { Write-Host 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.' }" },
-      { "text": "Go to your project folder. On a Mac or Linux, paste this to add the coach notes to AGENTS.md there. Run it once.", "copy": "curl -fsSL https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/codex/AGENTS.md >> AGENTS.md" },
-      { "text": "On Windows, paste this in PowerShell in your project folder instead.", "copy": "Invoke-RestMethod https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/codex/AGENTS.md | Add-Content AGENTS.md" },
-      { "text": "Start Codex in the same folder.", "copy": "codex" },
-      { "text": "Say this to start. It reads your progress and picks up at the one next thing.", "copy": "Start my HAND Learn course" }
+      {
+        "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds HAND Learn to Codex.",
+        "copy": "codex mcp add hand_learn --url {endpoint}"
+      },
+      {
+        "text": "Paste this. A HAND Learn page opens in your browser: sign in and press Sign in and allow.",
+        "copy": "codex mcp login hand_learn"
+      },
+      {
+        "text": "Go to your project folder. On a Mac or Linux, paste this to add the coach notes to AGENTS.md there. Run it once.",
+        "copy": "curl -fsSL https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/codex/AGENTS.md >> AGENTS.md"
+      },
+      {
+        "text": "On Windows, paste this in PowerShell in your project folder instead.",
+        "copy": "Invoke-RestMethod https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/codex/AGENTS.md | Add-Content AGENTS.md"
+      },
+      {
+        "text": "Start Codex in the same folder.",
+        "copy": "codex"
+      },
+      {
+        "text": "Say this to start. It reads your progress and picks up at the one next thing.",
+        "copy": "Start my HAND Learn course"
+      }
+    ],
+    "fallback": [
+      {
+        "text": "On a Mac or Linux, paste this in a terminal, then paste your code when asked. It is kept in ~/.config/hand-learn/env, which only you can read, and only Codex loads it. To remove it, delete that file.",
+        "copy": "printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs t; echo; if printf '%s' \"$t\" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then d=~/.config/hand-learn; mkdir -p \"$d\"; chmod 700 \"$d\"; (umask 077; printf \"export HAND_LEARN_TOKEN='%s'\\n\" \"$t\" > \"$d/env\"); chmod 600 \"$d/env\"; l='codex() { ( . ~/.config/hand-learn/env && command codex \"$@\" ); } # hand-learn codex'; eval \"$l\"; for f in ~/.zshrc ~/.bashrc; do grep -qsxF \"$l\" \"$f\" || echo \"$l\" >> \"$f\"; done; codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN; else echo 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi; unset t"
+      },
+      {
+        "text": "On Windows, paste this in PowerShell instead, then paste your code when asked. It is kept in your Windows user variable HAND_LEARN_TOKEN. To remove it: [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $null, 'User')",
+        "copy": "$t = Read-Host 'Paste your HAND Learn code'; if ($t -cmatch '^hl_[A-Za-z0-9_-]{43}$') { [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN } else { Write-Host 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.' }"
+      }
     ]
   },
   {
     "key": "gemini-cli",
     "name": "Gemini CLI",
     "steps": [
-      { "text": "On a Mac or Linux, paste this in a terminal, then paste your code when asked. It is kept in ~/.config/hand-learn/env, which only you can read, and only Gemini CLI loads it. To remove it, delete that file.", "copy": "printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs t; echo; if printf '%s' \"$t\" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then d=~/.config/hand-learn; mkdir -p \"$d\"; chmod 700 \"$d\"; (umask 077; printf \"export HAND_LEARN_TOKEN='%s'\\n\" \"$t\" > \"$d/env\"); chmod 600 \"$d/env\"; l='gemini() { ( . ~/.config/hand-learn/env && command gemini \"$@\" ); } # hand-learn gemini'; eval \"$l\"; for f in ~/.zshrc ~/.bashrc; do grep -qsxF \"$l\" \"$f\" || echo \"$l\" >> \"$f\"; done; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn {endpoint}; else echo 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi; unset t" },
-      { "text": "On Windows, paste this in PowerShell instead, then paste your code when asked. It is kept in your Windows user variable HAND_LEARN_TOKEN. To remove it: [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $null, 'User')", "copy": "$t = Read-Host 'Paste your HAND Learn code'; if ($t -cmatch '^hl_[A-Za-z0-9_-]{43}$') { [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn {endpoint} } else { Write-Host 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.' }" },
-      { "text": "Go to your project folder. On a Mac or Linux, paste this to add the coach notes to GEMINI.md there. Run it once.", "copy": "curl -fsSL https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/gemini/GEMINI.md >> GEMINI.md" },
-      { "text": "On Windows, paste this in PowerShell in your project folder instead.", "copy": "Invoke-RestMethod https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/gemini/GEMINI.md | Add-Content GEMINI.md" },
-      { "text": "Start Gemini CLI in the same folder.", "copy": "gemini" },
-      { "text": "Say this to start. It reads your progress and picks up at the one next thing.", "copy": "Start my HAND Learn course" }
+      {
+        "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds HAND Learn to Gemini CLI.",
+        "copy": "gemini mcp add --scope user --transport http hand-learn {endpoint}"
+      },
+      {
+        "text": "Go to your project folder. On a Mac or Linux, paste this to add the coach notes to GEMINI.md there. Run it once.",
+        "copy": "curl -fsSL https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/gemini/GEMINI.md >> GEMINI.md"
+      },
+      {
+        "text": "On Windows, paste this in PowerShell in your project folder instead.",
+        "copy": "Invoke-RestMethod https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/gemini/GEMINI.md | Add-Content GEMINI.md"
+      },
+      {
+        "text": "Start Gemini CLI in the same folder.",
+        "copy": "gemini"
+      },
+      {
+        "text": "Type this in Gemini CLI. A HAND Learn page opens in your browser: sign in and press Sign in and allow.",
+        "copy": "/mcp auth hand-learn"
+      },
+      {
+        "text": "Say this to start. It reads your progress and picks up at the one next thing.",
+        "copy": "Start my HAND Learn course"
+      }
+    ],
+    "fallback": [
+      {
+        "text": "On a Mac or Linux, paste this in a terminal, then paste your code when asked. It is kept in ~/.config/hand-learn/env, which only you can read, and only Gemini CLI loads it. To remove it, delete that file.",
+        "copy": "printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs t; echo; if printf '%s' \"$t\" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then d=~/.config/hand-learn; mkdir -p \"$d\"; chmod 700 \"$d\"; (umask 077; printf \"export HAND_LEARN_TOKEN='%s'\\n\" \"$t\" > \"$d/env\"); chmod 600 \"$d/env\"; l='gemini() { ( . ~/.config/hand-learn/env && command gemini \"$@\" ); } # hand-learn gemini'; eval \"$l\"; for f in ~/.zshrc ~/.bashrc; do grep -qsxF \"$l\" \"$f\" || echo \"$l\" >> \"$f\"; done; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn {endpoint}; else echo 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi; unset t"
+      },
+      {
+        "text": "On Windows, paste this in PowerShell instead, then paste your code when asked. It is kept in your Windows user variable HAND_LEARN_TOKEN. To remove it: [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $null, 'User')",
+        "copy": "$t = Read-Host 'Paste your HAND Learn code'; if ($t -cmatch '^hl_[A-Za-z0-9_-]{43}$') { [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn {endpoint} } else { Write-Host 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.' }"
+      }
+    ]
+  },
+  {
+    "key": "gemini",
+    "name": "Gemini app",
+    "steps": [
+      {
+        "text": "In the Gemini app on the web, open Settings, then Connected apps, and choose Add a custom app. It is offered only in some countries and on personal accounts; if you do not see it, use Gemini CLI or Claude."
+      },
+      {
+        "text": "Name it HAND Learn and paste this address.",
+        "copy": "{endpoint}"
+      },
+      {
+        "text": "When Gemini asks, a HAND Learn page opens: sign in with your HAND Learn email and passcode and press Sign in and allow."
+      },
+      {
+        "text": "In a new chat, say this to start. It reads your progress and picks up at the one next thing.",
+        "copy": "Start my HAND Learn course"
+      }
     ]
   }
 ]

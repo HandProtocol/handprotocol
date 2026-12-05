@@ -14,12 +14,21 @@ import { validateAgentSetup, AGENT_ENDPOINT_PATH } from '../lib/agent-setup.mjs'
 
 const core = loadCjs(path.join(REPO, 'learn/lib/core.js'));
 const SETUP = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/content/agent-setup.json'), 'utf8'));
-const ok = [{ key: 'claude-code', name: 'Claude Code', steps: [{ text: 'Add {endpoint}.', copy: 'Bearer {token}' }] }];
+const ok = [{ key: 'claude-code', name: 'Claude Code', steps: [{ text: 'Add {endpoint}.', copy: '{endpoint}' }], fallback: [{ text: 'Or a code.', copy: 'Bearer {token}' }] }];
 
 describe('agent-setup.json', () => {
-  test('the committed file is valid and covers the three agents', () => {
+  test('the committed file is valid and covers the apps, sign-in first', () => {
     assert.deepEqual(validateAgentSetup(SETUP), []);
-    assert.deepEqual(SETUP.map((a) => a.key), ['claude-code', 'codex', 'gemini-cli']);
+    assert.deepEqual(SETUP.map((a) => a.key), ['claude', 'claude-code', 'chatgpt', 'codex', 'gemini-cli', 'gemini']);
+    // A code only where the app can take one; never in a sign-in step.
+    assert.deepEqual(SETUP.filter((a) => a.fallback).map((a) => a.key), ['claude-code', 'codex', 'gemini-cli']);
+  });
+  test('sign-in steps never hold the code; a link is a button to an app\'s own page', () => {
+    assert.match(validateAgentSetup([{ ...ok[0], steps: [{ text: 'x', copy: '{token}' }] }]).join(), /belongs in a fallback step/);
+    assert.match(validateAgentSetup([{ ...ok[0], steps: [{ text: 'x', link: 'https://evil.example/{endpoint}', label: 'Go' }] }]).join(), /link must be https on claude\.ai or chatgpt\.com/);
+    assert.match(validateAgentSetup([{ ...ok[0], steps: [{ text: 'x', link: 'https://claude.ai/x' }] }]).join(), /needs a label/);
+    assert.match(validateAgentSetup([{ ...ok[0], fallback: [{ text: 'x', link: 'https://claude.ai/x', label: 'Go' }] }]).join(), /fallback step has no link/);
+    assert.deepEqual(validateAgentSetup([{ ...ok[0], steps: [{ text: 'x', link: 'https://claude.ai/c?u={endpoint}', label: 'Add' }] }]), []);
   });
   test('validation: shape, keys, lengths, unknown fields, placeholders', () => {
     assert.deepEqual(validateAgentSetup(ok), []);

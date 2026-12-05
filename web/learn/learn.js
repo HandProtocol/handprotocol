@@ -2326,20 +2326,23 @@
     node.textContent = tally.done + ' of ' + tally.total + ' done for real';
   }
 
-  // ------------------------------------------------- connect a coding agent --
-  // On each course home, signed in: make a code (learn-api agent_link), show
-  // it once with the setup for each agent (agent-setup.json via registry.js),
-  // and list the connected agents with a Revoke button. The code is kept in
-  // memory only, never on the device.
+  // ------------------------------------------------- connect your AI app --
+  // On each course home, signed in: one tab per app (agent-setup.json via
+  // registry.js) with its sign-in steps (the app signs in to HAND Learn by
+  // itself, OAuth, nothing to copy but the address), and for an app that
+  // takes one, "Use a code instead": make a code (learn-api agent_link) and
+  // show it once in that app's own steps. Then the connected apps, each with
+  // Revoke. A code is kept in memory only, never on the device.
 
   var agentTokens = null; // [{ id, label, created_at, last_used_at }] once loaded
   var agentNew = null;    // the code just made, while this page is open
   var agentTab = 0;
+  var agentCodeOpen = false;
 
   function agentEndpoint() {
     var agent = registry() && registry().agent;
     var origin = window.location && window.location.origin ? window.location.origin : 'https://handprotocol.org';
-    return origin + (agent ? agent.endpointPath : '/.netlify/functions/learn-mcp');
+    return origin + (agent ? agent.endpointPath : '/api/learn-mcp');
   }
 
   function copyText(btn, text) {
@@ -2388,39 +2391,55 @@
       });
     }
     var setup = (registry() && registry().agent && registry().agent.setup) || [];
-    var html = '<div class="agent-card">' +
-      '<p class="eyebrow eyebrow--accent">Coding agent</p>' +
-      '<h2 id="agent-connect-title">Take this course in your coding agent</h2>' +
-      '<p class="agent-card__lead">Your coding agent can read you the lessons, check off what you do for real, ' +
-      'and save your checkpoints here.</p>';
-    if (!agentNew) {
-      html += '<button class="btn btn--primary agent-card__go" type="button" data-agent-link>Connect your coding agent</button>' +
-        '<p class="form-error" role="alert" data-agent-error></p>';
-    } else {
-      var values = { endpoint: agentEndpoint(), token: agentNew };
-      html += '<p class="agent-card__once"><strong>Your code.</strong> It shows only this once, so copy it now.</p>' +
-        '<div class="agent-copy"><code>' + esc(agentNew) + '</code>' +
-        '<button class="btn btn--small" type="button" data-agent-copy="' + esc(agentNew) + '">Copy</button></div>';
-      if (setup.length) {
-        html += '<div class="agent-tabs" role="tablist" aria-label="Your coding agent">' + setup.map(function (a, i) {
-          return '<button class="agent-tab' + (i === agentTab ? ' is-active' : '') + '" type="button" role="tab" ' +
-            'aria-selected="' + (i === agentTab ? 'true' : 'false') + '" data-agent-tab="' + i + '">' + esc(a.name) + '</button>';
-        }).join('') + '</div>';
-        var agent = setup[agentTab] || setup[0];
-        html += '<ol class="agent-steps" role="tabpanel">' + agent.steps.map(function (st) {
-          var copy = st.copy ? core().fillAgentStep(st.copy, values) : '';
-          return '<li><p>' + esc(core().fillAgentStep(st.text, values)) + '</p>' + (copy
+    var endpoint = agentEndpoint();
+    var stepsHtml = function (steps, values) {
+      return '<ol class="agent-steps">' + steps.map(function (st) {
+        var copy = st.copy ? core().fillAgentStep(st.copy, values) : '';
+        var link = st.link ? core().fillAgentStep(st.link, { endpoint: encodeURIComponent(endpoint) }) : '';
+        return '<li><p>' + esc(core().fillAgentStep(st.text, values)) + '</p>' +
+          (link ? '<p><a class="btn btn--primary btn--small" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer">' + esc(st.label) + '</a></p>' : '') +
+          (copy
             ? '<div class="agent-copy"><code>' + esc(copy) + '</code>' +
               '<button class="btn btn--small" type="button" data-agent-copy="' + esc(copy) + '">Copy</button></div>'
             : '') + '</li>';
-        }).join('') + '</ol>';
+      }).join('') + '</ol>';
+    };
+    var html = '<div class="agent-card">' +
+      '<p class="eyebrow eyebrow--accent">Your AI app</p>' +
+      '<h2 id="agent-connect-title">Take this course in your own AI app</h2>' +
+      '<p class="agent-card__lead">Connect Claude, ChatGPT, Codex or Gemini to HAND Learn. Your app signs in to HAND Learn ' +
+      'once, then reads you the lessons, checks off what you do for real and saves your checkpoints here.</p>' +
+      '<p class="agent-card__note">Check-offs are reported by your own app, on your word: HAND does not watch your computer. ' +
+      'Your app asks you what changed and how you checked it, and a person at HAND reads both.</p>';
+    if (setup.length) {
+      var app = setup[agentTab] || setup[0];
+      html += '<div class="agent-tabs" role="tablist" aria-label="Your AI app">' + setup.map(function (a, i) {
+        return '<button class="agent-tab' + (i === agentTab ? ' is-active' : '') + '" type="button" role="tab" id="agent-tab-' + i + '" ' +
+          'aria-controls="agent-panel" aria-selected="' + (i === agentTab ? 'true' : 'false') + '" data-agent-tab="' + i + '">' + esc(a.name) + '</button>';
+      }).join('') + '</div>';
+      html += '<div class="agent-panel" id="agent-panel" role="tabpanel" aria-labelledby="agent-tab-' + agentTab + '">' +
+        stepsHtml(app.steps, { endpoint: endpoint });
+      if (app.fallback) {
+        html += '<details class="agent-code"' + (agentCodeOpen ? ' open' : '') + ' data-agent-code><summary>Use a code instead</summary>' +
+          '<p>If signing in does not work for you, make a code here and paste it into ' + esc(app.name) + '.</p>';
+        if (!agentNew) {
+          html += '<button class="btn btn--primary agent-card__go" type="button" data-agent-link>Make a code</button>' +
+            '<p class="form-error" role="alert" data-agent-error></p>';
+        } else {
+          html += '<p class="agent-card__once"><strong>Your code.</strong> It shows only this once, so copy it now.</p>' +
+            '<div class="agent-copy"><code>' + esc(agentNew) + '</code>' +
+            '<button class="btn btn--small" type="button" data-agent-copy="' + esc(agentNew) + '">Copy</button></div>' +
+            stepsHtml(app.fallback, { endpoint: endpoint, token: agentNew });
+        }
+        html += '</details>';
       }
+      html += '</div>';
     }
     var list = agentTokens || [];
-    html += '<h3 class="agent-card__sub">Connected agents</h3>';
+    html += '<h3 class="agent-card__sub">Connected apps</h3>';
     html += list.length
       ? '<ul class="agent-list">' + list.map(function (tk) {
-          return '<li class="agent-list__item"><span><span class="agent-list__name">' + esc(tk.label || 'Coding agent') + '</span>' +
+          return '<li class="agent-list__item"><span><span class="agent-list__name">' + esc(tk.label || 'An app with a code') + '</span>' +
             '<span class="agent-list__meta">Connected ' + esc(relTime(tk.created_at)) + ' · Last used ' + esc(relTime(tk.last_used_at)) + '</span></span>' +
             '<button class="btn btn--quiet agent-list__revoke" type="button" data-agent-revoke="' + esc(tk.id) + '">Revoke</button></li>';
         }).join('') + '</ul>'
@@ -2428,6 +2447,8 @@
     html += '</div>';
     box.innerHTML = html;
 
+    var codeBox = box.querySelector('[data-agent-code]');
+    if (codeBox) codeBox.addEventListener('toggle', function () { agentCodeOpen = codeBox.open; });
     var go = box.querySelector('[data-agent-link]');
     if (go) {
       go.addEventListener('click', function () {
@@ -2457,7 +2478,7 @@
         btn.disabled = true;
         api('agent_revoke', { id: btn.getAttribute('data-agent-revoke') }).then(function (json) {
           agentTokens = json.tokens || [];
-          toast('Revoked. That agent can no longer reach your course.');
+          toast('Revoked. That app can no longer reach your course.');
           renderAgentConnect();
         }, function (err) {
           btn.disabled = false;

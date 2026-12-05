@@ -404,7 +404,7 @@ describe('item 5: agent tokens end with sign out everywhere, and after 90 days u
     row.last_used_at = new Date(Date.now() - 91 * 86400 * 1000).toISOString();
     const r = await mcpCall(a.json.token);
     assert.equal(r.status, 401);
-    assert.match(JSON.parse(r.body).error, /not used for 90 days\. Ask the learner for a new code/);
+    assert.match(JSON.parse(r.body).error, /not used for 90 days\. The learner connects again/);
     assert.ok(row.revoked_at, 'ended for good');
     // Never used, made 91 days ago: the same.
     const b = await h.call({ action: 'agent_link', v: 2, token: s.token });
@@ -433,7 +433,7 @@ describe('item 6: the setup lines check the pasted code before writing anything'
   const { execFileSync } = await import('node:child_process');
   const os = await import('node:os');
   const SETUP = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/content/agent-setup.json'), 'utf8'));
-  const lines = SETUP.flatMap((a) => a.steps.map((s) => s.copy)).filter((c) => /HAND_LEARN_TOKEN/.test(c) && /read -rs|Read-Host/.test(c));
+  const lines = SETUP.flatMap((a) => [...a.steps, ...(a.fallback || [])].map((s) => s.copy || '')).filter((c) => /HAND_LEARN_TOKEN/.test(c) && /read -rs|Read-Host/.test(c));
 
   test('every Mac, Linux and Windows line checks the real token shape, whose length is what the server mints', async () => {
     const { loadCjs } = await import('./helpers/load-cjs.mjs');

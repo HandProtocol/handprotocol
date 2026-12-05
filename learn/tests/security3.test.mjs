@@ -441,7 +441,7 @@ describe('item 5: the Mac and Linux setup lines', async () => {
   const { execFileSync } = await import('node:child_process');
   const os = await import('node:os');
   const SETUP = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/content/agent-setup.json'), 'utf8'));
-  const lineFor = (tool) => SETUP.flatMap((a) => a.steps.map((s) => s.copy))
+  const lineFor = (tool) => SETUP.flatMap((a) => [...a.steps, ...(a.fallback || [])].map((s) => s.copy || ''))
     .find((l) => /read -rs/.test(l) && l.includes(`${tool} mcp add`))
     .replace('{endpoint}', 'https://handprotocol.org/.netlify/functions/learn-mcp');
 

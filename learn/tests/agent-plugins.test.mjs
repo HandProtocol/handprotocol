@@ -241,54 +241,76 @@ describe('the connect card', () => {
   const market = json(MARKETPLACE);
   const pluginId = `${json('learn/plugin/claude/.claude-plugin/plugin.json').name}@${market.name}`;
 
-  test('every step is one thing to paste, and the card never asks to type an address', () => {
+  const allSteps = (a) => [...a.steps, ...(a.fallback || [])];
+  test('every step is one thing to paste, press or do, and the card never asks to type an address', () => {
     for (const a of setup) {
-      for (const s of a.steps) {
-        assert.ok(s.copy, `${a.key}: "${s.text}" has nothing to copy`);
+      for (const s of allSteps(a)) {
         assert.doesNotMatch(s.text, /https?:\/\/|\{endpoint\}|\{token\}/, `${a.key}: ${s.text}`);
-        for (const [, ph] of `${s.text} ${s.copy}`.matchAll(/\{([^{}\s]*)\}/g)) assert.ok(['endpoint', 'token'].includes(ph) || /^\d+$/.test(ph), ph);
+        for (const [, ph] of `${s.text} ${s.copy || ''}`.matchAll(/\{([^{}\s]*)\}/g)) assert.ok(['endpoint', 'token'].includes(ph) || /^\d+$/.test(ph), ph);
       }
+      // The address is always there to copy or in a button, never to type
+      // (the Claude Code plugin carries it in its own .mcp.json).
+      if (a.key !== 'claude-code') assert.ok(a.steps.some((s) => (s.copy || '').includes('{endpoint}') || (s.link || '').includes('{endpoint}')), a.key);
       assert.equal(a.steps[a.steps.length - 1].copy, 'Start my HAND Learn course', a.key);
-      // Claude Code takes the code in its own secure box; Codex and Gemini CLI
-      // steps ask for it at a hidden prompt, so it is never inside a pasted
-      // command (shell history) and never in their settings.
-      if (a.key === 'claude-code') assert.ok(a.steps.some((s) => s.copy === '{token}'), `${a.key} never uses the code`);
-      else {
-        assert.ok(a.steps.every((s) => !s.copy.includes('{token}')), `${a.key}: the code is never in a pasted command`);
-        assert.ok(a.steps.some((s) => /read -rs t;/.test(s.copy)) && a.steps.some((s) => /Read-Host/.test(s.copy)), a.key);
-      }
+      // Signing in needs no code; a code appears only in a fallback step.
+      assert.ok(a.steps.every((s) => !`${s.copy || ''}${s.link || ''}`.includes('{token}')), `${a.key}: a sign-in step holds no code`);
+      assert.match(a.steps.map((s) => s.text).join(' '), /sign in|Authenticate/i, a.key);
     }
   });
-  test('Claude Code steps install this plugin from this repository', () => {
-    const copies = setup.find((a) => a.key === 'claude-code').steps.map((s) => s.copy);
-    const add = copies.find((c) => c.startsWith('claude plugin marketplace add '));
+  test('Claude Code steps install this plugin from this repository, then sign in with /mcp', () => {
+    const cc = setup.find((a) => a.key === 'claude-code');
+    const copies = cc.steps.map((s) => s.copy);
+    const add = copies.find((c) => c && c.startsWith('claude plugin marketplace add '));
     assert.ok(add.startsWith('claude plugin marketplace add HandProtocol/handprotocol '));
     const sparse = add.split(' --sparse ')[1].split(' ');
     assert.ok(sparse.includes('.claude-plugin'));
     assert.ok(sparse.some((p) => market.plugins[0].source.slice(2).startsWith(p)));
     assert.ok(copies.includes(`claude plugin install ${pluginId}`));
-    assert.ok(copies.includes(`/plugin configure ${pluginId}`));
-    assert.ok(copies.includes('{token}'));
+    assert.ok(copies.includes('/mcp'));
+    assert.ok(!copies.includes(`/plugin configure ${pluginId}`), 'the plugin has no setting for a code any more');
     assert.ok(read('learn/plugin/claude/README.md').includes(add));
+    // The fallback: the code in one command, with the endpoint.
+    assert.ok(cc.fallback.some((s) => s.copy === 'claude mcp add --transport http --scope user hand-learn {endpoint} --header "Authorization: Bearer {token}"'));
   });
-  test('Codex and Gemini CLI steps connect the endpoint with the code', () => {
-    const codex = setup.find((a) => a.key === 'codex').steps.map((s) => s.copy);
-    const adds = codex.filter((c) => c.includes('codex mcp add'));
+  test('Claude (claude.ai and desktop) is one button to its own add box, with the address as the fallback', () => {
+    const claude = setup.find((a) => a.key === 'claude');
+    assert.equal(claude.fallback, undefined, 'claude.ai takes no pasted code');
+    const link = claude.steps.find((s) => s.link);
+    assert.equal(link.link, 'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=HAND%20Learn&connectorUrl={endpoint}');
+    assert.ok(claude.steps.some((s) => s.copy === '{endpoint}'));
+    for (const key of ['chatgpt', 'gemini']) {
+      const a = setup.find((x) => x.key === key);
+      assert.equal(a.fallback, undefined, key);
+      assert.ok(a.steps.some((s) => s.copy === '{endpoint}'), key);
+    }
+  });
+  test('Codex and Gemini CLI sign in first; their code fallback connects the endpoint with the code', () => {
+    const codex = setup.find((a) => a.key === 'codex');
+    assert.ok(codex.steps.some((s) => s.copy === 'codex mcp add hand_learn --url {endpoint}'));
+    assert.ok(codex.steps.some((s) => s.copy === 'codex mcp login hand_learn'));
+    const adds = codex.fallback.map((s) => s.copy).filter((c) => c.includes('codex mcp add'));
     assert.equal(adds.length, 2);
     for (const c of adds) {
       // The add runs only once the pasted code has the token's shape (the line ends in the refusal).
       assert.match(c, /codex mcp add hand_learn --url \{endpoint\} --bearer-token-env-var HAND_LEARN_TOKEN(;| \}) else /, c);
       assert.ok(!c.includes('{token}'));
     }
-    const gemini = setup.find((a) => a.key === 'gemini-cli').steps.map((s) => s.copy);
-    const gAdds = gemini.filter((c) => c.includes('gemini mcp add'));
+    const gemini = setup.find((a) => a.key === 'gemini-cli');
+    assert.ok(gemini.steps.some((s) => s.copy === 'gemini mcp add --scope user --transport http hand-learn {endpoint}'));
+    assert.ok(gemini.steps.some((s) => s.copy === '/mcp auth hand-learn'));
+    const gAdds = gemini.fallback.map((s) => s.copy).filter((c) => c.includes('gemini mcp add'));
     assert.equal(gAdds.length, 2);
     // Single quotes: the shell leaves $HAND_LEARN_TOKEN alone, Gemini CLI fills it in from the environment.
     for (const c of gAdds) assert.ok(/gemini mcp add --scope user --transport http --header 'Authorization: Bearer \$HAND_LEARN_TOKEN' hand-learn \{endpoint\}(;| \}) else /.test(c), c);
+    for (const a of [codex, gemini]) {
+      assert.ok(a.fallback.every((s) => !s.copy.includes('{token}')), `${a.key}: the code is never in a pasted command`);
+      assert.ok(a.fallback.some((s) => /read -rs t;/.test(s.copy)) && a.fallback.some((s) => /Read-Host/.test(s.copy)), a.key);
+    }
   });
-  test('the Mac and Linux step keeps the code in a file only the learner can read, loaded only by the agent, added once to each shell file', () => {
+  test('the Mac and Linux fallback keeps the code in a file only the learner can read, loaded only by the agent, added once to each shell file', () => {
     for (const key of ['codex', 'gemini-cli']) {
-      const step = setup.find((a) => a.key === key).steps[0];
+      const a = setup.find((x) => x.key === key);
+      const step = a.fallback[0];
       const tool = key === 'codex' ? 'codex' : 'gemini';
       assert.ok(step.copy.includes('d=~/.config/hand-learn; mkdir -p "$d"; chmod 700 "$d"; (umask 077; printf'), key);
       assert.ok(step.copy.includes('> "$d/env"); chmod 600 "$d/env";'), key);
@@ -297,7 +319,7 @@ describe('the connect card', () => {
       assert.ok(!/export HAND_LEARN_TOKEN;/.test(step.copy), 'the code is not exported into the shell');
       assert.match(step.text, /~\/\.config\/hand-learn\/env/);
       assert.match(step.text, /To remove it/);
-      assert.match(setup.find((a) => a.key === key).steps[1].text, /To remove it/);
+      assert.match(a.fallback[1].text, /To remove it/);
     }
   });
   test('every file the card or a README downloads is in the repository', () => {
