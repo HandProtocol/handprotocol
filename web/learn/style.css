@@ -837,7 +837,10 @@ a:hover { color: var(--color-accent-action-hover); }
 .lesson-done.is-visible { display: block; }
 .lesson-done:focus { outline: none; }
 .lesson-done.is-new { animation: done-in 420ms var(--ease) both; }
-.lesson-done__line { display: flex; align-items: center; gap: var(--space-2); }
+.lesson .lesson-done__line {
+  display: flex; align-items: center; gap: var(--space-3); margin: 0;
+  color: var(--color-teal-dark); font-size: var(--text-body); font-weight: 700; line-height: var(--leading-snug);
+}
 .lesson-done__tick {
   flex: none; width: 24px; height: 24px; border-radius: var(--radius-full);
   display: flex; align-items: center; justify-content: center;
@@ -891,6 +894,8 @@ a:hover { color: var(--color-accent-action-hover); }
    of its own and the page keeps room for it: it never sits over the text. */
 @media (max-width: 1079px) {
   body[data-lesson] { padding-bottom: var(--dock); }
+  /* Focus and scrolled-to targets stop above the bar, never under it. */
+  html:has(body[data-lesson]) { scroll-padding-bottom: calc(var(--dock) + var(--space-4)); }
   .stuck-fab {
     left: 0; right: 0; bottom: 0; width: 100%; min-height: var(--dock); justify-content: center;
     border-radius: 0; border: 0; border-top: 1px solid var(--color-border);
@@ -940,7 +945,8 @@ a:hover { color: var(--color-accent-action-hover); }
   font-size: var(--text-ui); color: var(--color-text-secondary);
   font-family: var(--font-serif); font-style: italic;
 }
-.pin-item__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); }
+.pin-item__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4); }
+.pin-item__row > div { flex: 1 1 16rem; }
 .pin-item__row .btn { flex: none; }
 .pin-item.is-resolved { opacity: 0.6; }
 .empty-note {
