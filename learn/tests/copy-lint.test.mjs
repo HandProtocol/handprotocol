@@ -122,7 +122,7 @@ describe('no em dash or "--" in copy', () => {
     walk(JSON.parse(read('learn/courses.json')), 'courses.json');
   });
   test('strings in learn.js and learn-api.js', () => {
-    for (const rel of ['web/learn/learn.js', 'netlify/functions/learn-api.js']) {
+    for (const rel of ['web/learn/learn.js', 'netlify/functions/learn-api.js', 'netlify/functions/_learn-shared.js']) {
       // Class names (btn--small, mod-dot--stuck) are BEM, not copy.
       const bad = stringLiterals(read(rel))
         .filter((s) => BAD.test(proseOf(s).replace(/[\w-]*[a-z0-9]--[a-z][\w-]*/g, '')));

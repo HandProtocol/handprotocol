@@ -13,12 +13,14 @@ import { buildOutputs } from '../build.mjs';
 const PRE_SWITCH = LEGACY_RETIRED ? preSwitchRegistry() : null;
 const reg = preSwitchRegistry();
 const KEYS = reg.courses[0].modules.map((m) => m.key);
-const API_SRC = fs.readFileSync(path.join(REPO, 'netlify/functions/learn-api.js'), 'utf8');
+// The API is learn-api.js and the module it shares with learn-mcp.js.
+const API_SRC = ['learn-api.js', '_learn-shared.js']
+  .map((f) => fs.readFileSync(path.join(REPO, 'netlify/functions', f), 'utf8')).join('\n');
 const CLIENT_SRC = fs.readFileSync(path.join(REPO, 'web/learn/learn.js'), 'utf8');
 const KEY_LITERAL = /['"`]\d\d-[a-z][a-z-]*['"`/]/;
 
 describe('no second lesson list', () => {
-  test('learn-api.js reads the registry and names no lesson or course', () => {
+  test('learn-api.js (with _learn-shared.js) reads the registry and names no lesson or course', () => {
     assert.match(API_SRC, /require\('\.\.\/\.\.\/learn\/courses\.json'\)/);
     assert.doesNotMatch(API_SRC, KEY_LITERAL);
     assert.doesNotMatch(API_SRC, /Build your first app with Claude Code/);
