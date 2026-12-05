@@ -325,6 +325,195 @@
     return list;
   }
 
+  // ------------------------------------------------------- module states --
+  // Skipped is "come back later": it is never counted as complete and the
+  // "up next" suggestion passes over it while anything else is open.
+
+  // keys      module keys in course order
+  // statusOf  function (key) -> stored status or null
+  // Returns the first module neither complete nor skipped; when only skipped
+  // ones are left, the first skipped one; null when every module is complete.
+  function nextUp(keys, statusOf) {
+    var firstSkipped = null;
+    for (var i = 0; i < keys.length; i++) {
+      var s = statusOf(keys[i]);
+      if (s === 'complete') continue;
+      if (s === 'skipped') { if (firstSkipped === null) firstSkipped = keys[i]; continue; }
+      return keys[i];
+    }
+    return firstSkipped;
+  }
+
+  function courseCounts(keys, statusOf) {
+    var out = { total: keys.length, complete: 0, skipped: 0 };
+    for (var i = 0; i < keys.length; i++) {
+      var s = statusOf(keys[i]);
+      if (s === 'complete') out.complete++;
+      else if (s === 'skipped') out.skipped++;
+    }
+    return out;
+  }
+
+  // How a progress row shows on the map and in the coach view:
+  // 'testout' (complete through "Jump to the checkpoint"), 'complete',
+  // 'stuck', 'skipped', 'active' (any other row) or 'none' (no row).
+  function progressState(row) {
+    if (!row || !row.status) return 'none';
+    if (row.status === 'complete') {
+      return isPlainObject(row.checkpoint) && row.checkpoint.via === 'testout' ? 'testout' : 'complete';
+    }
+    if (row.status === 'stuck' || row.status === 'skipped') return row.status;
+    return 'active';
+  }
+
+  // ------------------------------------------------- "I know this" sections --
+
+  function anchorList(list) {
+    var out = [];
+    if (!Array.isArray(list)) return out;
+    for (var i = 0; i < list.length; i++) {
+      if (typeof list[i] === 'string' && list[i] && out.indexOf(list[i]) === -1) out.push(list[i]);
+    }
+    return out;
+  }
+
+  // The known-section list with `anchor` added (on) or removed (off).
+  // Returns a new array: order kept, no repeats, non-strings dropped.
+  function setKnown(list, anchor, on) {
+    var out = anchorList(list);
+    var at = out.indexOf(anchor);
+    if (on && at === -1) out.push(anchor);
+    if (!on && at !== -1) out.splice(at, 1);
+    return out;
+  }
+
+  // Both lists in one: a's order first, then what only b has.
+  function mergeKnown(a, b) {
+    var out = anchorList(a);
+    var more = anchorList(b);
+    for (var i = 0; i < more.length; i++) if (out.indexOf(more[i]) === -1) out.push(more[i]);
+    return out;
+  }
+
+  // What to send for a lesson done signed out on this device, once signed
+  // in, given the server's row (or null). Returns { status?, checkpoint? }
+  // or null when the server already has it all.
+  //   entry  { status, checkpoint }   from store.local[course].lessons[key]
+  function localProgressWrite(entry, row) {
+    if (!isPlainObject(entry)) return null;
+    var serverStatus = row ? row.status : null;
+    var serverCp = row && isPlainObject(row.checkpoint) ? row.checkpoint : {};
+    var cp = isPlainObject(entry.checkpoint) ? entry.checkpoint : null;
+    var data = {};
+    if (entry.status === 'complete' && serverStatus !== 'complete') data.status = 'complete';
+    else if (entry.status === 'skipped' && serverStatus !== 'complete' && serverStatus !== 'skipped') {
+      data.status = 'skipped';
+    }
+    var known = cp && cp.known ? mergeKnown(serverCp.known, cp.known) : null;
+    if (data.status) {
+      if (cp) {
+        var patch = {};
+        for (var k in cp) if (Object.prototype.hasOwnProperty.call(cp, k)) patch[k] = cp[k];
+        if (known) patch.known = known;
+        data.checkpoint = patch;
+      }
+      return data;
+    }
+    var extra = {};
+    var any = false;
+    if (known && known.length > anchorList(serverCp.known).length) { extra.known = known; any = true; }
+    if (cp && cp.video && !serverCp.video) { extra.video = cp.video; any = true; }
+    return any ? { checkpoint: extra } : null;
+  }
+
+  // ------------------------------------------------------------- baseline --
+  // The "Start here" check: one or two questions per module, scored here.
+
+  // Never the suggested start: the module that explains how the course works.
+  var START_HERE_KEY = 'start-here';
+
+  function moduleKeyOf(m) {
+    return typeof m === 'string' ? m : m && m.key;
+  }
+
+  // def      { modules: [key or { key }] in course order,
+  //            questions: [{ id, module, knows }] }
+  // answers  { <question id>: <chosen option value> }
+  // A module is known when every question mapped to it has its `knows`
+  // answer. `start` is the first module not known (a module with no
+  // question is not known; start-here is never the start), or null.
+  function scoreBaseline(def, answers) {
+    var modules = [];
+    var list = (def && def.modules) || [];
+    for (var i = 0; i < list.length; i++) if (moduleKeyOf(list[i])) modules.push(moduleKeyOf(list[i]));
+    var questions = (def && def.questions) || [];
+    var given = isPlainObject(answers) ? answers : {};
+    var asked = {};
+    var right = {};
+    for (var j = 0; j < questions.length; j++) {
+      var q = questions[j];
+      if (!q || modules.indexOf(q.module) === -1) continue;
+      asked[q.module] = true;
+      var a = given[q.id];
+      var ok = a !== undefined && a !== null && a !== '' && String(a) === String(q.knows);
+      right[q.module] = (right[q.module] !== false) && ok;
+    }
+    var known = [];
+    var start = null;
+    for (var m = 0; m < modules.length; m++) {
+      var key = modules[m];
+      if (asked[key] && right[key]) known.push(key);
+      else if (start === null && key !== START_HERE_KEY) start = key;
+    }
+    return { known: known, start: start };
+  }
+
+  // For the coach view: how many of the course's modules a saved baseline
+  // marks known, out of how many, and the suggested start.
+  function baselineSummary(baseline, moduleKeys) {
+    var keys = moduleKeys || [];
+    var known = isPlainObject(baseline) ? anchorList(baseline.known) : [];
+    var n = 0;
+    for (var i = 0; i < known.length; i++) if (keys.indexOf(known[i]) !== -1) n++;
+    var start = isPlainObject(baseline) && keys.indexOf(baseline.start) !== -1 ? baseline.start : null;
+    return { known: n, total: keys.length, start: start };
+  }
+
+  // A door or baseline chosen signed out (store.local) that the server does
+  // not have yet, as writes to send after sign-up or sign-in.
+  //   local        store.local: { <course>: { door, baseline, baseline_at } }
+  //   enrollments  store.enrollments from the server
+  //   courseKeys   courses that still exist (others are left alone)
+  // Returns [{ action: 'enroll' | 'baseline', data }]. A baseline is sent
+  // when the server has none, or an older one than this device's.
+  function pendingChoices(local, enrollments, courseKeys) {
+    var out = [];
+    var mine = isPlainObject(local) ? local : {};
+    var server = isPlainObject(enrollments) ? enrollments : {};
+    for (var course in mine) {
+      if (!Object.prototype.hasOwnProperty.call(mine, course)) continue;
+      if (courseKeys && courseKeys.indexOf(course) === -1) continue;
+      var c = mine[course];
+      if (!isPlainObject(c)) continue;
+      var e = isPlainObject(server[course]) ? server[course] : null;
+      if (typeof c.door === 'string' && c.door && (!e || e.door !== c.door)) {
+        out.push({ action: 'enroll', data: { course: course, door: c.door } });
+      }
+      var b = c.baseline;
+      if (isPlainObject(b)) {
+        var newer = !e || !e.baseline ||
+          (c.baseline_at && e.baseline_at && Date.parse(c.baseline_at) > Date.parse(e.baseline_at));
+        if (newer) {
+          out.push({
+            action: 'baseline',
+            data: { course: course, answers: b.answers || {}, known: anchorList(b.known), start: b.start || null }
+          });
+        }
+      }
+    }
+    return out;
+  }
+
   return {
     STATUSES: STATUSES,
     CHECKPOINT_KEYS: CHECKPOINT_KEYS,
@@ -342,6 +531,16 @@
     localCourse: localCourse,
     migrateStoreV1: migrateStoreV1,
     normalizeStore: normalizeStore,
-    queueAction: queueAction
+    queueAction: queueAction,
+    nextUp: nextUp,
+    courseCounts: courseCounts,
+    progressState: progressState,
+    setKnown: setKnown,
+    mergeKnown: mergeKnown,
+    localProgressWrite: localProgressWrite,
+    START_HERE_KEY: START_HERE_KEY,
+    scoreBaseline: scoreBaseline,
+    baselineSummary: baselineSummary,
+    pendingChoices: pendingChoices
   };
 });
