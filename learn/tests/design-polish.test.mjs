@@ -155,3 +155,7 @@ test('the coach sign-in is a card with one plain line on who it is for, gone onc
   assert.match(card, /border-radius: var\(--radius-lg\)/);
   assert.match(CSS, /\.coach-gate:has\(> \.coach-form\[hidden\]\) \{ display: none; \}/);
 });
+
+test('sign-up says plainly when no welcome email is coming (welcome_email: "none")', () => {
+  assert.match(LEARN_JS, /json\.welcome_email === 'none'[\s\S]{0,120}No welcome email is coming today, but you are signed in/);
+});

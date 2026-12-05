@@ -688,7 +688,10 @@
         renderBaseline();
         renderDoor();
         toast(isNew
-          ? 'Welcome aboard, ' + store.learner.name + '! Your progress now saves automatically.'
+          ? 'Welcome aboard, ' + store.learner.name + '! Your progress now saves automatically.' +
+            (json && json.welcome_email === 'none'
+              ? ' No welcome email is coming today, but you are signed in and nothing is lost.'
+              : '')
           : 'Welcome back, ' + store.learner.name + '.');
       });
     }
