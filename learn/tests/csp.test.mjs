@@ -1,6 +1,9 @@
-// The /learn/* Content-Security-Policy in netlify.toml is the site-wide
-// policy plus exactly one directive (media-src for the learn-media bucket),
-// so the two cannot drift apart.
+// The /learn/* Content-Security-Policy in netlify.toml: the site-wide policy,
+// narrowed. script-src allows our own files and the pages' inline head
+// scripts by hash only (never 'unsafe-inline'); img-src our own origin and the
+// learn-media bucket; media-src that bucket; and object-src, base-uri,
+// frame-ancestors and form-action are set. Every other directive is the
+// site-wide one (style-src and font-src may differ: fonts are Learn's own).
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,35 +11,32 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from './helpers/fake-backend.mjs';
 import { loadRegistry } from '../lib/registry.mjs';
+import { headerBlocks, directives, inlineScripts, scriptHash, cspProblems } from '../lib/csp.mjs';
+
+export { headerBlocks };
 
 const MEDIA_ORIGIN = 'https://vconmgerblqbworcqkvr.supabase.co';
-const EXTRA = `media-src 'self' ${MEDIA_ORIGIN}`;
+const TOML = fs.readFileSync(path.join(REPO, 'netlify.toml'), 'utf8');
 
-// [[headers]] blocks: { for, values: { name: value } }. Comments skipped.
-export function headerBlocks(toml) {
-  return toml.split(/^\[\[headers\]\]\s*$/m).slice(1).map((chunk) => {
-    const body = chunk.split(/^\[\[/m)[0];
-    const block = { for: null, values: {} };
-    let inValues = false;
-    for (const line of body.split('\n')) {
-      const l = line.trim();
-      if (!l || l.startsWith('#')) continue;
-      if (l === '[headers.values]') { inValues = true; continue; }
-      const m = /^([A-Za-z-]+)\s*=\s*"(.*)"$/.exec(l);
-      if (!m) continue;
-      if (!inValues && m[1] === 'for') block.for = m[2];
-      else if (inValues) block.values[m[1]] = m[2];
+function pages() {
+  const out = [];
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const abs = path.join(dir, ent.name);
+      if (ent.isDirectory()) walk(abs);
+      else if (ent.name.endsWith('.html')) out.push([path.relative(REPO, abs), fs.readFileSync(abs, 'utf8')]);
     }
-    return block;
-  });
+  };
+  walk(path.join(REPO, 'web/learn'));
+  return out;
 }
 
-const directives = (policy) => policy.split(';').map((d) => d.trim().replace(/\s+/g, ' ')).filter(Boolean);
-
 describe('/learn/* CSP', () => {
-  const blocks = headerBlocks(fs.readFileSync(path.join(REPO, 'netlify.toml'), 'utf8'));
+  const blocks = headerBlocks(TOML);
   const global = blocks.find((b) => b.for === '/*');
   const learn = blocks.filter((b) => b.for === '/learn/*');
+  const g = directives(global.values['Content-Security-Policy']);
+  const l = directives(learn[0].values['Content-Security-Policy']);
 
   test('there is one /learn/* block and it sets only the policy', () => {
     assert.equal(learn.length, 1);
@@ -48,12 +48,49 @@ describe('/learn/* CSP', () => {
     }
   });
 
-  test('equals the global policy plus exactly media-src for the learn-media bucket', () => {
-    const g = global.values['Content-Security-Policy'];
-    const l = learn[0].values['Content-Security-Policy'];
-    assert.ok(g && l);
-    assert.deepEqual(directives(l), [...directives(g), EXTRA]);
-    assert.ok(!directives(g).some((d) => d.startsWith('media-src')), 'global has no media-src of its own');
+  test('every site-wide directive it does not narrow on purpose is the same', () => {
+    const own = ['script-src', 'img-src', 'style-src', 'font-src'];
+    for (const [name, sources] of Object.entries(g)) {
+      if (own.includes(name)) continue;
+      assert.deepEqual(l[name], sources, name);
+    }
+    assert.ok(!g['media-src'], 'global has no media-src of its own');
+  });
+
+  test('script-src: our files and the inline scripts by hash, never unsafe-inline or another host', () => {
+    assert.equal(l['script-src'][0], "'self'");
+    assert.ok(!l['script-src'].includes("'unsafe-inline'"));
+    assert.ok(l['script-src'].slice(1).every((s) => /^'sha256-[A-Za-z0-9+/]{43}='$/.test(s)), l['script-src'].join(' '));
+  });
+
+  test('every inline script in the built pages is allowed by its hash, and no hash is left over', () => {
+    const all = pages();
+    assert.ok(all.length >= 32, `pages: ${all.length}`);
+    assert.ok(all.some(([, html]) => inlineScripts(html).length), 'the pages do have inline scripts');
+    assert.deepEqual(cspProblems(TOML, all), []);
+  });
+
+  test('a changed inline script is caught with the hash to put in', () => {
+    const changed = [['web/learn/x/index.html', '<script>window.x=1</script>']];
+    const problems = cspProblems(TOML, changed);
+    assert.ok(problems.some((p) => p.includes(scriptHash('window.x=1')) && p.includes('lacks')), problems.join('\n'));
+    assert.ok(problems.some((p) => /no page uses any more/.test(p)));
+    assert.match(cspProblems(TOML.replace("script-src 'self' 'sha256-", "script-src 'self' 'unsafe-inline' 'sha256-"), pages())[0], /must not allow 'unsafe-inline'/);
+  });
+
+  test('images from our origin and the learn-media bucket only; the four directives that were missing are set', () => {
+    assert.deepEqual(l['img-src'], ["'self'", MEDIA_ORIGIN]);
+    assert.deepEqual(l['media-src'], ["'self'", MEDIA_ORIGIN]);
+    assert.deepEqual(l['object-src'], ["'none'"]);
+    assert.deepEqual(l['base-uri'], ["'none'"]);
+    assert.deepEqual(l['frame-ancestors'], ["'self'"]);
+    assert.deepEqual(l['form-action'], ["'self'"]);
+    for (const [rel, html] of pages()) {
+      for (const m of html.matchAll(/<(?:img|video)\b[^>]*\s(?:src|poster)="(https?:[^"]+)"/g)) {
+        assert.equal(new URL(m[1]).origin, MEDIA_ORIGIN, `${rel}: ${m[1]}`);
+      }
+      assert.doesNotMatch(html, /\son[a-z]+="/, `${rel}: an inline event handler would be blocked`);
+    }
   });
 
   test('the media origin is the one the registry plays videos from', () => {

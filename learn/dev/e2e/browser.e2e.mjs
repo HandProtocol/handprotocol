@@ -22,7 +22,7 @@ const ONLY = (argOf('--only') || '').split(',').filter(Boolean);
 const L = lessonsJson();
 const HOSTILE = '<img src=x onerror=alert(1)>';
 const LONG = 'W'.repeat(5000);
-const PASS = 'passcode-123';
+const PASS = 'river-otter-42';
 const results = [];
 const issues = [];
 
@@ -204,6 +204,31 @@ async function main() {
         if (url === '/learn/review/') await shot(page, 'review-empty', width);
         if (url === '/learn/coach/') await shot(page, 'coach-sign-in', width);
         for (const n of await finish(page, { checkLayout: true })) notes.push(`${url} @${width}: ${n}`);
+      }
+      await ctx.close();
+    }
+  });
+
+  // The /learn/* policy allows inline scripts by hash only (learn/lib/csp.mjs):
+  // every page signed in too, plus the scorecard's print view, without a
+  // single CSP violation (finish() fails on any).
+  await journey('every page loads clean signed in, and the scorecard print view', async (notes) => {
+    for (const width of [1280, 390]) {
+      const ctx = await newCtx(browser, width, ip());
+      const page = await newPage(ctx, 'pages-signed-in');
+      await signUpVia(page, '/learn/claude-code/', 'Every Page', email(`browser-pages-${width}`));
+      for (const url of PAGES) {
+        const res = await go(page, url);
+        expect(notes, res.status() === 200, `${url} @${width} signed in: HTTP ${res.status()}`);
+        for (const n of await finish(page, { checkLayout: false })) notes.push(`${url} @${width} signed in: ${n}`);
+      }
+      if (width === 1280) {
+        await go(page, '/learn/local-audit/run-the-audit/');
+        await page.click('[data-scorecard-print]');
+        await page.emulateMedia({ media: 'print' });
+        await page.waitForTimeout(300);
+        for (const n of await finish(page, { checkLayout: false })) notes.push(`scorecard print view: ${n}`);
+        await page.emulateMedia({ media: 'screen' });
       }
       await ctx.close();
     }
@@ -696,7 +721,7 @@ async function main() {
             total: (box.querySelector('[data-scorecard-total]') || {}).innerText,
             areas: [...box.querySelectorAll('[data-scorecard-areas] li')].map((li) => li.innerText.trim()),
             fixes,
-            skippedNotes: [...box.querySelectorAll('[data-scorecard-skipped]')].filter((n) => !n.hidden).map((n) => n.innerText.trim()),
+            totalNote: ((box.querySelector('[data-scorecard-total-note]') || {}).innerText || '').trim(),
           };
         });
         const firstItem = SC.areas.flatMap((a) => a.items).find((i) => i.id === firstFix);
@@ -705,7 +730,9 @@ async function main() {
           const t = SC.areas.find((a) => a.key === k).title;
           expect(notes, res.areas.some((x) => x.startsWith(t) && /does not apply/.test(x)), `${width}: ${k} area does not say it does not apply: ${JSON.stringify(res.areas)}`);
         }
-        if (naAreas.length) expect(notes, res.skippedNotes.some((x) => /does not apply/.test(x)), `${width}: no skipped note in the questions`);
+        // No website: the questions about it are hidden (no note in the
+        // questions since fe4ff9cbc); the result says why they do not count.
+        if (naAreas.length) expect(notes, /website detail questions count/.test(res.totalNote), `${width}: the result does not say the website questions do not count: ${res.totalNote}`);
         await shot(page, `scorecard-${label.replace(/\W+/g, '-')}`, width);
         notes.push(...(await finish(page, { checkLayout: true })).map((n) => `${width}: ${n}`));
         if (width === 1280) {
@@ -722,7 +749,10 @@ async function main() {
   }
 
   await journey('a scorecard saved before the change (22 old question ids) still loads', async (notes) => {
-    const NEW = ['gbp-phone-right', 'gbp-name', 'gbp-category', 'rev-count', 'gbp-service-area', 'list-apple', 'gbp-exists', 'biz-visit', 'site-exists'];
+    // Added since that card was saved: the first rework's nine, then the split
+    // halves (9b770f700) and two missing questions (a02746869).
+    const NEW = ['gbp-phone-right', 'gbp-name', 'gbp-category', 'rev-count', 'gbp-service-area', 'list-apple', 'gbp-exists', 'biz-visit', 'site-exists',
+      'gbp-pin-right', 'gbp-address-hidden', 'list-bing-phone', 'list-apple-phone', 'reach-profile-link', 'reach-hours-true'];
     const oldIds = allIds.filter((id) => !NEW.includes(id));
     expect(notes, oldIds.length === 22, `old ids: ${oldIds.length}`);
     const mail = email('browser-old-scorecard');

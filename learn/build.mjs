@@ -5,6 +5,7 @@
 //   node learn/build.mjs           write web/learn
 //   node learn/build.mjs --check   exit 1 and list files that are stale, missing or orphaned
 
+import { cspProblems } from './lib/csp.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -320,6 +321,14 @@ export function buildOutputs(root = ROOT, registry = null) {
   const defaultHome = homeUrls[reg.defaultCourse] || '/learn/';
   outputs.set(`${OUT_DIR}/review/index.html`, renderReviewPage({ stamps, homeUrl: defaultHome }));
   outputs.set(`${OUT_DIR}/coach/index.html`, renderCoachPage({ stamps, homeUrl: defaultHome }));
+  // The /learn/* policy allows the pages' inline scripts by hash only
+  // (learn/lib/csp.mjs): a changed script with a stale hash fails the build.
+  const tomlAbs = path.join(root, 'netlify.toml');
+  if (fs.existsSync(tomlAbs)) {
+    const pages = [...outputs].filter(([rel]) => rel.endsWith('.html'));
+    const problems = cspProblems(fs.readFileSync(tomlAbs, 'utf8'), pages);
+    if (problems.length) throw new Error(`HAND Learn build failed:\n  - ${problems.join('\n  - ')}`);
+  }
   return outputs;
 }
 
