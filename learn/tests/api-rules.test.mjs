@@ -29,10 +29,10 @@ describe('status rules', () => {
     const h = withApi(t);
     const { token, learner } = await h.signup();
     await h.call({ action: 'stuck', lesson: L, note: 'help', token });
-    await h.call({ action: 'progress', lesson: L, checkpoint: { via: 'test' }, token });
+    await h.call({ action: 'progress', lesson: L, checkpoint: { via: 'agent' }, token });
     const row = progressRow(h.backend, learner.id, L);
     assert.equal(row.status, 'stuck');
-    assert.equal(row.checkpoint.via, 'test');
+    assert.equal(row.checkpoint.via, 'agent');
     assert.ok(!h.backend.tables.course_events.some((e) => e.kind === 'unstuck'));
   });
   test('an omitted status on a new row starts in_progress', async (t) => {
@@ -81,7 +81,7 @@ describe('checkpoint writes', () => {
     const h = withApi(t);
     const { token, learner } = await h.signup();
     await h.call({ action: 'progress', lesson: L, status: 'complete', checkpoint: { quiz: { q1: 'c' } }, token });
-    const res = await h.call({ action: 'progress', lesson: L, checkpoint: { via: 'x'.repeat(9000) }, token });
+    const res = await h.call({ action: 'progress', lesson: L, checkpoint: { stuck_note: 'x'.repeat(9000) }, token });
     assert.equal(res.status, 400);
     assert.match(res.json.error, /too large/i);
     assert.deepEqual(progressRow(h.backend, learner.id, L).checkpoint, { quiz: { q1: 'c' } });
@@ -127,12 +127,12 @@ describe('stuck fix', () => {
   test('stuck still flags and alerts when the merged checkpoint would be over the cap', async (t) => {
     const h = withApi(t);
     const { token, learner } = await h.signup();
-    await h.call({ action: 'progress', lesson: L, status: 'in_progress', checkpoint: { via: 'x'.repeat(7000) }, token });
+    await h.call({ action: 'progress', lesson: L, status: 'in_progress', checkpoint: { manual: 'x'.repeat(7000) }, token });
     const res = await h.call({ action: 'stuck', lesson: L, note: 'n'.repeat(2000), token });
     assert.equal(res.status, 200);
     const row = progressRow(h.backend, learner.id, L);
     assert.equal(row.status, 'stuck');
-    assert.equal(row.checkpoint.via.length, 7000, 'stored checkpoint left as it was');
+    assert.equal(row.checkpoint.manual.length, 7000, 'stored checkpoint left as it was');
     assert.equal(pingsMatching(h.backend, /learner is stuck/).length, 1);
   });
 });

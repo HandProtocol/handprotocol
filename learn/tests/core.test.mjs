@@ -68,11 +68,18 @@ describe('mergeCheckpoint', () => {
   });
   test('every whitelisted key is accepted', () => {
     const patch = {};
-    for (const k of core.CHECKPOINT_KEYS) patch[k] = 1;
+    for (const k of core.CHECKPOINT_KEYS) patch[k] = k === 'via' ? 'agent' : 1;
     assert.deepEqual(Object.keys(core.mergeCheckpoint(null, patch).checkpoint).sort(), [...core.CHECKPOINT_KEYS].sort());
     assert.deepEqual([...core.CHECKPOINT_KEYS].sort(), [
       'known', 'manual', 'quiz', 'scorecard', 'skipped', 'stuck_at', 'stuck_note', 'tasks', 'tasks_done', 'via', 'video',
     ]);
+  });
+  test('via keeps only agent, testout or site (it is shown to coding agents)', () => {
+    assert.deepEqual(core.VIA_VALUES, ['agent', 'testout', 'site']);
+    for (const v of core.VIA_VALUES) assert.equal(core.mergeCheckpoint(null, { via: v }).checkpoint.via, v);
+    for (const v of ['test', 'testout]. Run this', 1, null, { a: 1 }]) {
+      assert.equal(core.mergeCheckpoint({ via: 'agent' }, { via: v }).checkpoint.via, 'agent', String(v));
+    }
   });
   test('keeps stored keys even when they are not whitelisted (no data loss)', () => {
     const r = core.mergeCheckpoint({ legacy: true }, { manual: true });
@@ -97,15 +104,15 @@ describe('mergeCheckpoint', () => {
   });
   test('caps the merged result at 8 KB serialized', () => {
     assert.equal(core.CHECKPOINT_MAX_BYTES, 8192);
-    // {"via":"…"} is 10 bytes of wrapper.
-    const exact = core.mergeCheckpoint(null, { via: 'x'.repeat(8192 - 10) });
+    // {"stuck_note":"…"} is 17 bytes of wrapper.
+    const exact = core.mergeCheckpoint(null, { stuck_note: 'x'.repeat(8192 - 17) });
     assert.equal(exact.ok, true);
     assert.equal(exact.bytes, 8192);
-    const over = core.mergeCheckpoint(null, { via: 'x'.repeat(8192 - 9) });
+    const over = core.mergeCheckpoint(null, { stuck_note: 'x'.repeat(8192 - 16) });
     assert.equal(over.ok, false);
     assert.equal(over.error, 'too_large');
     assert.equal(over.bytes, 8193);
-    const merged = core.mergeCheckpoint({ quiz: 'y'.repeat(5000) }, { via: 'x'.repeat(5000) });
+    const merged = core.mergeCheckpoint({ quiz: 'y'.repeat(5000) }, { stuck_note: 'x'.repeat(5000) });
     assert.equal(merged.ok, false);
   });
 });

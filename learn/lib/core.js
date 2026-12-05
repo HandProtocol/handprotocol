@@ -24,6 +24,10 @@
     'skipped', 'stuck_note', 'stuck_at', 'manual'
   ];
   var CHECKPOINT_MAX_BYTES = 8192;
+  // How a module was passed, when it says: the agent endpoint, a test-out on
+  // the page, or the site. Any other value in a write is dropped: it is
+  // shown back to the learner's coding agent, so it must never carry text.
+  var VIA_VALUES = ['agent', 'testout', 'site'];
 
   function isStatus(value) {
     return STATUSES.indexOf(value) !== -1;
@@ -109,6 +113,7 @@
       for (var i = 0; i < CHECKPOINT_KEYS.length; i++) {
         k = CHECKPOINT_KEYS[i];
         if (Object.prototype.hasOwnProperty.call(patch, k) && patch[k] !== undefined) {
+          if (k === 'via' && VIA_VALUES.indexOf(patch[k]) === -1) continue;
           out[k] = patch[k];
         }
       }
@@ -920,6 +925,7 @@
     checkpointBytes: checkpointBytes,
     jsonbBytes: jsonbBytes,
     mergeCheckpoint: mergeCheckpoint,
+    VIA_VALUES: VIA_VALUES,
     doorVisible: doorVisible,
     doorOf: doorOf,
     lessonTextForDoor: lessonTextForDoor,

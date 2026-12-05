@@ -44,9 +44,9 @@ describe('queueAction', () => {
     ({ action: 'progress', learner_id: 'l1', data: { course, lesson, status, ...(checkpoint ? { checkpoint } : {}) }, at });
   test('a newer progress write for the same course and lesson folds by the server rules', () => {
     let box = core.queueAction([], p('a', 'complete', { quiz: { q1: 'a' } }, 't1'));
-    box = core.queueAction(box, p('a', 'in_progress', { via: 'x' }, 't2'));
+    box = core.queueAction(box, p('a', 'in_progress', { via: 'agent' }, 't2'));
     assert.equal(box.length, 1);
-    assert.deepEqual(box[0].data, { course: LEGACY, lesson: 'a', status: 'complete', checkpoint: { quiz: { q1: 'a' }, via: 'x' } });
+    assert.deepEqual(box[0].data, { course: LEGACY, lesson: 'a', status: 'complete', checkpoint: { quiz: { q1: 'a' }, via: 'agent' } });
     assert.equal(box[0].at, 't2');
   });
   test('the same lesson key in another course is its own entry', () => {
