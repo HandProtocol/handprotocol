@@ -22,21 +22,15 @@ const { take, hashKey } = require('./_ratelimit.js');
 // Shared pure rules (status, checkpoint merge); the browser loads the same file.
 const core = require('../../learn/lib/core.js');
 
-const COURSE_KEY = 'claude-code-101';
+// Course and lesson list come from the registry (learn/courses.json, also
+// the source of the /learn/<key>/ pages); esbuild inlines the JSON.
+const registry = require('../../learn/courses.json');
 
-// Lesson registry — keys must match the /learn/<key>/ page directories.
-const LESSONS = {
-  '00-welcome': 'Welcome & how this works',
-  '01-what-is-claude-code': 'What is Claude Code?',
-  '02-set-up': 'Set up your workspace',
-  '03-first-conversation': 'Your first conversation',
-  '04-core-skills': 'The skills that matter',
-  '05-plan-your-app': 'Plan your app',
-  '06-build-and-iterate': 'Build and iterate',
-  '07-put-it-online': 'Put it online',
-  '08-level-up': 'Level up & graduate',
-};
-const FINAL_LESSON = '08-level-up';
+const COURSE = registry.courses.find((c) => c.key === registry.defaultCourse);
+const COURSE_KEY = COURSE.key;
+const COURSE_TITLE = COURSE.title;
+const LESSONS = Object.fromEntries(COURSE.modules.map((m) => [m.key, m.title]));
+const FINAL_LESSON = COURSE.final;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const ANCHOR_RE = /^[a-z0-9][a-z0-9-]{0,120}$/i;
@@ -286,7 +280,7 @@ async function actionSignup(body, ip) {
     `/course_learners?email=eq.${encodeURIComponent(email)}&select=id`
   );
   if (existing && existing.length) {
-    return json(409, { error: 'That email already has an account — sign in instead.' });
+    return json(409, { error: 'That email already has an account. Sign in instead.' });
   }
 
   const rows = await sb('/course_learners', {
@@ -303,7 +297,7 @@ async function actionSignup(body, ip) {
     lines: [
       `${escapeHtml(name)} · ${escapeHtml(email)}`,
       `Mode: ${mode === 'guided' ? 'guided (with a HAND human)' : 'solo self-serve'}`,
-      'Course: Build your first app with Claude Code',
+      `Course: ${COURSE_TITLE}`,
     ],
   });
   await sendEmail({
@@ -313,21 +307,21 @@ async function actionSignup(body, ip) {
     text:
       `${name} <${email}> just joined HAND Learn.\n\n` +
       `Mode: ${mode === 'guided' ? 'guided (with a HAND human)' : 'solo self-serve'}\n` +
-      `Course: Build your first app with Claude Code\n` +
+      `Course: ${COURSE_TITLE}\n` +
       `Coach dashboard: https://handprotocol.org/learn/coach/\n`,
   });
   await sendEmail({
     to: email,
-    subject: 'Welcome to HAND Learn — your Claude Code course',
+    subject: `Welcome to HAND Learn: your ${COURSE.short} course`,
     text:
       `Hi ${name},\n\n` +
-      `You're signed up for "Build your first app with Claude Code."\n\n` +
+      `You're signed up for "${COURSE_TITLE}."\n\n` +
       `Your course home: https://handprotocol.org/learn/\n` +
       `Sign in with this email and the passcode you chose. Your progress and\n` +
       `pinned review topics are saved automatically.\n\n` +
-      `If you ever get stuck, press the "I'm stuck" button on any lesson —\n` +
-      `a real person at HAND sees it and will reach out.\n\n` +
-      `— HAND Protocol\n`,
+      `If you ever get stuck, press the "I'm stuck" button on any lesson.\n` +
+      `A real person at HAND sees it and will reach out.\n\n` +
+      `HAND Protocol\n`,
   });
 
   return json(200, {
@@ -431,7 +425,7 @@ async function actionProgress(learner, body) {
         title: '🎓 Course graduate!',
         lines: [
           `${escapeHtml(learner.name)} · ${escapeHtml(learner.email)}`,
-          'Finished: Build your first app with Claude Code',
+          `Finished: ${COURSE_TITLE}`,
         ],
       });
     }
