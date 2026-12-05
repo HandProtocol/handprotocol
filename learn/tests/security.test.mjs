@@ -52,20 +52,21 @@ describe('sign-up email (finding 1)', () => {
     assert.ok(!/[\r\n]/.test(h.backend.tables.course_learners[0].name));
   });
 
-  test('Learn has its own daily email budget (default 20), taken before the site-wide one; sign-up still works past it', async (t) => {
+  test('Learn has its own daily email budget (default 60), taken before the site-wide one; sign-up still works past it', async (t) => {
     const h = withApi(t);
     h.backend.rate = countingLimiter();
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 62; i++) {
       const r = await h.call({ action: 'signup', v: 2, name: 'A', email: `cohort-${i}@example.com`, passcode: 'fake-pass-1' }, { ip: `198.51.100.${i}` });
       assert.equal(r.status, 200, `sign-up ${i + 1}`);
+      assert.equal(r.json.welcome_email, i < 60 ? 'sent' : 'none');
     }
-    assert.equal(h.backend.emails.length, 20, 'two emails a sign-up until the Learn budget of 20 is gone');
+    assert.equal(h.backend.emails.length, 60, 'one welcome email a sign-up until the Learn budget of 60 is gone');
     const learn = h.backend.rateCalls.filter((c) => c.bucket === 'email:learn');
-    assert.equal(learn[0].limit, 20);
+    assert.equal(learn[0].limit, 60);
     assert.equal(learn[0].window, 86400);
     // The site-wide bucket is touched only for emails Learn's budget let through.
-    assert.equal(h.backend.rateCalls.filter((c) => c.bucket === 'email:day').length, 20);
-    assert.equal(h.backend.tables.course_learners.length, 12);
+    assert.equal(h.backend.rateCalls.filter((c) => c.bucket === 'email:day').length, 60);
+    assert.equal(h.backend.tables.course_learners.length, 62);
   });
 
   test('LEARN_EMAIL_DAILY_CAP sets the budget', async (t) => {

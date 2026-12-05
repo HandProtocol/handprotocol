@@ -30,27 +30,27 @@ const IP = '198.51.100.20';
 const learnerReads = (h) =>
   h.backend.restCalls.filter((c) => c.method === 'GET' && c.table === 'course_learners').length;
 
-describe('signup limit (per network, 20 an hour, fail closed)', () => {
+describe('signup limit (per network, 60 an hour, fail closed)', () => {
   test('uses the right bucket, window and limit, with a hashed key', async (t) => {
     const h = withApi(t);
     await h.call({ action: 'signup', name: 'A', email: 'a@example.com', passcode: 'fake-pass-1' }, { ip: IP });
     const call = h.backend.rateCalls.find((c) => c.bucket === 'learn:signup:ip');
     assert.ok(call, 'signup takes from learn:signup:ip');
     assert.equal(call.window, 3600);
-    assert.equal(call.limit, 20);
+    assert.equal(call.limit, 60);
     assert.ok(!call.key.includes(IP), 'raw IP never stored');
   });
-  test('the 21st signup from one IP in an hour is a 429; another IP is fine', async (t) => {
+  test('the 61st signup from one IP in an hour is a 429; another IP is fine', async (t) => {
     const h = withApi(t);
     h.backend.rate = countingLimiter();
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 60; i++) {
       const r = await h.call({ action: 'signup', name: 'A', email: `cohort-${i}@example.com`, passcode: 'fake-pass-1' }, { ip: IP });
       assert.equal(r.status, 200, `signup ${i + 1}`);
     }
     const over = await h.call({ action: 'signup', name: 'A', email: 'cohort-x@example.com', passcode: 'fake-pass-1' }, { ip: IP });
     assert.equal(over.status, 429);
     assert.ok(over.json.error);
-    assert.equal(h.backend.tables.course_learners.length, 20);
+    assert.equal(h.backend.tables.course_learners.length, 60);
     const other = await h.call({ action: 'signup', name: 'B', email: 'other@example.com', passcode: 'fake-pass-1' }, { ip: '198.51.100.99' });
     assert.equal(other.status, 200);
   });

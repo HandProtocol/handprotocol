@@ -95,6 +95,9 @@ function parseQuery(search) {
     else if (v.startsWith('eq.')) filters.push([k, v.slice(3)]);
     else if (v.startsWith('in.(') && v.endsWith(')')) filters.push([k, { in: v.slice(4, -1).split(',').filter(Boolean) }]);
     else if (v === 'is.null') filters.push([k, { isNull: true }]);
+    else if (v === 'not.is.null') filters.push([k, { notNull: true }]);
+    else if (v.startsWith('gte.')) filters.push([k, { gte: v.slice(4) }]);
+    else if (v.startsWith('lt.')) filters.push([k, { lt: v.slice(3) }]);
     else throw new Error(`fake supabase: unsupported filter ${k}=${v}`);
   }
   return { filters, select, order, limit, offset, onConflict };
@@ -102,9 +105,15 @@ function parseQuery(search) {
 
 function matches(row, filters) {
   return filters.every(([k, v]) => {
-    if (v && v.in) return v.in.includes(String(row[k]));
-    if (v && v.isNull) return row[k] == null;
-    return String(row[k]) === v;
+    // col->>field: a text field inside a jsonb column.
+    const path = k.split('->>');
+    const cell = path.length === 2 ? (row[path[0]] && row[path[0]][path[1]] != null ? String(row[path[0]][path[1]]) : null) : row[k];
+    if (v && v.in) return v.in.includes(String(cell));
+    if (v && v.isNull) return cell == null;
+    if (v && v.notNull) return cell != null;
+    if (v && v.gte !== undefined) return cell != null && String(cell) >= v.gte;
+    if (v && v.lt !== undefined) return cell != null && String(cell) < v.lt;
+    return String(cell) === v;
   });
 }
 
@@ -133,11 +142,16 @@ export function createBackend() {
     telegram: [],
     emails: [],
     rateCalls: [],
+    countCalls: [],
     restCalls: [],
     unexpected: [],
     // (bucket, key, windowSeconds, limit) => true (allowed) | false (over limit)
     //   | 'error' (rate_take answers 500) | 'throw' (network down)
     rate: () => true,
+    // command.rate_count (migration 066): (bucket, key, windowSeconds) =>
+    // a number | 'error' | 'throw' | 'missing' (066 not applied). null: the
+    // allowed rate_take hits recorded so far for (bucket, key), like the table.
+    rateCount: null,
     // (method, table) => status code to fail with, or null
     failRest: () => null,
     // PostgREST's max-rows: a read returns at most this many rows.
@@ -277,9 +291,21 @@ export function createBackend() {
           bucket: b.p_bucket, key: b.p_key, window: b.p_window_seconds, limit: b.p_limit,
         });
         const verdict = backend.rate(b.p_bucket, b.p_key, b.p_window_seconds, b.p_limit);
+        backend.rateCalls[backend.rateCalls.length - 1].allowed = verdict === true;
         if (verdict === 'throw') throw new TypeError('fetch failed (fake network down)');
         if (verdict === 'error') return respond(500, { message: 'fake rate_take error' });
         return respond(200, verdict === true);
+      }
+      if (u.pathname === '/rest/v1/rpc/rate_count') {
+        const b = JSON.parse(init.body);
+        backend.countCalls.push({ bucket: b.p_bucket, key: b.p_key, window: b.p_window_seconds });
+        const n = backend.rateCount
+          ? backend.rateCount(b.p_bucket, b.p_key, b.p_window_seconds)
+          : backend.rateCalls.filter((c) => c.bucket === b.p_bucket && c.key === b.p_key && c.allowed).length;
+        if (n === 'throw') throw new TypeError('fetch failed (fake network down)');
+        if (n === 'error') return respond(500, { message: 'fake rate_count error' });
+        if (n === 'missing') return respond(404, { code: 'PGRST202', message: 'Could not find the function command.rate_count in the schema cache' });
+        return respond(200, n);
       }
       const m = u.pathname.match(/^\/rest\/v1\/([a-z_]+)$/);
       if (m) return rest(method, m[1], u.search, headers, init.body);
