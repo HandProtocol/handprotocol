@@ -621,9 +621,13 @@ async function main() {
     const page = await newPage(ctx, 'phone-agent');
     await signUpVia(page, '/learn/claude-code/', 'Phone Agent', email('phone-agent'));
     const card = await page.evaluate(() => { const b = document.querySelector('[data-agent-connect]'); return b ? { hidden: b.hidden, text: b.innerText.slice(0, 300) } : null; });
-    if (!(await page.locator('[data-agent-link]').count())) notes.push(`no connect button at 390: ${JSON.stringify(card)}`);
+    if (!(await page.locator('[data-agent-tab]').count())) notes.push(`no app tabs at 390: ${JSON.stringify(card)}`);
+    await page.locator('[data-agent-connect]').scrollIntoViewIfNeeded();
+    await shot(page, 'connect-agent-sign-in', 390);
+    await page.click('[data-agent-tab="1"]', { timeout: 5000 });
+    await page.click('[data-agent-code] > summary');
     await page.click('[data-agent-link]', { timeout: 5000 });
-    await page.waitForSelector('.agent-copy code');
+    await page.waitForSelector('.agent-card__once + .agent-copy code');
     await page.locator('[data-agent-connect]').scrollIntoViewIfNeeded();
     await shot(page, 'connect-agent-token', 390);
     notes.push(...(await finish(page, { checkLayout: true })).map((n) => `agent card: ${n}`));
