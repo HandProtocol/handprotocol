@@ -1,0 +1,7 @@
+{
+  "sovereign": [
+    { "key": "checked-data-setting", "title": "Checked what your account does with data", "how": "You tell the coach where your account's training setting is, how you set it and why, or that you are on a business plan that does not train by default." },
+    { "key": "decided-spend-limit", "title": "Set a spending limit, or chose not to", "how": "You ran /usage, and you tell the coach the limit you set and where, or the reason you do not need one." },
+    { "key": "ran-local-model", "title": "Ran a model on your own computer", "how": "You tell the coach a local model answered you with the internet off, or you name your computer's memory and the model size it could run." }
+  ]
+}
