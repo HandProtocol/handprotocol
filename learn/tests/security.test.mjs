@@ -114,6 +114,30 @@ describe('sign-up email (finding 1)', () => {
     assert.equal(login.status, 403);
   });
 
+  test('the page\'s own host is allowed even when the platform gives no URL env (a deploy preview, localhost); a foreign host is not', async (t) => {
+    const h = withApi(t, { env: { URL: undefined, DEPLOY_URL: undefined, DEPLOY_PRIME_URL: undefined } });
+    const body = (email) => ({ action: 'signup', v: 2, name: 'A', email, passcode: 'fake-pass-1' });
+    const preview = 'deploy-preview-12--handprotocol.netlify.app';
+    assert.equal((await h.call(body('p1@example.com'), { headers: { origin: `https://${preview}`, host: preview } })).status, 200);
+    assert.equal((await h.call(body('p2@example.com'), { headers: { origin: 'http://localhost:8888', host: 'localhost:8888' } })).status, 200);
+    // Another preview, another port, or a hostile page posting to our host.
+    assert.equal((await h.call(body('p3@example.com'), { headers: { origin: 'https://deploy-preview-13--handprotocol.netlify.app', host: preview } })).status, 403);
+    assert.equal((await h.call(body('p4@example.com'), { headers: { origin: 'http://localhost:9999', host: 'localhost:8888' } })).status, 403);
+    assert.equal((await h.call(body('p5@example.com'), { headers: { origin: 'https://evil.example', host: 'handprotocol.org' } })).status, 403);
+    assert.equal((await h.call(body('p6@example.com'), { headers: { origin: 'null', host: 'null' } })).status, 403);
+    assert.equal((await h.call(body('p7@example.com'), { headers: { origin: 'ftp://handprotocol.org', host: 'handprotocol.org' } })).status, 403);
+  });
+
+  test('originAllowed: the rule both endpoints share', () => {
+    const { originAllowed } = loadCjs(path.join(REPO, 'netlify/functions/_learn-shared.js'));
+    const ev = (host) => ({ headers: { Host: host } });
+    assert.equal(originAllowed(ev('x.netlify.app'), 'https://x.netlify.app/'), true);
+    assert.equal(originAllowed(ev('x.netlify.app'), 'https://y.netlify.app'), false);
+    assert.equal(originAllowed(ev(''), 'https://x.netlify.app'), false);
+    assert.equal(originAllowed(ev('x.netlify.app'), 'not a url'), false);
+    assert.equal(originAllowed(ev('handprotocol.org'), 'https://handprotocol.org'), true);
+  });
+
   test('a signed-in action (the token is the proof) still takes any content type, as old tabs send', async (t) => {
     const h = withApi(t);
     const s = await h.signup({ v: 2 });

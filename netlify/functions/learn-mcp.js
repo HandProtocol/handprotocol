@@ -21,7 +21,7 @@ const lessons = require('./_learn-lessons.json');
 const shared = require('./_learn-shared.js');
 
 const {
-  registry, COURSES, RETIRED, resolveCourse, LIMITS, clientIp, networkOf, allowedOrigins, limit, env, sb, loadState, loadProgressRow,
+  registry, COURSES, RETIRED, resolveCourse, LIMITS, clientIp, networkOf, originAllowed, limit, env, sb, loadState, loadProgressRow,
   upsertEnrollment, logEvent, touchLastSeen, checkAgentToken, missingMigrationOf,
   actionView, actionProgress, actionStuck,
 } = shared;
@@ -767,7 +767,7 @@ exports.handler = async (event) => {
   const headers = {};
   for (const [k, v] of Object.entries(event.headers || {})) headers[k.toLowerCase()] = v;
   if (event.httpMethod !== 'POST') return httpJson(405, { error: 'POST only.' }, { Allow: 'POST' });
-  if (headers.origin && !allowedOrigins().includes(String(headers.origin).replace(/\/$/, ''))) {
+  if (headers.origin && !originAllowed(event, headers.origin)) {
     return httpJson(403, { error: 'Origin not allowed.' });
   }
   const raw = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : String(event.body || '');

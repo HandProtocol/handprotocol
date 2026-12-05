@@ -233,6 +233,22 @@ function allowedOrigins() {
   return list;
 }
 
+// Whether a browser Origin may call us: one of allowedOrigins(), or the very
+// host the request was sent to (the page and the function share a host on
+// every deploy, so a deploy preview and a local server work whether or not
+// the platform hands the function its own URL). A hostile page's Origin is
+// its own host, never ours, and its visitors' browsers set Host to ours, so
+// this lets no other site in. 'null' (a sandboxed frame, a file) never passes.
+function originAllowed(event, origin) {
+  const o = String(origin).replace(/\/$/, '');
+  if (o === 'null') return false;
+  if (allowedOrigins().includes(o)) return true;
+  const host = String(lowerHeaders(event).host || '').trim().toLowerCase();
+  let u;
+  try { u = new URL(o); } catch (_) { return false; }
+  return !!host && (u.protocol === 'https:' || u.protocol === 'http:') && u.host.toLowerCase() === host;
+}
+
 // A sign-up, sign-in or coach post must be a JSON post from our own pages
 // or from a client that sends no Origin (curl, an agent, a test). That stops
 // a hostile page from making its visitors' browsers post for it (a plain
@@ -243,10 +259,9 @@ function crossSiteRefusal(event) {
   const type = String(headers['content-type'] || '').toLowerCase();
   if (!/^application\/json\s*(;|$)/.test(type)) return json(415, { error: 'Send JSON (Content-Type: application/json).' });
   const origin = headers.origin;
-  if (origin && origin !== 'null' && !allowedOrigins().includes(String(origin).replace(/\/$/, ''))) {
+  if (origin !== undefined && origin !== '' && !originAllowed(event, origin)) {
     return json(403, { error: 'Origin not allowed.' });
   }
-  if (origin === 'null') return json(403, { error: 'Origin not allowed.' });
   return null;
 }
 
@@ -1357,7 +1372,7 @@ async function actionAgentRevoke(learner, body, ctx) {
 
 module.exports = {
   registry, RETIRED, COURSES, LEGACY_COURSE, courseHomeUrl, resolveCourse, legacyTabOf, translateLegacy,
-  courseSummaries, LIMITS, PINS_MAX, writeBudget, json, clientIp, lowerHeaders, networkOf, allowedOrigins, crossSiteRefusal, limit, clip,
+  courseSummaries, LIMITS, PINS_MAX, writeBudget, json, clientIp, lowerHeaders, networkOf, allowedOrigins, originAllowed, crossSiteRefusal, limit, clip,
   cleanName, greetingName, sendLearnEmail, env, signToken, verifyToken, verifySession, sessionCurrent, sessionFor, SESSION_DAYS, constantTimeEqual,
   sb, sbAll, publicLearner, loadState, loadProgressRow, loadEnrollment, upsertEnrollment, parseDoor, missingMigration,
   getLearner, logEvent, touchLastSeen, graduate,
