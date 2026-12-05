@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import crypto from 'node:crypto';
 import { api, mcp, sql, sqlJson, stack, signup, freshIp, email, lessonsJson, ENV, ROOT, BASE, forgeSession, forgeCoachToken, rest, resetLimits } from './lib.mjs';
 
 // Counters from an earlier run within the hour would refuse this one.
@@ -93,7 +94,8 @@ test('graduation: final module of claude-code once, with enrollment graduated_at
   assert.ok(again.json.enrollments['claude-code'].graduated_at);
   assert.equal(sql(`select count(*) from command.course_events e join command.course_learners l on l.id = e.learner_id where l.email='${email('grad')}' and kind='graduated'`), '1');
   // Legacy course graduation also stamps course_learners.graduated_at.
-  const r = await api({ action: 'progress', v: 2, course: 'claude-code-101', lesson: '08-level-up', status: 'complete', token: s.token });
+  // Graduation needs the final quiz passed (fix round 3), so the answers go too.
+  const r = await api({ action: 'progress', v: 2, course: 'claude-code-101', lesson: '08-level-up', status: 'complete', checkpoint: { quiz: answersFor('claude-code-101', '08-level-up') }, token: s.token });
   assert.equal(r.status, 200);
   assert.notEqual(sql(`select graduated_at from command.course_learners where email='${email('grad')}'`), '');
 });
@@ -487,6 +489,9 @@ test('sessions: two devices, sign out everywhere, old token shapes, expiry', asy
 });
 
 test('learner limits: stuck alerts, pin cap, write budget', async () => {
+  // Earlier journeys spend the site's 15-a-minute alert budget, and a new
+  // account may not use the stuck reserve (fix round 3): start clean.
+  resetLimits();
   const s = await signup('stuckcap');
   const stuck = (lesson, note) => api({ action: 'stuck', v: 2, course: 'claude-code', lesson, note, token: s.token });
   let r = await stuck('setup', 'first');
@@ -710,6 +715,8 @@ test('one site-wide alert budget: held alerts are recorded, one summary, stuck k
   const held = sqlJson(`select detail from command.course_events where learner_id='${a.learner.id}' and kind='complete'`);
   assert.equal(held[0].detail.alert, 'held', 'the module complete ping is held and recorded');
   assert.equal(sql("select count(*) from command.rate_hits where bucket='learn:alert:held-summary'"), '1');
+  // The reserve is for an account ten minutes old or more (fix round 3).
+  sql(`update command.course_learners set created_at = now() - interval '1 hour' where id='${a.learner.id}'`);
   const stuck = await api({ action: 'stuck', v: 2, course: 'claude-code', token: a.token, lesson: 'setup', note: 'help' });
   assert.equal(stuck.json.alerted, true, 'a stuck alert uses its reserve');
   sql("insert into command.rate_hits (bucket, key) select 'learn:alert:stuck-reserve', 'site' from generate_series(1, 30)");
@@ -776,5 +783,100 @@ test('pin cap: ten pins at once with one free slot answer truthfully', async () 
   const kept = Number(sql(`select count(*) from command.course_pins where learner_id='${id}' and anchor like 'race-%' and resolved_at is null`));
   assert.equal(saved, kept, `answered saved ${saved}, kept ${kept}`);
   assert.equal(sql(`select count(*) from command.course_pins where learner_id='${id}'`), '200');
+  resetLimits();
+});
+
+// ---------------------------------------------------------- fix round 3 --
+// rate_hits keys as _ratelimit.js hashKey makes them.
+const hk = (k) => crypto.createHash('sha256').update(k).digest('hex').slice(0, 40);
+const fill = (bucket, key, n) => sql(`insert into command.rate_hits (bucket, key) select '${bucket}', '${key}' from generate_series(1, ${n})`);
+
+test('r3 item 1: a 100 KB body is a quick 413, an over-long passcode or email a 400 or 401, before any limiter', async () => {
+  resetLimits();
+  const t0 = Date.now();
+  const big = await api({ action: 'signup', v: 2, course: 'claude-code', name: 'R', email: email('redos'), passcode: 'a' + '!'.repeat(100000) + 'a' });
+  assert.equal(big.status, 413);
+  assert.match(big.text, /too large/);
+  assert.ok(Date.now() - t0 < 2000, `took ${Date.now() - t0} ms`);
+  const long = await api({ action: 'signup', v: 2, course: 'claude-code', name: 'R', email: email('long-pass'), passcode: 'x9-'.repeat(43) + 'z' });
+  assert.equal(long.status, 400);
+  assert.match(long.json.error, /at most 128/);
+  const display = await api({ action: 'signup', v: 2, course: 'claude-code', name: 'R', email: `a<${email('victim')}>`, passcode: 'river-otter-42' });
+  assert.equal(display.status, 400, 'a display-name address is refused');
+  const login = await api({ action: 'login', v: 2, email: email('long-pass'), passcode: 'p'.repeat(1025) });
+  assert.equal(login.status, 401);
+  assert.equal(sql("select count(*) from command.rate_hits where bucket like 'learn:%'"), '0', 'no limiter touched');
+});
+
+test('r3 item 3: with the shared alert budget spent, a brand-new account is held, an established one uses the reserve once an hour', async () => {
+  resetLimits();
+  const fresh = await signup('r3-fresh');
+  const old = await signup('r3-old');
+  sql(`update command.course_learners set created_at = now() - interval '1 hour' where id='${old.learner.id}'`);
+  fill('learn:alert:all', 'site', 150);
+  const a = await api({ action: 'stuck', v: 2, course: 'claude-code', token: fresh.token, lesson: 'setup', note: 'flood' });
+  assert.equal(a.status, 200);
+  assert.equal(a.json.alerted, false);
+  assert.equal(a.json.held, 'busy');
+  const saved = sqlJson(`select detail from command.course_events where learner_id='${fresh.learner.id}' and kind='stuck'`);
+  assert.equal(saved[0].detail.note, 'flood', 'the coach page still gets the note');
+  assert.equal(sql("select count(*) from command.rate_hits where bucket='learn:alert:stuck-reserve'"), '0', 'the reserve is untouched');
+  const b = await api({ action: 'stuck', v: 2, course: 'claude-code', token: old.token, lesson: 'setup', note: 'real' });
+  assert.equal(b.json.alerted, true);
+  const c = await api({ action: 'stuck', v: 2, course: 'claude-code', token: old.token, lesson: 'context', note: 'again' });
+  assert.equal(c.json.alerted, false, 'once an hour per account from the reserve');
+  resetLimits();
+});
+
+test('r3 item 4: /56 keys for sign-up and spraying; a known learner still signs in; bad agent tokens never block a valid one', async () => {
+  resetLimits();
+  // Sign-up: 60 already taken from 2001:db8:5:0::/56.
+  fill('learn:signup:ip', hk('ip:2001:db8:5:0::/56'), 60);
+  const same56 = await api({ action: 'signup', v: 2, course: 'claude-code', name: 'V6', email: email('v6-a'), passcode: 'river-otter-42' }, { ip: '2001:db8:5:7::1' });
+  assert.equal(same56.status, 429, 'another /64 of the same /56');
+  const next56 = await api({ action: 'signup', v: 2, course: 'claude-code', name: 'V6', email: email('v6-b'), passcode: 'river-otter-42' }, { ip: '2001:db8:5:100::1' });
+  assert.equal(next56.status, 200, next56.text);
+  // Sign-in: the room (a /56) is past 60 wrong tries.
+  const room = '2001:db8:6:1::9';
+  const known = await signup('v6-known', {}, room);
+  const home = await signup('v6-home', {}, '192.0.2.200');
+  fill('learn:login:ip', hk('ip:2001:db8:6:0::/56'), 60);
+  const spray = await api({ action: 'login', v: 2, email: email('v6-nobody'), passcode: 'Austin2024' }, { ip: '2001:db8:6:2::1' });
+  assert.equal(spray.status, 429, 'spraying stops at the /56');
+  const me = await api({ action: 'login', v: 2, email: email('v6-known'), passcode: 'river-otter-42' }, { ip: '2001:db8:6:3::1' });
+  assert.equal(me.status, 200, 'a learner who signed up in this room still signs in');
+  const stranger = await api({ action: 'login', v: 2, email: email('v6-home'), passcode: 'river-otter-42' }, { ip: '2001:db8:6:3::1' });
+  assert.equal(stranger.status, 429, 'an email never used on this network waits');
+  void known; void home;
+  // The agent endpoint: 250 bad-token calls, then a classmate on the same address.
+  const s = await signup('v6-agent');
+  const link = await api({ action: 'agent_link', v: 2, token: s.token, label: 'class' });
+  const ping = { jsonrpc: '2.0', id: 1, method: 'ping' };
+  const codes = {};
+  for (let i = 0; i < 250; i++) {
+    const r = await mcp('hl_' + 'B'.repeat(43), ping, { ip: '198.51.100.123' });
+    codes[r.status] = (codes[r.status] || 0) + 1;
+  }
+  assert.deepEqual(codes, { 401: 200, 429: 50 });
+  const good = await mcp(link.json.token, ping, { ip: '198.51.100.123' });
+  assert.equal(good.status, 200, good.text);
+  assert.equal(sql("select count(*) from command.rate_hits where bucket='learn:mcp:ip'"), '1', 'only the valid call took from the shared ceiling');
+  resetLimits();
+});
+
+test('r3 item 5 and 6: coach sign-out ends the token; a bare final complete does not graduate, a passed quiz does', async () => {
+  resetLimits();
+  const c = await api({ action: 'coach', v: 2, course: 'claude-code', password: ENV.COACH_PASSWORD });
+  assert.equal(c.status, 200);
+  const out = await api({ action: 'coach_signout', v: 2, coach_token: c.json.coach_token });
+  assert.deepEqual(out.json, { ok: true, ended: true });
+  assert.equal((await api({ action: 'coach', v: 2, course: 'claude-code', coach_token: c.json.coach_token })).status, 401);
+  const s = await signup('r3-grad');
+  const fin = 'loop-engineering';
+  await api({ action: 'progress', v: 2, course: 'claude-code', token: s.token, lesson: fin, status: 'complete' });
+  const grad = () => sql(`select graduated_at is not null from command.course_enrollments where learner_id='${s.learner.id}' and course_key='claude-code'`);
+  assert.equal(grad(), 'f');
+  await api({ action: 'progress', v: 2, course: 'claude-code', token: s.token, lesson: fin, status: 'complete', checkpoint: { quiz: answersFor('claude-code', fin), tasks_done: 3 } });
+  assert.equal(grad(), 't');
   resetLimits();
 });

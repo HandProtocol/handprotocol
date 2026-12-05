@@ -549,3 +549,14 @@ describe('item 6: graduation needs the final quiz passed', () => {
     assert.equal(finalQuizPassed({ key: 'no-such-course' }, 'x', null), true, 'content not built: not graded');
   });
 });
+
+describe('item 4: the agent endpoint with the database down', () => {
+  test('a token check that cannot reach the database is a 503 (try again), not a 500', async (t) => {
+    const h = withApi(t);
+    const mcp = loadCjs(path.join(REPO, 'netlify/functions/learn-mcp.js'));
+    h.backend.failRest = (method, table) => (table === 'course_agent_tokens' ? 503 : null);
+    const r = await mcp.handler({ httpMethod: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer hl_${'C'.repeat(43)}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) });
+    assert.equal(r.statusCode, 503);
+    assert.match(r.body, /try again in a minute/);
+  });
+});

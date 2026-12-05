@@ -809,7 +809,16 @@ exports.handler = async (event) => {
     // ceiling (an IPv6 /64); both fail closed.
     const ip = networkOf(clientIp(event));
     const token = bearerOf(headers);
-    const who = token ? await checkAgentToken(token) : null;
+    let who = null;
+    try {
+      who = token ? await checkAgentToken(token) : null;
+    } catch (err) {
+      // The database cannot be read: a 503 like a limiter outage, so the
+      // agent waits and tries again (a missing migration is still logged below).
+      if (missingMigrationOf(err)) throw err;
+      console.warn('learn-mcp token check failed:', err && err.message);
+      return httpJson(503, { error: 'Please try again in a minute.' });
+    }
     if (!who || who.expired) {
       const tooMany = await limit(LIMITS.mcpBadIp, `ip:${coarseNetworkOf(ip)}`, true);
       if (tooMany) return tooMany;
