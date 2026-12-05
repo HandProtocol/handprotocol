@@ -1,9 +1,15 @@
 // HAND Learn course API — accounts, saved progress, review pins, and
 // stuck-flag alerts for the course surface at /learn/.
 //
-// One POST endpoint, JSON body { action, ... }. Storage is Supabase
-// (command.course_* tables, see migration 042) via the service role.
-// Sessions are stateless HMAC tokens so no session table is needed.
+// One POST endpoint, JSON body { action, course?, v?, ... }. Storage is
+// Supabase (command.course_* tables, migrations 042 and 064) via the service
+// role. Sessions are stateless HMAC tokens so no session table is needed.
+//
+// More than one course: every action is scoped by `course` (a key in
+// learn/courses.json). A body without `course` comes from a tab left open on
+// the client from before, and means registry.legacyDefaultCourse. A body
+// without `v` also gets today's response shape (rows of that one course, no
+// course_key, no enrollments); the current client sends v: 2.
 //
 // Env vars (Netlify dashboard → Site settings → Environment):
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY        — required, storage
@@ -26,14 +32,59 @@ const core = require('../../learn/lib/core.js');
 // the source of the /learn/<key>/ pages); esbuild inlines the JSON.
 const registry = require('../../learn/courses.json');
 
-const COURSE = registry.courses.find((c) => c.key === registry.defaultCourse);
-const COURSE_KEY = COURSE.key;
-const COURSE_TITLE = COURSE.title;
-const LESSONS = Object.fromEntries(COURSE.modules.map((m) => [m.key, m.title]));
-const FINAL_LESSON = COURSE.final;
+// key -> { key, slug, title, short, lessons: { <module key>: title }, final, doors: { <door key>: label } }
+const COURSES = new Map(
+  registry.courses.map((c) => [
+    c.key,
+    {
+      key: c.key,
+      slug: c.slug,
+      title: c.title,
+      short: c.short,
+      lessons: Object.fromEntries(c.modules.map((m) => [m.key, m.title])),
+      final: c.final,
+      doors: Object.fromEntries((c.doors || []).map((d) => [d.key, d.label])),
+      baseline: c.baseline === true,
+    },
+  ])
+);
+const LEGACY_COURSE = COURSES.get(registry.legacyDefaultCourse);
+
+// Same rule as learn/lib/registry.mjs courseHomeUrl (a test keeps them equal):
+// /learn/ is the default course's home until two or more courses are live.
+function courseHomeUrl(course) {
+  const live = registry.courses.filter((c) => c.status === 'live').length;
+  return live < 2 && course.key === registry.defaultCourse ? '/learn/' : `/learn/${course.slug}/`;
+}
+
+// The course a request is about. A missing course is an old tab (the legacy
+// default); anything else must be a registry key. Returns null when unknown.
+function resolveCourse(body) {
+  if (body.course === undefined || body.course === null) return LEGACY_COURSE;
+  return typeof body.course === 'string' ? COURSES.get(body.course) || null : null;
+}
+
+// Coach payload and a summary for the coach view's course switcher.
+function courseSummaries() {
+  return registry.courses.map((c) => ({
+    key: c.key,
+    title: c.title,
+    short: c.short,
+    status: c.status,
+    final: c.final,
+    home: courseHomeUrl(c),
+    doors: c.doors || null,
+    modules: c.modules.map((m, i) => ({ key: m.key, title: m.title, num: String(i).padStart(2, '0') })),
+  }));
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const ANCHOR_RE = /^[a-z0-9][a-z0-9-]{0,120}$/i;
+const ANSWER_KEY_RE = /^[a-z0-9][a-z0-9_-]{0,40}$/i;
+const BASELINE_MAX_ANSWERS = 20;
+// Same cap as the course_enrollments.baseline check (migration 064), measured
+// the way Postgres measures it (core.jsonbBytes).
+const BASELINE_MAX_BYTES = 8192;
 
 // Durable limits via command.rate_take (_ratelimit.js). A cohort in one room
 // shares an IP, so the per-IP numbers leave plenty of room for a class.
@@ -206,26 +257,93 @@ function publicLearner(row) {
   };
 }
 
-async function loadState(learnerId) {
-  const [progress, pins] = await Promise.all([
+// What a learner has saved. ctx.v2 callers get every course (rows carry
+// course_key) plus their enrollments; older callers get the one course they
+// asked about, in exactly the shape the old client reads.
+async function loadState(learnerId, ctx) {
+  if (!ctx.v2) {
+    const [progress, pins] = await Promise.all([
+      sb(
+        `/course_progress?learner_id=eq.${learnerId}&course_key=eq.${ctx.course.key}` +
+          `&select=lesson_key,status,checkpoint,updated_at`
+      ),
+      sb(
+        `/course_pins?learner_id=eq.${learnerId}&course_key=eq.${ctx.course.key}` +
+          `&select=lesson_key,anchor,title,note,created_at,resolved_at&order=created_at.asc`
+      ),
+    ]);
+    return { progress: progress || [], pins: pins || [] };
+  }
+  const [progress, pins, enrollments] = await Promise.all([
     sb(
-      `/course_progress?learner_id=eq.${learnerId}&course_key=eq.${COURSE_KEY}` +
-        `&select=lesson_key,status,checkpoint,updated_at`
+      `/course_progress?learner_id=eq.${learnerId}` +
+        `&select=course_key,lesson_key,status,checkpoint,updated_at`
     ),
     sb(
-      `/course_pins?learner_id=eq.${learnerId}&course_key=eq.${COURSE_KEY}` +
-        `&select=lesson_key,anchor,title,note,created_at,resolved_at&order=created_at.asc`
+      `/course_pins?learner_id=eq.${learnerId}` +
+        `&select=course_key,lesson_key,anchor,title,note,created_at,resolved_at&order=created_at.asc`
+    ),
+    sb(
+      `/course_enrollments?learner_id=eq.${learnerId}` +
+        `&select=course_key,door,baseline,baseline_at,started_at,graduated_at`
     ),
   ]);
-  return { progress: progress || [], pins: pins || [] };
+  const byCourse = {};
+  for (const e of enrollments || []) {
+    byCourse[e.course_key] = {
+      door: e.door,
+      baseline: e.baseline,
+      baseline_at: e.baseline_at,
+      started_at: e.started_at,
+      graduated_at: e.graduated_at,
+    };
+  }
+  return { progress: progress || [], pins: pins || [], enrollments: byCourse };
 }
 
-async function loadProgressRow(learnerId, lesson) {
+async function loadProgressRow(learnerId, courseKey, lesson) {
   const rows = await sb(
-    `/course_progress?learner_id=eq.${learnerId}&course_key=eq.${COURSE_KEY}` +
+    `/course_progress?learner_id=eq.${learnerId}&course_key=eq.${courseKey}` +
       `&lesson_key=eq.${encodeURIComponent(lesson)}&select=status,checkpoint`
   );
   return rows && rows[0] ? rows[0] : null;
+}
+
+async function loadEnrollment(learnerId, courseKey) {
+  const rows = await sb(
+    `/course_enrollments?learner_id=eq.${learnerId}&course_key=eq.${courseKey}` +
+      `&select=door,baseline_at,started_at,graduated_at`
+  );
+  return rows && rows[0] ? rows[0] : null;
+}
+
+// Insert-or-update one enrollment. Only the fields given are written, so an
+// existing door, baseline or start date is kept. ignore: leave an existing row alone.
+function upsertEnrollment(learnerId, courseKey, fields, { ignore = false } = {}) {
+  return sb('/course_enrollments?on_conflict=learner_id,course_key', {
+    method: 'POST',
+    prefer: `resolution=${ignore ? 'ignore' : 'merge'}-duplicates,return=minimal`,
+    body: { learner_id: learnerId, course_key: courseKey, ...fields },
+  });
+}
+
+// A registry door key for this course; undefined when none was asked for.
+function parseDoor(value, course) {
+  if (value === undefined || value === null || value === '') return { ok: true, door: undefined };
+  if (typeof value === 'string' && Object.prototype.hasOwnProperty.call(course.doors, value)) {
+    return { ok: true, door: value };
+  }
+  return { ok: false };
+}
+
+// The code reached a table or check that migration 064 adds. Say so in the
+// logs in words an operator can act on; the caller still gets a plain 500.
+function missingMigration(err) {
+  const msg = String((err && err.message) || '');
+  if (/course_enrollments/.test(msg) && (err.status === 404 || /PGRST205|42P01|does not exist|schema cache/.test(msg))) {
+    return true;
+  }
+  return /23514/.test(msg) && /course_progress/.test(msg) && /status/.test(msg);
 }
 
 async function getLearner(learnerId) {
@@ -233,14 +351,14 @@ async function getLearner(learnerId) {
   return rows && rows[0] ? rows[0] : null;
 }
 
-function logEvent(learnerId, lesson, kind, detail) {
+function logEvent(learnerId, courseKey, lesson, kind, detail) {
   // Fire-and-forget: the activity stream must never break the main action.
   return sb('/course_events', {
     method: 'POST',
     prefer: 'return=minimal',
     body: {
       learner_id: learnerId,
-      course_key: COURSE_KEY,
+      course_key: courseKey,
       lesson_key: lesson || null,
       kind,
       detail: detail || null,
@@ -257,24 +375,29 @@ function touchLastSeen(learnerId) {
 }
 
 // ---------------------------------------------------------------- actions --
+// ctx = { course, v2 }: the resolved course and whether the caller reads the
+// v2 response shape (see loadState).
 
-async function actionSignup(body, ip) {
+async function actionSignup(body, ip, ctx) {
   // Honeypot: real form leaves "website" empty.
   if (clip(body.website, 10)) return json(200, { ok: true });
 
   const limited = await limit(LIMITS.signupIp, `ip:${ip}`, true);
   if (limited) return limited;
 
+  const course = ctx.course;
   const name = clip(body.name, 80);
   const email = clip(body.email, 160).toLowerCase();
   const passcode = String(body.passcode || '');
   const mode = body.mode === 'guided' ? 'guided' : 'solo';
+  const door = parseDoor(body.door, course);
 
   if (!name) return json(400, { error: 'Please tell us your name.' });
   if (!EMAIL_RE.test(email)) return json(400, { error: 'That email doesn’t look right.' });
   if (passcode.length < 6) {
     return json(400, { error: 'Pick a passcode of at least 6 characters.' });
   }
+  if (!door.ok) return json(400, { error: 'Unknown door.' });
 
   const existing = await sb(
     `/course_learners?email=eq.${encodeURIComponent(email)}&select=id`
@@ -290,14 +413,16 @@ async function actionSignup(body, ip) {
   });
   const learner = rows && rows[0];
   if (!learner) return json(500, { error: 'Could not create your account. Try again.' });
+  await upsertEnrollment(learner.id, course.key, door.door ? { door: door.door } : {});
 
-  await logEvent(learner.id, null, 'signup', { mode });
+  await logEvent(learner.id, course.key, null, 'signup', door.door ? { mode, door: door.door } : { mode });
   await notify('alerts', {
     title: '🎒 New course learner',
     lines: [
       `${escapeHtml(name)} · ${escapeHtml(email)}`,
       `Mode: ${mode === 'guided' ? 'guided (with a HAND human)' : 'solo self-serve'}`,
-      `Course: ${COURSE_TITLE}`,
+      `Course: ${escapeHtml(course.title)}`,
+      ...(door.door ? [`Door: ${escapeHtml(course.doors[door.door])}`] : []),
     ],
   });
   await sendEmail({
@@ -307,16 +432,16 @@ async function actionSignup(body, ip) {
     text:
       `${name} <${email}> just joined HAND Learn.\n\n` +
       `Mode: ${mode === 'guided' ? 'guided (with a HAND human)' : 'solo self-serve'}\n` +
-      `Course: ${COURSE_TITLE}\n` +
+      `Course: ${course.title}\n` +
       `Coach dashboard: https://handprotocol.org/learn/coach/\n`,
   });
   await sendEmail({
     to: email,
-    subject: `Welcome to HAND Learn: your ${COURSE.short} course`,
+    subject: `Welcome to HAND Learn: your ${course.short} course`,
     text:
       `Hi ${name},\n\n` +
-      `You're signed up for "${COURSE_TITLE}."\n\n` +
-      `Your course home: https://handprotocol.org/learn/\n` +
+      `You're signed up for "${course.title}."\n\n` +
+      `Your course home: https://handprotocol.org${courseHomeUrl(course)}\n` +
       `Sign in with this email and the passcode you chose. Your progress and\n` +
       `pinned review topics are saved automatically.\n\n` +
       `If you ever get stuck, press the "I'm stuck" button on any lesson.\n` +
@@ -324,15 +449,15 @@ async function actionSignup(body, ip) {
       `HAND Protocol\n`,
   });
 
+  const state = ctx.v2 ? await loadState(learner.id, ctx) : { progress: [], pins: [] };
   return json(200, {
     token: signToken(learner.id),
     learner: publicLearner(learner),
-    progress: [],
-    pins: [],
+    ...state,
   });
 }
 
-async function actionLogin(body, ip) {
+async function actionLogin(body, ip, ctx) {
   const email = clip(body.email, 160).toLowerCase();
   const passcode = String(body.passcode || '');
   const fail = () => json(401, { error: 'Email or passcode didn’t match.' });
@@ -348,41 +473,76 @@ async function actionLogin(body, ip) {
   if (!learner || !verifyPasscode(passcode, learner.passcode_hash)) return fail();
 
   await touchLastSeen(learner.id);
-  await logEvent(learner.id, null, 'login', null);
-  const state = await loadState(learner.id);
+  await logEvent(learner.id, ctx.course.key, null, 'login', null);
+  const state = await loadState(learner.id, ctx);
   return json(200, { token: signToken(learner.id), learner: publicLearner(learner), ...state });
 }
 
-async function actionMe(learner) {
+async function actionMe(learner, ctx) {
   await touchLastSeen(learner.id);
-  const state = await loadState(learner.id);
+  const state = await loadState(learner.id, ctx);
   return json(200, { learner: publicLearner(learner), ...state });
 }
 
-async function actionView(learner, body) {
+async function actionView(learner, body, ctx) {
+  const course = ctx.course;
   const lesson = String(body.lesson || '');
-  if (!LESSONS[lesson]) return json(400, { error: 'Unknown lesson.' });
+  if (!course.lessons[lesson]) return json(400, { error: 'Unknown lesson.' });
 
   await touchLastSeen(learner.id);
-  // Auto-start the lesson on first view so the coach view shows real position.
+  // Auto-start the lesson (and the course) on first view so the coach view
+  // shows real position.
+  await upsertEnrollment(learner.id, course.key, {}, { ignore: true });
   await sb('/course_progress?on_conflict=learner_id,course_key,lesson_key', {
     method: 'POST',
     prefer: 'resolution=ignore-duplicates,return=minimal',
-    body: { learner_id: learner.id, course_key: COURSE_KEY, lesson_key: lesson },
+    body: { learner_id: learner.id, course_key: course.key, lesson_key: lesson },
   });
-  await logEvent(learner.id, lesson, 'lesson_view', null);
+  await logEvent(learner.id, course.key, lesson, 'lesson_view', null);
   return json(200, { ok: true });
 }
 
-async function actionProgress(learner, body) {
+// Finishing a course's final module: once per course, with an alert. The
+// legacy course also keeps writing course_learners.graduated_at (the old
+// client and the old coach view read it).
+async function graduate(learner, course, lesson) {
+  const legacy = course.key === LEGACY_COURSE.key;
+  const enrollment = await loadEnrollment(learner.id, course.key);
+  if (enrollment && enrollment.graduated_at) return;
+  if (legacy && learner.graduated_at) {
+    // Graduated before 064 was applied: carry the date over, no second alert.
+    await upsertEnrollment(learner.id, course.key, { graduated_at: learner.graduated_at });
+    return;
+  }
+  const now = new Date().toISOString();
+  await upsertEnrollment(learner.id, course.key, { graduated_at: now, updated_at: now });
+  if (legacy) {
+    await sb(`/course_learners?id=eq.${learner.id}`, {
+      method: 'PATCH',
+      prefer: 'return=minimal',
+      body: { graduated_at: now },
+    });
+  }
+  await logEvent(learner.id, course.key, lesson, 'graduated', null);
+  await notify('alerts', {
+    title: '🎓 Course graduate!',
+    lines: [
+      `${escapeHtml(learner.name)} · ${escapeHtml(learner.email)}`,
+      `Finished: ${escapeHtml(course.title)}`,
+    ],
+  });
+}
+
+async function actionProgress(learner, body, ctx) {
+  const course = ctx.course;
   const lesson = String(body.lesson || '');
-  if (!LESSONS[lesson]) return json(400, { error: 'Unknown lesson.' });
+  if (!course.lessons[lesson]) return json(400, { error: 'Unknown lesson.' });
   // "stuck" has its own action so the human alert always goes out.
   if (body.status === 'stuck' || core.nextStatus(null, body.status) === null) {
     return json(400, { error: 'Unknown status.' });
   }
 
-  const prev = await loadProgressRow(learner.id, lesson);
+  const prev = await loadProgressRow(learner.id, course.key, lesson);
   const prevStatus = prev ? prev.status : null;
   const status = core.nextStatus(prevStatus, body.status);
 
@@ -395,12 +555,15 @@ async function actionProgress(learner, body) {
 
   const row = {
     learner_id: learner.id,
-    course_key: COURSE_KEY,
+    course_key: course.key,
     lesson_key: lesson,
     status,
     updated_at: new Date().toISOString(),
   };
   if (checkpoint !== undefined) row.checkpoint = checkpoint;
+  // A save can arrive without a view first (progress made signed out, synced
+  // after signing in), so it enrolls too.
+  await upsertEnrollment(learner.id, course.key, {}, { ignore: true });
   await sb('/course_progress?on_conflict=learner_id,course_key,lesson_key', {
     method: 'POST',
     prefer: 'resolution=merge-duplicates,return=minimal',
@@ -409,45 +572,37 @@ async function actionProgress(learner, body) {
   await touchLastSeen(learner.id);
 
   if (status === 'complete' && prevStatus !== 'complete') {
-    await logEvent(learner.id, lesson, 'complete', null);
+    await logEvent(learner.id, course.key, lesson, 'complete', null);
     await notify('activity', {
       title: `📗 Course progress · ${escapeHtml(learner.name)}`,
-      lines: [`Completed: ${escapeHtml(LESSONS[lesson])}`],
+      lines: [`Completed: ${escapeHtml(course.lessons[lesson])}`, `Course: ${escapeHtml(course.title)}`],
     });
-    if (lesson === FINAL_LESSON && !learner.graduated_at) {
-      await sb(`/course_learners?id=eq.${learner.id}`, {
-        method: 'PATCH',
-        prefer: 'return=minimal',
-        body: { graduated_at: new Date().toISOString() },
-      });
-      await logEvent(learner.id, lesson, 'graduated', null);
-      await notify('alerts', {
-        title: '🎓 Course graduate!',
-        lines: [
-          `${escapeHtml(learner.name)} · ${escapeHtml(learner.email)}`,
-          `Finished: ${COURSE_TITLE}`,
-        ],
-      });
+    if (lesson === course.final) await graduate(learner, course, lesson);
+  } else {
+    if (status === 'skipped' && prevStatus !== 'skipped') {
+      await logEvent(learner.id, course.key, lesson, 'skipped', null);
     }
-  } else if (prevStatus === 'stuck' && status !== 'stuck') {
-    await logEvent(learner.id, lesson, 'unstuck', null);
+    if (prevStatus === 'stuck' && status !== 'stuck') {
+      await logEvent(learner.id, course.key, lesson, 'unstuck', null);
+    }
   }
 
-  const state = await loadState(learner.id);
+  const state = await loadState(learner.id, ctx);
   return json(200, { ok: true, ...state });
 }
 
-async function actionStuck(learner, body) {
+async function actionStuck(learner, body, ctx) {
+  const course = ctx.course;
   const lesson = String(body.lesson || '');
-  if (!LESSONS[lesson]) return json(400, { error: 'Unknown lesson.' });
+  if (!course.lessons[lesson]) return json(400, { error: 'Unknown lesson.' });
   const note = clip(body.note, 2000);
 
   // Merge the note into the saved checkpoint (answers stay) and leave a
   // complete module complete, so a later pass never re-sends "Completed".
-  const prev = await loadProgressRow(learner.id, lesson);
+  const prev = await loadProgressRow(learner.id, course.key, lesson);
   const row = {
     learner_id: learner.id,
-    course_key: COURSE_KEY,
+    course_key: course.key,
     lesson_key: lesson,
     status: core.nextStatus(prev ? prev.status : null, 'stuck'),
     updated_at: new Date().toISOString(),
@@ -463,30 +618,33 @@ async function actionStuck(learner, body) {
     // still goes to the event log and the Telegram alert below.
     console.warn('learn-api stuck: checkpoint over cap, note not merged', merged.bytes);
   }
+  await upsertEnrollment(learner.id, course.key, {}, { ignore: true });
   await sb('/course_progress?on_conflict=learner_id,course_key,lesson_key', {
     method: 'POST',
     prefer: 'resolution=merge-duplicates,return=minimal',
     body: row,
   });
   await touchLastSeen(learner.id);
-  await logEvent(learner.id, lesson, 'stuck', note ? { note } : null);
+  await logEvent(learner.id, course.key, lesson, 'stuck', note ? { note } : null);
   await notify('alerts', {
     title: '🆘 Course learner is stuck',
     lines: [
       `${escapeHtml(learner.name)} · ${escapeHtml(learner.email)}`,
-      `Lesson: ${escapeHtml(LESSONS[lesson])}`,
+      `Course: ${escapeHtml(course.title)}`,
+      `Lesson: ${escapeHtml(course.lessons[lesson])}`,
       note ? `“${escapeHtml(note.slice(0, 400))}”` : '(no note left)',
       'They were told a human will reach out.',
     ],
   });
 
-  const state = await loadState(learner.id);
+  const state = await loadState(learner.id, ctx);
   return json(200, { ok: true, ...state });
 }
 
-async function actionPin(learner, body) {
+async function actionPin(learner, body, ctx) {
+  const course = ctx.course;
   const lesson = String(body.lesson || '');
-  if (!LESSONS[lesson]) return json(400, { error: 'Unknown lesson.' });
+  if (!course.lessons[lesson]) return json(400, { error: 'Unknown lesson.' });
   const anchor = clip(body.anchor, 120);
   if (!ANCHOR_RE.test(anchor)) return json(400, { error: 'Bad section anchor.' });
 
@@ -495,7 +653,7 @@ async function actionPin(learner, body) {
     prefer: 'resolution=merge-duplicates,return=minimal',
     body: {
       learner_id: learner.id,
-      course_key: COURSE_KEY,
+      course_key: course.key,
       lesson_key: lesson,
       anchor,
       title: clip(body.title, 200) || null,
@@ -503,28 +661,104 @@ async function actionPin(learner, body) {
       resolved_at: null,
     },
   });
-  await logEvent(learner.id, lesson, 'pin', { anchor });
-  const state = await loadState(learner.id);
+  await logEvent(learner.id, course.key, lesson, 'pin', { anchor });
+  const state = await loadState(learner.id, ctx);
   return json(200, { ok: true, ...state });
 }
 
-async function actionUnpin(learner, body) {
+async function actionUnpin(learner, body, ctx) {
+  const course = ctx.course;
   const lesson = String(body.lesson || '');
   const anchor = clip(body.anchor, 120);
-  if (!LESSONS[lesson] || !ANCHOR_RE.test(anchor)) {
+  if (!course.lessons[lesson] || !ANCHOR_RE.test(anchor)) {
     return json(400, { error: 'Bad pin reference.' });
   }
   await sb(
-    `/course_pins?learner_id=eq.${learner.id}&course_key=eq.${COURSE_KEY}` +
+    `/course_pins?learner_id=eq.${learner.id}&course_key=eq.${course.key}` +
       `&lesson_key=eq.${encodeURIComponent(lesson)}&anchor=eq.${encodeURIComponent(anchor)}`,
     { method: 'PATCH', prefer: 'return=minimal', body: { resolved_at: new Date().toISOString() } }
   );
-  await logEvent(learner.id, lesson, 'unpin', { anchor });
-  const state = await loadState(learner.id);
+  await logEvent(learner.id, course.key, lesson, 'unpin', { anchor });
+  const state = await loadState(learner.id, ctx);
   return json(200, { ok: true, ...state });
 }
 
-async function actionCoach(body, ip) {
+// Joins a course (or changes the door into it). No email: one account, and
+// the daily email cap is shared with every other form on the site.
+async function actionEnroll(learner, body, ctx) {
+  const course = ctx.course;
+  const door = parseDoor(body.door, course);
+  if (!door.ok) return json(400, { error: 'Unknown door.' });
+
+  const prev = await loadEnrollment(learner.id, course.key);
+  const fields = { updated_at: new Date().toISOString() };
+  if (door.door) fields.door = door.door;
+  await upsertEnrollment(learner.id, course.key, fields);
+  await touchLastSeen(learner.id);
+
+  const doorChanged = !!(prev && door.door && door.door !== prev.door);
+  if (!prev || doorChanged) {
+    await logEvent(learner.id, course.key, null, prev ? 'door' : 'enroll', door.door ? { door: door.door } : null);
+    const doorText = door.door ? ` (${escapeHtml(course.doors[door.door])})` : '';
+    await notify('activity', {
+      title: `📘 Course ${prev ? 'door' : 'enrollment'} · ${escapeHtml(learner.name)}`,
+      lines: [`${prev ? 'Door changed' : 'Joined'}: ${escapeHtml(course.title)}${doorText}`],
+    });
+  }
+
+  const state = await loadState(learner.id, ctx);
+  return json(200, { ok: true, ...state });
+}
+
+function isAnswerValue(v) {
+  if (v === null || typeof v === 'boolean') return true;
+  if (typeof v === 'number') return Number.isFinite(v);
+  if (typeof v === 'string') return v.length <= 500;
+  return Array.isArray(v) && v.length <= 20 && v.every((x) => typeof x === 'string' && x.length <= 200);
+}
+
+// The start-of-course answers: { answers: { <key>: value }, known: [module keys],
+// start: module key }. Stored on the enrollment; the UI comes in a later phase.
+async function actionBaseline(learner, body, ctx) {
+  const course = ctx.course;
+  if (!course.baseline) return json(400, { error: 'This course has no baseline.' });
+
+  const answers = body.answers;
+  if (!answers || typeof answers !== 'object' || Array.isArray(answers)) {
+    return json(400, { error: 'Baseline answers are missing.' });
+  }
+  const keys = Object.keys(answers);
+  if (keys.length > BASELINE_MAX_ANSWERS) return json(400, { error: 'Too many baseline answers.' });
+  if (!keys.every((k) => ANSWER_KEY_RE.test(k) && isAnswerValue(answers[k]))) {
+    return json(400, { error: 'Bad baseline answer.' });
+  }
+  const known = body.known === undefined || body.known === null ? [] : body.known;
+  if (
+    !Array.isArray(known) ||
+    !known.every((k) => typeof k === 'string' && course.lessons[k]) ||
+    new Set(known).size !== known.length
+  ) {
+    return json(400, { error: 'Unknown module in known.' });
+  }
+  const start = body.start === undefined || body.start === null ? null : body.start;
+  if (start !== null && !(typeof start === 'string' && course.lessons[start])) {
+    return json(400, { error: 'Unknown start module.' });
+  }
+  const baseline = { answers, known, start };
+  if (core.jsonbBytes(baseline) > BASELINE_MAX_BYTES) {
+    return json(400, { error: 'Baseline data is too large.' });
+  }
+
+  const now = new Date().toISOString();
+  await upsertEnrollment(learner.id, course.key, { baseline, baseline_at: now, updated_at: now });
+  await touchLastSeen(learner.id);
+  await logEvent(learner.id, course.key, null, 'baseline', { start, known: known.length });
+
+  const state = await loadState(learner.id, ctx);
+  return json(200, { ok: true, ...state });
+}
+
+async function actionCoach(body, ip, ctx) {
   const expected = env('LEARN_COACH_PASSWORD');
   if (!expected) {
     return json(503, {
@@ -539,24 +773,36 @@ async function actionCoach(body, ip) {
     return json(401, { error: 'Wrong password.' });
   }
 
-  const [learners, progress, pins, events] = await Promise.all([
+  const course = ctx.course;
+  // An open coach tab from before (no course in its request) keeps today's
+  // unfiltered event feed; a request naming a course gets that course's events.
+  const eventFilter = body.course == null ? '' : `course_key=eq.${course.key}&`;
+  const [learners, progress, pins, events, enrollments] = await Promise.all([
     sb(
       '/course_learners?select=id,name,email,mode,created_at,last_seen_at,graduated_at' +
         '&order=created_at.desc&limit=500'
     ),
-    sb(`/course_progress?course_key=eq.${COURSE_KEY}&select=learner_id,lesson_key,status,checkpoint,updated_at`),
+    sb(`/course_progress?course_key=eq.${course.key}&select=learner_id,course_key,lesson_key,status,checkpoint,updated_at`),
     sb(
-      `/course_pins?course_key=eq.${COURSE_KEY}` +
-        '&select=learner_id,lesson_key,anchor,title,note,created_at,resolved_at&order=created_at.desc&limit=1000'
+      `/course_pins?course_key=eq.${course.key}` +
+        '&select=learner_id,course_key,lesson_key,anchor,title,note,created_at,resolved_at&order=created_at.desc&limit=1000'
     ),
     sb(
-      '/course_events?select=learner_id,lesson_key,kind,detail,created_at' +
+      `/course_events?${eventFilter}select=learner_id,course_key,lesson_key,kind,detail,created_at` +
         '&order=created_at.desc&limit=300'
+    ),
+    sb(
+      '/course_enrollments?select=learner_id,course_key,door,baseline,baseline_at,started_at,graduated_at' +
+        '&order=started_at.desc&limit=2000'
     ),
   ]);
   return json(200, {
-    lessons: LESSONS,
+    // Kept for a coach tab still running the old client (lesson key -> title).
+    lessons: course.lessons,
+    course: course.key,
+    courses: courseSummaries(),
     learners: learners || [],
+    enrollments: enrollments || [],
     progress: progress || [],
     pins: pins || [],
     events: events || [],
@@ -578,13 +824,17 @@ exports.handler = async (event) => {
   } catch (_) {
     return json(400, { error: 'Bad JSON.' });
   }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, { error: 'Bad JSON.' });
   const action = String(body.action || '');
   const ip = clientIp(event);
+  const course = resolveCourse(body);
+  if (!course) return json(400, { error: 'Unknown course.' });
+  const ctx = { course, v2: Number(body.v) >= 2 };
 
   try {
-    if (action === 'signup') return await actionSignup(body, ip);
-    if (action === 'login') return await actionLogin(body, ip);
-    if (action === 'coach') return await actionCoach(body, ip);
+    if (action === 'signup') return await actionSignup(body, ip, ctx);
+    if (action === 'login') return await actionLogin(body, ip, ctx);
+    if (action === 'coach') return await actionCoach(body, ip, ctx);
 
     // Everything else needs a valid session token.
     const learnerId = verifyToken(body.token);
@@ -592,16 +842,26 @@ exports.handler = async (event) => {
     const learner = await getLearner(learnerId);
     if (!learner) return json(401, { error: 'Please sign in again.' });
 
-    if (action === 'me') return await actionMe(learner);
-    if (action === 'view') return await actionView(learner, body);
-    if (action === 'progress') return await actionProgress(learner, body);
-    if (action === 'stuck') return await actionStuck(learner, body);
-    if (action === 'pin') return await actionPin(learner, body);
-    if (action === 'unpin') return await actionUnpin(learner, body);
+    if (action === 'me') return await actionMe(learner, ctx);
+    if (action === 'view') return await actionView(learner, body, ctx);
+    if (action === 'progress') return await actionProgress(learner, body, ctx);
+    if (action === 'stuck') return await actionStuck(learner, body, ctx);
+    if (action === 'pin') return await actionPin(learner, body, ctx);
+    if (action === 'unpin') return await actionUnpin(learner, body, ctx);
+    if (action === 'enroll') return await actionEnroll(learner, body, ctx);
+    if (action === 'baseline') return await actionBaseline(learner, body, ctx);
 
     return json(400, { error: 'Unknown action.' });
   } catch (err) {
-    console.error('learn-api error:', err);
+    if (missingMigration(err)) {
+      console.error(
+        'learn-api: the database is missing migration 064 (command.course_enrollments or the ' +
+          'skipped status). Apply command/supabase/migrations/064_course_multi.sql before this code.',
+        err.message
+      );
+    } else {
+      console.error('learn-api error:', err);
+    }
     return json(500, { error: 'Something went wrong on our side. Try again in a minute.' });
   }
 };

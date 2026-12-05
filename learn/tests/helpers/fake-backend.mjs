@@ -30,6 +30,16 @@ const CLEARED_ENV = ['DEMOS_PITCH_PASSWORD'];
 // Mirrors course_progress_status_check (migration 064); migration.test.mjs keeps them equal.
 export const STATUS_CHECK = ['in_progress', 'complete', 'stuck', 'skipped'];
 
+// How Postgres prints jsonb (a space after ':' and ','), written separately
+// from core.jsonbBytes so the fake checks the API's cap independently.
+function jsonbText(v) {
+  if (Array.isArray(v)) return `[${v.map(jsonbText).join(', ')}]`;
+  if (v && typeof v === 'object') {
+    return `{${Object.entries(v).map(([k, x]) => `${JSON.stringify(k)}: ${jsonbText(x)}`).join(', ')}}`;
+  }
+  return JSON.stringify(v);
+}
+
 function nowIso() {
   return new Date().toISOString();
 }
@@ -54,6 +64,10 @@ function defaultsFor(table, seq) {
       };
     case 'course_events':
       return { id: seq, created_at: now, lesson_key: null, detail: null };
+    case 'course_enrollments':
+      return {
+        door: null, baseline: null, baseline_at: null, started_at: now, graduated_at: null, updated_at: now,
+      };
     default:
       throw new Error(`fake supabase: unknown table ${table}`);
   }
@@ -96,7 +110,9 @@ function respond(status, body) {
 
 export function createBackend() {
   const backend = {
-    tables: { course_learners: [], course_progress: [], course_pins: [], course_events: [] },
+    // Delete a table (delete backend.tables.course_enrollments) to play a
+    // database where migration 064 has not been applied yet.
+    tables: { course_learners: [], course_progress: [], course_pins: [], course_events: [], course_enrollments: [] },
     telegram: [],
     emails: [],
     rateCalls: [],
@@ -114,6 +130,18 @@ export function createBackend() {
     if (table === 'course_progress' && !STATUS_CHECK.includes(row.status)) {
       return respond(400, { code: '23514', message: `status check violated: ${row.status}` });
     }
+    // The course_enrollments checks from migration 064.
+    if (table === 'course_enrollments') {
+      if (!/^[a-z0-9][a-z0-9-]{0,40}$/.test(row.course_key)) {
+        return respond(400, { code: '23514', message: 'course_enrollments course_key check violated' });
+      }
+      if (row.door != null && !/^[a-z][a-z0-9-]{0,30}$/.test(row.door)) {
+        return respond(400, { code: '23514', message: 'course_enrollments door check violated' });
+      }
+      if (row.baseline != null && Buffer.byteLength(jsonbText(row.baseline)) > 8192) {
+        return respond(400, { code: '23514', message: 'course_enrollments baseline check violated' });
+      }
+    }
     return null;
   }
 
@@ -123,7 +151,12 @@ export function createBackend() {
     if (forced) return respond(forced, { message: 'forced failure' });
 
     const rows = backend.tables[table];
-    if (!rows) return respond(404, { message: `no table ${table}` });
+    if (!rows) {
+      return respond(404, {
+        code: 'PGRST205',
+        message: `Could not find the table 'command.${table}' in the schema cache`,
+      });
+    }
     const q = parseQuery(search);
     const prefer = String(headers.Prefer || '');
 
@@ -218,7 +251,9 @@ export function createBackend() {
 
 // Installs fake env + fetch, loads a fresh copy of learn-api.js, and returns
 // helpers. Call restore() in an after/afterEach hook.
-export function setup({ env = {} } = {}) {
+//   registry  a learn/courses.json object to load the API with instead of the
+//             real file (helpers/fixture-registry.mjs builds one with two courses)
+export function setup({ env = {}, registry } = {}) {
   const savedEnv = {};
   const allKeys = new Set([...Object.keys(FAKE_ENV), ...CLEARED_ENV, ...Object.keys(env)]);
   for (const k of allKeys) savedEnv[k] = process.env[k];
@@ -238,7 +273,9 @@ export function setup({ env = {} } = {}) {
   console.warn = (...a) => logs.push(['warn', a.map(String).join(' ')]);
   console.error = (...a) => logs.push(['error', a.map(String).join(' ')]);
 
-  const api = loadCjs(API_FILE);
+  const cache = new Map();
+  if (registry) cache.set(path.join(REPO, 'learn/courses.json'), { exports: registry });
+  const api = loadCjs(API_FILE, cache);
 
   async function call(body, { ip = '203.0.113.7', method = 'POST', raw } = {}) {
     const res = await api.handler({

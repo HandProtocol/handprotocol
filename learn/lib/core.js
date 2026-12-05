@@ -67,6 +67,31 @@
     return checkpoint == null ? 0 : utf8Bytes(JSON.stringify(checkpoint));
   }
 
+  // Postgres prints jsonb with a space after every ':' and ',' between
+  // members, so octet_length(value::text) is larger than JSON.stringify.
+  // A size check in SQL (course_enrollments.baseline) is measured this way.
+  function jsonbText(value) {
+    if (Array.isArray(value)) {
+      var items = [];
+      for (var i = 0; i < value.length; i++) items.push(jsonbText(value[i] === undefined ? null : value[i]));
+      return '[' + items.join(', ') + ']';
+    }
+    if (isPlainObject(value)) {
+      var parts = [];
+      for (var k in value) {
+        if (Object.prototype.hasOwnProperty.call(value, k) && value[k] !== undefined) {
+          parts.push(JSON.stringify(k) + ': ' + jsonbText(value[k]));
+        }
+      }
+      return '{' + parts.join(', ') + '}';
+    }
+    return JSON.stringify(value === undefined ? null : value);
+  }
+
+  function jsonbBytes(value) {
+    return value == null ? 0 : utf8Bytes(jsonbText(value));
+  }
+
   // Shallow merge of a checkpoint write into the stored checkpoint.
   // Only CHECKPOINT_KEYS are taken from `patch`; keys already stored are
   // kept. A patch that is not a plain object adds nothing.
@@ -173,6 +198,7 @@
     isStatus: isStatus,
     nextStatus: nextStatus,
     checkpointBytes: checkpointBytes,
+    jsonbBytes: jsonbBytes,
     mergeCheckpoint: mergeCheckpoint,
     gradeCheckpoint: gradeCheckpoint,
     queueProgress: queueProgress
