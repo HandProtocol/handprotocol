@@ -376,6 +376,24 @@ describe('coach', () => {
     assert.deepEqual(fxEnrolled.map((e) => [e.learner_id, e.door]), [[b.learner.id, 'owner']]);
     assert.equal(res.json.enrollments.filter((e) => e.course_key === LEGACY).length, 2);
   });
+  test('carries what the Phase 3 coach view reads: baseline with its date, test-out and skipped rows', async (t) => {
+    const h = withApi(t);
+    const b = await h.signup({ name: 'Bo' });
+    await h.call({ action: 'baseline', v: 2, course: FX, answers: { b1: 'a', b2: 'no' }, known: ['start'], start: 'wrap-up', token: b.token });
+    await h.call({ action: 'progress', v: 2, course: FX, lesson: 'start', status: 'complete', checkpoint: { quiz: { q1: 'a', q2: 'b' }, tasks_done: 0, via: 'testout' }, token: b.token });
+    await h.call({ action: 'progress', v: 2, course: FX, lesson: 'wrap-up', status: 'skipped', token: b.token });
+    await h.call({ action: 'progress', v: 2, course: FX, lesson: 'wrap-up', checkpoint: { known: ['last-idea'] }, token: b.token });
+    const res = await h.call({ action: 'coach', v: 2, course: FX, password: 'fake-coach-password' });
+    assert.equal(res.status, 200);
+    const enr = res.json.enrollments.find((e) => e.learner_id === b.learner.id && e.course_key === FX);
+    assert.deepEqual(enr.baseline, { answers: { b1: 'a', b2: 'no' }, known: ['start'], start: 'wrap-up' });
+    assert.ok(enr.baseline_at);
+    const rows = Object.fromEntries(res.json.progress.map((p) => [p.lesson_key, p]));
+    assert.equal(rows.start.status, 'complete');
+    assert.equal(rows.start.checkpoint.via, 'testout');
+    assert.equal(rows['wrap-up'].status, 'skipped', 'a known-sections save keeps the skip');
+    assert.deepEqual(rows['wrap-up'].checkpoint, { known: ['last-idea'] });
+  });
   test('course homes in the payload follow the same rule as the build', async (t) => {
     for (const live of [false, true]) {
       const h = setup({ registry: fixtureRegistry({ live }) });

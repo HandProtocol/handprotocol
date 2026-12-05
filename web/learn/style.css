@@ -282,6 +282,52 @@ a:hover { color: var(--color-accent-action-hover); }
 }
 .module-card.is-active .module-card__state { color: var(--color-accent-hover); }
 .module-card.is-stuck .module-card__state { color: var(--color-rose); }
+/* Skipped reads as "not done, not forgotten": an open, dashed number. */
+.module-card.is-skipped .module-card__num {
+  background: var(--color-bg); border: 1px dashed var(--color-border-strong);
+}
+.module-card.is-known .module-card__state { color: var(--color-teal-dark); }
+
+/* ------------------------------------------------------------- start here -- */
+
+.baseline { padding-top: 40px; }
+.baseline__card {
+  max-width: var(--container-doc);
+  background: var(--color-bg-warm); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); padding: 26px 24px;
+}
+.baseline__card h2 {
+  font-size: clamp(1.35rem, 2.6vw, 1.75rem); letter-spacing: -0.02em; margin: 8px 0 10px;
+}
+.baseline__card h3 { font-size: 1.125rem; margin-bottom: 12px; }
+.baseline__intro { color: var(--color-text-secondary); line-height: 1.7; margin-bottom: 10px; }
+.baseline__privacy, .baseline__note { font-size: 0.875rem; color: var(--color-text-muted); margin-bottom: 16px; }
+.baseline__form { margin-top: 6px; }
+.baseline__q { border: 0; padding: 0; margin: 0 0 22px; }
+.baseline__q legend { font-weight: 600; margin-bottom: 8px; line-height: 1.5; }
+.baseline__q label {
+  display: flex; align-items: center; gap: 12px; min-height: 44px;
+  padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 1rem;
+  color: var(--color-text-secondary);
+}
+.baseline__q label:has(input:checked) { background: var(--color-accent-light); color: var(--color-text); }
+.baseline__q input { width: 20px; height: 20px; flex: none; accent-color: var(--color-accent-action); }
+.baseline__result:focus { outline: none; }
+.baseline__lead { margin-bottom: 16px; color: var(--color-text-secondary); }
+.baseline__list { list-style: none; margin: 0 0 16px; }
+.baseline__list li {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--color-border-light); font-size: 0.9375rem;
+}
+.baseline__list a { color: var(--color-text); }
+.chip {
+  font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+  border-radius: 99px; padding: 3px 10px;
+}
+.chip--known { background: var(--color-teal-light); color: var(--color-teal-dark); }
+.chip--start { background: var(--color-accent-light); color: var(--color-accent-hover); }
+.chip--learn { background: var(--color-bg-alt); color: var(--color-text-muted); }
 
 /* --------------------------------------------------------------- lessons -- */
 
@@ -306,6 +352,58 @@ a:hover { color: var(--color-accent-action-hover); }
 .lesson-status.is-visible { display: inline-block; }
 .lesson-status--complete { background: var(--color-teal-light); color: var(--color-teal-dark); }
 .lesson-status--stuck { background: var(--color-rose-light); color: var(--color-rose); }
+.lesson-status--skipped { background: var(--color-bg-alt); color: var(--color-text-secondary); }
+
+/* Skip ahead: the skip bar and "On this page", above the lesson body. */
+.lesson-tools { padding-top: 22px; }
+.skip-bar {
+  background: var(--color-bg-alt); border: 1px solid var(--color-border-light);
+  border-radius: var(--radius); padding: 14px 16px;
+}
+.skip-bar__lead { font-size: 0.875rem; color: var(--color-text-secondary); margin-bottom: 10px; }
+.skip-bar__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.skip-bar__status { font-size: 0.875rem; color: var(--color-text); margin-top: 10px; }
+.skip-bar__status:empty { display: none; }
+.skip-bar__status a { font-weight: 600; }
+.section-list { margin-top: 10px; }
+.section-list summary {
+  cursor: pointer; padding: 10px 2px;
+  font-family: var(--font-mono); font-size: 0.75rem; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted);
+}
+.section-list ol { list-style: none; display: grid; gap: 2px; margin: 2px 0 4px; }
+.section-list a {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  padding: 8px 10px; border-radius: 8px;
+  font-size: 0.9063rem; color: var(--color-text-secondary);
+}
+.section-list a:hover { background: var(--color-bg-alt); color: var(--color-text); }
+.section-list a[aria-current] { background: var(--color-accent-light); color: var(--color-text); font-weight: 600; }
+.section-list__mark {
+  font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 700; white-space: nowrap;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-teal-dark);
+}
+.skip-bar :focus-visible, .section-list :focus-visible, .section-tools :focus-visible,
+.baseline__card :focus-visible, .lesson-video :focus-visible {
+  outline: 2px solid var(--color-accent-action); outline-offset: 2px;
+}
+
+/* "I know this": a known section folds to its heading until opened. */
+.section-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 16px; }
+.section-tools .btn[aria-pressed="true"] {
+  background: var(--color-teal-light); border-color: transparent; color: var(--color-teal-dark);
+}
+.lesson section.is-collapsed { margin-bottom: 26px; }
+.lesson section.is-collapsed > :not(.section-head):not(.section-tools):not(.pin-btn) { display: none; }
+
+.lesson-video { padding-top: 22px; }
+.lesson-video video {
+  display: block; width: 100%; aspect-ratio: 16 / 9;
+  background: var(--color-bg-cta); border-radius: var(--radius);
+}
+.lesson-video__transcript { margin-top: 10px; font-size: 0.9375rem; color: var(--color-text-secondary); }
+.lesson-video__transcript summary { cursor: pointer; padding: 10px 2px; font-weight: 600; color: var(--color-text); }
+.lesson-video__transcript p { margin-bottom: 10px; line-height: 1.7; }
 
 .lesson { padding-top: 26px; padding-bottom: 60px; }
 .lesson section { margin-bottom: 44px; position: relative; }
@@ -600,6 +698,14 @@ a:hover { color: var(--color-accent-action-hover); }
 .mod-dot--complete { background: var(--color-teal-light); color: var(--color-teal-dark); border-color: transparent; }
 .mod-dot--active { background: var(--color-accent-light); color: var(--color-accent-hover); border-color: transparent; }
 .mod-dot--stuck { background: var(--color-rose-light); color: var(--color-rose); border-color: transparent; }
+.mod-dot--testout { background: var(--color-bg); color: var(--color-teal-dark); border-color: var(--color-teal-dark); }
+.mod-dot--skipped { background: var(--color-bg); border: 1px dashed var(--color-border-strong); }
+.dot-legend {
+  display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 14px;
+  font-size: 0.8125rem; color: var(--color-text-secondary);
+}
+.dot-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.dot-legend .mod-dot { width: 16px; height: 16px; border-radius: 5px; }
 
 .learner-card__detail { font-size: 0.8438rem; color: var(--color-text-secondary); margin-top: 8px; }
 .learner-card__detail strong { color: var(--color-text); }
@@ -639,7 +745,8 @@ a:hover { color: var(--color-accent-action-hover); }
 
 @media (max-width: 640px) {
   .module-card { grid-template-columns: 44px 1fr; }
-  .module-card__state { display: none; }
+  /* Under the description on a phone, so skipped and known still show. */
+  .module-card__state { grid-column: 2; white-space: normal; }
   .lesson-nav { flex-direction: column; }
   .lesson-nav a { max-width: none; }
   .lesson-nav a.lesson-nav--next { text-align: left; }
@@ -658,6 +765,8 @@ a:hover { color: var(--color-accent-action-hover); }
   /* Comfortable thumb targets for the touch-first interactions. */
   .prompt-card__copy { padding: 9px 14px; }
   .pin-btn { width: 40px; height: 40px; }
+  .skip-bar .btn, .section-tools .btn { min-height: 44px; }
+  .section-list a { padding-top: 11px; padding-bottom: 11px; }
   .footer a { display: inline-block; padding: 8px 2px; }
   .lesson-header__crumbs a { padding: 10px 2px; }
 }

@@ -22,7 +22,9 @@ const LEARNER = { id: 'learner-1', name: 'Test Learner', email: 't@example.com',
 function stubEl(extra = {}) {
   const classes = new Set();
   const handlers = {};
+  const attrs = {};
   return {
+    attrs,
     style: {},
     textContent: '',
     className: '',
@@ -34,8 +36,9 @@ function stubEl(extra = {}) {
       contains: (c) => classes.has(c),
       has: (c) => classes.has(c),
     },
-    setAttribute() {},
-    getAttribute: () => null,
+    setAttribute(k, v) { attrs[k] = String(v); },
+    getAttribute: (k) => (k in attrs ? attrs[k] : null),
+    hasAttribute: (k) => k in attrs,
     appendChild() {},
     addEventListener(type, fn) { handlers[type] = fn; },
     querySelector: () => null,
@@ -56,9 +59,11 @@ async function settle() {
 
 // Boots learn.js on a page. `responses` is (body) => { status, json } or throws.
 function bootPage({
-  storage, bodyAttrs = {}, selectors = {}, respond, withCore = true, withRegistry = true, registryJs = REGISTRY_JS,
+  storage, bodyAttrs = {}, selectors = {}, selectorsAll = {}, respond, withCore = true, withRegistry = true,
+  registryJs = REGISTRY_JS,
 }) {
   const calls = [];
+  const created = [];
   const toasts = [];
   const docHandlers = {};
   const headScripts = [];
@@ -71,8 +76,9 @@ function bootPage({
     head: { appendChild(s) { headScripts.push(s); } },
     addEventListener(type, fn) { docHandlers[type] = fn; },
     querySelector: (sel) => selectors[sel] || null,
-    querySelectorAll: () => [],
-    createElement: () => stubEl(),
+    querySelectorAll: (sel) => selectorsAll[sel] || [],
+    getElementById: (id) => selectors[`#${id}`] || null,
+    createElement: () => { const n = stubEl(); created.push(n); return n; },
   };
   const ctx = {
     document,
@@ -100,7 +106,7 @@ function bootPage({
   if (withCore) vm.runInContext(CORE_JS, ctx);
   vm.runInContext(LEARN_JS, ctx);
   docHandlers.DOMContentLoaded();
-  return { ctx, calls, toasts, headScripts, store: () => JSON.parse(storage[STORE_KEY] || '{}') };
+  return { ctx, calls, created, toasts, headScripts, store: () => JSON.parse(storage[STORE_KEY] || '{}') };
 }
 
 function signedInStore(extra = {}) {
@@ -553,5 +559,300 @@ describe('coach view per course', () => {
     await settle();
     assert.equal(dom.learnersOut.length, 2);
     assert.equal((dom.learnersOut[0].innerHTML.match(/class="mod-dot/g) || []).length, 9);
+  });
+});
+
+describe('skip ahead and the Start here check (Phase 3)', () => {
+  const FX = FIXTURE_COURSE.key;
+  const fixtureRegistryJs = (t) => buildOutputs(fixtureRoot(t)).get('web/learn/registry.js');
+
+  function skipBarDom() {
+    const skip = stubEl();
+    const jump = stubEl();
+    const note = stubEl();
+    const lead = stubEl();
+    const bar = stubEl({
+      querySelector: (sel) => ({
+        '[data-skip-module]': skip, '[data-jump-checkpoint]': jump, '[data-skip-status]': note, '.skip-bar__lead': lead,
+      })[sel] || null,
+    });
+    return { bar, skip, jump, note };
+  }
+
+  // A login through the auth card on a course home.
+  function loginDom() {
+    const submit = stubEl();
+    const login = stubEl({
+      email: { value: 't@example.com' }, passcode: { value: 'secret1' },
+      querySelector: (sel) => (sel === 'button[type=submit]' ? submit : null),
+    });
+    const card = stubEl({ querySelector: (sel) => (sel === '[data-login-form]' ? login : null) });
+    return { card, login };
+  }
+
+  test('Skip for now saves skipped, says so plainly and offers the next module', async () => {
+    const dom = skipBarDom();
+    const page = bootPage({
+      storage: signedInStore(),
+      bodyAttrs: { 'data-lesson': '02-set-up', 'data-course': LEGACY },
+      selectors: { '[data-skip-bar]': dom.bar },
+      respond: (b) => okState(b.action === 'progress' ? [{ course_key: LEGACY, lesson_key: '02-set-up', status: 'skipped' }] : []),
+    });
+    await settle();
+    assert.equal(dom.skip.textContent, 'Skip for now');
+    dom.skip.handlers.click();
+    await settle();
+    const sent = page.calls.find((c) => c.action === 'progress');
+    assert.deepEqual([sent.lesson, sent.status, sent.course], ['02-set-up', 'skipped', LEGACY]);
+    assert.equal(dom.note.textContent, 'Saved as skipped. Come back any time: it stays on your course map. ');
+    assert.equal(dom.skip.textContent, 'Take it off skipped', 'reversible');
+  });
+
+  test('signed out, a skip is kept on this device', async () => {
+    const dom = skipBarDom();
+    const page = bootPage({
+      storage: {}, bodyAttrs: { 'data-lesson': '02-set-up', 'data-course': LEGACY },
+      selectors: { '[data-skip-bar]': dom.bar }, respond: () => okState(),
+    });
+    await settle();
+    dom.skip.handlers.click();
+    await settle();
+    assert.equal(page.store().local[LEGACY].lessons['02-set-up'].status, 'skipped');
+    assert.match(dom.note.textContent, /^Saved as skipped on this device\./);
+    assert.equal(page.calls.length, 0);
+  });
+
+  test('passing after "Jump to the checkpoint" completes the module by test-out', async () => {
+    const dom = skipBarDom();
+    const quiz = (name, value) => {
+      const label = stubEl();
+      return stubEl({
+        getAttribute: (n) => (n === 'data-correct' ? value : null),
+        querySelector: (sel) => (sel === 'input:checked' ? { name, value, closest: () => label } : null),
+        querySelectorAll: () => [label],
+      });
+    };
+    const button = stubEl();
+    const result = stubEl();
+    const box = stubEl({
+      querySelectorAll: (sel) => (sel === '.quiz-q' ? [quiz('q1', 'b'), quiz('q2', 'c')] : []),
+      querySelector: (sel) => (sel === '[data-check]' ? button : sel === '.checkpoint__result' ? result : null),
+    });
+    const page = bootPage({
+      storage: signedInStore(),
+      bodyAttrs: { 'data-lesson': '01-what-is-claude-code', 'data-course': LEGACY },
+      selectors: { '[data-skip-bar]': dom.bar, '[data-checkpoint]': box },
+      respond: () => okState(),
+    });
+    await settle();
+    dom.jump.handlers.click();
+    button.handlers.click();
+    await settle();
+    const sent = page.calls.find((c) => c.action === 'progress');
+    assert.equal(sent.status, 'complete');
+    assert.deepEqual(sent.checkpoint, { quiz: { q1: 'b', q2: 'c' }, tasks_done: 0, via: 'testout' });
+    assert.equal(result.textContent, 'Checkpoint passed. You tested out of this module!');
+  });
+
+  test('a module without testOut never saves via testout, even after a jump', async () => {
+    const dom = skipBarDom();
+    const button = stubEl();
+    const box = stubEl({
+      querySelectorAll: () => [],
+      querySelector: (sel) => (sel === '[data-check]' ? button : sel === '.checkpoint__result' ? stubEl() : null),
+    });
+    const page = bootPage({
+      storage: signedInStore(),
+      bodyAttrs: { 'data-lesson': '00-welcome', 'data-course': LEGACY },
+      selectors: { '[data-skip-bar]': dom.bar, '[data-checkpoint]': box },
+      respond: () => okState(),
+    });
+    await settle();
+    dom.jump.handlers.click();
+    button.handlers.click();
+    await settle();
+    assert.equal(page.calls.find((c) => c.action === 'progress').checkpoint.via, undefined);
+  });
+
+  test('signed out, a baseline and a door are sent after sign-in, then cleared from the device', async (t) => {
+    const registryJs = fixtureRegistryJs(t);
+    const storage = {};
+    const out = bootPage({ storage, registryJs, bodyAttrs: { 'data-page': 'review' }, respond: () => okState() });
+    await settle();
+    await out.ctx.HandLearnClient.enroll(FX, 'helper');
+    await out.ctx.HandLearnClient.saveBaseline(FX, { answers: { b1: 'a' }, known: ['start'], start: 'wrap-up' });
+    assert.ok(out.store().local[FX].baseline_at, 'the device notes when');
+
+    const dom = loginDom();
+    const page = bootPage({
+      storage, registryJs, bodyAttrs: { 'data-page': 'home', 'data-course': FX },
+      selectors: { '[data-auth-card]': dom.card },
+      respond: (b) => ({ status: 200, json: { ok: true, token: 'tok', learner: LEARNER, progress: [], pins: [], enrollments: {} } }),
+    });
+    await settle();
+    dom.login.handlers.submit({ preventDefault() {} });
+    await settle();
+    const enroll = page.calls.find((c) => c.action === 'enroll');
+    const baseline = page.calls.find((c) => c.action === 'baseline');
+    assert.deepEqual([enroll.course, enroll.door, enroll.token], [FX, 'helper', 'tok']);
+    assert.deepEqual([baseline.course, baseline.answers, baseline.known, baseline.start], [FX, { b1: 'a' }, ['start'], 'wrap-up']);
+    const s = page.store();
+    assert.equal(s.local[FX].door, null);
+    assert.equal(s.local[FX].baseline, null);
+  });
+
+  test('a signed-in account that already has a newer baseline keeps it', async (t) => {
+    const registryJs = fixtureRegistryJs(t);
+    const storage = {
+      [STORE_KEY]: JSON.stringify({
+        v: 2, token: null, learner: null, enrollments: {}, progress: [], pins: [], outbox: [], lastCourse: FX,
+        local: { [FX]: { door: null, baseline: { answers: {}, known: [], start: 'start' }, baseline_at: '2026-01-01T00:00:00Z', lessons: {} } },
+      }),
+    };
+    const dom = loginDom();
+    const page = bootPage({
+      storage, registryJs, bodyAttrs: { 'data-page': 'home', 'data-course': FX },
+      selectors: { '[data-auth-card]': dom.card },
+      respond: () => ({ status: 200, json: { ok: true, token: 'tok', learner: LEARNER, progress: [], pins: [],
+        enrollments: { [FX]: { baseline: { answers: {}, known: ['start'], start: 'wrap-up' }, baseline_at: '2026-06-01T00:00:00Z' } } } }),
+    });
+    await settle();
+    dom.login.handlers.submit({ preventDefault() {} });
+    await settle();
+    assert.equal(page.calls.filter((c) => c.action === 'baseline').length, 0);
+  });
+
+  test('signed-out skips and known sections are sent after sign-in', async (t) => {
+    const registryJs = fixtureRegistryJs(t);
+    const storage = {
+      [STORE_KEY]: JSON.stringify({
+        v: 2, token: null, learner: null, enrollments: {}, progress: [], pins: [], outbox: [], lastCourse: FX,
+        local: { [FX]: { door: null, baseline: null, lessons: {
+          start: { status: 'skipped', checkpoint: { known: ['first-idea'] }, at: 'a' },
+          'wrap-up': { status: 'in_progress', checkpoint: { known: ['last-idea'] }, at: 'a' },
+        } } },
+      }),
+    };
+    const dom = loginDom();
+    const page = bootPage({
+      storage, registryJs, bodyAttrs: { 'data-page': 'home', 'data-course': FX },
+      selectors: { '[data-auth-card]': dom.card },
+      respond: () => ({ status: 200, json: { ok: true, token: 'tok', learner: LEARNER, progress: [], pins: [], enrollments: {} } }),
+    });
+    await settle();
+    dom.login.handlers.submit({ preventDefault() {} });
+    await settle();
+    const sent = page.calls.filter((c) => c.action === 'progress').map((c) => [c.lesson, c.status, c.checkpoint]);
+    assert.deepEqual(sent, [
+      ['start', 'skipped', { known: ['first-idea'] }],
+      ['wrap-up', undefined, { known: ['last-idea'] }],
+    ]);
+  });
+});
+
+describe('"I know this" on a section', () => {
+  function sectionDom(id) {
+    const heading = stubEl({ textContent: `Title ${id}` });
+    heading.insertAdjacentElement = () => {};
+    return stubEl({ id, querySelector: (sel) => (sel === 'h2, h3' ? heading : null) });
+  }
+
+  test('collapses the section, moves on, and saves the whole known list each time', async () => {
+    const one = sectionDom('s1');
+    const two = sectionDom('s2');
+    let scrolled = 0;
+    two.scrollIntoView = () => { scrolled++; };
+    const page = bootPage({
+      storage: signedInStore(),
+      bodyAttrs: { 'data-lesson': '04-core-skills', 'data-course': LEGACY },
+      selectorsAll: { '.lesson section[data-pin]': [one, two] },
+      respond: (b) => okState(b.action === 'progress'
+        ? [{ course_key: LEGACY, lesson_key: '04-core-skills', status: 'in_progress', checkpoint: b.checkpoint }] : []),
+    });
+    await settle();
+    const knows = page.created.filter((n) => n.textContent === 'I know this');
+    const opens = page.created.filter((n) => n.textContent === 'Open');
+    assert.equal(knows.length, 2);
+    assert.equal(knows[0].getAttribute('aria-pressed'), 'false');
+    assert.equal(opens[0].getAttribute('aria-expanded'), 'false');
+
+    knows[0].handlers.click();
+    knows[1].handlers.click(); // a quick second tap, before the first save returns
+    await settle();
+    assert.ok(one.classList.has('is-collapsed'));
+    assert.equal(knows[0].getAttribute('aria-pressed'), 'true');
+    assert.equal(opens[0].hidden, false);
+    assert.equal(scrolled, 1, 'moved on to the next section');
+    const sent = page.calls.filter((c) => c.action === 'progress');
+    assert.deepEqual(sent.map((c) => [c.status, c.checkpoint]), [
+      [undefined, { known: ['s1'] }],
+      [undefined, { known: ['s1', 's2'] }],
+    ]);
+
+    opens[0].handlers.click();
+    assert.equal(one.classList.has('is-collapsed'), false);
+    assert.equal(opens[0].getAttribute('aria-expanded'), 'true');
+    assert.equal(opens[0].textContent, 'Close');
+
+    knows[0].handlers.click(); // undo
+    await settle();
+    assert.equal(knows[0].getAttribute('aria-pressed'), 'false');
+    assert.equal(opens[0].hidden, true);
+    assert.deepEqual(page.calls.filter((c) => c.action === 'progress').pop().checkpoint, { known: ['s2'] });
+  });
+
+  test('signed out, known sections are kept on this device', async () => {
+    const one = sectionDom('s1');
+    const page = bootPage({
+      storage: {},
+      bodyAttrs: { 'data-lesson': '04-core-skills', 'data-course': LEGACY },
+      selectorsAll: { '.lesson section[data-pin]': [one] },
+      respond: () => okState(),
+    });
+    await settle();
+    page.created.find((n) => n.textContent === 'I know this').handlers.click();
+    await settle();
+    const entry = page.store().local[LEGACY].lessons['04-core-skills'];
+    assert.deepEqual([entry.status, entry.checkpoint], ['in_progress', { known: ['s1'] }]);
+    assert.equal(page.calls.length, 0);
+  });
+});
+
+describe('coach view: skipped, tested out and the baseline line', () => {
+  const FX = FIXTURE_COURSE.key;
+  test('dots show skipped and tested out; the card names the baseline and its date', async (t) => {
+    const learnersOut = [];
+    const legend = [];
+    const cards = stubEl({ appendChild(n) { learnersOut.push(n); } });
+    cards.parentNode = { insertBefore(n) { legend.push(n); } };
+    const nodes = {
+      '[data-coach-form]': stubEl({ password: { value: 'pw' }, querySelector: () => stubEl() }),
+      '[data-coach-dash]': stubEl(), '[data-coach-summary]': stubEl(), '[data-coach-learners]': cards, '[data-coach-events]': stubEl(),
+    };
+    const pageNode = stubEl({ querySelector: (sel) => nodes[sel] || null });
+    bootPage({
+      storage: signedInStore({ lastCourse: FX }),
+      registryJs: buildOutputs(fixtureRoot(t)).get('web/learn/registry.js'),
+      bodyAttrs: { 'data-page': 'coach' },
+      selectors: { '[data-coach]': pageNode },
+      respond: () => ({ status: 200, json: {
+        learners: [{ id: 'b', name: 'Bo', email: 'b@example.com', mode: 'solo', created_at: '2026-12-01T00:00:00Z', last_seen_at: '2026-12-01T00:00:00Z' }],
+        enrollments: [{ learner_id: 'b', course_key: FX, baseline: { answers: {}, known: ['start'], start: 'wrap-up' }, baseline_at: '2026-12-04T12:00:00Z' }],
+        progress: [
+          { learner_id: 'b', course_key: FX, lesson_key: 'start', status: 'complete', checkpoint: { via: 'testout' } },
+          { learner_id: 'b', course_key: FX, lesson_key: 'wrap-up', status: 'skipped', checkpoint: null },
+        ],
+        pins: [], events: [],
+      } }),
+    });
+    await settle();
+    nodes['[data-coach-form]'].handlers.submit({ preventDefault() {} });
+    await settle();
+    const card = learnersOut[0].innerHTML;
+    assert.match(card, /class="mod-dot mod-dot--testout" title="Start here: tested out"/);
+    assert.match(card, /class="mod-dot mod-dot--skipped" title="Wrap up: skipped for now"/);
+    assert.match(card, /Baseline: knows 1 of 2, suggested start: <strong>Wrap up<\/strong> \(/);
+    assert.equal(legend.length, 1);
+    assert.match(legend[0].innerHTML, /mod-dot--skipped[\s\S]*skipped for now/);
   });
 });

@@ -155,24 +155,44 @@
       var queued = queuedFor(courseKey, lesson);
       if (!queued) return row;
       // Show a save that has not reached the server yet until it confirms.
+      var merged = core().mergeCheckpoint(row ? row.checkpoint : null, queued.data.checkpoint);
       return {
         course_key: courseKey,
         lesson_key: lesson,
         status: core().nextStatus(row ? row.status : null, queued.data.status) || (row && row.status),
-        checkpoint: row ? row.checkpoint : null,
+        checkpoint: merged.ok ? merged.checkpoint : row ? row.checkpoint : null,
         updated_at: row ? row.updated_at : null,
         queued: true,
       };
     }
     var local = localLesson(courseKey, lesson);
-    return local ? { course_key: courseKey, lesson_key: lesson, status: local.status } : null;
+    return local
+      ? { course_key: courseKey, lesson_key: lesson, status: local.status, checkpoint: local.checkpoint || null }
+      : null;
   }
 
+  // Saves on this device by the server's rules: the status moves on as it
+  // would there, and checkpoint data merges into what is kept.
   function markLocal(courseKey, lesson, status, checkpoint) {
-    core().localCourse(store.local, courseKey).lessons[lesson] = {
-      status: status, checkpoint: checkpoint || null, at: new Date().toISOString(),
+    var lessons = core().localCourse(store.local, courseKey).lessons;
+    var prev = lessons[lesson] || null;
+    var merged = core().mergeCheckpoint(prev ? prev.checkpoint : null, checkpoint);
+    lessons[lesson] = {
+      status: core().nextStatus(prev ? prev.status : null, status) || 'in_progress',
+      checkpoint: merged.ok && Object.keys(merged.checkpoint).length ? merged.checkpoint : null,
+      at: new Date().toISOString(),
     };
     saveStore(store);
+  }
+
+  function statusOf(courseKey, lesson) {
+    var p = progressFor(courseKey, lesson);
+    return p ? p.status : null;
+  }
+
+  function checkpointOf(courseKey, lesson) {
+    var p = progressFor(courseKey, lesson);
+    return p && p.checkpoint && typeof p.checkpoint === 'object' ? p.checkpoint : {};
   }
 
   function openPinFor(courseKey, lesson, anchor) {
@@ -377,27 +397,58 @@
   // ------------------------------------------------------------------ auth --
 
   function syncLocalProgress() {
-    // After signing in, push any lessons completed anonymously on this
-    // device, in every course.
+    // After signing in, push what was done anonymously on this device, in
+    // every course: completes, skips, sections marked known, videos watched
+    // (core.localProgressWrite decides what the server still lacks).
     var chain = Promise.resolve();
     Object.keys(store.local || {}).forEach(function (courseKey) {
       var lessonsDone = (store.local[courseKey] && store.local[courseKey].lessons) || {};
       Object.keys(lessonsDone).forEach(function (lesson) {
         var entry = lessonsDone[lesson];
-        if (!entry || entry.status !== 'complete' || !lessonFor(courseKey, lesson)) return;
+        if (!entry || !lessonFor(courseKey, lesson)) return;
         chain = chain.then(function () {
-          var already = progressFor(courseKey, lesson);
-          if (already && already.status === 'complete') return null;
-          var data = { course: courseKey, lesson: lesson, status: 'complete' };
-          if (entry.checkpoint) data.checkpoint = entry.checkpoint;
+          if (!signedIn()) return null;
+          var write = core().localProgressWrite(entry, progressFor(courseKey, lesson));
+          if (!write) return null;
+          var data = { course: courseKey, lesson: lesson };
+          if (write.status) data.status = write.status;
+          if (write.checkpoint) data.checkpoint = write.checkpoint;
           return api('progress', data).then(function (json) {
             setSession(json);
           }).catch(function (err) {
             // Queue it so the next page load retries, not only the next sign-in.
             if (signedIn() && !isPermanentFailure(err, 'progress')) {
-              queueProgress(store.learner.id, courseKey, lesson, 'complete', data.checkpoint);
+              queueProgress(store.learner.id, courseKey, lesson, data.status, data.checkpoint);
             }
           });
+        });
+      });
+    });
+    return chain;
+  }
+
+  // A door or "Start here" result chosen signed out on this device, sent
+  // once there is an account. Each is cleared here once the server has it,
+  // or once it is queued (the outbox sends it later), or when the server
+  // refuses it (it would be refused again).
+  function syncLocalChoices() {
+    if (!signedIn()) return Promise.resolve();
+    var keys = registry() ? registry().courses.map(function (c) { return c.key; }) : [];
+    var writes = core().pendingChoices(store.local, store.enrollments, keys);
+    var chain = Promise.resolve();
+    writes.forEach(function (w) {
+      chain = chain.then(function () {
+        if (!signedIn()) return null;
+        function clear() {
+          var c = store.local[w.data.course];
+          if (!c) return;
+          if (w.action === 'enroll') c.door = null;
+          else { c.baseline = null; c.baseline_at = null; }
+          saveStore(store);
+        }
+        return sendOrQueue(w.action, w.data).then(clear, function (err) {
+          console.warn('HAND Learn: the server refused a choice saved on this device; dropping it.', err.message);
+          clear();
         });
       });
     });
@@ -428,10 +479,11 @@
 
     function afterAuth(json, isNew) {
       setSession(json);
-      syncLocalProgress().then(flushOutbox).then(function () {
+      syncLocalProgress().then(syncLocalChoices).then(flushOutbox).then(function () {
         renderAccountChip();
         renderAuthState();
         renderModuleMap();
+        renderBaseline();
         toast(isNew
           ? 'Welcome aboard, ' + store.learner.name + '! Your progress now saves automatically.'
           : 'Welcome back, ' + store.learner.name + '.');
@@ -482,6 +534,7 @@
         renderAccountChip();
         renderAuthState();
         renderModuleMap();
+        renderBaseline();
         toast('Signed out. Your account and progress are safe.');
       });
     }
@@ -507,54 +560,73 @@
 
   // ----------------------------------------------------------- module map --
 
+  function lessonKeys(courseKey) {
+    return lessonsOf(courseKey).map(function (l) { return l.key; });
+  }
+
+  // Up next passes over skipped modules while anything else is open.
   function firstOpenLesson() {
-    var list = lessonsOf(currentCourse);
-    for (var i = 0; i < list.length; i++) {
-      var p = progressFor(currentCourse, list[i].key);
-      if (!p || p.status !== 'complete') return list[i].key;
-    }
-    return null;
+    return core().nextUp(lessonKeys(currentCourse), function (k) { return statusOf(currentCourse, k); });
   }
 
   function renderModuleMap() {
     var cards = document.querySelectorAll('.module-card[data-lesson]');
     if (!cards.length) return;
 
-    var completed = 0;
+    var keys = lessonKeys(currentCourse);
+    var counts = core().courseCounts(keys, function (k) { return statusOf(currentCourse, k); });
+    var completed = counts.complete;
     var nextKey = firstOpenLesson();
+    var baseline = baselineFor(currentCourse);
+    var knownByBaseline = baseline && Array.isArray(baseline.known) ? baseline.known : [];
 
     cards.forEach(function (card) {
       var key = card.getAttribute('data-lesson');
       var p = progressFor(currentCourse, key);
+      var shown = core().progressState(p);
       var state = card.querySelector('.module-card__state');
-      card.classList.remove('is-complete', 'is-active', 'is-stuck');
-      if (p && p.status === 'complete') {
-        completed++;
+      var lesson = lessonFor(currentCourse, key);
+      // A module the Start here check says is known links to its
+      // checkpoint, when it offers test-out; otherwise to its first page.
+      var href = lesson ? lesson.url : card.getAttribute('href');
+      card.classList.remove('is-complete', 'is-active', 'is-stuck', 'is-skipped', 'is-known');
+      if (shown === 'complete' || shown === 'testout') {
         card.classList.add('is-complete');
-        if (state) state.textContent = 'Complete ✓';
-      } else if (p && p.status === 'stuck') {
+        if (state) state.textContent = shown === 'testout' ? 'Tested out ✓' : 'Complete ✓';
+      } else if (shown === 'stuck') {
         card.classList.add('is-stuck', 'is-active');
         if (state) state.textContent = 'Stuck, help is coming';
+      } else if (shown === 'skipped') {
+        card.classList.add('is-skipped');
+        if (state) state.textContent = 'Skipped, come back any time';
+      } else if (knownByBaseline.indexOf(key) !== -1) {
+        card.classList.add('is-known');
+        if (key === nextKey) card.classList.add('is-active');
+        if (lesson && lesson.testOut) href = lesson.url + '#checkpoint';
+        if (state) state.textContent = lesson && lesson.testOut ? 'You likely know this: try the checkpoint' : 'You likely know this';
       } else if (key === nextKey) {
         card.classList.add('is-active');
         if (state) state.textContent = p ? 'In progress' : 'Up next';
       } else if (state) {
         state.textContent = '';
       }
+      if (href) card.setAttribute('href', href);
     });
 
-    var total = lessonsOf(currentCourse).length;
+    var total = keys.length;
     var wrap = document.querySelector('[data-course-progress]');
     if (wrap && total) {
       var pct = Math.round((completed / total) * 100);
-      wrap.classList.toggle('is-visible', completed > 0 || signedIn());
+      wrap.classList.toggle('is-visible', completed > 0 || counts.skipped > 0 || signedIn());
       var fill = wrap.querySelector('.course-progress__fill');
       if (fill) fill.style.width = pct + '%';
       var label = wrap.querySelector('[data-progress-label]');
       if (label) {
+        // Skipped is never counted as complete; it is named beside the count.
         label.textContent = completed === total
           ? 'All ' + total + ' modules complete. You did it! 🎓'
-          : completed + ' of ' + total + ' modules complete';
+          : completed + ' of ' + total + ' modules complete' +
+            (counts.skipped ? ', ' + counts.skipped + ' skipped for now' : '');
       }
     }
 
@@ -627,13 +699,17 @@
           noteWrap.classList.add('is-visible');
           noteInput.focus();
           api('pin', { lesson: lessonKey, anchor: anchor, title: title })
-            .then(function (json) { setSession(json); toast('Pinned for review. Find it under “My review list.”'); })
+            .then(function (json) {
+              setSession(json);
+              renderSectionMarks(lessonKey);
+              toast('Pinned for review. Find it under “My review list.”');
+            })
             .catch(function () { setPinned(false); toast('Could not save that pin. Try again.'); });
         } else {
           setPinned(false);
           noteWrap.classList.remove('is-visible');
           api('unpin', { lesson: lessonKey, anchor: anchor })
-            .then(function (json) { setSession(json); toast('Marked as reviewed. Nice.'); })
+            .then(function (json) { setSession(json); renderSectionMarks(lessonKey); toast('Marked as reviewed. Nice.'); })
             .catch(function () { setPinned(true); });
         }
       });
@@ -660,18 +736,46 @@
   function renderLessonStatus(lessonKey) {
     var chip = document.querySelector('[data-lesson-status]');
     var p = progressFor(currentCourse, lessonKey);
+    var shown = core().progressState(p);
     if (chip) {
-      chip.classList.remove('is-visible', 'lesson-status--complete', 'lesson-status--stuck');
-      if (p && p.status === 'complete') {
-        chip.textContent = 'Complete ✓';
+      chip.classList.remove('is-visible', 'lesson-status--complete', 'lesson-status--stuck', 'lesson-status--skipped');
+      if (shown === 'complete' || shown === 'testout') {
+        chip.textContent = shown === 'testout' ? 'Complete ✓ (tested out)' : 'Complete ✓';
         chip.classList.add('is-visible', 'lesson-status--complete');
-      } else if (p && p.status === 'stuck') {
+      } else if (shown === 'stuck') {
         chip.textContent = 'Marked stuck: help is on the way';
         chip.classList.add('is-visible', 'lesson-status--stuck');
+      } else if (shown === 'skipped') {
+        chip.textContent = 'Skipped for now';
+        chip.classList.add('is-visible', 'lesson-status--skipped');
       }
     }
     var done = document.querySelector('[data-lesson-done]');
     if (done && p && p.status === 'complete') done.classList.add('is-visible');
+    renderSkipBar(lessonKey);
+  }
+
+  // A save from the skip bar, "I know this" or the video: signed in it goes
+  // to the server (queued when that fails for a reason worth retrying);
+  // signed out it stays on this device until there is an account.
+  // status: 'skipped', 'in_progress' or undefined (keep the current one).
+  function saveProgress(lessonKey, status, checkpoint) {
+    if (!signedIn()) {
+      markLocal(currentCourse, lessonKey, status, checkpoint);
+      return Promise.resolve({ local: true });
+    }
+    var learnerId = store.learner.id;
+    var data = { lesson: lessonKey };
+    if (status) data.status = status;
+    if (checkpoint) data.checkpoint = checkpoint;
+    return api('progress', data).then(function (json) {
+      setSession(json);
+      return json;
+    }, function (err) {
+      if (isPermanentFailure(err, 'progress')) throw err;
+      queueProgress(learnerId, currentCourse, lessonKey, status, checkpoint);
+      return { queued: true };
+    });
   }
 
   function saveLessonComplete(lessonKey, checkpoint) {
@@ -742,7 +846,11 @@
       });
 
       if (grade.outcome === 'pass') {
-        result.textContent = 'Checkpoint passed!';
+        // Came here through "Jump to the checkpoint": the module is complete
+        // by test-out, and the coach sees it that way.
+        var viaTestOut = testOutArmed && canTestOut(lessonKey) && statusOf(currentCourse, lessonKey) !== 'complete';
+        if (viaTestOut) grade.checkpoint.via = 'testout';
+        result.textContent = viaTestOut ? 'Checkpoint passed. You tested out of this module!' : 'Checkpoint passed!';
         result.className = 'checkpoint__result is-pass';
         saveLessonComplete(lessonKey, grade.checkpoint);
       } else if (grade.outcome === 'retry_tasks') {
@@ -753,6 +861,377 @@
         result.className = 'checkpoint__result is-retry';
       }
     });
+  }
+
+  // ------------------------------------------------------------ skip ahead --
+  // The skip bar, "Jump to the checkpoint" (test-out), the "On this page"
+  // section list and "I know this" on each section. Nothing ever locks.
+
+  var testOutArmed = false;
+
+  function canTestOut(lessonKey) {
+    var lesson = lessonFor(currentCourse, lessonKey);
+    return !!(lesson && lesson.testOut);
+  }
+
+  function armTestOut(lessonKey) {
+    if (canTestOut(lessonKey) && statusOf(currentCourse, lessonKey) !== 'complete') testOutArmed = true;
+  }
+
+  function reducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function scrollToNode(node) {
+    if (!node || !node.scrollIntoView) return;
+    node.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    var heading = node.querySelector ? node.querySelector('h2, h3') || node : node;
+    if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+    heading.focus({ preventScroll: true });
+  }
+
+  function nextLessonAfter(lessonKey) {
+    var list = lessonsOf(currentCourse);
+    for (var i = 0; i < list.length - 1; i++) {
+      if (list[i].key === lessonKey) return list[i + 1];
+    }
+    return null;
+  }
+
+  function renderSkipBar(lessonKey) {
+    var bar = document.querySelector('[data-skip-bar]');
+    if (!bar) return;
+    var shown = core().progressState(progressFor(currentCourse, lessonKey));
+    var btn = bar.querySelector('[data-skip-module]');
+    if (btn) {
+      btn.hidden = shown === 'complete' || shown === 'testout';
+      btn.textContent = shown === 'skipped' ? 'Take it off skipped' : 'Skip for now';
+    }
+    var jump = bar.querySelector('[data-jump-checkpoint]');
+    if (jump) jump.hidden = shown === 'complete' || shown === 'testout';
+    var lead = bar.querySelector('.skip-bar__lead');
+    var baseline = baselineFor(currentCourse);
+    if (lead && baseline && Array.isArray(baseline.known) && baseline.known.indexOf(lessonKey) !== -1 &&
+        shown !== 'complete' && shown !== 'testout') {
+      lead.textContent = canTestOut(lessonKey)
+        ? 'Your Start here check says you likely know this. Try the checkpoint first.'
+        : 'Your Start here check says you likely know this. Skim it, or skip for now.';
+    }
+  }
+
+  function initSkipBar(lessonKey) {
+    var bar = document.querySelector('[data-skip-bar]');
+    if (!bar) return;
+    var btn = bar.querySelector('[data-skip-module]');
+    var note = bar.querySelector('[data-skip-status]');
+    var jump = bar.querySelector('[data-jump-checkpoint]');
+    if (jump) jump.addEventListener('click', function () { armTestOut(lessonKey); });
+
+    function say(text, link) {
+      if (!note) return;
+      note.textContent = link ? text + ' ' : text;
+      if (link) {
+        var a = el('a', null, link.label);
+        a.href = link.href;
+        note.appendChild(a);
+      }
+    }
+
+    if (btn) {
+      btn.addEventListener('click', function () {
+        var wasSkipped = statusOf(currentCourse, lessonKey) === 'skipped';
+        btn.disabled = true;
+        saveProgress(lessonKey, wasSkipped ? 'in_progress' : 'skipped').then(function () {
+          renderLessonStatus(lessonKey);
+          if (wasSkipped) {
+            say('Off the skipped list. Welcome back.');
+            return;
+          }
+          var next = nextLessonAfter(lessonKey);
+          var course = courseByKey(currentCourse);
+          say(signedIn()
+            ? 'Saved as skipped. Come back any time: it stays on your course map.'
+            : 'Saved as skipped on this device. Come back any time: it stays on your course map.',
+          next
+            ? { href: next.url, label: 'Next: Module ' + next.num + ' · ' + next.title + ' →' }
+            : { href: course ? course.home : '/learn/', label: 'Back to the course home →' });
+        }, function (err) {
+          toast(err.message || 'Could not save that. Try again.');
+        }).then(function () { btn.disabled = false; });
+      });
+    }
+    renderSkipBar(lessonKey);
+  }
+
+  // Marks on the "On this page" list: sections known or pinned.
+  function renderSectionMarks(lessonKey) {
+    var list = document.querySelector('[data-section-list]');
+    if (!list) return;
+    var known = knownSections(lessonKey);
+    list.querySelectorAll('[data-section-link]').forEach(function (a) {
+      var id = a.getAttribute('data-section-link');
+      var marks = [];
+      if (known.indexOf(id) !== -1) marks.push('known');
+      if (openPinFor(currentCourse, lessonKey, id)) marks.push('pinned');
+      var mark = a.querySelector('.section-list__mark');
+      if (!marks.length) { if (mark) a.removeChild(mark); return; }
+      if (!mark) { mark = el('span', 'section-list__mark'); a.appendChild(mark); }
+      mark.textContent = marks.join(' · ');
+    });
+  }
+
+  function initSectionList(lessonKey) {
+    var list = document.querySelector('[data-section-list]');
+    if (!list) return;
+    var details = list.querySelector('details');
+    // Open on wide screens; on a phone it starts as one tap-to-open line.
+    if (details && window.matchMedia && window.matchMedia('(min-width: 900px)').matches) details.open = true;
+    var links = Array.prototype.slice.call(list.querySelectorAll('[data-section-link]'));
+    var targets = links.map(function (a) { return document.getElementById(a.getAttribute('data-section-link')); });
+
+    var ticking = false;
+    function highlight() {
+      ticking = false;
+      var current = -1;
+      for (var i = 0; i < targets.length; i++) {
+        if (targets[i] && targets[i].getBoundingClientRect().top <= 120) current = i;
+      }
+      links.forEach(function (a, i) {
+        if (i === current) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    }
+    window.addEventListener('scroll', function () {
+      if (!ticking) { ticking = true; window.requestAnimationFrame(highlight); }
+    }, { passive: true });
+    highlight();
+    renderSectionMarks(lessonKey);
+  }
+
+  // The sections marked known on this page. Kept here as well as in the
+  // store so quick taps in a row each send the whole list, not a stale one.
+  var pageKnown = null;
+  function knownSections(lessonKey) {
+    return pageKnown || checkpointOf(currentCourse, lessonKey).known || [];
+  }
+
+  // "I know this" on each section: collapses it to its heading (Open shows
+  // it again), moves on to the next section and saves the anchor in the
+  // module's checkpoint data as known. Pressing it again undoes all that.
+  function initKnown(lessonKey) {
+    var sections = Array.prototype.slice.call(document.querySelectorAll('.lesson section[data-pin]'));
+    sections.forEach(function (section, i) {
+      var anchor = section.id;
+      if (!anchor) return;
+      var heading = section.querySelector('h2, h3');
+      var title = heading ? heading.textContent.trim() : anchor;
+      if (heading) heading.classList.add('section-head');
+
+      var tools = el('div', 'section-tools');
+      var know = el('button', 'btn btn--small btn--ghost', 'I know this');
+      know.type = 'button';
+      know.setAttribute('aria-pressed', 'false');
+      know.setAttribute('aria-label', 'I know “' + title + '”');
+      var open = el('button', 'btn btn--small btn--quiet', 'Open');
+      open.type = 'button';
+      open.setAttribute('aria-expanded', 'false');
+      open.hidden = true;
+      tools.appendChild(know);
+      tools.appendChild(open);
+      if (heading) heading.insertAdjacentElement('afterend', tools);
+      else section.insertBefore(tools, section.firstChild);
+
+      function show(isKnown, collapsed) {
+        know.setAttribute('aria-pressed', isKnown ? 'true' : 'false');
+        open.hidden = !isKnown;
+        section.classList.toggle('is-collapsed', isKnown && collapsed);
+        open.setAttribute('aria-expanded', isKnown && !collapsed ? 'true' : 'false');
+        open.textContent = isKnown && !collapsed ? 'Close' : 'Open';
+      }
+
+      var initiallyKnown = knownSections(lessonKey).indexOf(anchor) !== -1;
+      show(initiallyKnown, true);
+
+      open.addEventListener('click', function () {
+        show(true, !section.classList.contains('is-collapsed'));
+      });
+
+      know.addEventListener('click', function () {
+        var isKnown = know.getAttribute('aria-pressed') !== 'true';
+        pageKnown = core().setKnown(knownSections(lessonKey), anchor, isKnown);
+        show(isKnown, true);
+        renderSectionMarks(lessonKey);
+        saveProgress(lessonKey, undefined, { known: pageKnown }).then(null, function () {
+          pageKnown = core().setKnown(pageKnown, anchor, !isKnown);
+          show(!isKnown, true);
+          renderSectionMarks(lessonKey);
+          toast('Could not save that. Try again.');
+        });
+        if (isKnown) scrollToNode(sections[i + 1] || document.getElementById('checkpoint'));
+      });
+    });
+  }
+
+  // ----------------------------------------------------------------- video --
+  // Saved once as watched at 90 percent or the end. If the file will not
+  // play, the player goes and the transcript stays.
+
+  function initVideo(lessonKey) {
+    var box = document.querySelector('[data-video]');
+    if (!box) return;
+    var video = box.querySelector('video');
+    if (!video) return;
+    var saved = !!checkpointOf(currentCourse, lessonKey).video;
+    function watched() {
+      if (saved) return;
+      saved = true;
+      saveProgress(lessonKey, undefined, { video: { watched_at: new Date().toISOString() } })
+        .catch(function () { saved = false; });
+    }
+    function broken() {
+      video.hidden = true;
+      box.classList.add('is-unavailable');
+    }
+    video.addEventListener('ended', watched);
+    video.addEventListener('timeupdate', function () {
+      if (video.duration && video.currentTime / video.duration >= 0.9) watched();
+    });
+    video.addEventListener('error', broken);
+    if (video.error) broken();
+  }
+
+  // ------------------------------------------------------------- baseline --
+  // The "Start here" check on a course home: one short form, scored on this
+  // device (core.scoreBaseline), saved to the account or to this device. It
+  // suggests; it never marks anything skipped or complete.
+
+  // The saved result: signed in, a write still queued, else the server's;
+  // signed out, what is kept on this device.
+  function baselineFor(courseKey) {
+    if (signedIn()) {
+      for (var i = 0; i < store.outbox.length; i++) {
+        var e = store.outbox[i];
+        if (e.action === 'baseline' && e.learner_id === store.learner.id && e.data && e.data.course === courseKey) {
+          return e.data;
+        }
+      }
+      var enr = store.enrollments && store.enrollments[courseKey];
+      if (enr && enr.baseline) return enr.baseline;
+    }
+    var local = store.local[courseKey];
+    return local && local.baseline ? local.baseline : null;
+  }
+
+  function renderBaseline() {
+    var box = document.querySelector('[data-baseline]');
+    var course = courseByKey(currentCourse);
+    if (!box || !course || !course.baselineDef) return;
+    var startBtn = box.querySelector('[data-baseline-start]');
+    var form = box.querySelector('[data-baseline-form]');
+    var result = box.querySelector('[data-baseline-result]');
+    var saved = baselineFor(currentCourse);
+    if (!saved) {
+      result.hidden = true;
+      if (form.hidden) startBtn.hidden = false;
+      return;
+    }
+    startBtn.hidden = true;
+    form.hidden = true;
+    result.hidden = false;
+    result.innerHTML = '';
+
+    var known = Array.isArray(saved.known) ? saved.known : [];
+    var start = lessonFor(currentCourse, saved.start);
+    result.appendChild(el('h3', null, 'Here is where to start'));
+    var lead = el('p', 'baseline__lead');
+    if (start) {
+      var go = el('a', 'btn btn--primary', 'Start with Module ' + start.num + ' · ' + start.title + ' →');
+      go.href = start.url;
+      lead.appendChild(go);
+    } else {
+      lead.appendChild(el('span', null, 'You likely know every module. Each checkpoint is a quick way to be sure. '));
+      var map = el('a', null, 'See the modules →');
+      map.href = '#modules';
+      lead.appendChild(map);
+    }
+    result.appendChild(lead);
+
+    var list = el('ul', 'baseline__list');
+    lessonsOf(currentCourse).forEach(function (lesson) {
+      var li = el('li');
+      var name = el('a', null, 'Module ' + lesson.num + ' · ' + lesson.title);
+      var isKnown = known.indexOf(lesson.key) !== -1;
+      name.href = isKnown && lesson.testOut ? lesson.url + '#checkpoint' : lesson.url;
+      li.appendChild(name);
+      var chip = isKnown ? el('span', 'chip chip--known', 'You likely know this')
+        : lesson.key === saved.start ? el('span', 'chip chip--start', 'Start here')
+          : el('span', 'chip chip--learn', 'Learn this');
+      li.appendChild(chip);
+      list.appendChild(li);
+    });
+    result.appendChild(list);
+    result.appendChild(el('p', 'baseline__note', 'This only suggests a path. Every module stays open, and you can redo the check any time.'));
+
+    var redo = el('button', 'btn btn--ghost btn--small', 'Redo the check');
+    redo.type = 'button';
+    redo.addEventListener('click', function () {
+      var answers = saved.answers || {};
+      Object.keys(answers).forEach(function (id) {
+        form.querySelectorAll('input[type=radio]').forEach(function (input) {
+          if (input.name === id) input.checked = String(input.value) === String(answers[id]);
+        });
+      });
+      result.hidden = true;
+      form.hidden = false;
+      var first = form.querySelector('input');
+      if (first) first.focus();
+    });
+    result.appendChild(redo);
+  }
+
+  function initBaseline() {
+    var box = document.querySelector('[data-baseline]');
+    var course = courseByKey(currentCourse);
+    if (!box || !course || !course.baselineDef) return;
+    var def = course.baselineDef;
+    var startBtn = box.querySelector('[data-baseline-start]');
+    var form = box.querySelector('[data-baseline-form]');
+    var result = box.querySelector('[data-baseline-result]');
+    if (!startBtn || !form || !result) return;
+
+    startBtn.addEventListener('click', function () {
+      startBtn.hidden = true;
+      startBtn.setAttribute('aria-expanded', 'true');
+      form.hidden = false;
+      var first = form.querySelector('input');
+      if (first) first.focus();
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var answers = {};
+      def.questions.forEach(function (q) {
+        var chosen = null;
+        form.querySelectorAll('input[type=radio]').forEach(function (input) {
+          if (input.name === q.id && input.checked) chosen = input.value;
+        });
+        if (chosen !== null) answers[q.id] = chosen;
+      });
+      var score = core().scoreBaseline({ modules: lessonKeys(currentCourse), questions: def.questions }, answers);
+      var submit = form.querySelector('button[type=submit]');
+      if (submit) submit.disabled = true;
+      saveBaseline(currentCourse, { answers: answers, known: score.known, start: score.start })
+        .then(function () {
+          renderBaseline();
+          renderModuleMap();
+          result.focus();
+        }, function (err) {
+          toast(err.message || 'Could not save that. Try again.');
+        })
+        .then(function () { if (submit) submit.disabled = false; });
+    });
+
+    renderBaseline();
   }
 
   // ----------------------------------------------------------------- stuck --
@@ -809,8 +1288,9 @@
   }
 
   // ------------------------------------------------ enroll and baseline --
-  // No page calls these yet: the start-here flow (doors, baseline) builds on
-  // them. Signed out, the choice is kept on this device. Signed in, a write
+  // The Start here check calls saveBaseline; doors (enroll) come with the
+  // door picker. Signed out, the choice is kept on this device and sent
+  // after sign-in (syncLocalChoices). Signed in, a write
   // that does not reach the server (offline, or a server from before these
   // actions) is queued quietly and sent again later.
 
@@ -842,7 +1322,10 @@
   function saveBaseline(courseKey, baseline) {
     if (!courseByKey(courseKey)) return Promise.reject(new Error('Unknown course.'));
     if (!signedIn()) {
-      core().localCourse(store.local, courseKey).baseline = baseline;
+      var local = core().localCourse(store.local, courseKey);
+      local.baseline = baseline;
+      // Sent after sign-up or sign-in when the account has none, or an older one.
+      local.baseline_at = new Date().toISOString();
       saveStore(store);
       return Promise.resolve({ local: true });
     }
@@ -1002,6 +1485,27 @@
       });
     }
 
+    // Module dots: one per module, by core.progressState.
+    var DOT = {
+      complete: 'mod-dot--complete', testout: 'mod-dot--testout', active: 'mod-dot--active',
+      skipped: 'mod-dot--skipped', stuck: 'mod-dot--stuck',
+    };
+    var DOT_LABEL = {
+      complete: 'complete', testout: 'tested out', active: 'in progress', skipped: 'skipped for now',
+      stuck: 'stuck', none: 'not started',
+    };
+
+    function renderLegend(cardsNode) {
+      if (!cardsNode.parentNode || page.querySelector('[data-coach-legend]')) return;
+      var legend = el('p', 'dot-legend');
+      legend.setAttribute('data-coach-legend', '');
+      legend.innerHTML = ['complete', 'testout', 'active', 'skipped', 'stuck', 'none'].map(function (k) {
+        return '<span><span class="mod-dot' + (DOT[k] ? ' ' + DOT[k] : '') +
+          '" aria-hidden="true"></span>' + DOT_LABEL[k] + '</span>';
+      }).join('');
+      cardsNode.parentNode.insertBefore(legend, cardsNode);
+    }
+
     function renderDash(data) {
       renderSwitcher();
       // Enrollments say who is in this course and who graduated from it. An
@@ -1069,6 +1573,7 @@
 
       var cardsNode = page.querySelector('[data-coach-learners]');
       cardsNode.innerHTML = '';
+      renderLegend(cardsNode);
       if (!learners.length) {
         cardsNode.innerHTML = '<div class="empty-note">No learners yet. Share https://handprotocol.org/learn/ to get the first one in.</div>';
       }
@@ -1085,17 +1590,22 @@
         else if (isQuiet(l)) badges += '<span class="badge badge--quiet">Quiet ' + relTime(l.last_seen_at) + '</span>';
 
         var dots = lessonsOf(coachCourse).map(function (lesson) {
-          var p = prog[lesson.key];
-          var cls = 'mod-dot';
-          if (p && p.status === 'complete') cls += ' mod-dot--complete';
-          else if (p && p.status === 'stuck') cls += ' mod-dot--stuck';
-          else if (p) cls += ' mod-dot--active';
-          return '<span class="' + cls + '" title="' + esc(lesson.title) +
-            (p ? ': ' + p.status : ': not started') + '">' + lesson.num + '</span>';
+          var shown = core().progressState(prog[lesson.key]);
+          var cls = 'mod-dot' + (DOT[shown] ? ' ' + DOT[shown] : '');
+          return '<span class="' + cls + '" title="' + esc(lesson.title) + ': ' +
+            DOT_LABEL[shown] + '">' + lesson.num + '</span>';
         }).join('');
 
         var detail = 'Joined ' + relTime(l.created_at) + ' · Last seen <strong>' +
           relTime(l.last_seen_at) + '</strong>';
+        // Where the Start here check put them, to read later scores against.
+        var enr = enrolled && enrolled[l.id];
+        if (enr && enr.baseline) {
+          var b = core().baselineSummary(enr.baseline, lessonsOf(coachCourse).map(function (x) { return x.key; }));
+          detail += '<br>🧭 Baseline: knows ' + b.known + ' of ' + b.total + ', suggested start: <strong>' +
+            esc(b.start ? lessonTitle(coachCourse, b.start) : 'none') + '</strong>' +
+            (enr.baseline_at ? ' (' + esc(new Date(enr.baseline_at).toLocaleDateString()) + ')' : '');
+        }
         stuck.forEach(function (k) {
           var note = prog[k].checkpoint && prog[k].checkpoint.stuck_note;
           detail += '<br>🆘 Stuck on <strong>' + esc(lessonTitle(coachCourse, k)) + '</strong>' +
@@ -1191,15 +1701,23 @@
     var lessonKey = document.body.getAttribute('data-lesson');
     if (lessonKey) {
       initPins(lessonKey);
+      initKnown(lessonKey);
+      initSectionList(lessonKey);
+      initSkipBar(lessonKey);
+      initVideo(lessonKey);
       initCheckpoint(lessonKey);
       initStuck(lessonKey);
       renderLessonStatus(lessonKey);
+      // Arriving at #checkpoint (from the map's "You likely know this") is
+      // the same as pressing "Jump to the checkpoint".
+      if (window.location && window.location.hash === '#checkpoint') armTestOut(lessonKey);
 
       if (signedIn()) {
         api('view', { lesson: lessonKey }).catch(function () {});
         syncThenFlush(api('me').then(function (json) {
           setSession(json);
           renderLessonStatus(lessonKey);
+          renderSectionMarks(lessonKey);
         }), function () { renderLessonStatus(lessonKey); });
       }
 
@@ -1213,12 +1731,14 @@
 
     if (document.body.getAttribute('data-page') === 'home') {
       initAuthCard();
+      initBaseline();
       renderModuleMap();
       if (signedIn()) {
         syncThenFlush(api('me').then(function (json) {
           setSession(json);
           renderAuthState();
           renderModuleMap();
+          renderBaseline();
         }), renderModuleMap);
       }
     } else if (!lessonKey && signedIn()) {
