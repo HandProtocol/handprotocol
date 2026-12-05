@@ -114,6 +114,8 @@ describe('item 1: one site-wide budget over every Learn alert', () => {
     const h = withApi(t);
     const store = useStore(h);
     const s = await signupAt(h, '198.51.100.9');
+    // The reserve is for an account at least ten minutes old (security3, item 3).
+    h.backend.tables.course_learners.find((l) => l.id === s.json.learner.id).created_at = new Date(Date.now() - 3600e3).toISOString();
     h.backend.rate = (bucket, ...rest) => (bucket === 'learn:alert:all' ? false : store.rate(bucket, ...rest));
     const before = h.backend.telegram.length;
     const done = await h.call({ action: 'progress', v: 2, course: 'claude-code', token: s.json.token, lesson: MODS[0], status: 'complete' });

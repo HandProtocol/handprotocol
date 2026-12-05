@@ -190,3 +190,73 @@ describe('item 2: Learn may use only its share of the site email budget', () => 
     assert.equal(h.backend.rateCalls.find((c) => c.bucket === 'email:learn').limit, 5);
   });
 });
+
+describe('item 3: the stuck reserve is for established learners', () => {
+  const age = (h, id, minutes) => {
+    h.backend.tables.course_learners.find((l) => l.id === id).created_at = new Date(Date.now() - minutes * 60e3).toISOString();
+  };
+  const stuckMsgs = (h) => h.backend.telegram.filter((m) => /is stuck/.test(m.text)).length;
+
+  test('the reviewer\'s flood: 150 sign-ups and six fresh accounts stuck five times each leave the reserve whole for a real learner', async (t) => {
+    const h = withApi(t);
+    useStore(h);
+    let hour = 0;
+    // The attacker paces under the 15-a-minute bucket, as in the review.
+    const rate = h.backend.rate;
+    h.backend.rate = (bucket, ...rest) => (bucket === 'learn:alert:all-minute' ? true : rate(bucket, ...rest));
+    for (let i = 0; i < 150; i++) assert.equal((await signupAt(h, `2001:db8:${(i + 1).toString(16)}::1`)).status, 200);
+    assert.equal(h.backend.telegram.length, 150);
+    const flood = [];
+    for (let a = 0; a < 6; a++) flood.push((await signupAt(h, `2001:db9:${a + 1}::1`)).json.token);
+    for (const token of flood) {
+      for (const m of MODS.slice(0, 5)) {
+        const r = await h.call({ action: 'stuck', v: 2, course: 'claude-code', token, lesson: m, note: 'flood' });
+        assert.equal(r.status, 200);
+        assert.equal(r.json.alerted, false);
+        assert.equal(r.json.held, 'busy');
+        hour++;
+      }
+    }
+    assert.equal(stuckMsgs(h), 0, 'no stuck alert from a brand-new account once the shared budget is spent');
+    const saved = h.backend.tables.course_events.filter((e) => e.kind === 'stuck');
+    assert.equal(saved.length, hour, 'every stuck note is still saved for the coach page');
+    assert.ok(saved.every((e) => e.detail.note === 'flood' && e.detail.alert === 'held'));
+    // A real learner, signed up an hour ago, asks for help.
+    const real = await signupAt(h, '198.51.100.40', { name: 'Real Person' });
+    age(h, real.json.learner.id, 60);
+    const r = await h.call({ action: 'stuck', v: 2, course: 'claude-code', token: real.json.token, lesson: MODS[2], note: 'The terminal will not open' });
+    assert.equal(r.json.alerted, true);
+    assert.equal(stuckMsgs(h), 1);
+  });
+
+  test('aged accounts draw on the reserve once an hour each, so 30 of them are needed to spend it', async (t) => {
+    const h = withApi(t);
+    useStore(h);
+    h.backend.rate = ((rate) => (bucket, ...rest) => (bucket === 'learn:alert:all' ? false : rate(bucket, ...rest)))(h.backend.rate);
+    const s = await signupAt(h, '198.51.100.41');
+    age(h, s.json.learner.id, 11);
+    const first = await h.call({ action: 'stuck', v: 2, course: 'claude-code', token: s.json.token, lesson: MODS[0] });
+    assert.equal(first.json.alerted, true);
+    const second = await h.call({ action: 'stuck', v: 2, course: 'claude-code', token: s.json.token, lesson: MODS[1] });
+    assert.equal(second.json.alerted, false);
+    assert.equal(second.json.held, 'busy');
+    assert.equal(h.backend.rateCalls.filter((c) => c.bucket === 'learn:alert:stuck-reserve' && c.allowed).length, 1);
+  });
+
+  test('with the shared budget free, a brand-new account\'s stuck alert goes out as before', async (t) => {
+    const h = withApi(t);
+    useStore(h);
+    const s = await signupAt(h, '198.51.100.42');
+    const r = await h.call({ action: 'stuck', v: 2, course: 'claude-code', token: s.json.token, lesson: MODS[0] });
+    assert.equal(r.json.alerted, true);
+  });
+
+  test('the rule itself: ten minutes, and a row without a readable date counts as established', () => {
+    const { stuckReserveKey, STUCK_RESERVE_MIN_AGE_MIN } = shared();
+    assert.equal(STUCK_RESERVE_MIN_AGE_MIN, 10);
+    const now = Date.parse('2026-12-05T12:00:00Z');
+    assert.equal(stuckReserveKey({ id: 'a', created_at: '2026-12-05T11:55:00Z' }, now), null);
+    assert.equal(stuckReserveKey({ id: 'a', created_at: '2026-12-05T11:49:00Z' }, now), 'learner:a');
+    assert.equal(stuckReserveKey({ id: 'a' }, now), 'learner:a');
+  });
+});

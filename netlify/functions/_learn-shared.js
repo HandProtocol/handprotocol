@@ -194,6 +194,10 @@ const LIMITS = {
   // Only stuck alerts may use this once the shared budget is spent, so a
   // flood of activity pings never silences a learner asking for help.
   alertStuckReserve: ['learn:alert:stuck-reserve', 60 * MINUTE, 30],
+  // Each learner may draw on that reserve once an hour, and only an account
+  // at least STUCK_RESERVE_MIN_AGE_MIN old (see stuckReserveKey), so a batch
+  // of throwaway accounts cannot spend it before a real learner needs it.
+  alertStuckReserveLearner: ['learn:alert:stuck-reserve-learner', 60 * MINUTE, 1],
   alertSummary: ['learn:alert:held-summary', 60 * MINUTE, 1],
   // Every write a signed-in learner makes (views, saves, stuck, pins, doors,
   // baseline, check-offs), site and agent together. A real learner makes a
@@ -232,10 +236,26 @@ function stuckFallbackAllows(now = Date.now()) {
   return true;
 }
 
+// The rule for the stuck reserve: once the shared alert budget for the hour
+// is spent, a stuck alert still goes to Telegram from the reserve only for an
+// account at least this many minutes old, once per account an hour; any other
+// is saved for the coach page. A real learner is stuck on a lesson they have
+// been at for a while; an account made to flood is new.
+const STUCK_RESERVE_MIN_AGE_MIN = 10;
+
+// The reserve key for a learner who may draw on it, else null (a brand-new
+// account). A row whose created_at cannot be read counts as established.
+function stuckReserveKey(learner, now = Date.now()) {
+  const made = Date.parse(learner && learner.created_at);
+  if (Number.isFinite(made) && made > now - STUCK_RESERVE_MIN_AGE_MIN * 60 * 1000) return null;
+  return `learner:${learner.id}`;
+}
+
 // Whether one Learn Telegram message may go out under the site-wide budget.
-// kind 'stuck' may fall back on its own reserve, and fails open (bounded per
-// instance) when the store is down; every other kind fails closed.
-async function alertSlot(kind) {
+// kind 'stuck' may fall back on its own reserve (opts.reserveKey: null for a
+// brand-new account, which may not), and fails open (bounded per instance)
+// when the store is down; every other kind fails closed.
+async function alertSlot(kind, opts = {}) {
   const stuck = kind === 'stuck';
   const minute = await take(LIMITS.alertMinute[0], 'site', LIMITS.alertMinute[1], LIMITS.alertMinute[2]);
   const hour = minute.ok && minute.allowed
@@ -243,8 +263,19 @@ async function alertSlot(kind) {
     : null;
   if (hour && hour.ok && hour.allowed) return true;
   if (!stuck) return false;
-  const reserve = await take(LIMITS.alertStuckReserve[0], 'site', LIMITS.alertStuckReserve[1], LIMITS.alertStuckReserve[2]);
-  if (reserve.ok) return reserve.allowed;
+  const storeDown = !minute.ok || (hour && !hour.ok);
+  if (!storeDown) {
+    // The store answered: the shared budget is spent. Only an established
+    // learner, once an hour, may use the reserve.
+    if (!opts.reserveKey) return false;
+    const mine = await take(LIMITS.alertStuckReserveLearner[0], hashKey(opts.reserveKey),
+      LIMITS.alertStuckReserveLearner[1], LIMITS.alertStuckReserveLearner[2]);
+    if (mine.ok && !mine.allowed) return false;
+    if (mine.ok) {
+      const reserve = await take(LIMITS.alertStuckReserve[0], 'site', LIMITS.alertStuckReserve[1], LIMITS.alertStuckReserve[2]);
+      if (reserve.ok) return reserve.allowed;
+    }
+  }
   console.warn('learn-api alert budget unreadable; stuck alert sent under the per-instance fallback');
   return stuckFallbackAllows();
 }
@@ -1265,7 +1296,7 @@ async function actionStuck(learner, body, ctx) {
   const perLearner =
     (await alertAllowed(LIMITS.stuckModule, `learner:${learner.id}|${course.key}|${lesson}`, true)) &&
     (await alertAllowed(LIMITS.stuckLearner, `learner:${learner.id}`, true));
-  const alerted = perLearner && (await alertSlot('stuck'));
+  const alerted = perLearner && (await alertSlot('stuck', { reserveKey: stuckReserveKey(learner) }));
   const detail = note ? { note } : {};
   if (!alerted) detail.alert = 'held';
   await logEvent(learner.id, course.key, lesson, 'stuck', Object.keys(detail).length ? detail : null);
@@ -1751,7 +1782,7 @@ async function actionAgentRevoke(learner, body, ctx) {
 
 module.exports = {
   registry, RETIRED, COURSES, LEGACY_COURSE, courseHomeUrl, resolveCourse, legacyTabOf, translateLegacy,
-  courseSummaries, LIMITS, PINS_MAX, writeBudget, json, clientIp, lowerHeaders, networkOf, wideNetworkOf, rateCount, allowedOrigins, originAllowed, crossSiteRefusal, limit, clip,
+  courseSummaries, LIMITS, PINS_MAX, STUCK_RESERVE_MIN_AGE_MIN, stuckReserveKey, writeBudget, json, clientIp, lowerHeaders, networkOf, wideNetworkOf, rateCount, allowedOrigins, originAllowed, crossSiteRefusal, limit, clip,
   cleanName, greetingName, weakPasscode, WEAK_PASSCODE_RULE, sendLearnEmail, env, signToken, verifyToken, verifySession, sessionCurrent, sessionFor, SESSION_DAYS, constantTimeEqual,
   sb, sbAll, publicLearner, loadState, loadProgressRow, loadEnrollment, upsertEnrollment, parseDoor, missingMigration,
   getLearner, logEvent, touchLastSeen, graduate,
