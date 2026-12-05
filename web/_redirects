@@ -92,6 +92,14 @@ http://gofundme.handprotocol.org/*   https://www.gofundme.com/f/help-hand-protoc
 /course                 /learn/                                301
 /claude-code            /learn/                                301
 
+# HAND Learn: sign-in for a learner's own AI app (OAuth 2.1, netlify/functions/learn-oauth.js)
+# and the agent endpoint's own address. Forced rewrites to the functions.
+/.well-known/oauth-protected-resource    /.netlify/functions/learn-oauth/.well-known/oauth-protected-resource          200!
+/.well-known/oauth-protected-resource/*  /.netlify/functions/learn-oauth/.well-known/oauth-protected-resource/:splat   200!
+/.well-known/oauth-authorization-server  /.netlify/functions/learn-oauth/.well-known/oauth-authorization-server        200!
+/oauth/learn/*                           /.netlify/functions/learn-oauth/oauth/learn/:splat                            200!
+/api/learn-mcp                           /.netlify/functions/learn-mcp                                                 200!
+
 # Legacy Care LLC — free client site (web/project/legacycare/)
 /project/legacycare     /project/legacycare/                   301
 /legacycare             /project/legacycare/                   301
