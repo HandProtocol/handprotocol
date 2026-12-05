@@ -134,3 +134,83 @@ describe('network keys (IPv6 by /64)', () => {
     assert.equal(networkOf(''), 'unknown');
   });
 });
+
+describe('alert floods (finding 2)', () => {
+  const stuckAlerts = (h) => h.backend.telegram.filter((m) => /stuck/i.test(m.text));
+
+  test('one stuck alert per learner per module an hour; later ones are saved, not sent', async (t) => {
+    const h = withApi(t);
+    h.backend.rate = countingLimiter();
+    const s = await h.signup({ v: 2, course: 'claude-code' });
+    const answers = [];
+    for (let i = 0; i < 10; i++) {
+      const r = await h.call({ action: 'stuck', v: 2, course: 'claude-code', token: s.token, lesson: 'setup', note: `flood ${i}` });
+      assert.equal(r.status, 200);
+      answers.push(r.json.alerted);
+    }
+    assert.equal(stuckAlerts(h).length, 1);
+    assert.deepEqual(answers, [true, ...Array(9).fill(false)]);
+    const events = h.backend.tables.course_events.filter((e) => e.kind === 'stuck');
+    assert.equal(events.length, 10, 'every one recorded');
+    assert.equal(events[9].detail.alert, 'held');
+    assert.equal(events[9].detail.note, 'flood 9');
+    assert.equal(h.backend.tables.course_progress.find((r) => r.lesson_key === 'setup').checkpoint.stuck_note, 'flood 9');
+  });
+
+  test('at most five stuck alerts per learner an hour across modules; another learner is not held back', async (t) => {
+    const h = withApi(t);
+    h.backend.rate = countingLimiter();
+    const reg = (await import(path.join(REPO, 'learn/courses.json'), { with: { type: 'json' } })).default;
+    const mods = reg.courses.find((c) => c.key === 'claude-code').modules.map((m) => m.key);
+    const s = await h.signup({ v: 2, course: 'claude-code' });
+    for (const m of mods) await h.call({ action: 'stuck', v: 2, course: 'claude-code', token: s.token, lesson: m, note: 'x' });
+    assert.equal(stuckAlerts(h).length, 5);
+    const other = await h.signup({ v: 2, course: 'claude-code' });
+    const r = await h.call({ action: 'stuck', v: 2, course: 'claude-code', token: other.token, lesson: 'setup' });
+    assert.equal(r.json.alerted, true);
+    assert.equal(stuckAlerts(h).length, 6);
+  });
+
+  test('the limiter down still lets a stuck alert out (fail open)', async (t) => {
+    const h = withApi(t);
+    const s = await h.signup({ v: 2, course: 'claude-code' });
+    h.backend.rate = (bucket) => (bucket.startsWith('learn:alert') ? 'error' : true);
+    const r = await h.call({ action: 'stuck', v: 2, course: 'claude-code', token: s.token, lesson: 'setup' });
+    assert.equal(r.json.alerted, true);
+    assert.equal(stuckAlerts(h).length, 1);
+  });
+
+  test('door flip-flops ping at most once per learner per course an hour; every switch is still recorded', async (t) => {
+    const h = withApi(t);
+    h.backend.rate = countingLimiter();
+    const s = await h.signup({ v: 2, course: 'claude-code' });
+    const before = h.backend.telegram.length;
+    for (let i = 0; i < 20; i++) {
+      const r = await h.call({ action: 'enroll', v: 2, course: 'local-audit', token: s.token, door: i % 2 ? 'rep' : 'owner' });
+      assert.equal(r.status, 200);
+    }
+    assert.equal(h.backend.telegram.length - before, 1);
+    assert.equal(h.backend.tables.course_events.filter((e) => e.kind === 'door' || e.kind === 'enroll').length, 20);
+  });
+
+  test('learn_stuck through the agent endpoint: the same limit, and the agent is told not to send it again', async (t) => {
+    const h = withApi(t);
+    h.backend.rate = countingLimiter();
+    const mcp = loadCjs(path.join(REPO, 'netlify/functions/learn-mcp.js'));
+    const s = await h.signup({ v: 2, course: 'claude-code' });
+    const link = await h.call({ action: 'agent_link', v: 2, token: s.token });
+    const texts = [];
+    for (let i = 0; i < 5; i++) {
+      const res = await mcp.handler({
+        httpMethod: 'POST',
+        headers: { authorization: `Bearer ${link.json.token}`, 'mcp-protocol-version': '2025-11-25', 'x-nf-client-connection-ip': '203.0.113.20' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: i + 1, method: 'tools/call', params: { name: 'learn_stuck', arguments: { course: 'claude-code', module: 'setup', note: `help me please ${i}` } } }),
+      });
+      const result = JSON.parse(res.body).result;
+      texts.push(result.content[0].text);
+      assert.equal(result.structuredContent.sent, i === 0);
+    }
+    assert.equal(stuckAlerts(h).length, 1);
+    assert.match(texts[1], /Do not send it again/);
+  });
+});

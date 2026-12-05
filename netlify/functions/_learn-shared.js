@@ -136,7 +136,23 @@ const LIMITS = {
   // The coding-agent endpoint (learn-mcp.js), per token and per IP.
   mcpToken: ['learn:mcp:token', 10 * MINUTE, 300],
   mcpIp: ['learn:mcp:ip', 10 * MINUTE, 600],
+  // Telegram alerts a learner can cause. A stuck alert: one per learner per
+  // module an hour and five per learner an hour; later ones are saved (the
+  // row and the event) but not sent. An enroll or door ping: one per learner
+  // per course an hour.
+  stuckModule: ['learn:alert:stuck', 60 * MINUTE, 1],
+  stuckLearner: ['learn:alert:stuck-learner', 60 * MINUTE, 5],
+  enrollPing: ['learn:alert:enroll', 60 * MINUTE, 1],
 };
+
+// Whether an alert may go out under a limit. failOpen: send it when the
+// counter cannot be read (a cry for help matters more than a quiet group).
+async function alertAllowed([bucket, windowSeconds, max], key, failOpen) {
+  const r = await take(bucket, hashKey(key), windowSeconds, max);
+  if (!r.ok) return failOpen;
+  if (!r.allowed) console.warn('learn-api alert held back', bucket);
+  return r.allowed;
+}
 
 // ---------------------------------------------------------------- helpers --
 
@@ -814,8 +830,16 @@ async function actionStuck(learner, body, ctx) {
     body: row,
   });
   await touchLastSeen(learner.id);
-  await logEvent(learner.id, course.key, lesson, 'stuck', note ? { note } : null);
-  await notify('alerts', {
+  // The row and the event are always saved; the Telegram alert goes out only
+  // under the limits (LIMITS.stuckModule, stuckLearner), so a script or a
+  // looping agent cannot flood the group every HAND function shares.
+  const alerted =
+    (await alertAllowed(LIMITS.stuckModule, `learner:${learner.id}|${course.key}|${lesson}`, true)) &&
+    (await alertAllowed(LIMITS.stuckLearner, `learner:${learner.id}`, true));
+  const detail = note ? { note } : {};
+  if (!alerted) detail.alert = 'held';
+  await logEvent(learner.id, course.key, lesson, 'stuck', Object.keys(detail).length ? detail : null);
+  if (alerted) await notify('alerts', {
     title: '🆘 Course learner is stuck',
     lines: [
       `${escapeHtml(learner.name)} · ${escapeHtml(learner.email)}`,
@@ -827,7 +851,9 @@ async function actionStuck(learner, body, ctx) {
   });
 
   const state = await loadState(learner.id, ctx);
-  return json(200, { ok: true, ...state });
+  // alerted (v2 shape only; old tabs get exactly the old keys): false when
+  // an alert for this went out within the hour already.
+  return json(200, ctx.v2 ? { ok: true, alerted, ...state } : { ok: true, ...state });
 }
 
 async function actionPin(learner, body, ctx) {
@@ -889,7 +915,9 @@ async function actionEnroll(learner, body, ctx) {
   if (!prev || doorChanged) {
     await logEvent(learner.id, course.key, null, prev ? 'door' : 'enroll', door.door ? { door: door.door } : null);
     const doorText = door.door ? ` (${escapeHtml(course.doors[door.door])})` : '';
-    await notify('activity', {
+    // Flipping doors back and forth must not flood the group: one ping per
+    // learner per course an hour (the event is still saved every time).
+    if (await alertAllowed(LIMITS.enrollPing, `learner:${learner.id}|${course.key}`, false)) await notify('activity', {
       title: `📘 Course ${prev ? 'door' : 'enrollment'} · ${escapeHtml(learner.name)}`,
       lines: [`${prev ? 'Door changed' : 'Joined'}: ${escapeHtml(course.title)}${doorText}`],
     });

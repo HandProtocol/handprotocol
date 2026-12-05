@@ -530,10 +530,15 @@ async function toolStuck(learner, args) {
   const course = courseArg(args.course);
   const mod = moduleArg(course, args.module, args.course);
   // The site's stuck action: progress marked stuck, the event, the Telegram alert.
-  unwrap(await actionStuck(learner, { lesson: mod.key, note: args.note }, ctxFor(course)));
+  const res = unwrap(await actionStuck(learner, { lesson: mod.key, note: args.note }, ctxFor(course)));
+  // alerted is false when a person was already alerted about this module (or
+  // this learner, several times) within the hour: the note is saved with it.
+  const sent = res.alerted !== false;
   return {
-    text: `Sent. A real person at HAND has the note and knows the learner is on Module ${mod.num}, ${mod.title}. They will reach out, usually the same day. The module is marked stuck until it is completed.`,
-    structured: { course: course.key, module: mod.key, sent: true },
+    text: sent
+      ? `Sent. A real person at HAND has the note and knows the learner is on Module ${mod.num}, ${mod.title}. They will reach out, usually the same day. The module is marked stuck until it is completed.`
+      : `Saved. A person at HAND was already told within the last hour that the learner is stuck on Module ${mod.num}, ${mod.title}, so no second alert went out; this note is saved where they will see it. Do not send it again.`,
+    structured: { course: course.key, module: mod.key, sent },
   };
 }
 
