@@ -805,6 +805,51 @@ describe('the Start here check on the fixture course home, end to end on the dev
   });
 });
 
+describe('the Start here result agrees with itself (real claude-code course)', () => {
+  const CC = 'claude-code';
+  const realRegistryJs = buildOutputs(REPO).get('web/learn/registry.js');
+  const keys = ['start-here', 'setup', 'prompting', 'context', 'connectors', 'skills', 'build-the-app', 'subagents', 'loop-engineering'];
+  function showSaved(known) {
+    const result = stubEl();
+    const box = stubEl({
+      querySelector: (sel) => ({ '[data-baseline-start]': stubEl(), '[data-baseline-form]': stubEl({ hidden: true }), '[data-baseline-result]': result })[sel] || null,
+    });
+    const page = bootPage({
+      storage: {
+        [STORE_KEY]: JSON.stringify({
+          v: 2, token: null, learner: null, enrollments: {}, progress: [], pins: [], outbox: [], lastCourse: CC,
+          local: { [CC]: { door: null, baseline: { answers: {}, known, start: null }, baseline_at: '2026-01-01T00:00:00Z', lessons: {} } },
+        }),
+      },
+      registryJs: realRegistryJs,
+      bodyAttrs: { 'data-page': 'home', 'data-course': CC },
+      selectors: { '[data-baseline]': box },
+      respond: () => okState(),
+    });
+    return page;
+  }
+  test('all but start-here known: the lead points at Module 00 and the list calls it a quick read', async () => {
+    const page = showSaved(keys.slice(1));
+    await settle();
+    const texts = page.created.map((n) => n.textContent);
+    assert.ok(texts.some((x) => /^You likely know every module after Module 00\. Give it a quick read/.test(x)), texts.join(' | '));
+    assert.ok(texts.includes('Open Module 00 →'));
+    assert.ok(texts.includes('Quick read'));
+    assert.ok(!texts.includes('Learn this'));
+    assert.ok(!texts.some((x) => /^You likely know every module\. /.test(x)));
+    assert.equal(texts.filter((x) => x === 'You likely know this').length, 8);
+  });
+  test('none known: start with Module 01, start-here a quick read, the rest to learn', async () => {
+    const page = showSaved([]);
+    await settle();
+    const texts = page.created.map((n) => n.textContent);
+    assert.ok(texts.includes('Start with Module 01 · Set up your workspace →'));
+    assert.equal(texts.filter((x) => x === 'Quick read').length, 1);
+    assert.equal(texts.filter((x) => x === 'Start here').length, 1);
+    assert.equal(texts.filter((x) => x === 'Learn this').length, 7);
+  });
+});
+
 describe('"I know this" on a section', () => {
   function sectionDom(id) {
     const heading = stubEl({ textContent: `Title ${id}` });

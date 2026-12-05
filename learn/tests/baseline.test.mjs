@@ -58,6 +58,51 @@ describe('scoreBaseline', () => {
   });
 });
 
+// The result's lead sentence and its module list come from one place, so
+// they cannot disagree (visual QA: "You likely know every module" over a
+// list that said "Learn this" for start-here).
+describe('baselinePlan', () => {
+  const KEYS = DEF.modules;
+  const plan = (answers) => core.baselinePlan(KEYS, core.scoreBaseline(DEF, answers));
+  const chips = (p) => Object.fromEntries(p.rows.map((r) => [r.key, r.chip]));
+  test('none known: start at the first module after start-here, which is a quick read', () => {
+    const p = plan({});
+    assert.equal(p.lead, 'start');
+    assert.equal(p.start, 'prompting');
+    assert.deepEqual(chips(p), { 'start-here': 'intro', prompting: 'start', setup: 'learn', build: 'learn', ship: 'learn' });
+  });
+  test('some known: the first unknown is the start, the known ones say so', () => {
+    const p = plan({ b1: 'a', b4: 'a' });
+    assert.equal(p.lead, 'start');
+    assert.equal(p.start, 'setup');
+    assert.deepEqual(chips(p), { 'start-here': 'intro', prompting: 'known', setup: 'start', build: 'known', ship: 'learn' });
+  });
+  test('all but start-here known: the lead says so and points at start-here', () => {
+    const def = { modules: ['start-here', 'a', 'b'], questions: [{ id: 'q1', module: 'a', knows: 'x' }, { id: 'q2', module: 'b', knows: 'x' }] };
+    const p = core.baselinePlan(def.modules, core.scoreBaseline(def, { q1: 'x', q2: 'x' }));
+    assert.equal(p.lead, 'intro');
+    assert.equal(p.start, null);
+    assert.deepEqual(chips(p), { 'start-here': 'intro', a: 'known', b: 'known' });
+  });
+  test('all known (start-here too): every row is known and the lead says every module', () => {
+    const def = { modules: ['start-here', 'a'], questions: [{ id: 'q0', module: 'start-here', knows: 'x' }, { id: 'q1', module: 'a', knows: 'x' }] };
+    const p = core.baselinePlan(def.modules, core.scoreBaseline(def, { q0: 'x', q1: 'x' }));
+    assert.equal(p.lead, 'all');
+    assert.deepEqual(chips(p), { 'start-here': 'known', a: 'known' });
+  });
+  test('a course with no start-here module never says intro', () => {
+    const p = core.baselinePlan(['a', 'b'], { known: ['a', 'b'], start: null });
+    assert.equal(p.lead, 'all');
+    assert.equal(core.baselinePlan(['a', 'b'], { known: ['a'] }).start, 'b');
+  });
+  test('the list follows the course, not a stale saved start or unknown keys', () => {
+    const p = core.baselinePlan(KEYS, { known: ['prompting', 'gone'], start: 'gone' });
+    assert.equal(p.start, 'setup');
+    assert.deepEqual(p.rows.map((r) => r.key), KEYS);
+    assert.deepEqual(core.baselinePlan(KEYS, null).rows.map((r) => r.chip), ['intro', 'start', 'learn', 'learn', 'learn']);
+  });
+});
+
 describe('baselineSummary', () => {
   test('counts known modules of this course and names the start', () => {
     assert.deepEqual(core.baselineSummary({ known: ['a', 'b', 'gone'], start: 'c' }, ['a', 'b', 'c', 'd']),

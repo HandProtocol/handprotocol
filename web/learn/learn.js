@@ -1448,14 +1448,22 @@
     result.hidden = false;
     result.innerHTML = '';
 
-    var known = Array.isArray(saved.known) ? saved.known : [];
-    var start = lessonFor(currentCourse, saved.start);
+    // The lead and the list come from one plan, so they always agree.
+    var plan = core().baselinePlan(lessonKeys(currentCourse), saved);
+    var start = lessonFor(currentCourse, plan.start);
+    var intro = lessonFor(currentCourse, core().START_HERE_KEY);
     result.appendChild(el('h3', null, 'Here is where to start'));
     var lead = el('p', 'baseline__lead');
     if (start) {
       var go = el('a', 'btn btn--primary', 'Start with Module ' + start.num + ' · ' + start.title + ' →');
       go.href = start.url;
       lead.appendChild(go);
+    } else if (plan.lead === 'intro' && intro) {
+      lead.appendChild(el('span', null, 'You likely know every module after Module ' + intro.num +
+        '. Give it a quick read for how the course works, then use each checkpoint to be sure. '));
+      var open = el('a', null, 'Open Module ' + intro.num + ' →');
+      open.href = intro.url;
+      lead.appendChild(open);
     } else {
       lead.appendChild(el('span', null, 'You likely know every module. Each checkpoint is a quick way to be sure. '));
       var map = el('a', null, 'See the modules →');
@@ -1464,17 +1472,21 @@
     }
     result.appendChild(lead);
 
+    var CHIPS = {
+      known: ['chip--known', 'You likely know this'],
+      start: ['chip--start', 'Start here'],
+      intro: ['chip--learn', 'Quick read'],
+      learn: ['chip--learn', 'Learn this']
+    };
     var list = el('ul', 'baseline__list');
-    lessonsOf(currentCourse).forEach(function (lesson) {
+    plan.rows.forEach(function (row) {
+      var lesson = lessonFor(currentCourse, row.key);
+      if (!lesson) return;
       var li = el('li');
       var name = el('a', null, 'Module ' + lesson.num + ' · ' + lesson.title);
-      var isKnown = known.indexOf(lesson.key) !== -1;
-      name.href = isKnown && lesson.testOut ? lesson.url + '#checkpoint' : lesson.url;
+      name.href = row.chip === 'known' && lesson.testOut ? lesson.url + '#checkpoint' : lesson.url;
       li.appendChild(name);
-      var chip = isKnown ? el('span', 'chip chip--known', 'You likely know this')
-        : lesson.key === saved.start ? el('span', 'chip chip--start', 'Start here')
-          : el('span', 'chip chip--learn', 'Learn this');
-      li.appendChild(chip);
+      li.appendChild(el('span', 'chip ' + CHIPS[row.chip][0], CHIPS[row.chip][1]));
       list.appendChild(li);
     });
     result.appendChild(list);

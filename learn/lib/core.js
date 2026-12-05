@@ -626,6 +626,37 @@
     return { known: known, start: start };
   }
 
+  // What the "Start here" result shows, so its lead sentence and its module
+  // list always agree.
+  //   moduleKeys  the course's modules in order
+  //   saved       { known: [module key] } (a saved baseline)
+  // Returns { lead, start, rows: [{ key, chip }] }:
+  //   lead   'start' go to `start`; 'intro' every module is known but
+  //          start-here; 'all' every module is known
+  //   chip   'known', 'start', 'intro' (start-here, not known) or 'learn'
+  // `start` is worked out again from `known` (as scoreBaseline does), so an
+  // old saved start can never point somewhere the list does not.
+  function baselinePlan(moduleKeys, saved) {
+    var keys = moduleKeys || [];
+    var known = isPlainObject(saved) ? anchorList(saved.known) : [];
+    var start = null;
+    var unknown = 0;
+    var rows = [];
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i];
+      var chip;
+      if (known.indexOf(key) !== -1) chip = 'known';
+      else {
+        unknown++;
+        if (key === START_HERE_KEY) chip = 'intro';
+        else if (start === null) { start = key; chip = 'start'; }
+        else chip = 'learn';
+      }
+      rows.push({ key: key, chip: chip });
+    }
+    return { lead: start ? 'start' : unknown ? 'intro' : 'all', start: start, rows: rows };
+  }
+
   // For the coach view: how many of the course's modules a saved baseline
   // marks known, out of how many, and the suggested start.
   function baselineSummary(baseline, moduleKeys) {
@@ -704,6 +735,7 @@
     localProgressWrite: localProgressWrite,
     START_HERE_KEY: START_HERE_KEY,
     scoreBaseline: scoreBaseline,
+    baselinePlan: baselinePlan,
     baselineSummary: baselineSummary,
     pendingChoices: pendingChoices
   };
