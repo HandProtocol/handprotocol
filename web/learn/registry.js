@@ -1879,12 +1879,28 @@ window.HAND_LEARN = {
         "name": "Claude Code",
         "steps": [
           {
-            "text": "A ready-made setup for Claude Code is on the way. For now, add HAND Learn as a remote MCP server with this address:",
-            "copy": "{endpoint}"
+            "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds HAND's plugin list to Claude Code.",
+            "copy": "claude plugin marketplace add HandProtocol/handprotocol --sparse .claude-plugin learn/plugin/claude"
           },
           {
-            "text": "Use your code as a Bearer token. The header to send is:",
-            "copy": "Authorization: Bearer {token}"
+            "text": "Paste this to install the HAND Learn plugin.",
+            "copy": "claude plugin install hand-learn@hand-protocol"
+          },
+          {
+            "text": "Go to your project folder and start Claude Code.",
+            "copy": "claude"
+          },
+          {
+            "text": "If Claude Code does not ask for your HAND Learn code on its own, paste this to open the box for it.",
+            "copy": "/plugin configure hand-learn@hand-protocol"
+          },
+          {
+            "text": "Paste your code in the box and save. Claude Code keeps it in your computer's secure storage. Then quit Claude Code and start it again.",
+            "copy": "{token}"
+          },
+          {
+            "text": "Say this to start. It reads your progress and picks up at the one next thing.",
+            "copy": "Start my HAND Learn course"
           }
         ]
       },
@@ -1893,12 +1909,28 @@ window.HAND_LEARN = {
         "name": "Codex",
         "steps": [
           {
-            "text": "A ready-made setup for Codex is on the way. For now, add HAND Learn as a remote MCP server with this address:",
-            "copy": "{endpoint}"
+            "text": "On a Mac or Linux, paste this in a terminal. It saves your code and connects HAND Learn to Codex.",
+            "copy": "for f in ~/.zshrc ~/.bashrc; do echo 'export HAND_LEARN_TOKEN=\"{token}\"' >> \"$f\"; done; export HAND_LEARN_TOKEN=\"{token}\"; codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN"
           },
           {
-            "text": "Use your code as a Bearer token. The header to send is:",
-            "copy": "Authorization: Bearer {token}"
+            "text": "On Windows, paste this in PowerShell instead. It does the same.",
+            "copy": "[Environment]::SetEnvironmentVariable(\"HAND_LEARN_TOKEN\", \"{token}\", \"User\"); $env:HAND_LEARN_TOKEN = \"{token}\"; codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN"
+          },
+          {
+            "text": "Go to your project folder. On a Mac or Linux, paste this to add the coach notes to AGENTS.md there. Run it once.",
+            "copy": "curl -fsSL https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/codex/AGENTS.md >> AGENTS.md"
+          },
+          {
+            "text": "On Windows, paste this in PowerShell in your project folder instead.",
+            "copy": "Invoke-RestMethod https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/codex/AGENTS.md | Add-Content AGENTS.md"
+          },
+          {
+            "text": "Start Codex in the same folder.",
+            "copy": "codex"
+          },
+          {
+            "text": "Say this to start. It reads your progress and picks up at the one next thing.",
+            "copy": "Start my HAND Learn course"
           }
         ]
       },
@@ -1907,12 +1939,24 @@ window.HAND_LEARN = {
         "name": "Gemini CLI",
         "steps": [
           {
-            "text": "A ready-made setup for Gemini CLI is on the way. For now, add HAND Learn as a remote MCP server with this address:",
-            "copy": "{endpoint}"
+            "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It connects HAND Learn to Gemini CLI with your code.",
+            "copy": "gemini mcp add --scope user --transport http --header \"Authorization: Bearer {token}\" hand-learn {endpoint}"
           },
           {
-            "text": "Use your code as a Bearer token. The header to send is:",
-            "copy": "Authorization: Bearer {token}"
+            "text": "Go to your project folder. On a Mac or Linux, paste this to add the coach notes to GEMINI.md there. Run it once.",
+            "copy": "curl -fsSL https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/gemini/GEMINI.md >> GEMINI.md"
+          },
+          {
+            "text": "On Windows, paste this in PowerShell in your project folder instead.",
+            "copy": "Invoke-RestMethod https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/gemini/GEMINI.md | Add-Content GEMINI.md"
+          },
+          {
+            "text": "Start Gemini CLI in the same folder.",
+            "copy": "gemini"
+          },
+          {
+            "text": "Say this to start. It reads your progress and picks up at the one next thing.",
+            "copy": "Start my HAND Learn course"
           }
         ]
       }

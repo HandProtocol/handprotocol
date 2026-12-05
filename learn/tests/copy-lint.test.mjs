@@ -101,9 +101,14 @@ describe('no em dash or "--" in copy', () => {
   test('fragments outside the allowlist', () => {
     const dir = path.join(REPO, 'learn/content');
     for (const course of fs.readdirSync(dir)) {
-      // A file beside the course folders (agent-setup.json) is copy too.
+      // A file beside the course folders (agent-setup.json) is copy too. Its
+      // `copy` values are commands to paste (CLI flags), not prose.
       if (!fs.statSync(path.join(dir, course)).isDirectory()) {
-        assert.deepEqual(offending(proseOf(read(`learn/content/${course}`))), [], course);
+        const raw = read(`learn/content/${course}`);
+        const prose = course === 'agent-setup.json'
+          ? JSON.parse(raw).flatMap((a) => [a.name, ...a.steps.map((s) => s.text)]).join('\n')
+          : raw;
+        assert.deepEqual(offending(proseOf(prose)), [], course);
         continue;
       }
       for (const f of fs.readdirSync(path.join(dir, course))) {

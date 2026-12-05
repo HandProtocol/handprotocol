@@ -1399,8 +1399,11 @@ describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
     assert.match(box, /It shows only this once/);
     assert.match(box, /<code>hl_FAKEfake/);
     assert.match(box, /role="tab"[^>]*>Claude Code<\/button>[\s\S]*>Codex<\/button>[\s\S]*>Gemini CLI<\/button>/);
-    assert.match(box, /https:\/\/handprotocol\.org\/\.netlify\/functions\/learn-mcp/);
-    assert.match(box, /Authorization: Bearer hl_FAKEfake/);
+    // The first tab (Claude Code) asks for the code itself; {endpoint} filling
+    // is pinned by core.fillAgentStep in agent-setup.test.
+    assert.match(box, /claude plugin install hand-learn@hand-protocol/);
+    assert.match(box, /<li><p>[^<]*secure storage[^<]*<\/p><div class="agent-copy"><code>hl_FAKEfake/);
+    assert.doesNotMatch(box, /\{token\}|\{endpoint\}/);
     assert.doesNotMatch(box, /Connect your coding agent<\/button>/, 'the button is replaced by the code');
     assert.ok(!JSON.stringify(page.store()).includes('hl_FAKE'), 'the code is never kept on the device');
     revoke.handlers.click();
