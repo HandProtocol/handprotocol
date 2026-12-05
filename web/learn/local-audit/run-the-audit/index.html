@@ -112,11 +112,20 @@
       <section data-pin id="audit-scorecard">
         <h2>Run the scorecard</h2>
         <p>
-          The scorecard is about twenty yes or no questions in six areas. Each takes a
-          minute or two on a phone. Each one says how to check it, and what to do if the
-          answer is no. Answer <strong>Yes</strong> only when you have actually looked.
-          If you cannot tell, answer <strong>Not sure</strong>. Not sure is an honest
-          answer, and it usually means a question for the owner.
+          The scorecard is about thirty short questions in six areas, answered
+          <strong>Yes</strong>, <strong>No</strong> or <strong>Not sure</strong>. Each takes
+          about a minute on a phone, and each says how to check it. Answer Yes only when
+          you have actually looked. If you cannot tell, answer Not sure: it is an honest
+          answer, and it becomes something to find out.
+        </p>
+        <p>
+          Some questions do not fit every business. If there is no website, answer No to
+          "Does the business have its own website?" and the website questions are
+          skipped: they do not count against the business. If customers never come to a
+          shop or office, the street-address question is skipped and the service-area one
+          is asked instead. If the business is not on Google Maps at all, the profile and
+          review questions wait: they count as No, and getting on the map is the one fix
+          listed for them.
         </p>
         <div class="scorecard" id="scorecard" data-scorecard>
           <p class="scorecard__note">Your scorecard is saved with your progress, and the HAND coach who supports you can see it.</p>
@@ -449,13 +458,14 @@
         </div>
         <p>
           The areas are weighted the way the earlier modules explained: the Business
-          Profile and reviews count the most, then being easy to reach, then how search
-          reads the page, then listings, then speed and security.
+          Profile counts most (30 of 100 points), then reviews (25), then the website
+          (35, across three areas: reaching the business, how search reads it, and
+          working on a phone), then listings (10).
         </p>
         <p>
-          "Not sure" scores zero, the same as "No", but it is counted separately. The
-          result shows those answers as <strong>things to find out</strong>, so they
-          become your questions for the owner instead of disappearing.
+          "Not sure" counts as zero for now, but it is not a fail. The result lists those
+          answers under <strong>things to find out</strong>, each with how to find out,
+          and says how high the score could go once you know.
         </p>
       </section>
 
@@ -463,20 +473,30 @@
         <h2>Read the result</h2>
         <p>
           Look at the areas, not just the total. A business can score fine overall and
-          still have one gap that costs it most of its calls.
+          still have one gap that costs it calls. The list of fixes is already in order
+          of urgency, not of points:
         </p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>What you see</th><th>What it means</th><th>What to do</th></tr>
-          <tr><td>A "No" in Business Profile or Reviews</td><td>Biggest and cheapest gap</td><td>Fix before anything else</td></tr>
-          <tr><td>A "No" on phone number or contact</td><td>People who want to reach the business cannot</td><td>Fix right away, even if the area looks fine overall</td></tr>
-          <tr><td>Several "Not sure"</td><td>Facts you could not confirm</td><td>Make a list of questions for the owner</td></tr>
-          <tr><td>Mostly "Yes", a few "No" in listings or speed</td><td>Basics are good</td><td>Polish, in time</td></tr>
+          <tr><th>Group</th><th>What is in it</th><th>What to do</th></tr>
+          <tr><td><strong>Fix first</strong></td><td>Things that can lose a caller today: not on Google Maps or not verified, a wrong phone number or hours, a phone number you cannot tap, no way to get in touch, a site you cannot read on a phone</td><td>This week, before anything else</td></tr>
+          <tr><td><strong>Next</strong></td><td>Things that help people trust and choose the business: reviews, replies, real photos, no leftover text, no "Not secure" warning</td><td>A little every week</td></tr>
+          <tr><td><strong>Then</strong></td><td>Things that help more people find it: a simple website if there is none, the title, place words, Bing and Apple Maps</td><td>Over the month</td></tr>
+          <tr><td><strong>When there is time</strong></td><td>Polish: the description, Search Console</td><td>In time</td></tr>
         </table>
         </div>
         <p>
-          Keep the scorecard honest and unflattering. A friendly audit that finds nothing
-          helps nobody. Write down what you found, not what you hoped to find.
+          While anything in <strong>Fix first</strong> is open, the score stops at 79,
+          however good the rest is. A business that is nearly perfect but sends callers to
+          a wrong number should not look nearly perfect.
+        </p>
+        <p>
+          Several "Not sure" answers? Those are your next questions: for the owner if you
+          are a rep, or five minutes of looking if it is your own business.
+        </p>
+        <p>
+          Keep the scorecard honest. A friendly audit that finds nothing helps nobody.
+          Write down what you found, not what you hoped to find.
         </p>
       </section>
 
@@ -522,6 +542,12 @@
           <p>
             <strong>The tool only sees the website.</strong> It cannot see the Business
             Profile or the reviews, and those count the most. Always run the scorecard too.
+            The scorecard's website questions are the by-hand version of the same
+            standard: its "Fix first" website items match the tool's launch-gate checks (a
+            way to get in touch, a phone layout), and the phone, https and leftover
+            questions match its <code>local-phone</code>, <code>https-redirect</code> and
+            <code>placeholder-text</code> checks, so the two should agree. When they
+            do not, trust the tool for the website and say so in your notes.
           </p>
         </div>
         <div data-door="owner"><span class="door-tag">Owner door</span>
@@ -606,6 +632,27 @@
           <h2>Audit done</h2>
         </div>
         <div class="checkpoint__body">
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">1 · You cannot tell whether the phone number on the website matches the one on the profile. What do you answer?</p>
+            <label><input type="radio" name="q1" value="a"> Yes, it probably does</label>
+            <label><input type="radio" name="q1" value="b"> Not sure, so it goes on the list of things to find out</label>
+            <label><input type="radio" name="q1" value="c"> No, to be on the safe side</label>
+            <p class="quiz-q__why">Answer Yes only when you looked. Not sure is not a fail: it becomes something to find out.</p>
+          </div>
+          <div class="quiz-q" data-correct="c">
+            <p class="quiz-q__text">2 · The result shows a No for "tapping the phone number starts a call" and a No for the description under the title. Which comes first?</p>
+            <label><input type="radio" name="q2" value="a"> The description: it is quicker to change</label>
+            <label><input type="radio" name="q2" value="b"> Whichever sits in the area worth more points</label>
+            <label><input type="radio" name="q2" value="c"> The phone number, because a caller who cannot tap it may be lost today</label>
+            <p class="quiz-q__why">The fix list runs by urgency, not by points. Anything that can lose a caller today comes first.</p>
+          </div>
+          <div class="quiz-q" data-correct="a">
+            <p class="quiz-q__text">3 · A food truck has no website. How does the scorecard treat the website questions?</p>
+            <label><input type="radio" name="q3" value="a"> They are skipped and do not count; getting a simple site becomes one item on the fix list</label>
+            <label><input type="radio" name="q3" value="b"> Each one counts as a No and becomes its own fix</label>
+            <label><input type="radio" name="q3" value="c"> The scorecard cannot be used until there is a website</label>
+            <p class="quiz-q__why">Questions that do not apply are skipped. The profile and reviews still count the most.</p>
+          </div>
           <div class="check-list">
             <label><input type="checkbox"> I audited one real business, not a made-up one</label>
             <label><input type="checkbox"> I answered every scorecard question by looking, and left "Not sure" where I could not tell</label>
@@ -668,7 +715,7 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=d13ee31f" defer></script>
+  <script src="/learn/registry.js?v=eaf0c54d" defer></script>
   <script src="/learn/learn-core.js?v=831a4422" defer></script>
   <script src="/learn/learn.js?v=e9c27104" defer></script>
 </body>

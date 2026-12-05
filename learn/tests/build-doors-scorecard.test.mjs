@@ -57,11 +57,15 @@ describe('the local-audit course', () => {
     assert.deepEqual(AUDIT.modules.filter((m) => m.scorecard).map((m) => m.key), ['run-the-audit']);
     assert.ok(AUDIT.modules.every((m) => m.video === null));
   });
-  test('testOut is on exactly the modules with two quiz questions for each door', () => {
+  test('every checkpoint has two quiz questions for each door; testOut is on for all but Start here and the audit itself', () => {
+    // Start here is never skipped, and the audit module is the hands-on audit:
+    // its quiz checks the scorecard is understood, not a way past it.
+    const NO_TEST_OUT = ['start-here', 'run-the-audit'];
     for (const mod of AUDIT.modules) {
       const parsed = parseFragment(fs.readFileSync(path.join(REPO, `learn/content/${LA}/${mod.key}.html`), 'utf8'));
       const enough = quizCountsByDoor(parsed.checkpoint.quizzes, ['rep', 'owner']).every((d) => d.count >= 2);
-      assert.equal(mod.testOut, enough, mod.key);
+      assert.equal(enough, true, `${mod.key} has two questions for each door`);
+      assert.equal(mod.testOut, !NO_TEST_OUT.includes(mod.key), mod.key);
     }
   });
   test('builds under /learn/local-audit/ and is not listed: /learn/ stays the first course\'s home', () => {

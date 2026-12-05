@@ -90,26 +90,34 @@
       <section data-pin id="action-fix-order">
         <h2>The fix order</h2>
         <p>
-          Not every "No" is equally urgent. Fix in this order, because it follows how
-          much each thing costs the business:
+          Not every "No" is equally urgent. Fix in this order, the same order the
+          scorecard gives its fix list:
         </p>
         <div class="table-scroll">
         <table class="term-table">
-          <tr><th>Order</th><th>What it covers</th><th>Why first</th></tr>
-          <tr><td><strong>1. Keeps people from finding or reaching you</strong></td><td>No Business Profile, or it is unverified; wrong or missing phone; no way to contact or book; the site blocked from search; a site that does not work on a phone</td><td>A customer who cannot find or reach you is gone. These are the failures.</td></tr>
-          <tr><td><strong>2. Costs you clicks</strong></td><td>No recent reviews and no replies; weak title and description; no place words; missing photos; slow pages; mismatched listings</td><td>People find you but choose someone else. These are the warnings.</td></tr>
-          <tr><td><strong>3. Polish</strong></td><td>Link preview images, an icon in search results, extra directories, small tidy-ups</td><td>Nice to have. Do not let it block the first two.</td></tr>
+          <tr><th>Order</th><th>What it covers</th><th>Why</th></tr>
+          <tr><td><strong>1. Fix first: can lose a caller today</strong></td><td>Not on Google Maps, or not verified; a wrong or missing phone number anywhere; wrong hours or address; no way to get in touch from the site; a site you cannot read on a phone</td><td>Someone who wants to call cannot, or turns up at a locked door.</td></tr>
+          <tr><td><strong>2. Next: trust</strong></td><td>Few or old reviews, no replies; no real photos; leftover placeholder text; a "Not secure" warning; a slow site</td><td>People find the business but choose someone else.</td></tr>
+          <tr><td><strong>3. Then: reach</strong></td><td>No website yet; the title and place words; the profile's name and category; Bing and Apple Maps; the name spelled the same everywhere</td><td>More people find the business.</td></tr>
+          <tr><td><strong>4. When there is time</strong></td><td>The description under the title, Search Console, extra directories, small tidy-ups</td><td>Nice to have. Do not let it block the first three.</td></tr>
         </table>
         </div>
         <p>
-          This is the same order HAND's tool uses: a <em>fail</em> keeps a page out of
-          search or misleads people, a <em>warn</em> costs ranking or clicks, and
-          <em>info</em> is polish. Inside each group, do the cheapest things first.
-          A review link and a phone number take minutes. A new website takes weeks.
+          Inside each group, do the cheapest things first. A review link and a phone
+          number take minutes. A new website takes weeks.
         </p>
+        <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            HAND's tool uses a similar idea for the website alone: a <em>fail</em> keeps a
+            page out of search or misleads people, a <em>warn</em> costs ranking or
+            clicks, and <em>info</em> is polish. Its launch gate plays the part of "Fix
+            first".
+          </p>
+        </div>
         <div class="callout callout--teal">
           <span class="callout__label">A good first week</span>
-          <p>Three things, in order: claim and verify the Business Profile, make sure the
+          <p>Three things, in order: start claiming and verifying the Business Profile on
+          day one (Google can take up to five business days to review it), make sure the
           phone number and hours are right everywhere, and send the review link to the
           next five customers.</p>
         </div>
@@ -118,10 +126,9 @@
       <section data-pin id="action-who">
         <h2>Who does what</h2>
         <p>
-          Every item on the list belongs to someone. HAND's tool marks each finding as
-          one of three: <strong>HAND can fix now</strong>, <strong>needs the
-          owner</strong>, or <strong>at the domain move</strong>. Use the same idea for
-          the whole list.
+          Every item on the list belongs to someone: the <strong>owner</strong>, or a
+          <strong>helper</strong> (a staff member, a friend, whoever runs the website, or
+          a HAND rep). Mark each item with one of the two.
         </p>
         <div class="table-scroll">
         <table class="term-table">
@@ -140,7 +147,10 @@
         </p>
         <div data-door="rep"><span class="door-tag">Rep door</span>
           <p>
-            When you can, do the owner's steps with them in one session, not by email.
+            HAND's tool marks each website finding as one of three: <strong>HAND can fix
+            now</strong>, <strong>needs the owner</strong>, or <strong>at the domain
+            move</strong>. When you can, do the owner's steps with them in one session,
+            not by email.
             The tool prepares one with <code>seo.mjs standup &lt;slug&gt;</code>: an agenda
             for you, a plain page for the owner, a calendar invite, and a message draft.
             It sends nothing. You do.
@@ -149,7 +159,8 @@
         <div data-door="owner"><span class="door-tag">Owner door</span>
           <p>
             If you have a helper, hand them your list and say which items are yours. If
-            you do not, start with the first week above and do one thing a day.
+            you do not, most of the list is yours to do for free: the lessons show how,
+            and give you a message to send when someone else runs your website.
           </p>
         </div>
       </section>
@@ -165,7 +176,7 @@
           <tr><th>When</th><th>Focus</th><th>Typical items</th></tr>
           <tr><td>Week 1</td><td>Be findable and reachable</td><td>Claim and verify the profile. Fix name, phone, hours. Put a phone link on the site.</td></tr>
           <tr><td>Week 2</td><td>Start reviews</td><td>Copy the review link. Ask five recent customers. Reply to every existing review.</td></tr>
-          <tr><td>Week 3</td><td>Fix the page</td><td>Title, description, city in the words, a sitemap, Search Console, remove leftover text.</td></tr>
+          <tr><td>Week 3</td><td>Fix the page</td><td>Title, description, city in the words, a sitemap, Search Console, remove leftover text. No website yet? Use the week to start a simple one-page site, or to add photos and replies on the profile.</td></tr>
           <tr><td>Week 4</td><td>Match everything</td><td>Bing Places, Apple Business, social profiles with the same facts. Re-check the scorecard.</td></tr>
         </table>
         </div>
@@ -179,7 +190,7 @@
               <span class="prompt-card__label">Copy into Claude Code: draft the 30-day plan</span>
               <button class="prompt-card__copy" type="button">Copy</button>
             </div>
-            <pre>Here are my audit notes for a small local business: [paste the scorecard answers and the questions for the owner]. Draft a 30-day plan in four weeks. Order it as: things that keep people from finding or reaching the business, then things that cost clicks, then polish. For each item say who does it (owner or me). Use plain words. Do not add any fact I did not give you; list unknown facts as questions for the owner.</pre>
+            <pre>Here are my audit notes for a small local business: [paste the scorecard answers and the questions for the owner]. Draft a 30-day plan in four weeks. Order it as: things that can lose a caller today, then things that help people trust the business, then things that help more people find it, then polish. For each item say who does it (owner or me). Use plain words. Do not add any fact I did not give you; list unknown facts as questions for the owner.</pre>
           </div>
         </div>
       </section>
@@ -193,9 +204,11 @@
         <ul>
           <li><strong>Calls.</strong> How many calls the Business Profile reports, and how
             many the owner remembers getting from new people.</li>
-          <li><strong>Direction requests.</strong> How many people tapped directions on the
-            profile. Both are on the profile's <strong>Performance</strong> screen,
-            where you pick a time period and tap <strong>Apply</strong>.</li>
+          <li><strong>Direction requests.</strong> How many people asked for directions
+            from the profile. Both are on the profile's <strong>Performance</strong>
+            screen: in the Google Maps app, tap <strong>Business</strong>, then
+            <strong>See more</strong> next to Performance, pick a time period at the top
+            and tap <strong>Apply</strong>.</li>
           <li><strong>Search Console clicks.</strong> How many times people clicked the
             website from Google, and which searches they used.</li>
         </ul>
@@ -236,6 +249,9 @@
               newest is from last spring" beats "your reviews are weak".</li>
             <li><strong>Do not scare.</strong> No "you are losing thousands of dollars".
               You do not know that.</li>
+            <li><strong>Do not open with the total.</strong> A number out of 100 sounds
+              like a grade. Start with what works and the first three things; show the
+              number if they ask, and say what it measures.</li>
             <li><strong>Do not oversell.</strong> No promise of page one, no guess at how
               many new customers. Say what is likely and what no one controls.</li>
             <li><strong>Hand over a list of three,</strong> not thirty. The rest waits.</li>
@@ -243,6 +259,21 @@
               them in.</li>
             <li><strong>Say who does what,</strong> and what it costs. Many of these steps
               are free and the owner can do them alone.</li>
+          </ul>
+          <p>
+            When the score is low, these are the kind of sentences that work. Say them in
+            your own words:
+          </p>
+          <ul>
+            <li>"Your Google profile is already doing real work: people can see your
+              hours and call you straight from it. There are three things I would do
+              first, and the first one takes a few minutes."</li>
+            <li>"Right now, when someone taps the number on your website, their phone does
+              not offer to call it. People look you up on their phones, so that is the one
+              I would fix this week."</li>
+            <li>"The score looks low mostly because there is no website yet. That is
+              common, and it is not a failure: your profile and reviews count for more, and
+              those are in good shape."</li>
           </ul>
           <blockquote class="pullquote">The goal is not to sound impressive. It is that the owner leaves knowing exactly what to do first, and trusting you.</blockquote>
           <p>
@@ -252,6 +283,26 @@
           </p>
         </div>
         <div data-door="owner"><span class="door-tag">Owner door</span>
+          <p>
+            <strong>Your Monday list.</strong> Open your saved scorecard in Module 07. Its
+            fix list is already in order: the first three items are your week, starting
+            with anything under "Fix first". If you are not sure where to begin, this
+            order works for most businesses:
+          </p>
+          <ol>
+            <li>Check your phone number and hours on your profile (in the Google Maps app:
+              <strong>Business</strong>, then <strong>Edit profile</strong>) and fix
+              anything wrong.</li>
+            <li>If your profile is not verified yet, start today: Google can take up to
+              five business days.</li>
+            <li>Copy your review link and text it to the next customer you see.</li>
+            <li>Write today's date and your starting numbers (calls and direction requests
+              from the Performance screen) on a sheet near the phone.</li>
+          </ol>
+          <p>
+            Then one item a day from your list. When an item needs a computer or someone
+            else, write their name and a date next to it.
+          </p>
           <p>
             If someone else is helping you, you are allowed to ask direct questions.
             These are fair to ask any helper:
@@ -278,22 +329,22 @@
         <div class="checkpoint__body">
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">1 · Which item comes first on a fix list?</p>
-            <label><input type="radio" name="q1" value="a"> A better link-preview image</label>
+            <label><input type="radio" name="q1" value="a"> The profile has 12 reviews, not 20</label>
             <label><input type="radio" name="q1" value="b"> A wrong phone number on the Business Profile</label>
-            <label><input type="radio" name="q1" value="c"> Another directory listing</label>
-            <p class="quiz-q__why">Anything that keeps people from reaching the business comes before anything that costs clicks, and polish comes last.</p>
+            <label><input type="radio" name="q1" value="c"> The home page title is just "Home"</label>
+            <p class="quiz-q__why">Anything that can lose a caller today comes first. More reviews and a better title matter too, after that.</p>
           </div>
           <div class="quiz-q" data-correct="a">
             <p class="quiz-q__text">2 · When should you record the starting numbers (calls, direction requests, Search Console clicks)?</p>
             <label><input type="radio" name="q2" value="a"> Before you change anything</label>
             <label><input type="radio" name="q2" value="b"> After the first month</label>
-            <label><input type="radio" name="q2" value="c"> Never; the trend is obvious</label>
+            <label><input type="radio" name="q2" value="c"> Once the profile has been verified for a month</label>
             <p class="quiz-q__why">Without a before number there is nothing to compare with.</p>
           </div>
           <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">3 · A plan says "someone will update the hours". What is wrong with it?</p>
-            <label><input type="radio" name="q3" value="a"> It is too short</label>
-            <label><input type="radio" name="q3" value="b"> Hours do not matter</label>
+            <label><input type="radio" name="q3" value="a"> Hours belong in week 4, not week 1</label>
+            <label><input type="radio" name="q3" value="b"> It should say which website builder to use</label>
             <label><input type="radio" name="q3" value="c"> It has no name and no date, so it will not get done</label>
             <p class="quiz-q__why">Every item needs an owner and a date.</p>
           </div>
@@ -301,18 +352,18 @@
             <p class="quiz-q__text">4 · Rep: an owner asks "will this get me to page one?" Best answer?</p>
             <label><input type="radio" name="q4" value="a"> "Yes, within 90 days"</label>
             <label><input type="radio" name="q4" value="b"> "No one can promise that. These steps make it more likely people find and trust you, and here is how we will measure it"</label>
-            <label><input type="radio" name="q4" value="c"> "It depends on how much you pay"</label>
+            <label><input type="radio" name="q4" value="c"> "Yes, once your score is above 80"</label>
             <p class="quiz-q__why">Say what is likely and what no one controls. Never promise a ranking.</p>
           </div>
           <div class="quiz-q" data-door="owner" data-correct="b"><span class="door-tag">Owner door</span>
-            <p class="quiz-q__text">4 · Owner: a caller says they will get you to page one for $300 a month. What do you do?</p>
-            <label><input type="radio" name="q4o" value="a"> Say yes quickly before the offer ends</label>
+            <p class="quiz-q__text">4 · Owner: a caller says they will get you to page one for a monthly fee. What do you do?</p>
+            <label><input type="radio" name="q4o" value="a"> Agree to a short trial, since a month cannot hurt</label>
             <label><input type="radio" name="q4o" value="b"> Be wary, ask what exactly they would change, and check what you can do free first</label>
-            <label><input type="radio" name="q4o" value="c"> Give them access to all your accounts</label>
+            <label><input type="radio" name="q4o" value="c"> Give them your Google password so they can start right away</label>
             <p class="quiz-q__why">No one can promise a ranking, and the biggest gains here are free.</p>
           </div>
           <div class="check-list">
-            <label><input type="checkbox"> I wrote a fix list in order: finding and reaching, then clicks, then polish</label>
+            <label><input type="checkbox"> I wrote a fix list in the scorecard's order: fix first, then trust, then reach, then polish</label>
             <label><input type="checkbox"> Each item has a name and a date</label>
             <label><input type="checkbox"> I recorded the starting numbers I can see today</label>
             <label><input type="checkbox"> I wrote the first week's three items</label>
@@ -371,7 +422,7 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=d13ee31f" defer></script>
+  <script src="/learn/registry.js?v=eaf0c54d" defer></script>
   <script src="/learn/learn-core.js?v=831a4422" defer></script>
   <script src="/learn/learn.js?v=e9c27104" defer></script>
 </body>

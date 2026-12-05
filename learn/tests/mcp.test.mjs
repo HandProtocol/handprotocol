@@ -431,7 +431,8 @@ describe('the tools', () => {
     const full = await legacyCall('learn_submit_audit', { answers: all });
     assert.equal(full.json.result.structuredContent.total, 100);
     assert.equal(row.checkpoint.scorecard.biz, undefined, 'each call replaces the saved scorecard');
-    const done = await legacyCall('learn_checkpoint', { course: 'local-audit', module: 'run-the-audit', answers: {}, tasks_done: true });
+    // The audit module's own three questions (run-the-audit.html) must be right too.
+    const done = await legacyCall('learn_checkpoint', { course: 'local-audit', module: 'run-the-audit', answers: { q1: 'b', q2: 'c', q3: 'a' }, tasks_done: true });
     assert.equal(done.json.result.structuredContent.completed, true);
     const bad = await legacyCall('learn_submit_audit', { answers: { 'not-a-question': 'y' } });
     assert.match(bad.json.result.content[0].text, /not scorecard questions/);

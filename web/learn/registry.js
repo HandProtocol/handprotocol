@@ -348,15 +348,15 @@ window.HAND_LEARN = {
           {
             "id": "b2",
             "module": "google-business-profile",
-            "text": "Has the business claimed and verified its Google Business Profile?",
+            "text": "Has the business verified its Google Business Profile, and has someone checked its hours and phone number against the truth in the last three months?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, it says Verified"
+                "label": "Yes, to both"
               },
               {
                 "value": "b",
-                "label": "No, or not yet"
+                "label": "No, to one or both"
               },
               {
                 "value": "c",
@@ -368,15 +368,15 @@ window.HAND_LEARN = {
           {
             "id": "b3",
             "module": "reviews",
-            "text": "Do you have the business's real review link, the one that opens the review box directly, and do you send it to customers?",
+            "text": "Do you have the business's real review link, the one that opens the review box directly?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, and we send it to every customer"
+                "label": "Yes, and I have opened it to check"
               },
               {
                 "value": "b",
-                "label": "No, or only to some people"
+                "label": "No"
               },
               {
                 "value": "c",
@@ -396,7 +396,7 @@ window.HAND_LEARN = {
               },
               {
                 "value": "b",
-                "label": "Review gating, and Google bans it. Ask everyone with the same link."
+                "label": "Review gating. Ask everyone with the same link."
               },
               {
                 "value": "c",
@@ -408,35 +408,35 @@ window.HAND_LEARN = {
           {
             "id": "b5",
             "module": "website-basics",
-            "text": "On a phone, can a visitor tap the phone number on the business's website and reach the right number?",
+            "text": "A business website's address bar says \"Not secure\". What is missing?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, I have checked it myself"
+                "label": "A newer website builder"
               },
               {
                 "value": "b",
-                "label": "No, or there is no website"
+                "label": "https, set up so that http visitors are sent to it"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b6",
             "module": "seo-basics",
-            "text": "Does the home page title say what the business does, where, and its name, in about 60 characters?",
+            "text": "Why should a page not open at both http:// and https://, and both with and without www?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes"
+                "label": "Search engines can see several copies and split or doubt them"
               },
               {
                 "value": "b",
-                "label": "No, or there is no website"
+                "label": "Each extra address makes the page load more slowly"
               },
               {
                 "value": "c",
@@ -448,22 +448,22 @@ window.HAND_LEARN = {
           {
             "id": "b7",
             "module": "seo-basics",
-            "text": "Is the website set up in Google Search Console, with its sitemap submitted?",
+            "text": "What does Google Search Console show a business owner?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes"
+                "label": "Where the business will rank once it is set up"
               },
               {
                 "value": "b",
-                "label": "No, or there is no website"
+                "label": "What Google found on the site, what is broken, and which searches brought people in"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b8",
@@ -488,7 +488,7 @@ window.HAND_LEARN = {
           {
             "id": "b9",
             "module": "run-the-audit",
-            "text": "Have you ever audited a local business's online presence and ended with a written list of what to fix?",
+            "text": "Have you ever checked how your business, or someone else's, shows up online, and ended with a written list of what to fix?",
             "options": [
               {
                 "value": "a",
@@ -512,18 +512,18 @@ window.HAND_LEARN = {
             "options": [
               {
                 "value": "a",
-                "label": "Whatever keeps people from finding or reaching the business, like a wrong phone number"
+                "label": "The title and description in search results"
               },
               {
                 "value": "b",
-                "label": "The link preview image"
+                "label": "Whatever keeps people from finding or reaching the business, like a wrong phone number"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           }
         ]
       },
@@ -1236,7 +1236,7 @@ window.HAND_LEARN = {
             {
               "key": "wrote-the-four-facts",
               "title": "Wrote the four facts",
-              "how": "You wrote the business's exact name, address, phone and website, and checked one other listing against them."
+              "how": "You wrote the business's exact name and the four listing facts (place, phone, email and how to book), and checked one other listing against them."
             }
           ],
           "sections": [
