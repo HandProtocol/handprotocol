@@ -7,7 +7,7 @@ const yes = (ids) => Object.fromEntries(ids.map((id) => [id, 'y']));
 
 const PROFILE = ['gbp-exists', 'gbp-verified', 'gbp-phone-right', 'gbp-details-true', 'gbp-name', 'gbp-category', 'gbp-photos-real'];
 const REVIEWS = ['rev-link', 'rev-count', 'rev-recent', 'rev-replies'];
-const SITE = ['site-exists', 'reach-contact-path', 'reach-phone-tap', 'reach-phone-true', 'reach-no-leftovers', 'rev-site-link',
+const SITE = ['site-exists', 'reach-profile-link', 'reach-contact-path', 'reach-phone-tap', 'reach-phone-true', 'reach-hours-true', 'reach-no-leftovers', 'rev-site-link',
   'page-title', 'page-description', 'page-place', 'page-search-console', 'speed-phone-layout', 'speed-https', 'speed-loads'];
 const LISTINGS = ['list-match', 'list-social', 'list-bing-apple', 'list-bing-phone', 'list-apple', 'list-apple-phone'];
 const SHOP = ['gbp-address-right', 'gbp-pin-right'];
@@ -37,7 +37,7 @@ export const businesses = [
       ...yes(['gbp-exists', 'gbp-verified', 'gbp-phone-right', 'gbp-details-true', 'gbp-name', 'gbp-category', ...MOBILE]),
       'biz-visit': 'n', 'gbp-photos-real': 'n',
       'rev-link': 'n', 'rev-count': 'n', 'rev-recent': 'y', 'rev-replies': 'n',
-      'site-exists': 'y', 'reach-contact-path': 'y', 'reach-phone-tap': 'n', 'reach-phone-true': 'u', 'reach-no-leftovers': 'y', 'rev-site-link': 'n',
+      'site-exists': 'y', 'reach-profile-link': 'y', 'reach-contact-path': 'y', 'reach-hours-true': 'y', 'reach-phone-tap': 'n', 'reach-phone-true': 'u', 'reach-no-leftovers': 'y', 'rev-site-link': 'n',
       'page-title': 'n', 'page-description': 'u', 'page-place': 'y', 'page-search-console': 'n',
       'speed-phone-layout': 'y', 'speed-https': 'y', 'speed-loads': 'u',
       'list-match': 'y', 'list-social': 'u', 'list-bing-apple': 'n', 'list-apple': 'u', 'list-apple-phone': 'u',

@@ -1267,7 +1267,7 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     // review questions wait, so fewer are open, and it can lose a caller today.
     // The score on its own line; under it, calmly, what to do first.
     assert.equal(nodes['[data-scorecard-total]'].textContent, 'Score: 0 out of 100 so far');
-    assert.equal(nodes['[data-scorecard-total-note]'].textContent, '1 of 21 questions answered. One thing can lose a caller today: fix it first.');
+    assert.equal(nodes['[data-scorecard-total-note]'].textContent, '1 of 22 questions answered. One thing can lose a caller today: fix it first.');
     assert.equal(fixes.hidden, false);
     assert.equal(fixList.children.length, 1);
     assert.equal(firstHead.textContent, 'Start with this one');
@@ -1333,7 +1333,7 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     assert.equal(itemNodes['reach-phone-tap'].hidden, true);
     assert.equal(itemNodes['gbp-service-area'].hidden, true, 'a shop skips the service-area question');
     assert.equal(itemNodes['gbp-address-right'].hidden, false);
-    assert.equal(notes.reach.textContent, '5 questions here do not apply to this business, so they are skipped and do not count.');
+    assert.equal(notes.reach.textContent, '7 questions here do not apply to this business, so they are skipped and do not count.');
     assert.match(nodes['[data-scorecard-total]'].textContent, /^Score: 7\d out of 100$/);
     assert.match(nodes['[data-scorecard-total-note]'].textContent, /^One thing can lose a caller today: fix it first\./);
     // The areas list says which areas do not apply instead of scoring them 0.
@@ -1412,7 +1412,7 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     const [bo, cy] = learnersOut.map((n) => n.innerHTML);
     assert.match(bo, /<span class="badge badge--door">Owner door<\/span>/);
     assert.match(cy, /<span class="badge badge--no-door">No door yet<\/span>/);
-    assert.match(bo, /<details class="learner-card__scorecard"><summary>Audit scorecard: <strong>\d+ of 100<\/strong> · 33 of 33 answered<\/summary>/);
+    assert.match(bo, /<details class="learner-card__scorecard"><summary>Audit scorecard: <strong>\d+ of 100<\/strong> · 35 of 35 answered<\/summary>/);
     assert.match(bo, /Business: Taco &lt;Stand&gt; · Date: 2026-12-05 · To find out: 1/);
     assert.match(bo, /<li>Google Business Profile: 89 of 100 \(8 yes, 0 no, 1 not sure, of 9\)<\/li>/);
     assert.doesNotMatch(cy, /learner-card__scorecard/);

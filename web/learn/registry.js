@@ -822,6 +822,26 @@ window.HAND_LEARN = {
                 "urgency": "reach"
               },
               {
+                "id": "reach-profile-link",
+                "text": "Does the Website button on the Google profile open this website?",
+                "how": "On the profile, tap Website. Yes if it opens the business's own site, not an old address or a social page.",
+                "module": "google-business-profile",
+                "fix": "Correct the website link in Edit profile, the same place as the phone number, and tap Save.",
+                "urgency": "reach",
+                "if": [
+                  {
+                    "id": "site-exists",
+                    "is": "y",
+                    "otherwise": "skip"
+                  },
+                  {
+                    "id": "gbp-exists",
+                    "is": "y",
+                    "otherwise": "zero"
+                  }
+                ]
+              },
+              {
                 "id": "reach-contact-path",
                 "text": "Does the website give a working way to get in touch: a call, a form, an email or a booking link?",
                 "how": "Open the site on your phone and tap the main button. A button that only scrolls the page counts as No.",
@@ -853,6 +873,19 @@ window.HAND_LEARN = {
                 "how": "Read the two numbers side by side, digit by digit.",
                 "module": "website-basics",
                 "fix": "Settle the right number with the owner, then fix whichever place is wrong. Never guess a number.",
+                "urgency": "now",
+                "if": {
+                  "id": "site-exists",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
+              },
+              {
+                "id": "reach-hours-true",
+                "text": "Are the hours on the website the same as the ones on the profile?",
+                "how": "Read the hours on the site and on the profile side by side, day by day. If the site shows no hours, answer Yes.",
+                "module": "website-basics",
+                "fix": "Settle the real hours with the owner, then fix whichever place is wrong. Never guess an hour.",
                 "urgency": "now",
                 "if": {
                   "id": "site-exists",

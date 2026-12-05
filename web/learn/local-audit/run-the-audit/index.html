@@ -144,7 +144,7 @@
           <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
         </div>
         <p>
-          The scorecard is just over thirty short questions in six areas, answered
+          The scorecard is about thirty-five short questions in six areas, answered
           <strong>Yes</strong>, <strong>No</strong> or <strong>Not sure</strong>. Each takes
           about a minute on a phone, and each says how to check it. Answer Yes only when
           you have actually looked. If you cannot tell, answer Not sure: it is an honest
@@ -335,8 +335,17 @@
                 <label><input type="radio" name="sc-site-exists" value="u"> Not sure</label>
               </div>
             </div>
+            <div class="scorecard__item" data-scorecard-item="reach-profile-link">
+              <p class="scorecard__q" id="sc-q-reach-profile-link">18 · Does the Website button on the Google profile open this website?</p>
+              <p class="scorecard__how" id="sc-how-reach-profile-link"><span class="scorecard__how-label">How to check:</span> On the profile, tap Website. Yes if it opens the business's own site, not an old address or a social page.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-reach-profile-link" aria-describedby="sc-how-reach-profile-link">
+                <label><input type="radio" name="sc-reach-profile-link" value="y"> Yes</label>
+                <label><input type="radio" name="sc-reach-profile-link" value="n"> No</label>
+                <label><input type="radio" name="sc-reach-profile-link" value="u"> Not sure</label>
+              </div>
+            </div>
             <div class="scorecard__item" data-scorecard-item="reach-contact-path">
-              <p class="scorecard__q" id="sc-q-reach-contact-path">18 · Does the website give a working way to get in touch: a call, a form, an email or a booking link?</p>
+              <p class="scorecard__q" id="sc-q-reach-contact-path">19 · Does the website give a working way to get in touch: a call, a form, an email or a booking link?</p>
               <p class="scorecard__how" id="sc-how-reach-contact-path"><span class="scorecard__how-label">How to check:</span> Open the site on your phone and tap the main button. A button that only scrolls the page counts as No.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-reach-contact-path" aria-describedby="sc-how-reach-contact-path">
                 <label><input type="radio" name="sc-reach-contact-path" value="y"> Yes</label>
@@ -345,7 +354,7 @@
               </div>
             </div>
             <div class="scorecard__item" data-scorecard-item="reach-phone-tap">
-              <p class="scorecard__q" id="sc-q-reach-phone-tap">19 · Does tapping the phone number on the website start a call?</p>
+              <p class="scorecard__q" id="sc-q-reach-phone-tap">20 · Does tapping the phone number on the website start a call?</p>
               <p class="scorecard__how" id="sc-how-reach-phone-tap"><span class="scorecard__how-label">How to check:</span> Find the number on the first screen or in the menu and tap it. Yes if your phone offers to call it.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-reach-phone-tap" aria-describedby="sc-how-reach-phone-tap">
                 <label><input type="radio" name="sc-reach-phone-tap" value="y"> Yes</label>
@@ -354,7 +363,7 @@
               </div>
             </div>
             <div class="scorecard__item" data-scorecard-item="reach-phone-true">
-              <p class="scorecard__q" id="sc-q-reach-phone-true">20 · Is the phone number on the website the same as the one on the profile?</p>
+              <p class="scorecard__q" id="sc-q-reach-phone-true">21 · Is the phone number on the website the same as the one on the profile?</p>
               <p class="scorecard__how" id="sc-how-reach-phone-true"><span class="scorecard__how-label">How to check:</span> Read the two numbers side by side, digit by digit.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-reach-phone-true" aria-describedby="sc-how-reach-phone-true">
                 <label><input type="radio" name="sc-reach-phone-true" value="y"> Yes</label>
@@ -362,8 +371,17 @@
                 <label><input type="radio" name="sc-reach-phone-true" value="u"> Not sure</label>
               </div>
             </div>
+            <div class="scorecard__item" data-scorecard-item="reach-hours-true">
+              <p class="scorecard__q" id="sc-q-reach-hours-true">22 · Are the hours on the website the same as the ones on the profile?</p>
+              <p class="scorecard__how" id="sc-how-reach-hours-true"><span class="scorecard__how-label">How to check:</span> Read the hours on the site and on the profile side by side, day by day. If the site shows no hours, answer Yes.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-reach-hours-true" aria-describedby="sc-how-reach-hours-true">
+                <label><input type="radio" name="sc-reach-hours-true" value="y"> Yes</label>
+                <label><input type="radio" name="sc-reach-hours-true" value="n"> No</label>
+                <label><input type="radio" name="sc-reach-hours-true" value="u"> Not sure</label>
+              </div>
+            </div>
             <div class="scorecard__item" data-scorecard-item="reach-no-leftovers">
-              <p class="scorecard__q" id="sc-q-reach-no-leftovers">21 · Is the website free of placeholder words, "coming soon" lines and demo or preview banners?</p>
+              <p class="scorecard__q" id="sc-q-reach-no-leftovers">23 · Is the website free of placeholder words, "coming soon" lines and demo or preview banners?</p>
               <p class="scorecard__how" id="sc-how-reach-no-leftovers"><span class="scorecard__how-label">How to check:</span> Scroll the home page on your phone from top to bottom, and read the footer too.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-reach-no-leftovers" aria-describedby="sc-how-reach-no-leftovers">
                 <label><input type="radio" name="sc-reach-no-leftovers" value="y"> Yes</label>
@@ -372,7 +390,7 @@
               </div>
             </div>
             <div class="scorecard__item" data-scorecard-item="rev-site-link">
-              <p class="scorecard__q" id="sc-q-rev-site-link">22 · Does the website link to the Google profile or the review link?</p>
+              <p class="scorecard__q" id="sc-q-rev-site-link">24 · Does the website link to the Google profile or the review link?</p>
               <p class="scorecard__how" id="sc-how-rev-site-link"><span class="scorecard__how-label">How to check:</span> Look near the contact details and in the footer for a link such as "Leave a review", and tap it.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-rev-site-link" aria-describedby="sc-how-rev-site-link">
                 <label><input type="radio" name="sc-rev-site-link" value="y"> Yes</label>
@@ -384,7 +402,7 @@
           <fieldset class="scorecard__area" data-scorecard-area="page">
             <legend>How search reads the site <span class="scorecard__weight">8 of 100 points</span></legend>
             <div class="scorecard__item" data-scorecard-item="page-title">
-              <p class="scorecard__q" id="sc-q-page-title">23 · In Google's results, does the website's blue title say what the business does and where?</p>
+              <p class="scorecard__q" id="sc-q-page-title">25 · In Google's results, does the website's blue title say what the business does and where?</p>
               <p class="scorecard__how" id="sc-how-page-title"><span class="scorecard__how-label">How to check:</span> Search the business name and town. Read the blue line above the website. "Home" or the name alone counts as No.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-page-title" aria-describedby="sc-how-page-title">
                 <label><input type="radio" name="sc-page-title" value="y"> Yes</label>
@@ -393,7 +411,7 @@
               </div>
             </div>
             <div class="scorecard__item" data-scorecard-item="page-description">
-              <p class="scorecard__q" id="sc-q-page-description">24 · Do the gray lines under that title say what the business offers?</p>
+              <p class="scorecard__q" id="sc-q-page-description">26 · Do the gray lines under that title say what the business offers?</p>
               <p class="scorecard__how" id="sc-how-page-description"><span class="scorecard__how-label">How to check:</span> Read the gray text under the blue title. Google sometimes writes its own; judge what you see.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-page-description" aria-describedby="sc-how-page-description">
                 <label><input type="radio" name="sc-page-description" value="y"> Yes</label>
@@ -402,7 +420,7 @@
               </div>
             </div>
             <div class="scorecard__item" data-scorecard-item="page-place">
-              <p class="scorecard__q" id="sc-q-page-place">25 · Does the website's first screen name the town or area the business serves?</p>
+              <p class="scorecard__q" id="sc-q-page-place">27 · Does the website's first screen name the town or area the business serves?</p>
               <p class="scorecard__how" id="sc-how-page-place"><span class="scorecard__how-label">How to check:</span> Open the home page and read the big heading and the first few lines.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-page-place" aria-describedby="sc-how-page-place">
                 <label><input type="radio" name="sc-page-place" value="y"> Yes</label>
@@ -411,7 +429,7 @@
               </div>
             </div>
             <div class="scorecard__item" data-scorecard-item="page-search-console">
-              <p class="scorecard__q" id="sc-q-page-search-console">26 · Is the website set up in Google Search Console?</p>
+              <p class="scorecard__q" id="sc-q-page-search-console">28 · Is the website set up in Google Search Console?</p>
               <p class="scorecard__how" id="sc-how-page-search-console"><span class="scorecard__how-label">How to check:</span> Owner: open search.google.com/search-console in a browser, signed in with the business's Google account. Yes if the site is listed. Rep: ask the owner.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-page-search-console" aria-describedby="sc-how-page-search-console">
                 <label><input type="radio" name="sc-page-search-console" value="y"> Yes</label>
@@ -423,7 +441,7 @@
           <fieldset class="scorecard__area" data-scorecard-area="speed">
             <legend>Works on a phone, quick and secure <span class="scorecard__weight">7 of 100 points</span></legend>
             <div class="scorecard__item" data-scorecard-item="speed-phone-layout">
-              <p class="scorecard__q" id="sc-q-speed-phone-layout">27 · Can you read the website's first screen on a phone without zooming?</p>
+              <p class="scorecard__q" id="sc-q-speed-phone-layout">29 · Can you read the website's first screen on a phone without zooming?</p>
               <p class="scorecard__how" id="sc-how-speed-phone-layout"><span class="scorecard__how-label">How to check:</span> Open the site on your phone and read the first screen without pinching.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-speed-phone-layout" aria-describedby="sc-how-speed-phone-layout">
                 <label><input type="radio" name="sc-speed-phone-layout" value="y"> Yes</label>
@@ -432,7 +450,7 @@
               </div>
             </div>
             <div class="scorecard__item" data-scorecard-item="speed-https">
-              <p class="scorecard__q" id="sc-q-speed-https">28 · Does the site open with no "Not secure" warning, even when you type its address starting with http://?</p>
+              <p class="scorecard__q" id="sc-q-speed-https">30 · Does the site open with no "Not secure" warning, even when you type its address starting with http://?</p>
               <p class="scorecard__how" id="sc-how-speed-https"><span class="scorecard__how-label">How to check:</span> Type the address with http:// in front. Yes if the address bar switches to https or shows a padlock.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-speed-https" aria-describedby="sc-how-speed-https">
                 <label><input type="radio" name="sc-speed-https" value="y"> Yes</label>
@@ -441,7 +459,7 @@
               </div>
             </div>
             <div class="scorecard__item" data-scorecard-item="speed-loads">
-              <p class="scorecard__q" id="sc-q-speed-loads">29 · Does the first screen show up within about three seconds on mobile data?</p>
+              <p class="scorecard__q" id="sc-q-speed-loads">31 · Does the first screen show up within about three seconds on mobile data?</p>
               <p class="scorecard__how" id="sc-how-speed-loads"><span class="scorecard__how-label">How to check:</span> Turn off Wi-Fi, open the site and count.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-speed-loads" aria-describedby="sc-how-speed-loads">
                 <label><input type="radio" name="sc-speed-loads" value="y"> Yes</label>
@@ -453,7 +471,7 @@
           <fieldset class="scorecard__area" data-scorecard-area="listings">
             <legend>Listings elsewhere <span class="scorecard__weight">10 of 100 points</span></legend>
             <div class="scorecard__item" data-scorecard-item="list-match">
-              <p class="scorecard__q" id="sc-q-list-match">30 · Is the business name spelled exactly the same everywhere: the profile, the website and its social pages?</p>
+              <p class="scorecard__q" id="sc-q-list-match">32 · Is the business name spelled exactly the same everywhere: the profile, the website and its social pages?</p>
               <p class="scorecard__how" id="sc-how-list-match"><span class="scorecard__how-label">How to check:</span> Open each one and read the name. "Maria's Plumbing" and "Marias Plumbing LLC" count as different.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-list-match" aria-describedby="sc-how-list-match">
                 <label><input type="radio" name="sc-list-match" value="y"> Yes</label>
@@ -462,7 +480,7 @@
               </div>
             </div>
             <div class="scorecard__item" data-scorecard-item="list-social">
-              <p class="scorecard__q" id="sc-q-list-social">31 · Do the business's social pages show the same phone number as the profile?</p>
+              <p class="scorecard__q" id="sc-q-list-social">33 · Do the business's social pages show the same phone number as the profile?</p>
               <p class="scorecard__how" id="sc-how-list-social"><span class="scorecard__how-label">How to check:</span> Open the About or contact part of each social page. If the business has no social pages, answer Yes.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-list-social" aria-describedby="sc-how-list-social">
                 <label><input type="radio" name="sc-list-social" value="y"> Yes</label>
@@ -471,7 +489,7 @@
               </div>
             </div>
             <div class="scorecard__item" data-scorecard-item="list-bing-apple">
-              <p class="scorecard__q" id="sc-q-list-bing-apple">32 · Does the business show up on Bing's map when you search its name?</p>
+              <p class="scorecard__q" id="sc-q-list-bing-apple">34 · Does the business show up on Bing's map when you search its name?</p>
               <p class="scorecard__how" id="sc-how-list-bing-apple"><span class="scorecard__how-label">How to check:</span> Search the business name and town on bing.com and look for its map entry.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-list-bing-apple" aria-describedby="sc-how-list-bing-apple">
                 <label><input type="radio" name="sc-list-bing-apple" value="y"> Yes</label>
@@ -480,7 +498,7 @@
               </div>
             </div>
             <div class="scorecard__item" data-scorecard-item="list-bing-phone">
-              <p class="scorecard__q" id="sc-q-list-bing-phone">33 · Is the phone number on the Bing map entry the business's real number?</p>
+              <p class="scorecard__q" id="sc-q-list-bing-phone">35 · Is the phone number on the Bing map entry the business's real number?</p>
               <p class="scorecard__how" id="sc-how-list-bing-phone"><span class="scorecard__how-label">How to check:</span> Open the business's entry on Bing's map and read the number digit by digit.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-list-bing-phone" aria-describedby="sc-how-list-bing-phone">
                 <label><input type="radio" name="sc-list-bing-phone" value="y"> Yes</label>
@@ -489,7 +507,7 @@
               </div>
             </div>
             <div class="scorecard__item" data-scorecard-item="list-apple">
-              <p class="scorecard__q" id="sc-q-list-apple">34 · Does the business show up in Apple Maps when you search its name?</p>
+              <p class="scorecard__q" id="sc-q-list-apple">36 · Does the business show up in Apple Maps when you search its name?</p>
               <p class="scorecard__how" id="sc-how-list-apple"><span class="scorecard__how-label">How to check:</span> On an iPhone, search the name in Maps. No iPhone? Ask someone who has one, or answer Not sure.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-list-apple" aria-describedby="sc-how-list-apple">
                 <label><input type="radio" name="sc-list-apple" value="y"> Yes</label>
@@ -498,7 +516,7 @@
               </div>
             </div>
             <div class="scorecard__item" data-scorecard-item="list-apple-phone">
-              <p class="scorecard__q" id="sc-q-list-apple-phone">35 · Is the phone number on the Apple Maps place the business's real number?</p>
+              <p class="scorecard__q" id="sc-q-list-apple-phone">37 · Is the phone number on the Apple Maps place the business's real number?</p>
               <p class="scorecard__how" id="sc-how-list-apple-phone"><span class="scorecard__how-label">How to check:</span> Open the place in Apple Maps on an iPhone and read the number digit by digit. No iPhone? Ask someone who has one.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-list-apple-phone" aria-describedby="sc-how-list-apple-phone">
                 <label><input type="radio" name="sc-list-apple-phone" value="y"> Yes</label>
@@ -818,7 +836,7 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=13aa5740" defer></script>
+  <script src="/learn/registry.js?v=962c2b13" defer></script>
   <script src="/learn/learn-core.js?v=94ff891e" defer></script>
   <script src="/learn/learn.js?v=635cbd4f" defer></script>
 </body>

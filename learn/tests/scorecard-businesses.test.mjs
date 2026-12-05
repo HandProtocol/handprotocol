@@ -189,9 +189,10 @@ describe('scorecards saved before this change still load', () => {
     const r = core.scoreScorecard(BROWSER, saved.a);
     assert.equal(r.complete, false);
     // Open: gbp-exists, biz-visit, the profile phone, name, category, pin,
-    // service area, hidden address, review count, site-exists, Apple Maps and
-    // its phone (Bing's phone is skipped: the old card said not on Bing).
-    assert.equal(r.of - r.answered, 12);
+    // service area, hidden address, review count, site-exists, the profile's
+    // website link, the hours on the site, Apple Maps and its phone (Bing's
+    // phone is skipped: the old card said not on Bing).
+    assert.equal(r.of - r.answered, 14);
     assert.ok(r.total > 0 && r.total < 100);
     assert.equal(r.fixes[0].id, 'reach-phone-tap');
     assert.ok(r.toFindOut.some((f) => f.id === 'rev-replies'));
@@ -229,5 +230,53 @@ describe('every question can be answered on a phone in about a minute', () => {
   });
   test('the scorecard is valid', () => {
     assert.deepEqual(validateScorecard(DEF, { key: 'local-audit', modules: JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8')).courses.find((c) => c.key === 'local-audit').modules }), []);
+  });
+});
+
+// The second reviewer's businesses (battle round 2), built the way the
+// reviewer built them: every question the same answer, then a few changed.
+// H is the realistic Android case: no iPhone, so both Apple questions are
+// Not sure.
+describe('the second reviewer\'s businesses score sensibly, with the right first fix', () => {
+  const ids = items.map((it) => it.id);
+  const mk = (base, over = {}) => ({ ...Object.fromEntries(ids.map((id) => [id, base])), ...over });
+  const R2 = [
+    ['A no website, all else right (shop)', mk('y', { 'site-exists': 'n' }), [70, 80], 'site-exists'],
+    ['A2 the same, a mobile business', mk('y', { 'site-exists': 'n', 'biz-visit': 'n' }), [70, 80], 'site-exists'],
+    ['B polished site, not on Maps', mk('y', { 'gbp-exists': 'n', 'list-bing-apple': 'n', 'list-apple': 'n' }), [30, 45], 'gbp-exists'],
+    ['C typical plumber', mk('y', {
+      'biz-visit': 'n', 'gbp-service-area': 'n', 'gbp-details-true': 'u', 'gbp-photos-real': 'n', 'rev-link': 'n', 'rev-count': 'n', 'rev-recent': 'n', 'rev-replies': 'n',
+      'reach-phone-tap': 'n', 'reach-no-leftovers': 'n', 'rev-site-link': 'n', 'page-title': 'n', 'page-description': 'n', 'page-place': 'n', 'page-search-console': 'n',
+      'speed-phone-layout': 'n', 'speed-https': 'n', 'speed-loads': 'n', 'list-match': 'n', 'list-bing-apple': 'n', 'list-apple': 'u', 'list-apple-phone': 'u',
+    }), [30, 45], 'reach-phone-tap'],
+    ['D brand new, nothing online', mk('n', { 'biz-visit': 'n', 'list-social': 'y' }), [0, 10], 'gbp-exists'],
+    ['E mobile, everything right', mk('y', { 'biz-visit': 'n' }), [100, 100], null],
+    ['F strong profile, wrong phone on site', mk('y', { 'reach-phone-true': 'n' }), [79, 79], 'reach-phone-true'],
+    ['G everything right, shop', mk('y'), [100, 100], null],
+    ['H everything right, Android owner', mk('y', { 'list-apple': 'u', 'list-apple-phone': 'u' }), [79, 79], null],
+    ['I all not sure', mk('u'), [0, 0], null],
+    ['J strong but no reviews yet', mk('y', { 'rev-count': 'n', 'rev-recent': 'n', 'rev-replies': 'n' }), [75, 85], 'rev-count'],
+    ['K wrong hours only', mk('y', { 'gbp-details-true': 'n' }), [79, 79], 'gbp-details-true'],
+    ['L perfect except 19 reviews', mk('y', { 'rev-count': 'n' }), [90, 96], 'rev-count'],
+    ['M not secure only', mk('y', { 'speed-https': 'n' }), [95, 99], 'speed-https'],
+  ];
+  for (const [name, answers, [min, max], first] of R2) {
+    test(`${name}: ${min} to ${max}, first fix ${first}`, () => {
+      const r = core.scoreScorecard(BROWSER, answers);
+      assert.ok(r.total >= min && r.total <= max, `${name} scored ${r.total}`);
+      assert.equal(r.fixes[0] ? r.fixes[0].id : null, first);
+    });
+  }
+  test('C, the plumber: a not-sure on the hours is something to find out first, but a low score is not capped', () => {
+    const r = core.scoreScorecard(BROWSER, R2[3][1]);
+    assert.deepEqual(r.fixes.slice(0, 3).map((f) => f.id), ['reach-phone-tap', 'speed-phone-layout', 'gbp-photos-real']);
+    assert.ok(r.unknownUrgent >= 1);
+    assert.equal(r.capped, false);
+  });
+  test('H, the Android owner: unchecked Apple Maps phone holds 79 until someone with an iPhone looks; it heads the list to find out', () => {
+    const r = core.scoreScorecard(BROWSER, R2[8][1]);
+    assert.deepEqual([r.capped, r.unknownUrgent, r.best], [true, 1, 100]);
+    assert.equal(r.toFindOut[0].id, 'list-apple-phone');
+    assert.match(byId['list-apple-phone'].how, /Ask someone who has one/);
   });
 });
