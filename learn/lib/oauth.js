@@ -431,7 +431,15 @@ function clientFacts(client, redirectUri) {
   };
 }
 
+// A database error's words with any stored hash taken out, for a log line:
+// a hash is not the secret, but it is the key to a learner's connection.
+function quietError(err) {
+  const words = String(err && err.message !== undefined ? err.message : err);
+  return words.replace(/\b(token_hash|refresh_hash|prev_refresh_hash|code_hash)=eq\.[0-9a-fA-F]+/g, '$1=eq.(hidden)');
+}
+
 module.exports = {
+  quietError,
   SITE, MCP_PATH, MCP_PATHS, PROTECTED_RESOURCE_PATH, AUTHORIZATION_SERVER_PATH, AUTHORIZE_PATH, TOKEN_PATH, REGISTER_PATH, REVOKE_PATH,
   SCOPE, LIFETIMES, PREFIX, CIMD_HOSTS, CALLBACK_HOSTS, STATE_MAX, NAME_MAX, CIMD_CACHE_SECONDS,
   oauthError, baseOf, resourceOf, resourceMetadataUrl, protectedResourceMetadata, authorizationServerMetadata, bearerChallenge,

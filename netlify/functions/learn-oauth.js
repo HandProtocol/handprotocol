@@ -223,9 +223,9 @@ exports.handler = async (event) => {
   } catch (err) {
     const missing = missingMigrationOf(err);
     if (missing || /course_oauth_|refresh_hash|access_expires_at/.test(String(err && err.message))) {
-      console.error('learn-oauth: the database is missing migration 068 (or 066). Apply it before this code.', err && err.message);
+      console.error('learn-oauth: the database is missing migration 068 (or 066). Apply it before this code.', rules.quietError(err));
     } else {
-      console.error('learn-oauth error:', err && err.message);
+      console.error('learn-oauth error:', rules.quietError(err));
     }
     if (route === rules.AUTHORIZE_PATH) return problem(500, 'Something went wrong on our side. Try again in a minute.');
     return jsonOut(500, rules.oauthError('server_error', 'Something went wrong on our side. Try again in a minute.'));

@@ -850,7 +850,7 @@ exports.handler = async (event) => {
       // The database cannot be read: a 503 like a limiter outage, so the
       // agent waits and tries again (a missing migration is still logged below).
       if (missingMigrationOf(err)) throw err;
-      console.warn('learn-mcp token check failed:', err && err.message);
+      console.warn('learn-mcp token check failed:', oauth.quietError(err));
       return httpJson(503, { error: 'Please try again in a minute.' });
     }
     if (!who || who.expired) {
@@ -887,7 +887,7 @@ exports.handler = async (event) => {
     if (missing) {
       console.error(`learn-mcp: the database is missing migration ${missing}. Apply it before this code.`, err.message);
     } else {
-      console.error('learn-mcp error:', err && err.message);
+      console.error('learn-mcp error:', oauth.quietError(err));
     }
     return rpcError(null, -32603, 'Something went wrong on our side. Try again in a minute.', 500);
   }

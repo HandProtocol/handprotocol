@@ -178,7 +178,7 @@ async function issueCode({ learner, client, request, now = new Date() }) {
   const code = rules.mintToken('code');
   // Old codes go (a day past their end); a failure here is harmless.
   await sb(`/course_oauth_codes?expires_at=lt.${enc(iso(now.getTime() - 86400 * 1000))}`, { method: 'DELETE', prefer: 'return=minimal' })
-    .catch((err) => console.warn('learn-oauth code sweep failed:', err.message));
+    .catch((err) => console.warn('learn-oauth code sweep failed:', rules.quietError(err)));
   await sb('/course_oauth_codes', {
     method: 'POST',
     prefer: 'return=minimal',
@@ -194,7 +194,7 @@ async function issueCode({ learner, client, request, now = new Date() }) {
     },
   });
   await sb(`/course_oauth_clients?client_id=eq.${enc(client.clientId)}`, { method: 'PATCH', prefer: 'return=minimal', body: { last_used_at: iso(now) } })
-    .catch((err) => console.warn('learn-oauth client touch failed:', err.message));
+    .catch((err) => console.warn('learn-oauth client touch failed:', rules.quietError(err)));
   return ok({ redirectTo: rules.successRedirect(request.redirectUri, { code: code.token, state: request.state, iss: base() }) });
 }
 
@@ -389,7 +389,7 @@ async function checkAccess(token, { now = new Date() } = {}) {
   const row = rows && rows[0];
   if (!row || row.token_hash !== hash || row.revoked_at) return null;
   if (rules.idleEnded(row, now)) {
-    await revokeConnection(row.id, now).catch((err) => console.warn('learn-oauth idle end failed:', err.message));
+    await revokeConnection(row.id, now).catch((err) => console.warn('learn-oauth idle end failed:', rules.quietError(err)));
     return { expired: true };
   }
   if (!(Date.parse(row.access_expires_at) > now.getTime())) return null;
@@ -398,7 +398,7 @@ async function checkAccess(token, { now = new Date() } = {}) {
   if (!learner) return null;
   if (!(Date.parse(row.last_used_at || '') > now.getTime() - TOUCH_MS)) {
     await sb(`/course_agent_tokens?id=eq.${row.id}`, { method: 'PATCH', prefer: 'return=minimal', body: { last_used_at: iso(now) } })
-      .catch((err) => console.warn('learn-oauth touch failed:', err.message));
+      .catch((err) => console.warn('learn-oauth touch failed:', rules.quietError(err)));
   }
   return { learner, tokenId: row.id, via: 'sign-in' };
 }

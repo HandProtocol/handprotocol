@@ -452,3 +452,13 @@ describe('migration 068 and the addresses', () => {
     assert.ok(!O.AUTHORIZE_PATH.startsWith('/learn/'), 'the consent page sets its own policy');
   });
 });
+
+describe('logs never carry a stored hash', () => {
+  test('quietError hides token, refresh and code hashes and keeps the rest', () => {
+    const msg = 'supabase GET /course_agent_tokens?token_hash=eq.ebd2f4c0a84d5182&select=id → 503: down; refresh_hash=eq.AB12 code_hash=eq.9f';
+    const out = O.quietError(new Error(msg));
+    assert.doesNotMatch(out, /ebd2f4c0|AB12|=eq\.9f/);
+    assert.match(out, /token_hash=eq\.\(hidden\)&select=id → 503: down/);
+    assert.equal(O.quietError('plain words'), 'plain words');
+  });
+});
