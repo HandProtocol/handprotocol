@@ -191,6 +191,140 @@
     return list;
   }
 
+  // ---------------------------------------------------------------- store --
+  // The browser keeps one object in localStorage['hand_learn_v2']:
+  //   { v: 2, token, learner,
+  //     enrollments: { <course>: { door, baseline, baseline_at, graduated_at, ... } },
+  //     progress: [{ course_key, lesson_key, status, checkpoint, updated_at }],
+  //     pins: [{ course_key, lesson_key, anchor, title, note, created_at, resolved_at }],
+  //     local: { <course>: { door, baseline, lessons: { <key>: { status, checkpoint, at } } } },
+  //     outbox: [{ action, learner_id, data: { course, lesson, ... }, at }],
+  //     lastCourse }
+  // progress, pins and enrollments mirror the server; local is what was done
+  // signed out on this device; outbox holds signed-in writes not yet confirmed.
+
+  var STORE_VERSION = 2;
+
+  function emptyStore() {
+    return {
+      v: STORE_VERSION, token: null, learner: null, enrollments: {}, progress: [], pins: [],
+      local: {}, outbox: [], lastCourse: null
+    };
+  }
+
+  // Copies rows, giving course_key to any row without one (rows from a
+  // server or a store that only knew one course).
+  function stampCourse(rows, courseKey) {
+    var out = [];
+    if (!Array.isArray(rows)) return out;
+    for (var i = 0; i < rows.length; i++) {
+      if (!isPlainObject(rows[i])) continue;
+      var row = {};
+      for (var k in rows[i]) {
+        if (Object.prototype.hasOwnProperty.call(rows[i], k)) row[k] = rows[i][k];
+      }
+      if (!row.course_key) row.course_key = courseKey;
+      out.push(row);
+    }
+    return out;
+  }
+
+  function localCourse(local, courseKey) {
+    if (!isPlainObject(local[courseKey])) local[courseKey] = { door: null, baseline: null, lessons: {} };
+    if (!isPlainObject(local[courseKey].lessons)) local[courseKey].lessons = {};
+    return local[courseKey];
+  }
+
+  // The v1 store (hand_learn_v1, one course) as a v2 store. Pure: v1 is not
+  // changed, and the caller leaves hand_learn_v1 in place so a rollback to
+  // the old client still finds it.
+  //   v1  { token, learner, progress, pins, localProgress: { <key>: 'complete' },
+  //         outbox: [{ learner_id, lesson, status, checkpoint, queued_at }] }
+  function migrateStoreV1(v1, legacyCourse) {
+    var out = emptyStore();
+    if (!isPlainObject(v1)) return out;
+    if (typeof v1.token === 'string' && v1.token) out.token = v1.token;
+    if (isPlainObject(v1.learner)) out.learner = v1.learner;
+    out.progress = stampCourse(v1.progress, legacyCourse);
+    out.pins = stampCourse(v1.pins, legacyCourse);
+
+    var done = isPlainObject(v1.localProgress) ? v1.localProgress : {};
+    for (var key in done) {
+      if (Object.prototype.hasOwnProperty.call(done, key) && done[key] === 'complete') {
+        localCourse(out.local, legacyCourse).lessons[key] = { status: 'complete', checkpoint: null, at: null };
+      }
+    }
+
+    var queued = Array.isArray(v1.outbox) ? v1.outbox : [];
+    for (var i = 0; i < queued.length; i++) {
+      var e = queued[i];
+      if (!isPlainObject(e) || !e.lesson) continue;
+      var data = { course: legacyCourse, lesson: e.lesson };
+      if (e.status !== undefined && e.status !== null) data.status = e.status;
+      if (e.checkpoint !== undefined && e.checkpoint !== null) data.checkpoint = e.checkpoint;
+      out.outbox.push({ action: 'progress', learner_id: e.learner_id, data: data, at: e.queued_at || null });
+    }
+
+    if (out.token || out.progress.length || out.pins.length || out.outbox.length ||
+        Object.keys(out.local).length) {
+      out.lastCourse = legacyCourse;
+    }
+    return out;
+  }
+
+  // A store read back from localStorage, with every field the right type.
+  function normalizeStore(s) {
+    var out = emptyStore();
+    if (!isPlainObject(s)) return out;
+    if (typeof s.token === 'string' && s.token) out.token = s.token;
+    if (isPlainObject(s.learner)) out.learner = s.learner;
+    if (isPlainObject(s.enrollments)) out.enrollments = s.enrollments;
+    if (Array.isArray(s.progress)) out.progress = s.progress;
+    if (Array.isArray(s.pins)) out.pins = s.pins;
+    if (isPlainObject(s.local)) out.local = s.local;
+    if (Array.isArray(s.outbox)) out.outbox = s.outbox;
+    if (typeof s.lastCourse === 'string' && s.lastCourse) out.lastCourse = s.lastCourse;
+    return out;
+  }
+
+  function sameTarget(a, b) {
+    return a.learner_id === b.learner_id && a.action === b.action &&
+      a.data.course === b.data.course &&
+      (a.action !== 'progress' || a.data.lesson === b.data.lesson);
+  }
+
+  // Adds a write to the v2 outbox (an array); returns a new array. One entry
+  // per learner + action + course (+ lesson for progress): a newer progress
+  // write folds into the queued one by the server's rules, a newer enroll or
+  // baseline replaces it (an enroll without a door keeps the queued door).
+  //   entry  { action, learner_id, data: { course, lesson?, ... }, at }
+  function queueAction(outbox, entry) {
+    var list = Array.isArray(outbox) ? outbox.slice() : [];
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (!isPlainObject(e) || !isPlainObject(e.data) || !sameTarget(e, entry)) continue;
+      var data = {};
+      var k;
+      for (k in e.data) if (Object.prototype.hasOwnProperty.call(e.data, k)) data[k] = e.data[k];
+      if (entry.action === 'progress') {
+        var status = nextStatus(e.data.status, entry.data.status) || e.data.status;
+        if (status !== undefined) data.status = status;
+        if (entry.data.checkpoint !== undefined) {
+          var merged = mergeCheckpoint(e.data.checkpoint, entry.data.checkpoint);
+          if (merged.ok) data.checkpoint = merged.checkpoint;
+        }
+      } else {
+        for (k in entry.data) {
+          if (Object.prototype.hasOwnProperty.call(entry.data, k) && entry.data[k] !== undefined) data[k] = entry.data[k];
+        }
+      }
+      list[i] = { action: e.action, learner_id: e.learner_id, data: data, at: entry.at || e.at };
+      return list;
+    }
+    list.push({ action: entry.action, learner_id: entry.learner_id, data: entry.data, at: entry.at });
+    return list;
+  }
+
   return {
     STATUSES: STATUSES,
     CHECKPOINT_KEYS: CHECKPOINT_KEYS,
@@ -201,6 +335,13 @@
     jsonbBytes: jsonbBytes,
     mergeCheckpoint: mergeCheckpoint,
     gradeCheckpoint: gradeCheckpoint,
-    queueProgress: queueProgress
+    queueProgress: queueProgress,
+    STORE_VERSION: STORE_VERSION,
+    emptyStore: emptyStore,
+    stampCourse: stampCourse,
+    localCourse: localCourse,
+    migrateStoreV1: migrateStoreV1,
+    normalizeStore: normalizeStore,
+    queueAction: queueAction
   };
 });

@@ -1,0 +1,78 @@
+{
+  "about": "hand_learn_v1 stores as the Phase 0/1 client left them, and the hand_learn_v2 store core.migrateStoreV1(v1, 'claude-code-101') must produce. Tokens and emails are fakes.",
+  "cases": [
+    {
+      "name": "empty (first visit, nothing stored)",
+      "v1": null,
+      "v2": { "v": 2, "token": null, "learner": null, "enrollments": {}, "progress": [], "pins": [], "local": {}, "outbox": [], "lastCourse": null }
+    },
+    {
+      "name": "not an object (corrupt storage)",
+      "v1": "oops",
+      "v2": { "v": 2, "token": null, "learner": null, "enrollments": {}, "progress": [], "pins": [], "local": {}, "outbox": [], "lastCourse": null }
+    },
+    {
+      "name": "signed out, with progress made on this device",
+      "v1": { "progress": [], "pins": [], "localProgress": { "00-welcome": "complete", "01-what-is-claude-code": "complete" }, "outbox": [] },
+      "v2": {
+        "v": 2, "token": null, "learner": null, "enrollments": {}, "progress": [], "pins": [],
+        "local": { "claude-code-101": { "door": null, "baseline": null, "lessons": {
+          "00-welcome": { "status": "complete", "checkpoint": null, "at": null },
+          "01-what-is-claude-code": { "status": "complete", "checkpoint": null, "at": null }
+        } } },
+        "outbox": [], "lastCourse": "claude-code-101"
+      }
+    },
+    {
+      "name": "signed in, with cached rows and a pin",
+      "v1": {
+        "token": "fake-token-1",
+        "learner": { "id": "learner-1", "name": "Ada", "email": "ada@example.com", "mode": "guided", "created_at": "2026-11-01T00:00:00.000Z", "graduated_at": null },
+        "progress": [
+          { "lesson_key": "00-welcome", "status": "complete", "checkpoint": { "quiz": {}, "tasks_done": 4 }, "updated_at": "2026-11-02T00:00:00.000Z" },
+          { "lesson_key": "02-set-up", "status": "stuck", "checkpoint": { "stuck_note": "help" }, "updated_at": "2026-11-03T00:00:00.000Z" }
+        ],
+        "pins": [ { "lesson_key": "03-first-conversation", "anchor": "say-no", "title": "Saying no", "note": null, "created_at": "2026-11-03T00:00:00.000Z", "resolved_at": null } ],
+        "localProgress": {}
+      },
+      "v2": {
+        "v": 2, "token": "fake-token-1",
+        "learner": { "id": "learner-1", "name": "Ada", "email": "ada@example.com", "mode": "guided", "created_at": "2026-11-01T00:00:00.000Z", "graduated_at": null },
+        "enrollments": {},
+        "progress": [
+          { "lesson_key": "00-welcome", "status": "complete", "checkpoint": { "quiz": {}, "tasks_done": 4 }, "updated_at": "2026-11-02T00:00:00.000Z", "course_key": "claude-code-101" },
+          { "lesson_key": "02-set-up", "status": "stuck", "checkpoint": { "stuck_note": "help" }, "updated_at": "2026-11-03T00:00:00.000Z", "course_key": "claude-code-101" }
+        ],
+        "pins": [ { "lesson_key": "03-first-conversation", "anchor": "say-no", "title": "Saying no", "note": null, "created_at": "2026-11-03T00:00:00.000Z", "resolved_at": null, "course_key": "claude-code-101" } ],
+        "local": {}, "outbox": [], "lastCourse": "claude-code-101"
+      }
+    },
+    {
+      "name": "signed in, with a Phase 0 outbox and local progress from a failed save",
+      "v1": {
+        "token": "fake-token-2",
+        "learner": { "id": "learner-2", "name": "Bo", "email": "bo@example.com", "mode": "solo" },
+        "progress": [], "pins": [],
+        "localProgress": { "02-set-up": "complete" },
+        "outbox": [
+          { "learner_id": "learner-2", "lesson": "02-set-up", "status": "complete", "checkpoint": { "manual": true }, "queued_at": "2026-12-01T10:00:00.000Z" },
+          { "learner_id": "learner-9", "lesson": "04-core-skills", "status": "complete", "queued_at": "2026-12-01T11:00:00.000Z" },
+          { "nonsense": true }
+        ]
+      },
+      "v2": {
+        "v": 2, "token": "fake-token-2",
+        "learner": { "id": "learner-2", "name": "Bo", "email": "bo@example.com", "mode": "solo" },
+        "enrollments": {}, "progress": [], "pins": [],
+        "local": { "claude-code-101": { "door": null, "baseline": null, "lessons": {
+          "02-set-up": { "status": "complete", "checkpoint": null, "at": null }
+        } } },
+        "outbox": [
+          { "action": "progress", "learner_id": "learner-2", "data": { "course": "claude-code-101", "lesson": "02-set-up", "status": "complete", "checkpoint": { "manual": true } }, "at": "2026-12-01T10:00:00.000Z" },
+          { "action": "progress", "learner_id": "learner-9", "data": { "course": "claude-code-101", "lesson": "04-core-skills", "status": "complete" }, "at": "2026-12-01T11:00:00.000Z" }
+        ],
+        "lastCourse": "claude-code-101"
+      }
+    }
+  ]
+}
