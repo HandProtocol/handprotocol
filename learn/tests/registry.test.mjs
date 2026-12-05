@@ -5,7 +5,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from './helpers/fake-backend.mjs';
-import { validateRegistry, loadRegistry, moduleNum, moduleUrl, defaultCourse } from '../lib/registry.mjs';
+import {
+  validateRegistry, loadRegistry, moduleNum, moduleUrl, defaultCourse, courseHomeUrl, hasPicker, liveCourses,
+} from '../lib/registry.mjs';
+import { fixtureRegistry, FIXTURE_COURSE } from './helpers/fixture-registry.mjs';
 
 const REAL = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8'));
 const clone = () => JSON.parse(JSON.stringify(REAL));
@@ -27,6 +30,15 @@ describe('the committed registry', () => {
     assert.equal(c.final, '08-level-up');
     assert.deepEqual(c.modules.map((m) => m.key), LEGACY_KEYS);
     assert.deepEqual(REAL.reservedSlugs, ['review', 'coach', 'media']);
+  });
+  test('the one course is live, has no doors or baseline yet, and is also the legacy default', () => {
+    const c = defaultCourse(REAL);
+    assert.equal(c.status, 'live');
+    assert.equal(c.doors, null);
+    assert.equal(c.baseline, false);
+    assert.equal(REAL.legacyDefaultCourse, 'claude-code-101');
+    assert.equal(hasPicker(REAL), false);
+    assert.equal(courseHomeUrl(REAL, c), '/learn/');
   });
   test('module number is the array position', () => {
     const c = defaultCourse(REAL);
@@ -78,6 +90,36 @@ describe('validation errors', () => {
     assert.match(errs((r) => { r.defaultCourse = 'nope'; }), /defaultCourse/);
     assert.match(errs((r) => { r.courses = []; }), /non-empty/);
     assert.deepEqual(validateRegistry(null), ['registry: must be a JSON object']);
+  });
+  test('status, baseline, doors and legacyDefaultCourse', () => {
+    assert.match(errs((r) => { delete r.courses[0].status; }), /status must be "live" or "draft"/);
+    assert.match(errs((r) => { r.courses[0].status = 'beta'; }), /status must be "live" or "draft"/);
+    assert.match(errs((r) => { r.courses[0].baseline = 'yes'; }), /baseline must be true or false/);
+    assert.match(errs((r) => { r.courses[0].doors = []; }), /doors must be a non-empty list/);
+    assert.match(errs((r) => { r.courses[0].doors = [{ key: 'owner' }]; }), /door owner: needs a key and a label/);
+    assert.match(errs((r) => { r.courses[0].doors = [{ key: '1st', label: 'x' }]; }), /door 1st: key must start with a letter/);
+    assert.match(errs((r) => { r.courses[0].doors = [{ key: 'a', label: 'x' }, { key: 'a', label: 'y' }]; }), /door key "a" is used twice/);
+    assert.equal(errs((r) => { r.courses[0].doors = [{ key: 'owner', label: 'I run it' }]; }), '');
+    assert.equal(errs((r) => { delete r.courses[0].doors; }), '');
+    assert.match(errs((r) => { delete r.legacyDefaultCourse; }), /legacyDefaultCourse must name one of the courses/);
+    assert.match(errs((r) => { r.legacyDefaultCourse = 'gone'; }), /legacyDefaultCourse/);
+    assert.match(errs((r) => { r.courses[0].status = 'draft'; }), /defaultCourse must be a live course/);
+    assert.match(errs((r) => { r.courses[0].key = 'a'.repeat(42); r.defaultCourse = r.courses[0].key; r.legacyDefaultCourse = r.courses[0].key; }), /41 at most/);
+  });
+  test('the fixture course passes as a draft and as a second live course', () => {
+    assert.deepEqual(validateRegistry(fixtureRegistry()), []);
+    assert.deepEqual(validateRegistry(fixtureRegistry({ live: true })), []);
+    assert.equal(hasPicker(fixtureRegistry()), false);
+    assert.equal(hasPicker(fixtureRegistry({ live: true })), true);
+    assert.equal(liveCourses(fixtureRegistry()).length, 1);
+  });
+  test('course homes: /learn/ for the default while it is the only live course, else /learn/<slug>/', () => {
+    const draft = fixtureRegistry();
+    assert.equal(courseHomeUrl(draft, draft.courses[0]), '/learn/');
+    assert.equal(courseHomeUrl(draft, draft.courses[1]), `/learn/${FIXTURE_COURSE.slug}/`);
+    const live = fixtureRegistry({ live: true });
+    assert.equal(courseHomeUrl(live, live.courses[0]), '/learn/claude-code-101/');
+    assert.equal(courseHomeUrl(live, live.courses[1]), `/learn/${FIXTURE_COURSE.slug}/`);
   });
   test('loadRegistry fails with every problem listed', () => {
     const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'learn-reg-'));

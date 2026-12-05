@@ -5,11 +5,15 @@
     "media"
   ],
   "defaultCourse": "claude-code-101",
+  "legacyDefaultCourse": "claude-code-101",
   "courses": [
     {
       "key": "claude-code-101",
       "slug": "claude-code-101",
       "legacyFlatUrls": true,
+      "status": "live",
+      "doors": null,
+      "baseline": false,
       "title": "Build your first app with Claude Code",
       "short": "Claude Code",
       "summary": "A free, human-backed course for technical newbies: learn Claude Code from zero and build a real app you can put online. Your progress saves, and a real person at HAND has your back.",

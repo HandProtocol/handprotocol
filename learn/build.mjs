@@ -9,10 +9,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { loadRegistry, defaultCourse, modulePagePath, fragmentPath } from './lib/registry.mjs';
+import {
+  loadRegistry, modulePagePath, fragmentPath, liveCourses, hasPicker, courseHomeUrl, courseHomePath,
+} from './lib/registry.mjs';
 import { parseFragment } from './lib/fragment.mjs';
 import {
-  renderModulePage, renderHomePage, renderReviewPage, renderCoachPage, renderRegistryJs,
+  renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderRegistryJs,
 } from './lib/templates.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -40,6 +42,7 @@ export function buildOutputs(root = ROOT) {
   const errors = [];
   const fragments = {};
   const sections = {};
+  const homes = {};
 
   for (const course of reg.courses) {
     const ids = new Map();
@@ -60,6 +63,8 @@ export function buildOutputs(root = ROOT) {
       fragments[`${course.key}/${mod.key}`] = html;
       sections[`${course.key}/${mod.key}`] = parsed.sections;
     }
+    const homeRel = `learn/content/${course.key}/home.html`;
+    try { homes[course.key] = parseHome(read(root, homeRel)); } catch (err) { errors.push(`${homeRel}: ${err.message}`); }
     const dir = path.join(root, 'learn/content', course.key);
     if (fs.existsSync(dir)) {
       for (const f of fs.readdirSync(dir)) {
@@ -67,15 +72,12 @@ export function buildOutputs(root = ROOT) {
       }
     }
   }
-  const main = defaultCourse(reg);
-  const homeRel = `learn/content/${main.key}/home.html`;
-  let home = null;
-  try { home = parseHome(read(root, homeRel)); } catch (err) { errors.push(`${homeRel}: ${err.message}`); }
   if (errors.length) throw new Error(`HAND Learn build failed:\n  - ${errors.join('\n  - ')}`);
 
   const outputs = new Map();
   const core = read(root, 'learn/lib/core.js');
-  const registryJs = renderRegistryJs(reg, sections);
+  const homeUrls = Object.fromEntries(reg.courses.map((c) => [c.key, courseHomeUrl(reg, c)]));
+  const registryJs = renderRegistryJs(reg, sections, homeUrls);
   const stamps = {
     'style.css': stamp(read(root, 'web/learn/style.css')),
     'learn.js': stamp(read(root, 'web/learn/learn.js')),
@@ -88,11 +90,18 @@ export function buildOutputs(root = ROOT) {
   for (const course of reg.courses) {
     course.modules.forEach((mod, index) => {
       outputs.set(modulePagePath(course, mod), renderModulePage({
-        course, index, fragment: fragments[`${course.key}/${mod.key}`], stamps,
+        course, index, fragment: fragments[`${course.key}/${mod.key}`], stamps, homeUrl: homeUrls[course.key],
       }));
     });
+    // Draft courses build and are reachable by URL; only live ones are listed.
+    outputs.set(courseHomePath(reg, course), renderHomePage({ course, home: homes[course.key], stamps }));
   }
-  outputs.set(`${OUT_DIR}/index.html`, renderHomePage({ course: main, home, stamps }));
+  if (hasPicker(reg)) {
+    outputs.set(`${OUT_DIR}/index.html`, renderPickerPage({
+      courses: liveCourses(reg).map((course) => ({ course, homeUrl: homeUrls[course.key] })),
+      stamps,
+    }));
+  }
   outputs.set(`${OUT_DIR}/review/index.html`, renderReviewPage({ stamps }));
   outputs.set(`${OUT_DIR}/coach/index.html`, renderCoachPage({ stamps }));
   return outputs;

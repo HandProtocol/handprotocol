@@ -42,10 +42,13 @@ export const DECLARED_DIFFERENCES = [
     fix: [['<p class="field__hint">Same operator credentials as the demos portfolio, unless a dedicated LEARN_COACH_PASSWORD is set.</p>', '']] },
   { what: 'coach summary is a <dl class="key-value"> instead of a stat-tile grid',
     fix: [['<div class="coach-summary" data-coach-summary></div>', '<dl class="key-value" data-coach-summary></dl>']] },
+  { what: 'lesson and course-home pages name their course on <body> (data-course, Phase 2)',
+    strip: / data-course="[a-z0-9-]+"(?=[^<]*>)/g },
 ];
 
 function comparable(html, applyFixes) {
   let s = html;
+  for (const d of DECLARED_DIFFERENCES) if (d.strip) s = s.replace(d.strip, '');
   for (const d of DECLARED_DIFFERENCES) if (d.mask) s = s.replace(d.mask, '[masked]');
   s = norm(s).replace(/(\[masked\] ?)+/g, '[masked] ');
   if (applyFixes) {
@@ -115,7 +118,7 @@ describe('generated chrome', () => {
       const html = outputs.get(modulePagePath(course, mod));
       const final = mod.key === course.final ? ' · Final module' : '';
       assert.ok(html.includes(`<span>Module ${moduleNum(i)} of 08${final}</span>`), mod.key);
-      assert.ok(html.includes(`<body data-lesson="${mod.key}">`));
+      assert.ok(html.includes(`<body data-lesson="${mod.key}" data-course="${course.key}">`));
     });
   });
   test('every page stamps its assets with the hash of their content', () => {

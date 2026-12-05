@@ -51,9 +51,10 @@ function head({ title, description, stamps }) {
 </head>`;
 }
 
+// HOME is replaced by the page's course home (/learn/ while only one course is live).
 const NAV_LINKS = {
   lesson: [
-    '<a class="nav__link" href="/learn/">Course home</a>',
+    '<a class="nav__link" href="HOME">Course home</a>',
     '<a class="nav__link" href="/learn/review/">My review list</a>',
     '<span class="nav__account" data-account-chip></span>',
   ],
@@ -69,7 +70,7 @@ const NAV_LINKS = {
   coach: ['<a class="nav__link" href="/learn/">Course home</a>'],
 };
 
-function nav(kind) {
+function nav(kind, homeUrl = '/learn/') {
   return `  <a class="skip-link" href="#main">Skip to content</a>
 
   <nav class="nav">
@@ -79,7 +80,7 @@ function nav(kind) {
         <span>HAND<span class="nav__logo-suffix">·learn</span></span>
       </a>
       <div class="nav__right">
-${NAV_LINKS[kind].map((l) => `        ${l}`).join('\n')}
+${NAV_LINKS[kind].map((l) => `        ${l.replace('href="HOME"', `href="${homeUrl}"`)}`).join('\n')}
       </div>
     </div>
   </nav>`;
@@ -136,17 +137,17 @@ function navLink(cls, href, dir, title) {
         </a>`;
 }
 
-function lessonNav(course, index) {
+function lessonNav(course, index, homeUrl) {
   const prev = course.modules[index - 1];
   const next = course.modules[index + 1];
   const label = (i) => `Module ${moduleNum(i)} · ${esc(course.modules[i].title)}`;
   return `      <nav class="lesson-nav">
 ${prev
     ? navLink('lesson-nav--prev', moduleUrl(course, prev), '← Previous', label(index - 1))
-    : navLink('lesson-nav--prev', '/learn/', '← Back', 'Course home')}
+    : navLink('lesson-nav--prev', homeUrl, '← Back', 'Course home')}
 ${next
     ? navLink('lesson-nav--next', moduleUrl(course, next), 'Next →', label(index + 1))
-    : navLink('lesson-nav--next', '/learn/', 'Finish →', 'Back to course home')}
+    : navLink('lesson-nav--next', homeUrl, 'Finish →', 'Back to course home')}
       </nav>`;
 }
 
@@ -175,20 +176,21 @@ ${wrap(mod.stuckDone || DEFAULT_STUCK_DONE, 8)}
   </div>`;
 }
 
-export function renderModulePage({ course, index, fragment, stamps }) {
+// homeUrl: the course home (registry.courseHomeUrl).
+export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/' }) {
   const mod = course.modules[index];
   return `${head({
     title: `Module ${moduleNum(index)} · ${mod.title} · HAND Learn`,
     description: mod.summary,
     stamps,
   })}
-<body data-lesson="${esc(mod.key)}">
-${nav('lesson')}
+<body data-lesson="${esc(mod.key)}" data-course="${esc(course.key)}">
+${nav('lesson', homeUrl)}
 
   <main id="main">
 ${lessonHeader(course, index)}
 
-    <article class="lesson container container--doc">${fragment}${lessonNav(course, index)}
+    <article class="lesson container container--doc">${fragment}${lessonNav(course, index, homeUrl)}
     </article>
   </main>
 
@@ -299,7 +301,7 @@ export function renderHomePage({ course, home, stamps }) {
     description: course.summary,
     stamps,
   })}
-<body data-page="home">
+<body data-page="home" data-course="${esc(course.key)}">
 ${nav('home')}
 
   <main id="main">
@@ -317,6 +319,45 @@ ${authCard(course)}
     </section>
 
 ${moduleMap(course)}
+  </main>
+
+${footer('home', stamps)}`;
+}
+
+// /learn/ once two or more courses are live: one card per live course.
+// courses: [{ course, homeUrl }]
+export function renderPickerPage({ courses, stamps }) {
+  const cards = courses.map(({ course, homeUrl }, i) => `        <a class="module-card" data-course-card="${esc(course.key)}" href="${homeUrl}">
+          <span class="module-card__num">${moduleNum(i + 1)}</span>
+          <span>
+            <span class="module-card__title">${esc(course.title)}</span>
+            <span class="module-card__desc">${esc(course.summary)}</span>
+          </span>
+          <span class="module-card__state">${course.modules.length} modules</span>
+        </a>`).join('\n');
+  return `${head({
+    title: 'HAND Learn: free courses with a human behind them',
+    description: 'Free HAND Protocol courses. Pick one to start: your progress saves, and a real person at HAND has your back.',
+    stamps,
+  })}
+<body data-page="picker">
+${nav('home')}
+
+  <main id="main">
+    <header class="hero container">
+      <p class="eyebrow eyebrow--accent">HAND Protocol courses · Free</p>
+      <h1 class="hero__title" style="margin-top:14px">Pick a course</h1>
+      <p class="hero__lede">
+        Each course is free, saves your progress, and comes with a real person at HAND
+        one button away. One account works for every course.
+      </p>
+    </header>
+
+    <section class="modules container" id="courses">
+      <div class="module-list">
+${cards}
+      </div>
+    </section>
   </main>
 
 ${footer('home', stamps)}`;
@@ -399,14 +440,20 @@ ${footer('coach', stamps)}`;
 
 // window.HAND_LEARN for the browser: courses, module order, URLs and the
 // pinnable sections of each module.
-export function renderRegistryJs(reg, sectionsByModule) {
+// homeUrls: { <course key>: course home URL }.
+export function renderRegistryJs(reg, sectionsByModule, homeUrls) {
   const data = {
     defaultCourse: reg.defaultCourse,
+    legacyDefaultCourse: reg.legacyDefaultCourse,
     courses: reg.courses.map((c) => ({
       key: c.key,
       slug: c.slug,
       title: c.title,
       short: c.short,
+      status: c.status,
+      home: homeUrls[c.key],
+      doors: c.doors || null,
+      baseline: c.baseline,
       final: c.final,
       modules: c.modules.map((m, i) => ({
         key: m.key,

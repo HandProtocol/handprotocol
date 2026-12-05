@@ -6,6 +6,10 @@ import path from 'node:path';
 
 export const REGISTRY_FILE = 'learn/courses.json';
 const KEY_RE = /^[a-z0-9][a-z0-9-]{0,60}$/;
+// Same shapes the course_enrollments checks allow (migration 064).
+export const COURSE_KEY_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
+export const DOOR_KEY_RE = /^[a-z][a-z0-9-]{0,30}$/;
+export const COURSE_STATUSES = ['live', 'draft'];
 const COURSE_TEXT = ['key', 'slug', 'title', 'short', 'summary', 'final', 'mapTagline'];
 const MODULE_TEXT = ['key', 'title', 'desc', 'summary', 'minutesLabel', 'tagline'];
 const MODULE_OPTIONAL_TEXT = ['stuckIntro', 'stuckDone'];
@@ -36,7 +40,7 @@ export function validateRegistry(reg) {
     if (!c || typeof c !== 'object') { errors.push(`${where}: must be an object`); return; }
     for (const f of COURSE_TEXT) if (!isText(c[f])) errors.push(`${where}: ${f} is required`);
     if (isText(c.key)) {
-      if (!KEY_RE.test(c.key)) errors.push(`${where}: key "${c.key}" must be lowercase letters, digits and hyphens`);
+      if (!COURSE_KEY_RE.test(c.key)) errors.push(`${where}: key "${c.key}" must be lowercase letters, digits and hyphens (41 at most)`);
       if (courseKeys.has(c.key)) errors.push(`${where}: course key "${c.key}" is used twice`);
       courseKeys.add(c.key);
     }
@@ -48,6 +52,25 @@ export function validateRegistry(reg) {
     }
     if (c.homeChips !== undefined && (!Array.isArray(c.homeChips) || !c.homeChips.every(isText))) {
       errors.push(`${where}: homeChips must be a list of strings`);
+    }
+    if (!COURSE_STATUSES.includes(c.status)) errors.push(`${where}: status must be "live" or "draft"`);
+    if (typeof c.baseline !== 'boolean') errors.push(`${where}: baseline must be true or false`);
+    if (c.doors !== undefined && c.doors !== null) {
+      if (!Array.isArray(c.doors) || !c.doors.length) {
+        errors.push(`${where}: doors must be a non-empty list of { key, label }, or null`);
+      } else {
+        const doorKeys = new Set();
+        c.doors.forEach((d, di) => {
+          const dw = `${where} door ${d && isText(d.key) ? d.key : '#' + di}`;
+          if (!d || typeof d !== 'object' || !isText(d.key) || !isText(d.label)) {
+            errors.push(`${dw}: needs a key and a label`);
+            return;
+          }
+          if (!DOOR_KEY_RE.test(d.key)) errors.push(`${dw}: key must start with a letter; lowercase letters, digits and hyphens (31 at most)`);
+          if (doorKeys.has(d.key)) errors.push(`${dw}: door key "${d.key}" is used twice`);
+          doorKeys.add(d.key);
+        });
+      }
     }
     if (!Array.isArray(c.modules) || !c.modules.length) {
       errors.push(`${where}: modules must be a non-empty list`);
@@ -83,6 +106,13 @@ export function validateRegistry(reg) {
   }
   if (!isText(reg.defaultCourse) || !courseKeys.has(reg.defaultCourse)) {
     errors.push('registry: defaultCourse must name one of the courses');
+  } else if (reg.courses.find((c) => c && c.key === reg.defaultCourse).status !== 'live') {
+    errors.push('registry: defaultCourse must be a live course');
+  }
+  // The course a request without a `course` field means (a tab left open on
+  // the client from before there was more than one course).
+  if (!isText(reg.legacyDefaultCourse) || !courseKeys.has(reg.legacyDefaultCourse)) {
+    errors.push('registry: legacyDefaultCourse must name one of the courses');
   }
   return errors;
 }
@@ -104,6 +134,25 @@ export const moduleNum = (index) => String(index).padStart(2, '0');
 
 export function defaultCourse(reg) {
   return reg.courses.find((c) => c.key === reg.defaultCourse);
+}
+
+export function liveCourses(reg) {
+  return reg.courses.filter((c) => c.status === 'live');
+}
+
+// /learn/ lists the courses only once two or more are live; until then it is
+// the default course's home, exactly as before.
+export function hasPicker(reg) {
+  return liveCourses(reg).length >= 2;
+}
+
+// learn-api.js keeps a copy of this rule (courseHomeUrl); a test keeps them equal.
+export function courseHomeUrl(reg, course) {
+  return !hasPicker(reg) && course.key === reg.defaultCourse ? '/learn/' : `/learn/${course.slug}/`;
+}
+
+export function courseHomePath(reg, course) {
+  return `web${courseHomeUrl(reg, course)}index.html`;
 }
 
 // Today's course keeps its flat URLs (/learn/<key>/); later courses nest.
