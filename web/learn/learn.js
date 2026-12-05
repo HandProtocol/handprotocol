@@ -1074,9 +1074,20 @@
         document.body.classList.add('print-path');
         path.push(document.body);
         root.classList.add('is-printing-scorecard');
+        var cleared = false;
+        var clear = function () {
+          if (cleared) return;
+          cleared = true;
+          if (window.removeEventListener) window.removeEventListener('afterprint', clear);
+          root.classList.remove('is-printing-scorecard');
+          path.forEach(function (p) { p.classList.remove('print-path'); });
+        };
+        // A desktop browser waits inside print() and fires afterprint first;
+        // a phone (iOS Safari, Android Chrome) returns at once and prints
+        // later, so the marks stay until afterprint says it is done.
+        if (window.addEventListener) window.addEventListener('afterprint', clear);
         window.print();
-        root.classList.remove('is-printing-scorecard');
-        path.forEach(function (p) { p.classList.remove('print-path'); });
+        if (!window.addEventListener) clear();
       });
     }
 

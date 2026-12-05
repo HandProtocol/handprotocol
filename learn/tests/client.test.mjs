@@ -60,7 +60,7 @@ async function settle() {
 // Boots learn.js on a page. `responses` is (body) => { status, json } or throws.
 function bootPage({
   storage, bodyAttrs = {}, selectors = {}, selectorsAll = {}, respond, withCore = true, withRegistry = true,
-  registryJs = REGISTRY_JS, docExtra = {},
+  registryJs = REGISTRY_JS, docExtra = {}, windowExtra = {},
 }) {
   const calls = [];
   const created = [];
@@ -100,6 +100,7 @@ function bootPage({
       return { status: r.status, ok: r.status >= 200 && r.status < 300, json: async () => r.json || {} };
     },
   };
+  Object.assign(ctx, windowExtra);
   ctx.window = ctx;
   ctx.self = ctx;
   vm.createContext(ctx);
@@ -1150,6 +1151,36 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     assert.equal(saved.status, 'in_progress');
     assert.equal(nodes['[data-scorecard-saved]'].textContent, 'Saved on this device.');
     assert.equal(page.calls.length, 0);
+  });
+
+  test('Print the scorecard keeps the print marks until afterprint (a phone prints after print() returns)', async () => {
+    const printBtn = stubEl();
+    const section = stubEl();
+    const box = stubEl({ parentNode: section, querySelector: (sel) => (sel === '[data-scorecard-print]' ? printBtn : null) });
+    const root = stubEl({ removeAttribute() {} });
+    const winHandlers = {};
+    let printed = 0;
+    const page = bootPage({
+      storage: signedOutStore(), bodyAttrs: { 'data-lesson': 'run-the-audit', 'data-course': LA },
+      selectors: { '[data-scorecard]': box }, respond: () => okState(),
+      docExtra: { documentElement: root },
+      windowExtra: {
+        print() { printed++; },
+        addEventListener(type, fn) { winHandlers[type] = fn; },
+        removeEventListener(type, fn) { if (winHandlers[type] === fn) delete winHandlers[type]; },
+      },
+    });
+    section.parentNode = page.ctx.document.body;
+    await settle();
+    printBtn.handlers.click();
+    assert.equal(printed, 1);
+    assert.equal(root.classList.contains('is-printing-scorecard'), true, 'still marked after print() returns');
+    assert.equal(section.classList.contains('print-path'), true);
+    winHandlers.afterprint();
+    assert.equal(root.classList.contains('is-printing-scorecard'), false);
+    assert.equal(section.classList.contains('print-path'), false);
+    assert.equal(page.ctx.document.body.classList.contains('print-path'), false);
+    assert.equal(winHandlers.afterprint, undefined, 'the listener is removed');
   });
 
   test('coach view: a door badge and the scorecard details for the audit course', async () => {
