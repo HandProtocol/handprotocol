@@ -1246,7 +1246,7 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     await settle();
     assert.equal(dom.nodes['[data-scorecard-total]'].textContent, 'Score: 79 out of 100');
     assert.equal(dom.nodes['[data-scorecard-total-note]'].textContent,
-      'One thing that can lose a caller today is not known yet: find this out first (they lead the things to find out). ' +
+      'One thing that can lose a caller today is not known yet: find this out first. It comes first in the things to find out. ' +
       'Until then the score cannot go above 79. It could be up to 100 once you find out the one not-sure answer.');
     assert.equal(dom.fixes.hidden, true, 'nothing to fix, one thing to find out');
     assert.equal(dom.unsure.hidden, false);

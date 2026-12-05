@@ -1180,7 +1180,8 @@
         if (r.unknownUrgent) {
           notes.push((r.unknownUrgent === 1 ? 'One thing that can lose a caller today is'
             : r.unknownUrgent + ' things that can lose a caller today are') +
-            ' not known yet: find ' + (r.unknownUrgent === 1 ? 'this' : 'these') + ' out first (they lead the things to find out).');
+            ' not known yet: find ' + (r.unknownUrgent === 1 ? 'this out first. It comes' : 'these out first. They come') +
+            ' first in the things to find out.');
         }
         if (r.capped && typeof def.urgentCap === 'number') {
           notes.push('Until then the score cannot go above ' + def.urgentCap + '.');
