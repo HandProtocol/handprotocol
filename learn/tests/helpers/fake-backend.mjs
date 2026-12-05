@@ -69,6 +69,10 @@ function defaultsFor(table, seq) {
       return {
         door: null, baseline: null, baseline_at: null, started_at: now, graduated_at: null, updated_at: now,
       };
+    case 'course_agent_tokens':
+      return { id: crypto.randomUUID(), label: null, created_at: now, last_used_at: null, revoked_at: null };
+    case 'course_achievements':
+      return { note: null, created_at: now };
     default:
       throw new Error(`fake supabase: unknown table ${table}`);
   }
@@ -113,7 +117,11 @@ export function createBackend() {
   const backend = {
     // Delete a table (delete backend.tables.course_enrollments) to play a
     // database where migration 064 has not been applied yet.
-    tables: { course_learners: [], course_progress: [], course_pins: [], course_events: [], course_enrollments: [] },
+    tables: {
+      course_learners: [], course_progress: [], course_pins: [], course_events: [], course_enrollments: [],
+      // Migration 066; delete one to play a database without it.
+      course_agent_tokens: [], course_achievements: [],
+    },
     telegram: [],
     emails: [],
     rateCalls: [],
@@ -142,6 +150,19 @@ export function createBackend() {
       if (row.baseline != null && Buffer.byteLength(jsonbText(row.baseline)) > 8192) {
         return respond(400, { code: '23514', message: 'course_enrollments baseline check violated' });
       }
+    }
+    // The migration 066 checks.
+    if (table === 'course_achievements') {
+      if (!['agent', 'site', 'coach'].includes(row.source)) {
+        return respond(400, { code: '23514', message: 'course_achievements source check violated' });
+      }
+      if (row.note != null && [...String(row.note)].length > 500) {
+        return respond(400, { code: '23514', message: 'course_achievements note check violated' });
+      }
+    }
+    if (table === 'course_agent_tokens' && !/^[0-9a-f]{64}$/.test(String(row.token_hash))) {
+      // Not a database rule: the fake insists only a SHA-256 hex is ever stored.
+      return respond(400, { code: 'FAKE', message: 'fake: token_hash is not a sha256 hex' });
     }
     return null;
   }
@@ -180,6 +201,9 @@ export function createBackend() {
         if (table === 'course_learners') {
           const dup = rows.find((r) => r.email.toLowerCase() === String(input.email).toLowerCase());
           if (dup) return respond(409, { code: '23505', message: 'duplicate email' });
+        }
+        if (table === 'course_agent_tokens' && rows.some((r) => r.token_hash === input.token_hash)) {
+          return respond(409, { code: '23505', message: 'duplicate token_hash' });
         }
         const existing = q.onConflict
           ? rows.find((r) => q.onConflict.every((c) => String(r[c]) === String(input[c])))
