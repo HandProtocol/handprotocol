@@ -436,3 +436,40 @@ describe('a database without migration 064', () => {
     assert.ok(h.logs.some(([level, m]) => level === 'error' && /missing migration 064/.test(m)));
   });
 });
+
+describe('the local-audit course on the API (Phase 4)', () => {
+  const LA = 'local-audit';
+  test('sign-up with a door, a saved scorecard, and the coach payload for both real courses', async (t) => {
+    const h = setup();
+    t.after(h.restore);
+    const bad = await h.call({ action: 'signup', v: 2, course: LA, door: 'helper', name: 'X', email: 'x@example.com', passcode: 'secret1' });
+    assert.equal(bad.status, 400);
+    const s = await h.signup({ name: 'Ann', course: LA, door: 'owner' });
+    assert.equal(enrollment(h, s.learner.id, LA).door, 'owner');
+    const a = {};
+    for (let i = 0; i < 22; i++) a[`item-${i}`] = ['y', 'n', 'u'][i % 3];
+    const scorecard = { a, biz: 'Taco Stand', date: '2026-12-05', at: '2026-12-05T10:00:00.000Z' };
+    const saved = await h.call({ action: 'progress', v: 2, course: LA, lesson: 'run-the-audit', checkpoint: { scorecard }, token: s.token });
+    assert.equal(saved.status, 200);
+    await h.call({ action: 'progress', v: 2, course: LA, lesson: 'run-the-audit', status: 'complete', checkpoint: { quiz: {}, tasks_done: 5 }, token: s.token });
+    const row = rowIn(h, s.learner.id, LA, 'run-the-audit');
+    assert.equal(row.status, 'complete');
+    assert.deepEqual(row.checkpoint.scorecard, scorecard, 'completing keeps the scorecard');
+
+    const res = await h.call({ action: 'coach', v: 2, course: LA, password: 'fake-coach-password' });
+    assert.equal(res.status, 200);
+    assert.equal(res.json.course, LA);
+    const summaries = Object.fromEntries(res.json.courses.map((c) => [c.key, c]));
+    assert.deepEqual(Object.keys(summaries), [LEGACY, LA]);
+    assert.equal(summaries[LA].status, 'draft');
+    assert.equal(summaries[LA].home, '/learn/local-audit/');
+    assert.equal(summaries[LEGACY].home, '/learn/');
+    assert.deepEqual(summaries[LA].doors.map((d) => d.key), ['rep', 'owner']);
+    assert.equal(summaries[LA].modules.length, 9);
+    const enr = res.json.enrollments.find((e) => e.learner_id === s.learner.id && e.course_key === LA);
+    assert.equal(enr.door, 'owner');
+    assert.deepEqual(res.json.progress.map((p) => [p.lesson_key, p.checkpoint.scorecard.biz]), [['run-the-audit', 'Taco Stand']]);
+    const legacy = await h.call({ action: 'coach', v: 2, course: LEGACY, password: 'fake-coach-password' });
+    assert.ok(legacy.json.progress.every((p) => p.course_key === LEGACY));
+  });
+});
