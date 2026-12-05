@@ -8,32 +8,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from './helpers/fake-backend.mjs';
+import { isLearn, ruleKey, parseRedirectsFile, parseToml } from './helpers/redirect-rules.mjs';
 
-const isLearn = (r) => /^\/learn(\/|$)/.test(r.from) || /^\/learn(\/|$)/.test(r.to);
-const key = (r) => `${r.from} -> ${r.to} ${r.status}${r.force ? '!' : ''}`;
-
-function fromRedirectsFile() {
-  const lines = fs.readFileSync(path.join(REPO, 'web/_redirects'), 'utf8').split('\n');
-  return lines.map((line, i) => ({ line: i + 1, text: line.replace(/#.*/, '').trim() }))
-    .filter((l) => l.text)
-    .map(({ line, text }) => {
-      const [from, to, code] = text.split(/\s+/);
-      const m = /^(\d{3})(!?)$/.exec(code || '301');
-      return { line, from, to, status: Number(m ? m[1] : 301), force: !!(m && m[2]) };
-    });
-}
-
-function fromToml() {
-  const src = fs.readFileSync(path.join(REPO, 'netlify.toml'), 'utf8');
-  return src.split(/^\[\[redirects\]\]\s*$/m).slice(1).map((block) => {
-    const body = block.split(/^\[/m)[0];
-    const field = (name) => {
-      const m = new RegExp(`^\\s*${name}\\s*=\\s*(.+?)\\s*$`, 'm').exec(body);
-      return m ? m[1].replace(/^"(.*)"$/, '$1') : null;
-    };
-    return { from: field('from'), to: field('to'), status: Number(field('status') || 301), force: field('force') === 'true' };
-  });
-}
+const key = ruleKey;
+const fromRedirectsFile = () => parseRedirectsFile(fs.readFileSync(path.join(REPO, 'web/_redirects'), 'utf8'));
+const fromToml = () => parseToml(fs.readFileSync(path.join(REPO, 'netlify.toml'), 'utf8'));
 
 describe('/learn redirect parity', () => {
   const file = fromRedirectsFile();

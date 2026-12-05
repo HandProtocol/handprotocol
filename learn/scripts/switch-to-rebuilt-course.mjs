@@ -27,14 +27,17 @@ const REDIRECTS_FILE = 'web/_redirects';
 const TOML_FILE = 'netlify.toml';
 
 // Tests whose fixtures are the legacy pages. Each is guarded on the legacy
-// course's status, so it passes before and after the switch; after, these
-// parts are skipped and can be deleted in a later clean-up.
+// course's status (learn/tests/helpers/pre-switch.mjs LEGACY_RETIRED): once it
+// is retired they build and check the registry as it was before the switch,
+// so they pass before and after it. None needs editing for the switch; they
+// can be retired in a later clean-up.
 export const LEGACY_TESTS = [
-  'learn/tests/build.test.mjs: round trip against the pre-engine pages, "Module NN of 08" crumbs, legacy home and lesson markup',
-  'learn/tests/build-multi.test.mjs: page counts and the legacy course home at /learn/',
-  'learn/tests/copy-lint.test.mjs: the allowlist for the nine legacy fragments (still checked while their files exist)',
-  'learn/tests/registry.test.mjs and claude-code-course.test.mjs: claude-code-101 as the live default course',
-  'learn/tests/client.test.mjs, api*.test.mjs, golden.test.mjs: run against the registry as it was before the switch (helpers/pre-switch.mjs)',
+  'learn/tests/build.test.mjs: round trip against the pre-engine pages, "Module NN of 08" crumbs, the --check cases on a temp copy',
+  'learn/tests/build-multi, build-skip, build-doors-scorecard, claude-code-course, parity: page counts and first-course claims',
+  'learn/tests/registry.test.mjs, migration.test.mjs: claude-code-101 as the live default course',
+  'learn/tests/client.test.mjs, api*.test.mjs, golden.test.mjs: the fake backend and fixture registry use the pre-switch registry',
+  'learn/tests/copy-lint.test.mjs: the allowlist for the nine legacy fragments stays valid (the fragments stay in learn/content)',
+  'learn/tests/switch.test.mjs: the plan and dry-run checks of this checkout stop once it is switched',
 ];
 
 export const RUNBOOK = [
@@ -99,7 +102,7 @@ export function formatPlan(plan, { withAudit = false } = {}) {
   if (f.add.length) out.push('  add:', ...f.add.map((p) => `    ${p}`));
   if (f.remove.length) out.push('  remove:', ...f.remove.map((p) => `    ${p}`));
   out.push('  change: every other page (stamps, links and the course in registry.js).');
-  out.push('', 'Tests tied to the legacy pages (guarded on the legacy course status; they pass before and after):');
+  out.push('', 'Tests tied to the legacy pages (guarded on the legacy course status; they pass before and after, no edits needed):');
   out.push(...LEGACY_TESTS.map((t) => `  ${t}`));
   out.push('', 'Runbook, in order:');
   RUNBOOK.forEach((s, i) => out.push(`  ${i + 1}. ${s}`));
