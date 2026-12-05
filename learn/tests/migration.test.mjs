@@ -87,6 +87,16 @@ describe('064_course_multi.sql', () => {
     assert.doesNotMatch(code, /create policy/);
   });
 
+  test('the four 042 tables get the explicit revoke too', () => {
+    for (const t of ['course_learners', 'course_progress', 'course_pins', 'course_events']) {
+      assert.match(code, new RegExp(`revoke all on command\\.${t} from anon, authenticated`), t);
+    }
+  });
+
+  test('adds the per-learner session version, defaulting to 0 for every learner and old token', () => {
+    assert.match(code, /alter table command\.course_learners add column if not exists session_version integer not null default 0/);
+  });
+
   test('marks the legacy learner columns', () => {
     assert.match(code, /comment on column command\.course_learners\.course_key is '[^']*legacy/);
     assert.match(code, /comment on column command\.course_learners\.graduated_at is '[^']*legacy/);
@@ -107,7 +117,7 @@ describe('064_course_multi.sql', () => {
           p.includes(`drop constraint if exists ${name}`) || (name === 'course_progress_status_check' && p.includes('pg_constraint')));
         assert.ok(dropped, `${name} is dropped before it is added`);
       } else {
-        assert.match(s, /^(do \$\$|alter table [a-z_.]+ (enable row level security|drop constraint if exists)|revoke |grant |comment on )/, s);
+        assert.match(s, /^(do \$\$|alter table [a-z_.]+ (enable row level security|drop constraint if exists|add column if not exists )|revoke |grant |comment on )/, s);
       }
     }
     assert.doesNotMatch(code, /\bdrop table\b|\bdrop column\b|\btruncate\b|\bdelete from\b/);

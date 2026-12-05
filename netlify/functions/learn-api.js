@@ -17,8 +17,9 @@
 //
 // Env vars (Netlify dashboard → Site settings → Environment):
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY        — required, storage
-//   LEARN_SESSION_SECRET                           — optional; falls back to a
+//   LEARN_SESSION_SECRET                           — should be set; falls back to a
 //                                                    derivation of the service key
+//                                                    (with one warning in the log)
 //   LEARN_COACH_PASSWORD                           — coach dashboard password; required
 //                                                    for the coach view (no fallback)
 //   TELEGRAM_BOT_TOKEN, FORUM_GROUP_ID,
@@ -33,8 +34,8 @@
 // endpoint); this file is the request handler.
 
 const {
-  json, env, clientIp, networkOf, crossSiteRefusal, resolveCourse, legacyTabOf, translateLegacy, verifyToken, getLearner, missingMigrationOf,
-  actionSignup, actionLogin, actionMe, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
+  json, env, clientIp, networkOf, crossSiteRefusal, resolveCourse, legacyTabOf, translateLegacy, verifySession, sessionCurrent, getLearner, missingMigrationOf,
+  actionSignup, actionLogin, actionMe, actionSignout, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
   actionEnroll, actionBaseline, actionCoach, actionAgentLink, actionAgentTokens, actionAgentRevoke,
 } = require('./_learn-shared.js');
 
@@ -75,12 +76,16 @@ exports.handler = async (event) => {
     if (action === 'coach') return await actionCoach(body, ip, ctx);
 
     // Everything else needs a valid session token.
-    const learnerId = verifyToken(body.token);
-    if (!learnerId) return json(401, { error: 'Please sign in again.' });
-    const learner = await getLearner(learnerId);
-    if (!learner) return json(401, { error: 'Please sign in again.' });
+    // A token from before session versions reads as version 0; one made
+    // before a sign-out everywhere no longer matches: both end in a plain 401
+    // (the page then shows itself signed out), never a 500.
+    const session = verifySession(body.token);
+    if (!session) return json(401, { error: 'Please sign in again.' });
+    const learner = await getLearner(session.learnerId);
+    if (!learner || !sessionCurrent(session, learner)) return json(401, { error: 'Please sign in again.' });
 
     if (action === 'me') return await actionMe(learner, ctx);
+    if (action === 'signout') return await actionSignout(learner, body, ctx);
     if (action === 'view') return await actionView(learner, body, ctx);
     if (action === 'progress') return await actionProgress(learner, body, ctx);
     if (action === 'stuck') return await actionStuck(learner, body, ctx);

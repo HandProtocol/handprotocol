@@ -85,6 +85,19 @@ alter table command.course_enrollments enable row level security;
 revoke all on command.course_enrollments from anon, authenticated;
 grant select, insert, update, delete on command.course_enrollments to service_role;
 
+-- The four tables from migration 042 get the same explicit revoke (they
+-- relied on RLS with no policies alone, which is safe; this is parity).
+revoke all on command.course_learners from anon, authenticated;
+revoke all on command.course_progress from anon, authenticated;
+revoke all on command.course_pins from anon, authenticated;
+revoke all on command.course_events from anon, authenticated;
+
+-- A learner's session version, baked into every session token. Signing out
+-- everywhere adds one, so every token made before stops working. Tokens
+-- from before this column count as version 0.
+alter table command.course_learners
+  add column if not exists session_version integer not null default 0;
+
 comment on column command.course_learners.course_key is
   'Legacy (before 064): the first course only. Per-course state lives in course_enrollments.';
 comment on column command.course_learners.graduated_at is

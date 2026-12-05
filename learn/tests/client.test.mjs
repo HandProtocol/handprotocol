@@ -1494,3 +1494,36 @@ describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
     assert.doesNotMatch(cy, /<details class="learner-card__real"/);
   });
 });
+
+describe('sign-out tells the server (security round, finding 5)', () => {
+  function authCard() {
+    const buttons = { '[data-signout]': stubEl(), '[data-signout-all]': stubEl() };
+    const card = stubEl({ querySelector: (sel) => buttons[sel] || null, querySelectorAll: () => [] });
+    return { card, buttons };
+  }
+
+  test('Sign out sends signout with the token, then forgets it', async () => {
+    const storage = signedInStore();
+    const { card, buttons } = authCard();
+    const page = bootPage({ storage, bodyAttrs: { 'data-page': 'home' }, selectors: { '[data-auth-card]': card }, respond: () => okState() });
+    await settle();
+    buttons['[data-signout]'].handlers.click();
+    await settle();
+    const sent = page.calls.find((b) => b.action === 'signout');
+    assert.ok(sent, 'signout sent');
+    assert.equal(sent.token, 'fake-token');
+    assert.equal(sent.everywhere, undefined);
+    assert.equal(page.store().token, null);
+  });
+
+  test('Sign out everywhere sends everywhere: true and forgets the token once the server agrees', async () => {
+    const storage = signedInStore();
+    const { card, buttons } = authCard();
+    const page = bootPage({ storage, bodyAttrs: { 'data-page': 'home' }, selectors: { '[data-auth-card]': card }, respond: () => okState() });
+    await settle();
+    buttons['[data-signout-all]'].handlers.click();
+    await settle();
+    assert.equal(page.calls.find((b) => b.action === 'signout').everywhere, true);
+    assert.equal(page.store().token, null);
+  });
+});

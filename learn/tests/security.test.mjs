@@ -353,3 +353,70 @@ describe('sign-in (finding 4)', () => {
     assert.equal((await h.call({ action: 'signup', name: 'A', email: 'w@example.com', passcode: 'my own words' })).status, 200);
   });
 });
+
+describe('sessions (finding 5)', () => {
+  test('tokens last 30 days and carry the session version; me hands back a fresh one', async (t) => {
+    const h = withApi(t);
+    const s = await h.signup({ v: 2 });
+    const payload = Buffer.from(s.token.slice(0, s.token.lastIndexOf('.')), 'base64url').toString();
+    const [, exp, ver] = payload.split('.');
+    assert.equal(ver, '0');
+    assert.ok(Math.abs((Number(exp) * 1000 - Date.now()) / 864e5 - 30) < 0.01);
+    const me = await h.call({ action: 'me', v: 2, token: s.token });
+    assert.equal(me.status, 200);
+    assert.ok(me.json.token, 'fresh token on me');
+    assert.equal((await h.call({ action: 'me', v: 2, token: me.json.token })).status, 200);
+  });
+
+  test('sign out everywhere ends every earlier session at once (a plain 401, never a 500); signing in again works', async (t) => {
+    const h = withApi(t);
+    const s = await h.signup({ v: 2, email: 'two-devices@example.com' });
+    const phone = (await h.call({ action: 'login', v: 2, email: 'two-devices@example.com', passcode: 'fake-passcode-123' })).json.token;
+    const out = await h.call({ action: 'signout', v: 2, token: s.token, everywhere: true });
+    assert.equal(out.status, 200);
+    assert.equal(h.backend.tables.course_learners[0].session_version, 1);
+    for (const token of [s.token, phone]) {
+      const r = await h.call({ action: 'me', v: 2, token });
+      assert.equal(r.status, 401);
+      assert.equal(r.json.error, 'Please sign in again.');
+    }
+    const back = await h.call({ action: 'login', v: 2, email: 'two-devices@example.com', passcode: 'fake-passcode-123' });
+    assert.equal((await h.call({ action: 'me', v: 2, token: back.json.token })).status, 200);
+    assert.ok(h.backend.tables.course_events.some((e) => e.kind === 'signout_all'));
+  });
+
+  test('a plain sign-out answers ok and changes nothing on the server', async (t) => {
+    const h = withApi(t);
+    const s = await h.signup({ v: 2 });
+    assert.equal((await h.call({ action: 'signout', v: 2, token: s.token })).status, 200);
+    assert.equal(h.backend.tables.course_learners[0].session_version, 0);
+    assert.equal((await h.call({ action: 'me', v: 2, token: s.token })).status, 200);
+  });
+
+  test('a token made before session versions (<id>.<exp>) still works while the version is 0, and fails soft after', async (t) => {
+    const h = withApi(t);
+    const s = await h.signup({ v: 2 });
+    const crypto = await import('node:crypto');
+    const payload = `${s.learner.id}.${Math.floor(Date.now() / 1000) + 86400}`;
+    const sig = crypto.createHmac('sha256', 'fake-session-secret').update(payload).digest('base64url');
+    const old = `${Buffer.from(payload).toString('base64url')}.${sig}`;
+    assert.equal((await h.call({ action: 'me', token: old })).status, 200, 'old tab, no v, no course');
+    await h.call({ action: 'signout', v: 2, token: s.token, everywhere: true });
+    assert.equal((await h.call({ action: 'me', token: old })).status, 401);
+  });
+
+  test('a database without session_version (064 not applied) keeps old and new tokens working', async (t) => {
+    const h = withApi(t);
+    const s = await h.signup({ v: 2 });
+    delete h.backend.tables.course_learners[0].session_version;
+    assert.equal((await h.call({ action: 'me', v: 2, token: s.token })).status, 200);
+  });
+
+  test('no LEARN_SESSION_SECRET: sessions still work, and the log says once to set it', async (t) => {
+    const h = withApi(t, { env: { LEARN_SESSION_SECRET: undefined } });
+    const s = await h.signup({ v: 2 });
+    await h.call({ action: 'me', v: 2, token: s.token });
+    assert.equal((await h.call({ action: 'me', v: 2, token: s.token })).status, 200);
+    assert.equal(h.logs.filter(([, l]) => /LEARN_SESSION_SECRET is not set/.test(l)).length, 1);
+  });
+});

@@ -51,7 +51,7 @@ function defaultsFor(table, seq) {
     case 'course_learners':
       return {
         id: crypto.randomUUID(), created_at: now, last_seen_at: now, mode: 'solo',
-        course_key: 'claude-code-101', graduated_at: null, notes: null,
+        course_key: 'claude-code-101', graduated_at: null, notes: null, session_version: 0,
       };
     case 'course_progress':
       return {

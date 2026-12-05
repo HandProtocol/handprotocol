@@ -587,15 +587,34 @@
       });
     }
 
+    function signedOut(message) {
+      clearSession();
+      renderAccountChip();
+      renderAuthState();
+      renderModuleMap();
+      renderBaseline();
+      toast(message);
+    }
+
+    // The server is told (best effort; the page forgets the token either way).
     var signout = card.querySelector('[data-signout]');
     if (signout) {
       signout.addEventListener('click', function () {
-        clearSession();
-        renderAccountChip();
-        renderAuthState();
-        renderModuleMap();
-        renderBaseline();
-        toast('Signed out. Your account and progress are safe.');
+        if (signedIn()) api('signout').catch(function () {});
+        signedOut('Signed out. Your account and progress are safe.');
+      });
+    }
+
+    // Sign out on every device: every session made before stops working.
+    var signoutAll = card.querySelector('[data-signout-all]');
+    if (signoutAll) {
+      signoutAll.addEventListener('click', function () {
+        if (!signedIn()) return;
+        api('signout', { everywhere: true }).then(function () {
+          signedOut('Signed out on every device. Your account and progress are safe.');
+        }, function (err) {
+          toast(err.status === 401 ? 'Signed out.' : 'Could not sign out everywhere. Try again in a minute.');
+        });
       });
     }
 

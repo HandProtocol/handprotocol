@@ -313,19 +313,59 @@ function env(name) {
   return process.env[name] || '';
 }
 
+// Sessions are signed with LEARN_SESSION_SECRET. Without it the key is
+// derived from the service role key (so a deploy without the variable keeps
+// working), which ties sessions to that key: rotating it signs everyone out,
+// and anyone holding it can make sessions. Set the variable; this says so once.
+let warnedSecret = false;
 function sessionSecret() {
-  return env('LEARN_SESSION_SECRET') || `${env('SUPABASE_SERVICE_ROLE_KEY')}::hand-learn`;
+  const own = env('LEARN_SESSION_SECRET');
+  if (own) return own;
+  if (!warnedSecret) {
+    warnedSecret = true;
+    console.warn('learn-api: LEARN_SESSION_SECRET is not set; session tokens are signed with a key derived from ' +
+      'SUPABASE_SERVICE_ROLE_KEY. Set LEARN_SESSION_SECRET (32+ random bytes) in the site environment.');
+  }
+  return `${env('SUPABASE_SERVICE_ROLE_KEY')}::hand-learn`;
 }
 
 function b64url(buf) {
   return Buffer.from(buf).toString('base64url');
 }
 
-function signToken(learnerId) {
-  const exp = Math.floor(Date.now() / 1000) + 120 * 24 * 3600; // 120 days
-  const payload = `${learnerId}.${exp}`;
+// A session lasts 30 days from its last use: every `me` (each page load)
+// hands back a fresh token, so only a learner away for a month signs in again.
+const SESSION_DAYS = 30;
+
+// payload: <learner id>.<expiry, unix seconds>.<session version>
+function signToken(learnerId, version) {
+  const exp = Math.floor(Date.now() / 1000) + SESSION_DAYS * 24 * 3600;
+  const payload = `${learnerId}.${exp}.${Number(version) || 0}`;
   const sig = crypto.createHmac('sha256', sessionSecret()).update(payload).digest('base64url');
   return `${b64url(payload)}.${sig}`;
+}
+
+// A session token for this learner row (its current session version).
+function sessionFor(learner) {
+  return signToken(learner.id, learner.session_version);
+}
+
+// { learnerId, version } from a good token, else null. A token made before
+// session versions (payload <id>.<exp>) is version 0.
+function verifySession(token) {
+  const learnerId = verifyToken(token);
+  if (!learnerId) return null;
+  const payload = Buffer.from(token.slice(0, token.lastIndexOf('.')), 'base64url').toString('utf8');
+  const parts = payload.split('.');
+  if (parts.length > 3 || (parts.length === 3 && !/^\d{1,9}$/.test(parts[2]))) return null;
+  return { learnerId, version: parts.length === 3 ? Number(parts[2]) : 0 };
+}
+
+// Whether a verified session still holds for the learner row: a sign-out
+// everywhere moved the version on. A database without the column (064 not
+// applied yet) reads as version 0, like every old token.
+function sessionCurrent(session, learner) {
+  return (Number(learner.session_version) || 0) === session.version;
 }
 
 function verifyToken(token) {
@@ -568,6 +608,7 @@ function missingMigrationOf(err) {
 }
 
 function missing064(msg, err) {
+  if (/session_version/.test(msg) && /PGRST204|42703|does not exist|schema cache/.test(msg)) return true;
   if (/course_enrollments/.test(msg) && (err.status === 404 || /PGRST205|42P01|does not exist|schema cache/.test(msg))) {
     return true;
   }
@@ -694,7 +735,7 @@ async function actionSignup(body, ip, ctx) {
 
   const state = ctx.v2 ? await loadState(learner.id, ctx) : { progress: [], pins: [] };
   return json(200, {
-    token: signToken(learner.id),
+    token: sessionFor(learner),
     learner: publicLearner(learner),
     ...state,
   });
@@ -722,13 +763,35 @@ async function actionLogin(body, ip, ctx) {
   await touchLastSeen(learner.id);
   await logEvent(learner.id, ctx.course.key, null, 'login', null);
   const state = await loadState(learner.id, ctx);
-  return json(200, { token: signToken(learner.id), learner: publicLearner(learner), ...state });
+  return json(200, { token: sessionFor(learner), learner: publicLearner(learner), ...state });
 }
 
+// The page asks this on every load; the fresh token it carries keeps an
+// active learner signed in.
 async function actionMe(learner, ctx) {
   await touchLastSeen(learner.id);
   const state = await loadState(learner.id, ctx);
-  return json(200, { learner: publicLearner(learner), ...state });
+  // v2 only: an old tab's answer keeps exactly its old keys.
+  return json(200, ctx.v2
+    ? { token: sessionFor(learner), learner: publicLearner(learner), ...state }
+    : { learner: publicLearner(learner), ...state });
+}
+
+// Signing out. Plain: the page forgets its token; tokens are not kept on the
+// server, so there is nothing to undo here beyond noting it. everywhere:
+// true moves the learner's session version on, so every session token made
+// before (on any device) stops working at once. Agent tokens are separate
+// and stay until disconnected.
+async function actionSignout(learner, body, ctx) {
+  if (body.everywhere === true) {
+    await sb(`/course_learners?id=eq.${learner.id}`, {
+      method: 'PATCH',
+      prefer: 'return=minimal',
+      body: { session_version: (Number(learner.session_version) || 0) + 1 },
+    });
+    await logEvent(learner.id, ctx.course.key, null, 'signout_all', null);
+  }
+  return json(200, { ok: true });
 }
 
 async function actionView(learner, body, ctx) {
@@ -1230,10 +1293,10 @@ async function actionAgentRevoke(learner, body, ctx) {
 module.exports = {
   registry, RETIRED, COURSES, LEGACY_COURSE, courseHomeUrl, resolveCourse, legacyTabOf, translateLegacy,
   courseSummaries, LIMITS, PINS_MAX, writeBudget, json, clientIp, lowerHeaders, networkOf, allowedOrigins, crossSiteRefusal, limit, clip,
-  cleanName, greetingName, sendLearnEmail, env, signToken, verifyToken, constantTimeEqual,
+  cleanName, greetingName, sendLearnEmail, env, signToken, verifyToken, verifySession, sessionCurrent, sessionFor, SESSION_DAYS, constantTimeEqual,
   sb, sbAll, publicLearner, loadState, loadProgressRow, loadEnrollment, upsertEnrollment, parseDoor, missingMigration,
   getLearner, logEvent, touchLastSeen, graduate,
-  actionSignup, actionLogin, actionMe, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
+  actionSignup, actionLogin, actionMe, actionSignout, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
   actionEnroll, actionBaseline, actionCoach,
   missingMigrationOf, loadAchievements, AGENT_TOKEN_RE, AGENT_TOKENS_MAX_LIVE, hashAgentToken, checkAgentToken,
   actionAgentLink, actionAgentTokens, actionAgentRevoke,
