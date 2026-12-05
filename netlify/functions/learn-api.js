@@ -42,6 +42,9 @@ const {
   actionEnroll, actionBaseline, actionCoach, actionAgentLink, actionAgentTokens, actionAgentRevoke,
 } = require('./_learn-shared.js');
 
+// The largest body the endpoint reads (learn-mcp.js has its own, 64 KB).
+const MAX_BODY_BYTES = 16 * 1024;
+
 // ---------------------------------------------------------------- handler --
 
 exports.handler = async (event) => {
@@ -51,9 +54,16 @@ exports.handler = async (event) => {
     return json(503, { error: 'Course backend is not configured yet.' });
   }
 
+  // Checked on the raw body before any parsing: the largest real request (a
+  // checkpoint or baseline at its 8 KB cap, plus the token) is well under it.
+  const raw = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : String(event.body || '');
+  if (Buffer.byteLength(raw) > MAX_BODY_BYTES) {
+    return json(413, { error: 'That request is too large. Try again with less text.' });
+  }
+
   let body;
   try {
-    body = JSON.parse(event.body || '{}');
+    body = JSON.parse(raw || '{}');
   } catch (_) {
     return json(400, { error: 'Bad JSON.' });
   }

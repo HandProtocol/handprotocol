@@ -116,7 +116,25 @@ function courseSummaries() {
   }));
 }
 
+// A plain address only: letters, digits and . _ % + ' - before the @, a
+// domain after it. A sign-up's address is where HAND sends mail, so a
+// display-name form ("a<victim@example.com>") or quotes never pass. Checked
+// after lowercasing. Linear: no nested repeats.
+const SIGNUP_EMAIL_RE = /^[a-z0-9._%+'-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/;
+// Sign-in only looks an account up (never sends to it), so it keeps the
+// looser check every account was made under before SIGNUP_EMAIL_RE.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// Longest values read at all, refused before any other work. Sign-up: an
+// address of at most 160 characters (what an account has always stored), a
+// passcode of at most 128, a name of at most 200 before it is cleaned to 80.
+// Sign-in: an address of at most 254 (cut to 160, as accounts were made), a
+// passcode of at most 1024, so an account made before the passcode cap (there
+// was none) can still sign in; that cost is linear (scrypt only).
+const EMAIL_MAX = 160;
+const EMAIL_MAX_SIGNIN = 254;
+const NAME_MAX_RAW = 200;
+const PASSCODE_MAX = 128;
+const PASSCODE_MAX_SIGNIN = 1024;
 const ANCHOR_RE = /^[a-z0-9][a-z0-9-]{0,120}$/i;
 const ANSWER_KEY_RE = /^[a-z0-9][a-z0-9_-]{0,40}$/i;
 const BASELINE_MAX_ANSWERS = 20;
@@ -586,11 +604,37 @@ const WEAK_PASSCODES = new Set([
 ]);
 const WEAK_PASSCODE_RULE = 'That passcode is easy to guess. Avoid a common word or name with numbers added, ' +
   'keyboard or counting runs like qwerty or 1234, and your own name or email. A few words together work well, like river-otter-42.';
+// Whether text is one piece of 1 to 3 characters said twice or more ("aaaa",
+// "abab", "abcabc"). A loop, not a back-reference regex: linear on any input.
+function repeatsShortPiece(text) {
+  for (let k = 1; k <= 3; k++) {
+    if (text.length < 2 * k || text.length % k) continue;
+    let same = true;
+    for (let i = k; i < text.length && same; i++) same = text[i] === text[i - k];
+    if (same) return true;
+  }
+  return false;
+}
+
+// The text with everything but a-z cut off both ends ("password123!" and
+// "1234abcd" give the word). Two index walks: linear on any input (the
+// regex /^[^a-z]+|[^a-z]+$/ backtracked, quadratic on a long run of marks).
+function lettersCore(text) {
+  const letter = (c) => c >= 'a' && c <= 'z';
+  let start = 0;
+  let end = text.length;
+  while (start < end && !letter(text[start])) start++;
+  while (end > start && !letter(text[end - 1])) end--;
+  return text.slice(start, end);
+}
+
+// Every check below is linear in the passcode's length; the sign-up refuses a
+// passcode over PASSCODE_MAX before calling this anyway.
 function weakPasscode(passcode, { email, name } = {}) {
   const p = String(passcode).toLowerCase();
-  if (WEAK_PASSCODES.has(p) || /^(.)\1+$/.test(p) || /^(..?.?)\1+$/.test(p)) return true;
+  if (WEAK_PASSCODES.has(p) || repeatsShortPiece(p)) return true;
   // The word inside: digits and marks off both ends ("password123!", "1234abcd").
-  const core = p.replace(/^[^a-z]+|[^a-z]+$/g, '');
+  const core = lettersCore(p);
   // Digits only: refused when a run or a repeat (above), else a fair PIN.
   if (!core) return isRun(p.replace(/[^0-9]/g, ''));
   if (core.length < 4) return true;
@@ -838,15 +882,26 @@ async function actionSignup(body, ip, ctx) {
   // Honeypot: real form leaves "website" empty.
   if (clip(body.website, 10)) return json(200, { ok: true });
 
+  // Lengths first, before any other work on the values.
+  const passcode = String(body.passcode || '');
+  if (passcode.length > PASSCODE_MAX) {
+    return json(400, { error: `Pick a passcode of at most ${PASSCODE_MAX} characters.` });
+  }
+  if (String(body.email == null ? '' : body.email).trim().length > EMAIL_MAX) {
+    return json(400, { error: 'That email doesn’t look right.' });
+  }
+  if (String(body.name == null ? '' : body.name).length > NAME_MAX_RAW) {
+    return json(400, { error: 'Please use a shorter name.' });
+  }
+
   const course = ctx.course;
   const name = cleanName(body.name);
-  const email = clip(body.email, 160).toLowerCase();
-  const passcode = String(body.passcode || '');
+  const email = clip(body.email, EMAIL_MAX).toLowerCase();
   const mode = body.mode === 'guided' ? 'guided' : 'solo';
   const door = parseDoor(body.door, course);
 
   if (!name) return json(400, { error: 'Please tell us your name.' });
-  if (!EMAIL_RE.test(email)) return json(400, { error: 'That email doesn’t look right.' });
+  if (!SIGNUP_EMAIL_RE.test(email)) return json(400, { error: 'That email doesn’t look right.' });
   if (passcode.length < 6) {
     return json(400, { error: 'Pick a passcode of at least 6 characters.' });
   }
@@ -936,9 +991,12 @@ async function actionSignup(body, ip, ctx) {
 }
 
 async function actionLogin(body, ip, ctx) {
-  const email = clip(body.email, 160).toLowerCase();
-  const passcode = String(body.passcode || '');
   const fail = () => json(401, { error: 'Email or passcode didn’t match.' });
+  // Lengths first, before any other work (see PASSCODE_MAX_SIGNIN).
+  const passcode = String(body.passcode || '');
+  const rawEmail = String(body.email == null ? '' : body.email).trim();
+  if (passcode.length > PASSCODE_MAX_SIGNIN || rawEmail.length > EMAIL_MAX_SIGNIN) return fail();
+  const email = clip(rawEmail, EMAIL_MAX).toLowerCase();
 
   if (!EMAIL_RE.test(email) || !passcode) return fail();
   // Before the lookup and the scrypt work, so a flood costs us little. Fail
