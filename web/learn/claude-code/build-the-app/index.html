@@ -747,28 +747,28 @@ My list:
           <div class="quiz-q" data-correct="a">
             <p class="quiz-q__text">2 · Why write an acceptance list before the full build?</p>
             <label><input type="radio" name="q2" value="a"> So "done" means something you can check, not just something that looks done</label>
-            <label><input type="radio" name="q2" value="b"> So Claude cannot start building until the list exists</label>
-            <label><input type="radio" name="q2" value="c"> So the list can replace looking at the finished site yourself</label>
+            <label><input type="radio" name="q2" value="b"> So Claude cannot start building until the list is in the project folder</label>
+            <label><input type="radio" name="q2" value="c"> So the list can replace looking at the finished site with your own eyes</label>
             <p class="quiz-q__why">With yes-or-no checks, you and Claude can both prove the work, with evidence. The list does not replace looking: it gives your looking a target.</p>
           </div>
           <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">3 · You edited your site with Claude, but your live link still shows the old version. Why?</p>
-            <label><input type="radio" name="q3" value="a"> Netlify keeps old versions for a day, so you just wait</label>
-            <label><input type="radio" name="q3" value="b"> Claude did not save the files</label>
-            <label><input type="radio" name="q3" value="c"> The live site is a copy of your files, so you copy the changes into <code>site</code> and drop it again</label>
+            <label><input type="radio" name="q3" value="a"> Netlify updates sites once a day, so the change shows up tomorrow</label>
+            <label><input type="radio" name="q3" value="b"> Claude forgot to save, so ask it to make the same changes again</label>
+            <label><input type="radio" name="q3" value="c"> The live site is a copy, so you update <code>site</code> and drop it again</label>
             <p class="quiz-q__why">Edit, check locally, then drag the <code>site</code> folder onto the Deploys page again. Nothing updates the live copy by itself.</p>
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">4 · You are about to drop a folder on Netlify. Which folder?</p>
-            <label><input type="radio" name="q4" value="a"> The whole project folder, because Netlify needs everything</label>
-            <label><input type="radio" name="q4" value="b"> A folder with only the website's own files, because anyone with the link can see what you drop</label>
-            <label><input type="radio" name="q4" value="c"> The folder with BRIEF.md in it, so visitors can read your plan</label>
+            <label><input type="radio" name="q4" value="a"> The whole project folder, so Netlify has every file it might need</label>
+            <label><input type="radio" name="q4" value="b"> The <code>site</code> folder, with only website files, since all of it is public</label>
+            <label><input type="radio" name="q4" value="c"> Any folder, because Netlify only publishes the <code>index.html</code> file</label>
             <p class="quiz-q__why">A site on the web is public. Leave your notes, plans and secrets out of the folder you drop.</p>
           </div>
           <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">5 · Which line is a good acceptance check?</p>
-            <label><input type="radio" name="q5" value="a"> "It looks professional"</label>
-            <label><input type="radio" name="q5" value="b"> "It works well on phones"</label>
+            <label><input type="radio" name="q5" value="a"> "It looks professional and modern on every screen size people use"</label>
+            <label><input type="radio" name="q5" value="b"> "It works well on phones and tablets, and visitors are happy with it"</label>
             <label><input type="radio" name="q5" value="c"> "At phone width, nothing is cut off and every button is easy to tap"</label>
             <p class="quiz-q__why">A good check can be answered yes or no by looking. "Professional" and "works well" are opinions; the third names what to look at and where.</p>
           </div>
