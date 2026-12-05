@@ -2,8 +2,9 @@
 // narrowed. script-src allows our own files and the pages' inline head
 // scripts by hash only (never 'unsafe-inline'); img-src our own origin and the
 // learn-media bucket; media-src that bucket; and object-src, base-uri,
-// frame-ancestors and form-action are set. Every other directive is the
-// site-wide one (style-src and font-src may differ: fonts are Learn's own).
+// frame-ancestors and form-action are set. style-src and font-src drop the
+// Google font hosts (Learn serves its own fonts from /learn/fonts/). Every
+// other directive is the site-wide one.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -78,6 +79,14 @@ describe('/learn/* CSP', () => {
     assert.match(cspProblems(TOML.replace("script-src 'self' 'sha256-", "script-src 'self' 'unsafe-inline' 'sha256-"), pages())[0], /must not allow 'unsafe-inline'/);
   });
 
+  test('styles and fonts are same-origin: no Google font host on Learn pages', () => {
+    assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(TOML.slice(TOML.indexOf('for = "/learn/*"'))), 'no third-party font host in the /learn/* policy');
+    assert.deepEqual(l['font-src'], ["'self'"]);
+    assert.equal(l['style-src'][0], "'self'");
+    assert.ok(l['style-src'].every((s) => !/^https?:/.test(s)), l['style-src'].join(' '));
+    for (const [rel, html] of pages()) assert.doesNotMatch(html, /fonts\.(googleapis|gstatic)\.com/, rel);
+  });
+
   test('images from our origin and the learn-media bucket only; the four directives that were missing are set', () => {
     assert.deepEqual(l['img-src'], ["'self'", MEDIA_ORIGIN]);
     assert.deepEqual(l['media-src'], ["'self'", MEDIA_ORIGIN]);
@@ -101,5 +110,13 @@ describe('/learn/* CSP', () => {
   test('the block parser reads values and skips comments', () => {
     const b = headerBlocks('[[headers]]\n  for = "/x/*"\n  # c\n  [headers.values]\n    A-B = "1; 2"\n');
     assert.deepEqual(b, [{ for: '/x/*', values: { 'A-B': '1; 2' } }]);
+  });
+
+  test('no Learn page or the stylesheet asks a third-party font host for anything', () => {
+    const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
+    for (const f of walk(path.join(REPO, 'web/learn')).filter((x) => /\.(html|css|js)$/.test(x))) {
+      assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /fonts\.(googleapis|gstatic)\.com/, f);
+    }
   });
 });

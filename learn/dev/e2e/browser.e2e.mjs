@@ -112,7 +112,7 @@ async function shot(page, state, width) {
 }
 
 async function journey(name, fn) {
-  if (ONLY.length && !ONLY.includes(name)) return;
+  if (ONLY.length && !ONLY.some((o) => name.startsWith(o))) return; // a name or its start (names may hold commas)
   const t0 = Date.now();
   const notes = [];
   try {
@@ -271,6 +271,18 @@ async function main() {
     const knownId = await page.locator('.lesson section[data-pin]').first().getAttribute('id');
     await firstKnow.click();
     await shot(page, 'module-midway-section-list', 1280);
+    // Pin a section signed out, with a note: kept on the device, on the review list.
+    await go(page, '/learn/claude-code/prompting/');
+    const anonPinId = await page.locator('.lesson section[data-pin]').nth(1).getAttribute('id');
+    await page.locator(`#${anonPinId} > .pin-btn`).click();
+    await page.locator(`#${anonPinId} .pin-note.is-visible input`).fill('fuzzy on this one');
+    await page.locator(`#${anonPinId} .pin-note.is-visible button`).click();
+    s = await store(page);
+    const devPin = s.local['claude-code'] && s.local['claude-code'].pins && s.local['claude-code'].pins[`prompting#${anonPinId}`];
+    expect(notes, devPin && devPin.note === 'fuzzy on this one', `signed-out pin not kept on the device: ${JSON.stringify(s.local['claude-code'])}`);
+    await go(page, '/learn/review/');
+    expect(notes, await page.locator(`.pin-item a[href$="#${anonPinId}"]`).count() === 1, 'signed-out pin not on the review list');
+    await shot(page, 'review-device-pins', 1280);
     // Skip prompting.
     await go(page, '/learn/claude-code/prompting/');
     await page.click('[data-skip-module]');
@@ -336,6 +348,9 @@ async function main() {
     expect(notes, ens['claude-code'] && ens['claude-code'].baseline, `claude-code baseline not synced: ${JSON.stringify(ens['claude-code'])}`);
     expect(notes, ens['local-audit'] && ens['local-audit'].baseline, `local-audit baseline not synced: ${JSON.stringify(ens['local-audit'])}`);
     expect(notes, ens['local-audit'] && ens['local-audit'].door === 'owner', `door not synced: ${JSON.stringify(ens['local-audit'])}`);
+    const devPinRows = sqlJson(`select p.anchor, p.note from command.course_pins p join command.course_learners l on l.id=p.learner_id where l.email='${anonMail}' and p.anchor='${anonPinId}'`);
+    expect(notes, devPinRows.length === 1 && devPinRows[0].note === 'fuzzy on this one', `signed-out pin not synced: ${JSON.stringify(devPinRows)}`);
+    expect(notes, !(s.local['claude-code'] && s.local['claude-code'].pins && Object.keys(s.local['claude-code'].pins).length), 'device pins not cleared after sync');
     notes.push(...(await finish(page)).map((n) => `after sign-up: ${n}`));
     fs.writeFileSync(path.join(STATE, 'anon-local.json'), localSnap);
 
@@ -351,7 +366,7 @@ async function main() {
     await page.waitForTimeout(600);
     await pins.nth(1).click();
     await page.waitForTimeout(600);
-    const pinRows = sqlJson(`select p.anchor, p.note, p.resolved_at from command.course_pins p join command.course_learners l on l.id=p.learner_id where l.email='${anonMail}' order by p.created_at`);
+    const pinRows = sqlJson(`select p.anchor, p.note, p.resolved_at from command.course_pins p join command.course_learners l on l.id=p.learner_id where l.email='${anonMail}' and p.anchor<>'${anonPinId}' order by p.created_at`);
     expect(notes, pinRows.length === 2 && pinRows[0].note && !pinRows[0].resolved_at && pinRows[1].resolved_at, `pins wrong: ${JSON.stringify(pinRows).slice(0, 300)}`);
     // Stuck on in-progress setup and completed context.
     for (const mod of ['setup', 'context']) {
@@ -387,7 +402,7 @@ async function main() {
         expect(notes, mine && mine.status === row.status, `@${width} ${k}: store ${mine && mine.status} vs db ${row.status}`);
       }
       expect(notes, s.enrollments['local-audit'] && s.enrollments['local-audit'].door === 'owner', `@${width} door missing from store`);
-      expect(notes, s.pins.length === 2, `@${width} pins in store: ${s.pins.length}`);
+      expect(notes, s.pins.length === 3, `@${width} pins in store: ${s.pins.length} (two signed in, one made signed out)`);
       const cards = await page.$$eval('.module-card[data-lesson]', (els) => els.map((e) => `${e.getAttribute('data-lesson')}:${e.className}`));
       expect(notes, cards.some((c) => /context:.*(complete|done)/.test(c)), `@${width} map does not show context done: ${cards.join(' ')}`);
       await shot(page, 'course-home-signed-in', width);
@@ -605,6 +620,55 @@ async function main() {
     await shot(page, 'connect-agent-token', 390);
     notes.push(...(await finish(page, { checkLayout: true })).map((n) => `agent card: ${n}`));
     await ctx.close();
+  });
+
+  await journey('keyboard: tabs pattern and no trap and the stuck dialog keeps focus', async (notes) => {
+    const here = () => ({ tag: document.activeElement.tagName, id: document.activeElement.id,
+      label: (document.activeElement.innerText || document.activeElement.getAttribute('aria-label') || '').trim().slice(0, 40),
+      ring: getComputedStyle(document.activeElement).outlineStyle !== 'none',
+      inDialog: !!document.activeElement.closest('dialog') });
+    for (const width of [1280, 390]) {
+      const ctx = await newCtx(browser, width, ip());
+      const page = await newPage(ctx, `kbd-${width}`);
+      for (const url of ['/learn/', '/learn/claude-code/', '/learn/local-audit/website-basics/', '/learn/review/', '/learn/coach/']) {
+        await go(page, url);
+        const seen = [];
+        for (let i = 0; i < 160; i++) {
+          await page.keyboard.press('Tab');
+          const s = await page.evaluate(here);
+          if (s.tag === 'BODY') break;
+          if (!s.ring) notes.push(`${url} @${width}: no focus ring on ${s.tag} ${s.label}`);
+          seen.push(s);
+        }
+        expect(notes, seen.length > 3 && seen.length < 160, `${url} @${width}: Tab walk did not reach the end (${seen.length} stops)`);
+        const tabStops = seen.filter((s) => /^auth-tab-/.test(s.id)).length;
+        if (await page.locator('[data-auth-card]').count()) expect(notes, tabStops === 1, `${url} @${width}: the auth tabs take ${tabStops} Tab stops, not 1`);
+      }
+      await go(page, '/learn/claude-code/');
+      await page.focus('#auth-tab-signup');
+      await page.keyboard.press('ArrowRight');
+      const sw = await page.evaluate(() => [document.activeElement.id, document.querySelector('#auth-panel-login').hidden, document.querySelector('#auth-tab-login').getAttribute('aria-selected')]);
+      expect(notes, sw[0] === 'auth-tab-login' && sw[1] === false && sw[2] === 'true', `@${width}: ArrowRight did not open Sign in: ${sw}`);
+      await page.keyboard.press('Tab');
+      expect(notes, (await page.evaluate(() => document.activeElement.id)) === 'li-email', `@${width}: Tab from the Sign in tab did not reach its form`);
+      // On a lesson, a section's pin comes straight after its heading.
+      await go(page, '/learn/local-audit/website-basics/');
+      const order = await page.evaluate(() => { const s = document.querySelector('section[data-pin]'); return [...s.children].slice(0, 3).map((c) => c.className || c.tagName); });
+      expect(notes, order[1] === 'pin-btn', `@${width}: pin is not next to its heading: ${order}`);
+      await page.focus('[data-stuck-fab]');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('[data-stuck-modal][open]');
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press('Tab');
+        const s = await page.evaluate(here);
+        if (s.tag !== 'BODY' && !s.inDialog) { notes.push(`@${width}: focus left the open dialog to ${s.tag} ${s.label}`); break; }
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(200);
+      expect(notes, await page.evaluate(() => document.activeElement.matches('[data-stuck-fab]')), `@${width}: Escape did not return focus to I'm stuck`);
+      notes.push(...(await finish(page)).map((n) => `@${width}: ${n}`));
+      await ctx.close();
+    }
   });
 
   await journey('pins and I\'m stuck made while PostgREST is stopped arrive exactly once', async (notes) => {

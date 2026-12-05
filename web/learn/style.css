@@ -9,6 +9,26 @@
      rose   needs a person or is wrong (stuck, wrong answer, form error)
      neutral not started, skipped (dashed), quiet, guided, doors */
 
+/* The three families, served from /learn/fonts/ (no third-party request):
+   the latin subset of each family's own build, variable where the family
+   is (Inter 400 to 800, JetBrains Mono 400 to 700), Source Serif 4 as the
+   one italic 600 the page uses. SIL Open Font License 1.1: the licence sits
+   beside each file. The template preloads Inter only.
+   font-display: optional: a face that has not arrived by first paint is
+   not swapped in later on that page (the next page has it from the cache),
+   so text paints at once in the matched fallback below and never moves.
+   Measured on a throttled phone, swap held first paint back to about 2.7 s;
+   optional paints at about 1 s. */
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400 800; font-display: optional;
+  src: url('fonts/inter/inter-latin-var.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 400 700; font-display: optional;
+  src: url('fonts/jetbrains-mono/jetbrains-mono-latin-var.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Source Serif 4'; font-style: italic; font-weight: 600; font-display: optional;
+  src: url('fonts/source-serif-4/source-serif-4-latin-600-italic.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
 /* Fallbacks cut to the web fonts' measurements (widths measured per
    weight), so text set before the fonts arrive takes the same room and
    nothing moves when they swap in. */
@@ -52,7 +72,6 @@
   --color-border-control: #858B95;
   --color-on-dark-fill: rgba(255, 255, 255, 0.1);
   --color-on-dark-fill-hover: rgba(255, 255, 255, 0.18);
-  --color-nav-glass: rgba(255, 255, 255, 0.92);
   --color-scrim: rgba(15, 23, 42, 0.45);
 
   --font-sans: 'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -115,7 +134,7 @@
 
 html {
   color-scheme: only light;
-  scroll-behavior: smooth; scroll-padding-top: 88px;
+  scroll-padding-top: 88px;
   /* Stop iOS/Android from inflating text in landscape. */
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
 }
@@ -137,6 +156,12 @@ h1, h2, h3, h4 { line-height: var(--leading-snug); }
    inline-flex, video is block): learn.js shows and hides with it. */
 [hidden] { display: none !important; }
 
+/* Smooth jumps within a page (On this page, Jump to the checkpoint), armed
+   by learn.js after load: a link from another page that lands on #a-section
+   jumps straight there, because a smooth scroll started while the page is
+   still coming in (or during the page transition) stops short of it. */
+html.is-ready { scroll-behavior: smooth; }
+
 /* Controls that need the script stay out of the page without it. */
 .no-js .section-tools, .no-js .skip-bar, .no-js .stuck-fab, .no-js .door-picker,
 .no-js .door-chip, .no-js .pin-btn, .no-js [data-baseline-start] { display: none !important; }
@@ -147,7 +172,30 @@ a:hover { color: var(--color-accent-action-hover); }
 .lesson :where(p, li, td) a:not(.btn):not([data-section-link]), .hero__lede a, .about a, .field__hint a, .page-lede a,
 .empty-note a, .modal a:not(.btn), .skip-bar__status a, .door-picker__status a {
   text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px;
+  border-radius: 2px; transition: color var(--transition-fast), box-shadow var(--transition-base);
+  /* Inline padding grows the tap area (to about 28px on a phone) without
+     moving a single line: inline padding never changes line height. */
+  padding-block: 0.2em;
 }
+/* Hover: a soft marker rises behind the words; press fills it. A shape, so
+   the answer is more than a change of colour. */
+.lesson :where(p, li, td) a:not(.btn):not([data-section-link]):hover, .hero__lede a:hover, .about a:hover, .field__hint a:hover,
+.page-lede a:hover, .empty-note a:hover, .modal a:not(.btn):hover, .skip-bar__status a:hover, .door-picker__status a:hover {
+  box-shadow: inset 0 -0.65em 0 var(--color-accent-light);
+}
+.lesson :where(p, li, td) a:not(.btn):not([data-section-link]):active, .hero__lede a:active, .about a:active, .field__hint a:active,
+.page-lede a:active, .empty-note a:active, .modal a:not(.btn):active, .skip-bar__status a:active, .door-picker__status a:active {
+  box-shadow: inset 0 -1.6em 0 var(--color-accent-light);
+}
+/* Quiet links (logo, crumbs, lists, footer): an underline draws in under
+   the words on hover and thickens on press. */
+.nav__logo > span, .lesson-header__crumbs a, .pin-item__title a, .baseline__list a, .footer a {
+  background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat;
+  background-origin: content-box; background-position: 0 100%; background-size: 0 1px;
+  transition: color var(--transition-fast), background-size var(--transition-base);
+}
+.nav__logo:hover > span, .lesson-header__crumbs a:hover, .pin-item__title a:hover, .baseline__list a:hover, .footer a:hover { background-size: 100% 1px; }
+.nav__logo:active > span, .lesson-header__crumbs a:active, .pin-item__title a:active, .baseline__list a:active, .footer a:active { background-size: 100% 2px; }
 
 :focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 
@@ -180,12 +228,16 @@ a:hover { color: var(--color-accent-action-hover); }
 /* ------------------------------------------------------------------ nav -- */
 
 .nav {
+  /* Opaque: nothing shows through it, and no backdrop blur to repaint on
+     every scrolled frame (that blur held a long lesson to about 40 frames a
+     second on a phone). The hairline shows once the page scrolls under it. */
   position: sticky; top: 0; z-index: 100;
-  background: var(--color-nav-glass);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--color-border-light);
+  background: var(--color-bg);
+  border-bottom: 1px solid transparent;
+  transition: border-color var(--transition-fast);
   view-transition-name: site-nav;
 }
+.nav.is-scrolled, .no-js .nav { border-bottom-color: var(--color-border); }
 .nav__inner {
   display: flex; align-items: center; justify-content: space-between;
   height: 64px; gap: var(--space-4);
@@ -212,6 +264,7 @@ a:hover { color: var(--color-accent-action-hover); }
   transition: color var(--transition-fast), background-size var(--transition-base);
 }
 .nav__link:hover { color: var(--color-text); background-size: calc(100% - 8px) 1px; }
+.nav__link:active { background-size: calc(100% - 8px) 2px; }
 .nav__account {
   display: none; overflow: hidden; text-overflow: ellipsis; max-width: 28ch; align-items: center; gap: var(--space-2);
   font-size: var(--text-sm); color: var(--color-text-secondary);
@@ -244,17 +297,16 @@ a:hover { color: var(--color-accent-action-hover); }
   background: var(--color-bg); color: var(--color-text);
   border-color: var(--color-border-control);
 }
-.btn--ghost:hover { border-color: var(--color-text); background: var(--color-bg-alt); color: var(--color-text); }
+.btn--ghost:hover { border-color: var(--color-text); background: var(--color-bg-alt); color: var(--color-text); box-shadow: var(--shadow-card); }
 .btn--small { min-height: 36px; font-size: var(--text-sm); padding: var(--space-2) var(--space-4); }
 .btn--quiet {
   background: transparent; color: var(--color-text-secondary);
   border-color: transparent; padding-left: var(--space-3); padding-right: var(--space-3);
 }
-.btn--quiet:hover { color: var(--color-text); background: var(--color-bg-alt); }
+.btn--quiet:hover { color: var(--color-text); background: var(--color-bg-alt); box-shadow: inset 0 0 0 1px var(--color-border); }
 .btn--block { width: 100%; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
 .btn__arrow { display: inline-block; transition: transform var(--transition-base); }
-.btn:hover .btn__arrow { transform: translateX(3px); }
 .btn svg { width: 16px; height: 16px; flex: none; }
 
 /* ------------------------------------------------------------------ hero -- */
@@ -364,6 +416,13 @@ a:hover { color: var(--color-accent-action-hover); }
   background: var(--color-bg-cta); color: var(--color-text-on-dark);
   box-shadow: 0 0 0 3px var(--color-bg);
 }
+/* The same numbers on the real controls of a course's first module. */
+.tour-host { position: relative; }
+.btn.tour-host { overflow: visible; }
+@media (max-width: 1079px) {
+  /* The docked bar spans the screen: the number sits beside its words. */
+  .stuck-fab > .tour-n { position: static; margin-left: var(--space-1); }
+}
 .lesson-figure__key {
   list-style: none; counter-reset: key; margin-top: var(--space-4);
   display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-6);
@@ -407,11 +466,12 @@ a:hover { color: var(--color-accent-action-hover); }
   flex: 1; min-height: var(--tap); text-align: center; font-size: var(--text-ui); font-weight: 600;
   color: var(--color-text-secondary); padding: var(--space-2) var(--space-1); border-radius: var(--radius-sm);
   border: 1px solid transparent; background: transparent; cursor: pointer; font-family: inherit;
-  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast),
+    box-shadow var(--transition-base), transform var(--transition-base);
 }
-.auth-card__tab:hover { color: var(--color-text); background: var(--color-bg); border-color: var(--color-border); }
+.auth-card__tab:hover { color: var(--color-text); background: var(--color-bg); border-color: var(--color-border); box-shadow: var(--shadow-card); }
 .auth-card__tab:active { transform: scale(0.98); }
-.auth-card__tab.is-active, .auth-card__tab[aria-pressed="true"] {
+.auth-card__tab.is-active, .auth-card__tab[aria-selected="true"] {
   background: var(--color-bg); color: var(--color-text); border-color: var(--color-border-control);
 }
 .field { margin-bottom: var(--space-4); }
@@ -564,7 +624,7 @@ a:hover { color: var(--color-accent-action-hover); }
   font-size: var(--text-sm); color: var(--color-text-muted);
 }
 .lesson-header__crumbs a { color: var(--color-text-secondary); padding: var(--space-3) var(--space-1); }
-.lesson-header__crumbs a:hover { color: var(--color-accent-hover); text-decoration: underline; text-underline-offset: 0.18em; }
+.lesson-header__crumbs a:hover { color: var(--color-accent-hover); }
 .lesson-header__crumbs [aria-hidden] { color: var(--color-text-muted); }
 .lesson-header h1 {
   font-size: var(--text-h1); letter-spacing: -0.028em; line-height: var(--leading-tight);
@@ -606,9 +666,10 @@ a:hover { color: var(--color-accent-action-hover); }
   display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3);
   padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm);
   font-size: var(--text-ui); color: var(--color-text-secondary);
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
 }
-.section-list a:hover, .section-rail a:hover { background: var(--color-bg-alt); color: var(--color-text); }
+.section-list a:hover, .section-rail a:hover { background: var(--color-bg-alt); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-border); }
+.section-list a:active, .section-rail a:active { background: var(--color-border-light); }
 .section-list a[aria-current], .section-rail a[aria-current] { background: var(--color-accent-light); color: var(--color-text); font-weight: 600; }
 .section-list__mark {
   font-size: var(--text-sm); font-weight: 600; white-space: nowrap; color: var(--color-teal-dark);
@@ -693,9 +754,9 @@ a:hover { color: var(--color-accent-action-hover); }
   cursor: pointer; display: flex; align-items: center; justify-content: center;
   color: var(--color-text-muted);
   transition: border-color var(--transition-fast), color var(--transition-fast),
-    background-color var(--transition-fast), transform var(--transition-base);
+    background-color var(--transition-fast), box-shadow var(--transition-base), transform var(--transition-base);
 }
-.pin-btn:hover { border-color: var(--color-accent-action); color: var(--color-accent-hover); background: var(--color-bg-warm); }
+.pin-btn:hover { border-color: var(--color-accent-action); color: var(--color-accent-hover); background: var(--color-bg-warm); box-shadow: var(--shadow-card); }
 .pin-btn:active { transform: scale(0.94); }
 .pin-btn svg { width: 18px; height: 18px; transition: transform var(--transition-base); }
 .pin-btn.is-pinned {
@@ -749,9 +810,9 @@ a:hover { color: var(--color-accent-action-hover); }
   min-height: 32px; min-width: 64px;
   background: var(--color-on-dark-fill); color: var(--color-text-on-dark);
   border: none; border-radius: var(--radius-sm); padding: var(--space-1) var(--space-3); cursor: pointer;
-  transition: background-color var(--transition-fast), transform var(--transition-base);
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-base);
 }
-.prompt-card__copy:hover { background: var(--color-on-dark-fill-hover); }
+.prompt-card__copy:hover { background: var(--color-on-dark-fill-hover); box-shadow: inset 0 0 0 1px var(--color-text-on-dark-secondary); }
 .prompt-card__copy:active { transform: scale(0.96); }
 .prompt-card__copy:focus-visible { outline-color: var(--color-text-on-dark); }
 .prompt-card__copy.is-copied { background: var(--color-teal-dark); }
@@ -905,7 +966,7 @@ a:hover { color: var(--color-accent-action-hover); }
   border: 1px solid var(--color-border-control); border-radius: var(--radius-full);
   padding: var(--space-2) var(--space-4); font-family: inherit; font-size: var(--text-ui); font-weight: 600;
   cursor: pointer; box-shadow: var(--shadow-float);
-  transition: border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-base);
+  transition: border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-base), transform var(--transition-base);
 }
 .stuck-fab:hover { border-color: var(--color-rose); color: var(--color-rose); }
 .stuck-fab:active { transform: scale(0.97); }
@@ -920,7 +981,7 @@ a:hover { color: var(--color-accent-action-hover); }
     left: 0; right: 0; bottom: 0; width: 100%; min-height: var(--dock); justify-content: center;
     border-radius: 0; border: 0; border-top: 1px solid var(--color-border);
     padding-bottom: env(safe-area-inset-bottom);
-    background: var(--color-nav-glass); backdrop-filter: blur(10px); box-shadow: none;
+    background: var(--color-bg); box-shadow: none;
   }
   .stuck-fab:active { transform: none; background: var(--color-rose-wash); }
   body[data-lesson] .toast { bottom: calc(var(--dock) + var(--space-4)); }
@@ -969,6 +1030,13 @@ a:hover { color: var(--color-accent-action-hover); }
 .pin-item__row > div { flex: 1 1 16rem; }
 .pin-item__row .btn { flex: none; }
 .pin-item.is-resolved { opacity: 0.6; }
+/* Signed out: pins kept on this device say so, with the way to keep them. */
+.pin-device-note {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-4);
+  font-size: var(--text-ui); color: var(--color-text-secondary); padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--color-border-light);
+}
+.pin-device-note p { flex: 1 1 18rem; max-width: var(--measure); }
 .empty-note {
   border: 1px dashed var(--color-border-control); border-radius: var(--radius-md);
   padding: var(--space-8) var(--space-6); text-align: center; color: var(--color-text-secondary); font-size: var(--text-ui);
@@ -982,7 +1050,21 @@ a:hover { color: var(--color-accent-action-hover); }
 
 /* ------------------------------------------------------------ coach page -- */
 
-.coach-form { max-width: 380px; margin: var(--space-6) 0 var(--space-16); }
+/* Signed out: the same card and voice as the learner sign-in, beside a
+   plain word on what the dashboard is. Gone once the dashboard opens. */
+.coach-gate {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: var(--space-12);
+  align-items: start; padding-top: var(--space-8); padding-bottom: var(--space-16);
+}
+.coach-gate:has(> .coach-form[hidden]) { display: none; }
+@media (max-width: 880px) { .coach-gate { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); } }
+.coach-form {
+  background: var(--color-bg); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: var(--space-8);
+}
+.coach-form__title { font-size: var(--text-h3); letter-spacing: -0.015em; margin: var(--space-2) 0 var(--space-1); }
+.coach-form__lead { font-size: var(--text-ui); color: var(--color-text-secondary); margin-bottom: var(--space-6); }
+@media (max-width: 640px) { .coach-form { padding: var(--space-6); } }
 .coach-course { max-width: 380px; }
 .coach-section-title { margin: var(--space-8) 0 var(--space-3); }
 .key-value { margin: var(--space-6) 0; max-width: 380px; font-size: var(--text-ui); }
@@ -1070,7 +1152,7 @@ a:hover { color: var(--color-accent-action-hover); }
 }
 .footer__inner { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
 .footer a { color: var(--color-text-secondary); display: inline-block; padding: var(--space-3) 2px; }
-.footer a:hover { color: var(--color-accent-hover); text-decoration: underline; text-underline-offset: 0.18em; }
+.footer a:hover { color: var(--color-accent-hover); }
 
 /* ------------------------------------------------------------- utilities -- */
 
@@ -1119,8 +1201,16 @@ a:hover { color: var(--color-accent-action-hover); }
   .term-table td[data-label]::before { content: attr(data-label) ": "; font-weight: 600; color: var(--color-text); }
   .table-scroll { overflow-x: visible; }
 }
-/* The narrowest phones: a course whose home is not /learn/ keeps both nav
-   links, so the wordmark steps aside (still read out; the mark stays). */
+/* Phones: a lesson's bar carries Course home and My review list (and the
+   account chip once signed in), so the wordmark steps aside there (still
+   read out; the mark stays, and the crumbs under it say HAND Learn). The
+   narrowest phones do the same on every page. */
+@media (max-width: 480px) {
+  body[data-lesson] .nav__logo > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+}
 @media (max-width: 360px) {
   .nav__logo > span {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -1171,6 +1261,7 @@ html[data-door] .door-tag { display: none; }
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   min-height: 56px; padding: var(--space-3) var(--space-4); text-align: left;
   font: inherit; font-size: var(--text-body); font-weight: 600; line-height: var(--leading-snug); color: var(--color-text);
+  text-wrap: balance;
   background: var(--color-bg); border: 1px solid var(--color-border-control); border-radius: var(--radius-md);
   cursor: pointer;
   transition: border-color var(--transition-fast), background-color var(--transition-fast),
@@ -1373,9 +1464,9 @@ html[data-door] .door-tag { display: none; }
   min-height: var(--tap); padding: 0 var(--space-4); border-radius: var(--radius-md); cursor: pointer;
   font: inherit; font-size: var(--text-ui); font-weight: 600;
   background: var(--color-bg); border: 1px solid var(--color-border-control); color: var(--color-text);
-  transition: border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-base);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-base), transform var(--transition-base);
 }
-.agent-tab:hover { border-color: var(--color-text); background: var(--color-bg-alt); }
+.agent-tab:hover { border-color: var(--color-text); background: var(--color-bg-alt); box-shadow: var(--shadow-card); }
 .agent-tab:active { transform: scale(0.98); }
 .agent-tab.is-active { background: var(--color-accent-light); border-color: var(--color-accent-action); }
 .agent-steps { padding-left: var(--space-6); margin: 0; }
@@ -1399,11 +1490,35 @@ html[data-door] .door-tag { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
-  ::view-transition-old(root) { animation: 180ms var(--ease) both vt-out; }
-  ::view-transition-new(root) { animation: 260ms var(--ease) both vt-in; }
-  @keyframes vt-out { to { opacity: 0; } }
-  @keyframes vt-in { from { opacity: 0; transform: translateY(6px); } }
-  .btn--primary:hover, .door-picker__option:hover, .lesson-nav a:hover, .module-card:hover { transform: translateY(-1px); }
+  /* The bar and the page title are shared: they hold or glide into place
+     while the old page lifts away and the new one rises in under them. */
+  ::view-transition-old(root) { animation: 200ms var(--ease) both vt-out; }
+  ::view-transition-new(root) { animation: 340ms 80ms var(--ease) both vt-in; }
+  ::view-transition-group(page-title), ::view-transition-group(site-nav) { animation-duration: 340ms; animation-timing-function: var(--ease); }
+  @keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+  @keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
+  .btn--primary:hover, .btn--ghost:hover, .door-picker__option:hover, .lesson-nav a:hover, .module-card:hover,
+  .auth-card__tab:hover, .agent-tab:hover { transform: translateY(-1px); }
+  /* The signature: when the course home's picture first shows, its four
+     numbers arrive one after another, once (and once on the first
+     module's real controls). Transform and opacity only. */
+  .lesson-figure__n { animation: marker-in 420ms var(--ease) both; }
+  .lesson-figure__pin .lesson-figure__n { animation-delay: 300ms; }
+  .lesson-figure__know .lesson-figure__n { animation-delay: 480ms; }
+  .lesson-figure__answer .lesson-figure__n { animation-delay: 660ms; }
+  .lesson-figure__stuck .lesson-figure__n { animation-delay: 840ms; }
+  .lesson-figure__key li { animation: rise-in 360ms var(--ease) both; }
+  .lesson-figure__key li:nth-child(1) { animation-delay: 300ms; }
+  .lesson-figure__key li:nth-child(2) { animation-delay: 480ms; }
+  .lesson-figure__key li:nth-child(3) { animation-delay: 660ms; }
+  .lesson-figure__key li:nth-child(4) { animation-delay: 840ms; }
+  .tour-n { animation-delay: 400ms; }
+  @keyframes marker-in { from { opacity: 0; transform: scale(0.3); } }
+  .pin-btn:hover svg { transform: rotate(-12deg); }
+  .btn:hover .btn__arrow { transform: translateX(3px); }
+  .pin-btn.is-pinned:hover svg { transform: rotate(-28deg); }
+  .btn--primary:active, .btn--ghost:active, .auth-card__tab:active, .agent-tab:active { transform: translateY(1px) scale(0.98); }
+  @media (min-width: 1080px) { .stuck-fab:hover { transform: translateY(-2px); } }
 }
 
 @media (prefers-reduced-motion: reduce) {

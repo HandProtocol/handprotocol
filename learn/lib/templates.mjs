@@ -34,6 +34,9 @@ function wrap(text, indent) {
 const asset = (stamps, name) => `/learn/${name}?v=${stamps[name]}`;
 
 const SITE = 'https://handprotocol.org';
+// The one face the first screen's largest text is set in (every weight of
+// it: the file is variable). The others load when the page asks for them.
+export const INTER_WOFF2 = '/learn/fonts/inter/inter-latin-var.woff2';
 const OG_IMAGE = `${SITE}/assets/og.png`;
 
 // Search and share text: a description of 50 to 160 characters (whole
@@ -103,9 +106,7 @@ function head({ title, description, stamps, path = '/learn/', extra = '' }) {
   <meta property="og:url" content="${esc(url)}">
   <meta property="og:image" content="${OG_IMAGE}">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
+  <link rel="preload" href="${INTER_WOFF2}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${asset(stamps, 'style.css')}">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">${extra}
@@ -193,7 +194,7 @@ function nav(kind, homeUrl = '/learn/') {
   <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
-        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
+        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async" fetchpriority="low">
         <span>HAND<span class="nav__logo-suffix">·learn</span></span>
       </a>
       <div class="nav__right">
@@ -399,12 +400,12 @@ ${footer('lesson', stamps)}`;
 function authCard(course) {
   return `      <div class="auth-card" data-auth-card>
         <div class="auth-card__forms">
-          <div class="auth-card__tabs" role="group" aria-label="Create an account or sign in">
-            <button class="auth-card__tab is-active" data-auth-tab="signup" type="button" aria-pressed="true">Create account</button>
-            <button class="auth-card__tab" data-auth-tab="login" type="button" aria-pressed="false">Sign in</button>
+          <div class="auth-card__tabs" role="tablist" aria-label="Create an account or sign in">
+            <button class="auth-card__tab is-active" id="auth-tab-signup" data-auth-tab="signup" type="button" role="tab" aria-selected="true" aria-controls="auth-panel-signup">Create account</button>
+            <button class="auth-card__tab" id="auth-tab-login" data-auth-tab="login" type="button" role="tab" aria-selected="false" aria-controls="auth-panel-login" tabindex="-1">Sign in</button>
           </div>
 
-          <form data-auth-panel="signup" data-signup-form novalidate>
+          <form id="auth-panel-signup" role="tabpanel" aria-labelledby="auth-tab-signup" data-auth-panel="signup" data-signup-form novalidate>
             <div class="form-error" role="alert"></div>
             <div class="field">
               <label for="su-name">Your name</label>
@@ -436,7 +437,7 @@ function authCard(course) {
             </p>
           </form>
 
-          <form data-auth-panel="login" data-login-form hidden novalidate>
+          <form id="auth-panel-login" role="tabpanel" aria-labelledby="auth-tab-login" data-auth-panel="login" data-login-form hidden novalidate>
             <div class="form-error" role="alert"></div>
             <div class="field">
               <label for="li-email">Email</label>
@@ -696,14 +697,29 @@ ${crumbs('Coach view')}
     </header>
 
     <div class="container">
-      <form class="coach-form" data-coach-form>
-        <div class="form-error" role="alert"></div>
-        <div class="field">
-          <label for="coach-pass">Coach password</label>
-          <input id="coach-pass" name="password" type="password" autocomplete="current-password" required>
+      <div class="coach-gate">
+        <div class="about">
+          <p class="about__p">
+            The dashboard shows every learner in a course: which module they are on, who
+            pressed "I'm stuck", what they pinned to come back to, and how their Start here
+            check and scorecard went. Start with anyone marked stuck.
+          </p>
+          <p class="about__p">
+            Taking the course yourself? Your progress is on the <a href="${homeUrl}">course home</a>.
+          </p>
         </div>
-        <button class="btn btn--primary" type="submit">Open dashboard</button>
-      </form>
+        <form class="coach-form" data-coach-form>
+          <p class="eyebrow eyebrow--accent">For HAND guides</p>
+          <h2 class="coach-form__title">Open the coach dashboard</h2>
+          <p class="coach-form__lead">This page is for the HAND guides who support learners.</p>
+          <div class="form-error" role="alert"></div>
+          <div class="field">
+            <label for="coach-pass">Coach password</label>
+            <input id="coach-pass" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="btn btn--primary btn--block" type="submit">Open dashboard</button>
+        </form>
+      </div>
 
       <div data-coach-dash hidden>
         <dl class="key-value" data-coach-summary></dl>

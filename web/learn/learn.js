@@ -261,10 +261,55 @@
     return p && p.checkpoint && typeof p.checkpoint === 'object' ? p.checkpoint : {};
   }
 
+  // Pins made signed out live on this device in local[course].pins, keyed
+  // "lesson#anchor", like the door and Start here choices, and go to the
+  // server after sign-in (syncLocalPins).
+  function localPins(courseKey) {
+    var c = store.local[courseKey];
+    return c && c.pins && typeof c.pins === 'object' && !Array.isArray(c.pins) ? c.pins : {};
+  }
+  function setLocalPin(courseKey, lesson, anchor, fields) {
+    var c = core().localCourse(store.local, courseKey);
+    if (!c.pins || typeof c.pins !== 'object' || Array.isArray(c.pins)) c.pins = {};
+    var key = lesson + '#' + anchor;
+    var prev = c.pins[key] || {};
+    c.pins[key] = {
+      lesson: lesson, anchor: anchor,
+      title: fields.title || prev.title || anchor,
+      note: fields.note !== undefined ? fields.note : prev.note || '',
+      at: prev.at || new Date().toISOString(),
+    };
+    saveStore(store);
+  }
+  function removeLocalPin(courseKey, lesson, anchor) {
+    delete localPins(courseKey)[lesson + '#' + anchor];
+    saveStore(store);
+  }
+  // Pins as the review page shows them: the account's, or this device's
+  // when signed out (same row shape, marked local).
+  function shownPins() {
+    if (signedIn()) return store.pins;
+    var rows = [];
+    Object.keys(store.local || {}).forEach(function (courseKey) {
+      var pins = localPins(courseKey);
+      Object.keys(pins).forEach(function (k) {
+        var p = pins[k];
+        if (p && p.lesson && p.anchor) {
+          rows.push({ course_key: courseKey, lesson_key: p.lesson, anchor: p.anchor, title: p.title, note: p.note, local: true });
+        }
+      });
+    });
+    return rows;
+  }
+
   // The open pin for a section: a pin or unpin still queued (made while
   // HAND Learn could not be reached) wins over what the server last said,
   // so a reload before it is sent shows the section as the learner left it.
   function openPinFor(courseKey, lesson, anchor) {
+    if (!signedIn()) {
+      var mine = localPins(courseKey)[lesson + '#' + anchor];
+      return mine ? { course_key: courseKey, lesson_key: lesson, anchor: anchor, note: mine.note || '', local: true } : null;
+    }
     if (signedIn()) {
       for (var q = store.outbox.length - 1; q >= 0; q--) {
         var e = store.outbox[q];
@@ -556,23 +601,66 @@
     return chain;
   }
 
+  // Pins made signed out, sent once there is an account. Each is cleared
+  // once the server has it or it is queued (the outbox sends it later), or
+  // when the server refuses it (it would be refused again).
+  function syncLocalPins() {
+    if (!signedIn()) return Promise.resolve();
+    var chain = Promise.resolve();
+    Object.keys(store.local || {}).forEach(function (courseKey) {
+      var pins = localPins(courseKey);
+      Object.keys(pins).forEach(function (key) {
+        chain = chain.then(function () {
+          if (!signedIn()) return null;
+          var p = localPins(courseKey)[key];
+          function clear() { delete localPins(courseKey)[key]; saveStore(store); }
+          if (!p || !p.anchor || !lessonFor(courseKey, p.lesson)) { clear(); return null; }
+          var data = { course: courseKey, lesson: p.lesson, anchor: p.anchor, title: p.title || p.anchor };
+          if (p.note) data.note = p.note;
+          return sendOrQueue('pin', data).then(clear, function (err) {
+            console.warn('HAND Learn: the server refused a pin saved on this device; dropping it.', err.message);
+            clear();
+          });
+        });
+      });
+    });
+    return chain;
+  }
+
   function initAuthCard() {
     var card = document.querySelector('[data-auth-card]');
     if (!card) return;
 
-    var tabs = card.querySelectorAll('.auth-card__tab');
+    // The standard tabs pattern: one Tab stop for the pair (the selected
+    // tab), arrow keys, Home and End move between them, and Tab goes on into
+    // the open form.
+    var tabs = Array.prototype.slice.call(card.querySelectorAll('.auth-card__tab'));
     var panels = card.querySelectorAll('[data-auth-panel]');
-    tabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        tabs.forEach(function (t) {
-          t.classList.toggle('is-active', t === tab);
-          t.setAttribute('aria-pressed', t === tab ? 'true' : 'false');
-        });
-        panels.forEach(function (p) {
-          var on = p.getAttribute('data-auth-panel') === tab.getAttribute('data-auth-tab');
-          p.hidden = !on;
-          p.style.display = '';
-        });
+    function selectTab(tab, focus) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.tabIndex = on ? 0 : -1;
+      });
+      panels.forEach(function (p) {
+        var on = p.getAttribute('data-auth-panel') === tab.getAttribute('data-auth-tab');
+        p.hidden = !on;
+        p.style.display = '';
+      });
+      if (focus) tab.focus();
+    }
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { selectTab(tab, false); });
+      tab.addEventListener('keydown', function (e) {
+        var to = null;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') to = tabs[(i + 1) % tabs.length];
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') to = tabs[(i - 1 + tabs.length) % tabs.length];
+        else if (e.key === 'Home') to = tabs[0];
+        else if (e.key === 'End') to = tabs[tabs.length - 1];
+        if (!to) return;
+        e.preventDefault();
+        selectTab(to, true);
       });
     });
 
@@ -590,7 +678,7 @@
         store.localOwner = null;
         saveStore(store);
       }
-      syncLocalProgress().then(syncLocalChoices).then(function () {
+      syncLocalProgress().then(syncLocalChoices).then(syncLocalPins).then(function () {
         // From here this device's progress belongs to this account.
         if (signedIn()) { store.localOwner = store.learner.id; saveStore(store); }
       }).then(flushOutbox).then(function () {
@@ -826,7 +914,10 @@
       btn.innerHTML = PIN_SVG;
       btn.setAttribute('aria-label', 'Pin “' + title + '” for review later');
       btn.title = 'Pin for review later';
-      section.appendChild(btn);
+      // Right after the heading it sits beside, so Tab reaches it before
+      // the section's own controls (the order you see).
+      if (heading && heading.parentNode === section) heading.insertAdjacentElement('afterend', btn);
+      else section.appendChild(btn);
 
       var noteWrap = el('div', 'pin-note');
       var noteInput = el('input');
@@ -837,7 +928,8 @@
       noteSave.type = 'button';
       noteWrap.appendChild(noteInput);
       noteWrap.appendChild(noteSave);
-      if (heading) heading.insertAdjacentElement('afterend', noteWrap);
+      if (btn.previousElementSibling === heading) btn.insertAdjacentElement('afterend', noteWrap);
+      else if (heading) heading.insertAdjacentElement('afterend', noteWrap);
 
       function setPinned(pinned) {
         btn.classList.toggle('is-pinned', pinned);
@@ -852,11 +944,24 @@
       }
 
       btn.addEventListener('click', function () {
+        var pinned = btn.classList.contains('is-pinned');
         if (!signedIn()) {
-          toast('Create a free account on the course home to save pins. It takes 20 seconds.');
+          // Kept on this device; sent to the account at sign-in.
+          if (!pinned) {
+            setLocalPin(currentCourse, lessonKey, anchor, { title: title });
+            setPinned(true);
+            noteWrap.classList.add('is-visible');
+            noteInput.focus();
+            toast('Pinned on this device. It is on “My review list”, and joins your account when you sign in.');
+          } else {
+            removeLocalPin(currentCourse, lessonKey, anchor);
+            setPinned(false);
+            noteWrap.classList.remove('is-visible');
+            toast('Marked as reviewed. Nice.');
+          }
+          renderSectionMarks(lessonKey);
           return;
         }
-        var pinned = btn.classList.contains('is-pinned');
         if (!pinned) {
           setPinned(true);
           noteWrap.classList.add('is-visible');
@@ -880,7 +985,13 @@
       });
 
       function saveNote() {
-        if (!signedIn()) return;
+        if (!signedIn()) {
+          if (!openPinFor(currentCourse, lessonKey, anchor)) return;
+          setLocalPin(currentCourse, lessonKey, anchor, { title: title, note: noteInput.value });
+          noteWrap.classList.remove('is-visible');
+          toast('Note kept with your pin on this device.');
+          return;
+        }
         sendOrQueue('pin', { course: currentCourse, lesson: lessonKey, anchor: anchor, title: title, note: noteInput.value })
           .then(function (json) {
             noteWrap.classList.remove('is-visible');
@@ -2312,13 +2423,20 @@
       listNode.innerHTML = '';
       var course = courseByKey(currentCourse);
       var home = course ? course.home : '/learn/';
-      if (!signedIn()) {
+      var allPins = shownPins();
+      if (!signedIn() && !allPins.length) {
         listNode.innerHTML = '<div class="empty-note"><p class="empty-note__title">Sign in to see your pins</p>' +
-          '<p>Pins are saved with your account, so they are here on any device.</p>' +
+          '<p>Pins are saved with your account, so they are here on any device. Pins you make before signing in stay on this device and show here too.</p>' +
           '<div class="empty-note__actions"><a class="btn btn--primary" href="' + esc(home) + '#join">Sign in or create an account</a></div></div>';
         return;
       }
-      if (!store.pins.length) {
+      if (!signedIn()) {
+        var onDevice = el('div', 'pin-device-note');
+        onDevice.innerHTML = '<p>These pins are on this device only. Create a free account and they join it, so they are on every device and your HAND guide can see them.</p>' +
+          '<a class="btn btn--small btn--ghost" href="' + esc(home) + '#join">Create a free account</a>';
+        listNode.appendChild(onDevice);
+      }
+      if (!allPins.length) {
         var first = firstOpenLesson();
         var lesson = first ? lessonFor(currentCourse, first) : null;
         listNode.innerHTML = '<div class="empty-note"><div class="empty-note__picture">' + PIN_SVG + '</div>' +
@@ -2349,6 +2467,12 @@
         var resolve = item.querySelector('[data-resolve]');
         if (resolve) {
           resolve.addEventListener('click', function () {
+            if (p.local) {
+              removeLocalPin(p.course_key, p.lesson_key, p.anchor);
+              render();
+              toast('Nice, marked as reviewed.');
+              return;
+            }
             api('unpin', { course: p.course_key, lesson: p.lesson_key, anchor: p.anchor })
               .then(function (json) { setSession(json); render(); toast('Nice, marked as reviewed.'); })
               .catch(function () { toast('Could not update that pin. Try again.'); });
@@ -2363,11 +2487,11 @@
       (registry() ? registry().courses : []).forEach(function (c) {
         if (order.indexOf(c.key) === -1) order.push(c.key);
       });
-      store.pins.forEach(function (p) {
+      allPins.forEach(function (p) {
         if (order.indexOf(p.course_key) === -1) order.push(p.course_key);
       });
       var groups = order.map(function (key) {
-        return store.pins.filter(function (p) { return p.course_key === key; });
+        return allPins.filter(function (p) { return p.course_key === key; });
       }).filter(function (pins) { return pins.length; });
 
       groups.forEach(function (pins, gi) {
@@ -2729,6 +2853,51 @@
     mePromise.catch(function () {}).then(flushOutbox).then(rerender);
   }
 
+  function armSmoothScroll() {
+    var root = document.documentElement;
+    function on() { setTimeout(function () { root.classList.add('is-ready'); }, 0); }
+    if (document.readyState === 'complete') on();
+    else if (window.addEventListener) window.addEventListener('load', on);
+  }
+
+  // On a course's first module, the first pin, "I know this", the
+  // checkpoint and "I'm stuck" wear the numbers the picture on the course
+  // home gives them (1 to 4), so the two read as the same thing.
+  function initMarkerTour(lessonKey) {
+    var course = courseByKey(currentCourse);
+    if (!course || !course.modules.length || course.modules[0].key !== lessonKey) return;
+    var first = document.querySelector('.lesson section[data-pin]');
+    var hosts = [
+      first && first.querySelector('.pin-btn'),
+      first && first.querySelector('[data-know]'),
+      document.querySelector('.checkpoint__head'),
+      document.querySelector('[data-stuck-fab]'),
+    ];
+    hosts.forEach(function (host, i) {
+      if (!host) return;
+      var n = el('i', 'lesson-figure__n tour-n', String(i + 1));
+      n.setAttribute('aria-hidden', 'true');
+      host.classList.add('tour-host');
+      host.appendChild(n);
+    });
+  }
+
+  // The bar at the top is opaque; its hairline shows once the page has
+  // scrolled under it. A passive listener that writes only when that flips.
+  function initNavEdge() {
+    var nav = document.querySelector('.nav');
+    if (!nav || !window.addEventListener) return;
+    var on = null;
+    function check() {
+      var now = (window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0) > 4;
+      if (now === on) return;
+      on = now;
+      nav.classList.toggle('is-scrolled', now);
+    }
+    window.addEventListener('scroll', check, { passive: true });
+    check();
+  }
+
   document.addEventListener('DOMContentLoaded', function () { withDeps(boot); });
 
   function boot() {
@@ -2745,6 +2914,8 @@
     }
     renderAccountChip();
     ensureToast();
+    initNavEdge();
+    armSmoothScroll();
     initCopyButtons(document);
 
     var lessonKey = document.body.getAttribute('data-lesson');
@@ -2758,6 +2929,7 @@
       initScorecard(lessonKey);
       initCheckpoint(lessonKey);
       initStuck(lessonKey);
+      initMarkerTour(lessonKey);
       renderLessonStatus(lessonKey);
       renderDoReal(lessonKey);
       // Arriving at #checkpoint (from the map's "You likely know this") is

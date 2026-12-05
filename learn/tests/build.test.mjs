@@ -77,6 +77,8 @@ export const DECLARED_DIFFERENCES = [
   { what: 'the checkpoint element carries id="checkpoint" for the section list and test-out (Phase 3)',
     strip: CHECKPOINT_ID },
   ...DESIGN_ROUND,
+  { what: 'second design round: fonts are self-hosted (the Google preconnects and stylesheet give way to one preload of Inter) and the logo loads at low priority',
+    strip: /\n {2}<link rel="preconnect" href="https:\/\/fonts\.g[^\n]*|\n {2}<link href="https:\/\/fonts\.googleapis\.com[^\n]*|\n {2}<link rel="preload" href="\/learn\/fonts\/[^\n]*| fetchpriority="low"/g },
 ];
 
 function comparable(html, applyFixes) {

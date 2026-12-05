@@ -562,16 +562,18 @@ status = 301
 
 # HAND Learn: an override replaces the global CSP, so this restates it and
 # tightens it. Module videos (and their posters) come from the public
-# learn-media bucket (Supabase storage); captions stay same-origin. Scripts:
-# our own files plus the pages' two inline head scripts by their hashes
-# (learn/lib/csp.mjs; the build fails when a template's script changes and
-# its hash here is stale). No plugins, no <base>, no framing by other sites,
-# forms post only here. The other headers come from the "/*" block.
+# learn-media bucket (Supabase storage); captions stay same-origin. Learn
+# serves its own fonts from /learn/fonts/, so styles and fonts are
+# same-origin only. Scripts: our own files plus the pages' two inline head
+# scripts by their hashes (learn/lib/csp.mjs; the build fails when a
+# template's script changes and its hash here is stale). No plugins, no
+# <base>, no framing by other sites, forms post only here. The other headers
+# come from the "/*" block.
 # learn/tests/csp.test.mjs keeps the two in step.
 [[headers]]
   for = "/learn/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; img-src 'self' https://vconmgerblqbworcqkvr.supabase.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'sha256-MqTkUHJXJdeSMAwU4tXh+cLtOQvG3oUVkV8El1Iqcl8=' 'sha256-zix4Yto/38Cb4/FQKFViDT9AwuzCYzF4RVY9BgP9AN4='; connect-src 'self'; media-src 'self' https://vconmgerblqbworcqkvr.supabase.co; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self';"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' https://vconmgerblqbworcqkvr.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'sha256-MqTkUHJXJdeSMAwU4tXh+cLtOQvG3oUVkV8El1Iqcl8=' 'sha256-zix4Yto/38Cb4/FQKFViDT9AwuzCYzF4RVY9BgP9AN4='; connect-src 'self'; media-src 'self' https://vconmgerblqbworcqkvr.supabase.co; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self';"
 
 # Cache static assets aggressively, HTML lightly
 [[headers]]
