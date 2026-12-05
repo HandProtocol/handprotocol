@@ -135,8 +135,8 @@
           <li><strong>Large files.</strong> Every file Claude reads joins the conversation
             and is sent again with each later request.</li>
           <li><strong>Many agents.</strong> Each helper (subagent) or teammate runs its own
-            conversation and makes its own requests. Five helpers can cost close to five
-            times as much.</li>
+            conversation and makes its own requests on top of yours, so usage grows
+            with the number of helpers.</li>
           <li><strong>Things that run while you are away.</strong> A loop, a scheduled
             task or a long goal keeps sending requests when nobody is watching.</li>
         </ul>
@@ -186,4 +186,122 @@
         a capped API key would be the cheaper fit.</p>
         <p><strong>Done when</strong> you have run <code>/usage</code> once, and either set
         a spending limit or decided, for a reason you can say, that you do not need one.</p>
+      </section>
+
+      <section data-pin id="legal-exposure">
+        <h2>Before customer data goes in</h2>
+        <div class="callout callout--rose">
+          <span class="callout__label">Not legal advice</span>
+          <p>This is a plain map of what to think about, US first, so you know which
+          questions to ask. It is not legal advice. For a real decision about real
+          customer data, talk to a lawyer or the professional body for your field.</p>
+        </div>
+        <p>
+          Nothing here says "never use AI with customer information". It says: know what
+          you have promised, know which rules apply to you, and pick the tool and plan
+          that let you keep those promises.
+        </p>
+
+        <h3>Your own promises come first</h3>
+        <p>
+          If your website has a privacy policy, or your contracts with customers say how
+          you handle their details, you have already made promises. Putting customer
+          information into a cloud tool has to fit what they say. The Federal Trade
+          Commission (FTC) has warned companies that quietly changing their privacy policy
+          or terms to allow new uses of people's data, such as sharing it or using it for
+          AI training, can be unfair or deceptive. If your use would break a promise, change
+          the plan, or tell people first and change the promise honestly.
+        </p>
+
+        <h3>Health information and HIPAA</h3>
+        <p>
+          HIPAA, the federal health privacy law, applies to <strong>covered
+          entities</strong>: health plans, health care clearinghouses, and health care
+          providers such as doctors, clinics, psychologists, dentists and chiropractors,
+          but only if they send health information electronically for certain billing and
+          insurance transactions. It also applies to their <strong>business
+          associates</strong>: anyone who handles that health information on their
+          behalf.
+        </p>
+        <p>
+          The US health department's guidance is clear that a cloud service which stores
+          or processes that information for a covered entity is itself a business
+          associate, and the two must sign a <strong>business associate agreement</strong>
+          (BAA) first. So before patient details go into any AI tool, the question is: will
+          this provider sign a BAA, and on which plan?
+        </p>
+        <p>
+          For Anthropic, its own help center says it offers a BAA only for certain
+          business services (its API, and Enterprise plans once the account owner turns
+          on the health-information setting), not for personal plans. Even then, some
+          features are left out, and data sent through connectors to other companies is
+          not covered. If you are a covered entity on a personal plan, keep patient
+          information out.
+        </p>
+
+        <h3>Lawyers, therapists, accountants: confidentiality</h3>
+        <p>
+          Some professions owe the people they serve a duty of confidentiality that goes
+          beyond privacy law. Lawyers are the clearest worked example, because their
+          professional bodies have written about AI directly:
+        </p>
+        <ul>
+          <li>The American Bar Association's Formal Opinion 512 (July 2024) says lawyers
+            should read and understand the terms of use and privacy policy of any AI tool
+            they use, and that for tools which may learn from what is typed in, the
+            person's informed consent is needed before their information goes in.</li>
+          <li>The State Bar of Texas Professional Ethics Committee's Opinion 705
+            (February 2025) says a lawyer must understand how the tool works before using
+            it for someone's matter, and, if not satisfied that confidential information
+            is protected, should not put it in without consultation and consent.</li>
+        </ul>
+        <p>Therapists, counselors and accountants have their own codes and boards. The
+        same habit carries over: check what your professional body has said, and ask
+        before you assume.</p>
+
+        <h3>State privacy laws</h3>
+        <p>
+          Several states now have their own consumer privacy laws. California's
+          (the CCPA) gives residents rights such as knowing what a business holds about
+          them, having it deleted, and limiting how sensitive information is used; it
+          applies to for-profit businesses that meet certain size or data-volume tests.
+          Texas has the <strong>Texas Data Privacy and Security Act</strong>, in force
+          since July 1, 2024. The Texas Attorney General's page says small businesses (as
+          the federal Small Business Administration defines them) are generally exempt,
+          except that a small business must get consent before selling anyone's sensitive
+          data. Other states have their own versions, so check the states your customers
+          live in.
+        </p>
+
+        <h3>Who owns what the model writes</h3>
+        <p>
+          Anthropic's consumer and commercial terms both assign to you whatever rights
+          Anthropic has in the output. Note the "whatever rights": the US Copyright Office
+          said in January 2025 that AI output can be protected by copyright only where a
+          person has decided enough of its creative expression, and that writing the
+          prompt alone is not enough. Your own edits, choices and arrangement count. This
+          area of law is young, so for anything you plan to sell or defend, keep your own
+          drafts and ask a lawyer.
+        </p>
+        <p>The FTC's message on AI claims is short: there is no AI exemption from the
+        laws already on the books. If you tell customers what your AI-made product does,
+        the usual truth-in-advertising rules apply.</p>
+
+        <h3>Five questions before customer data goes into any tool</h3>
+        <ol>
+          <li><strong>What have we promised?</strong> Does our privacy policy, or a
+            contract, allow this use of customer information?</li>
+          <li><strong>Is any of it health, legal, financial or children's
+            information?</strong> If so, which law or professional rule applies to us, and
+            does this tool and plan meet it (for health, a signed BAA)?</li>
+          <li><strong>Which terms are we on?</strong> Personal plan or business plan? Is
+            training off, and how long is the data kept?</li>
+          <li><strong>Where else does it go?</strong> Which connectors or other tools will
+            see it, and have we read their terms?</li>
+          <li><strong>Do we need the real details at all?</strong> Could we use made-up or
+            shortened examples, remove names, or keep this part on a local model
+            instead?</li>
+        </ol>
+        <p><strong>Done when</strong> you can answer all five for one tool your business
+        uses, or you have written down which ones you need help with.</p>
       </section>
