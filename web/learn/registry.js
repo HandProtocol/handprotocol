@@ -1975,7 +1975,7 @@ window.HAND_LEARN = {
             },
             {
               "id": "new-folder",
-              "title": "Give it a home"
+              "title": "Step 1b · Give it a home"
             },
             {
               "id": "write-brief",
