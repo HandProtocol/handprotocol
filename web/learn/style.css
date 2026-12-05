@@ -416,6 +416,13 @@ a:hover { color: var(--color-accent-action-hover); }
   background: var(--color-bg-cta); color: var(--color-text-on-dark);
   box-shadow: 0 0 0 3px var(--color-bg);
 }
+/* The same numbers on the real controls of a course's first module. */
+.tour-host { position: relative; }
+.btn.tour-host { overflow: visible; }
+@media (max-width: 1079px) {
+  /* The docked bar spans the screen: the number sits beside its words. */
+  .stuck-fab > .tour-n { position: static; margin-left: var(--space-1); }
+}
 .lesson-figure__key {
   list-style: none; counter-reset: key; margin-top: var(--space-4);
   display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2) var(--space-6);
@@ -1478,6 +1485,21 @@ html[data-door] .door-tag { display: none; }
   @keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
   .btn--primary:hover, .btn--ghost:hover, .door-picker__option:hover, .lesson-nav a:hover, .module-card:hover,
   .auth-card__tab:hover, .agent-tab:hover { transform: translateY(-1px); }
+  /* The signature: when the course home's picture first shows, its four
+     numbers arrive one after another, once (and once on the first
+     module's real controls). Transform and opacity only. */
+  .lesson-figure__n { animation: marker-in 420ms var(--ease) both; }
+  .lesson-figure__pin .lesson-figure__n { animation-delay: 300ms; }
+  .lesson-figure__know .lesson-figure__n { animation-delay: 480ms; }
+  .lesson-figure__answer .lesson-figure__n { animation-delay: 660ms; }
+  .lesson-figure__stuck .lesson-figure__n { animation-delay: 840ms; }
+  .lesson-figure__key li { animation: rise-in 360ms var(--ease) both; }
+  .lesson-figure__key li:nth-child(1) { animation-delay: 300ms; }
+  .lesson-figure__key li:nth-child(2) { animation-delay: 480ms; }
+  .lesson-figure__key li:nth-child(3) { animation-delay: 660ms; }
+  .lesson-figure__key li:nth-child(4) { animation-delay: 840ms; }
+  .tour-n { animation-delay: 400ms; }
+  @keyframes marker-in { from { opacity: 0; transform: scale(0.3); } }
   .pin-btn:hover svg { transform: rotate(-12deg); }
   .btn:hover .btn__arrow { transform: translateX(3px); }
   .pin-btn.is-pinned:hover svg { transform: rotate(-28deg); }

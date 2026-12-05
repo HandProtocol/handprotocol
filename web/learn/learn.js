@@ -2707,6 +2707,28 @@
     else if (window.addEventListener) window.addEventListener('load', on);
   }
 
+  // On a course's first module, the first pin, "I know this", the
+  // checkpoint and "I'm stuck" wear the numbers the picture on the course
+  // home gives them (1 to 4), so the two read as the same thing.
+  function initMarkerTour(lessonKey) {
+    var course = courseByKey(currentCourse);
+    if (!course || !course.modules.length || course.modules[0].key !== lessonKey) return;
+    var first = document.querySelector('.lesson section[data-pin]');
+    var hosts = [
+      first && first.querySelector('.pin-btn'),
+      first && first.querySelector('[data-know]'),
+      document.querySelector('.checkpoint__head'),
+      document.querySelector('[data-stuck-fab]'),
+    ];
+    hosts.forEach(function (host, i) {
+      if (!host) return;
+      var n = el('i', 'lesson-figure__n tour-n', String(i + 1));
+      n.setAttribute('aria-hidden', 'true');
+      host.classList.add('tour-host');
+      host.appendChild(n);
+    });
+  }
+
   // The bar at the top is opaque; its hairline shows once the page has
   // scrolled under it. A passive listener that writes only when that flips.
   function initNavEdge() {
@@ -2754,6 +2776,7 @@
       initScorecard(lessonKey);
       initCheckpoint(lessonKey);
       initStuck(lessonKey);
+      initMarkerTour(lessonKey);
       renderLessonStatus(lessonKey);
       renderDoReal(lessonKey);
       // Arriving at #checkpoint (from the map's "You likely know this") is

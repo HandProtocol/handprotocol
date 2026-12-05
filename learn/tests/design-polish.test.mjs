@@ -130,3 +130,16 @@ test('page transitions: opted in only when motion is welcome, nav and title shar
     assert.doesNotMatch(kf.replace(/opacity|transform|translateY\([^)]*\)/g, ''), /[a-z-]+\s*:/, `${k} animates transform and opacity only`);
   }
 });
+
+test('the signature: the home picture numbers arrive in order once, and the first module wears the same numbers', () => {
+  const delays = ['pin', 'know', 'answer', 'stuck'].map((k) => {
+    const m = new RegExp(`\\.lesson-figure__${k} \\.lesson-figure__n \\{ animation-delay: (\\d+)ms; \\}`).exec(motionBlock);
+    assert.ok(m, `${k} marker has a delay inside the motion block`);
+    return +m[1];
+  });
+  assert.deepEqual([...delays].sort((a, b) => a - b), delays, 'one after another, 1 to 4');
+  assert.match(motionBlock, /\.lesson-figure__n \{ animation: marker-in 420ms var\(--ease\) both; \}/);
+  assert.doesNotMatch(motionBlock, /infinite/);
+  assert.match(CSS, /@keyframes marker-in \{ from \{ opacity: 0; transform: scale\(0\.3\); \} \}/);
+  assert.match(LEARN_JS, /function initMarkerTour\(lessonKey\)[\s\S]*?course\.modules\[0\]\.key !== lessonKey[\s\S]*?setAttribute\('aria-hidden', 'true'\)/);
+});
