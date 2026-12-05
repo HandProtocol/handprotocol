@@ -1353,47 +1353,27 @@ window.HAND_LEARN = {
       "doors": null,
       "baseline": true,
       "baselineDef": {
-        "intro": "A short set of questions, about three minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+        "intro": "Nine quick questions, about three minutes. Nothing is graded. Each one checks what a module teaches, and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
         "questions": [
-          {
-            "id": "b1",
-            "module": "setup",
-            "text": "Have you installed Claude Code (the desktop app or the terminal version) and run a prompt in a project folder?",
-            "options": [
-              {
-                "value": "a",
-                "label": "Yes, it's installed and I've used it"
-              },
-              {
-                "value": "b",
-                "label": "No, not yet"
-              },
-              {
-                "value": "c",
-                "label": "Not sure"
-              }
-            ],
-            "knows": "a"
-          },
           {
             "id": "b1m",
             "module": "setup",
-            "text": "When you start a new Claude Code session, what should you check before your first message?",
+            "text": "You open a new Claude Code session to make your first change. What do you check before your first message?",
             "options": [
               {
                 "value": "a",
-                "label": "Which permission mode it is in, because it can start in Auto and I may want Manual"
+                "label": "That the model picker is set to the biggest model available"
               },
               {
                 "value": "b",
-                "label": "Nothing: it always starts the same way"
+                "label": "The permission mode, since it can start in Auto and you want Manual"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b2",
@@ -1406,27 +1386,7 @@ window.HAND_LEARN = {
               },
               {
                 "value": "b",
-                "label": "Claude plans the steps, then builds them without asking"
-              },
-              {
-                "value": "c",
-                "label": "Not sure"
-              }
-            ],
-            "knows": "a"
-          },
-          {
-            "id": "b2r",
-            "module": "prompting",
-            "text": "What does /rewind do?",
-            "options": [
-              {
-                "value": "a",
-                "label": "Takes you back to an earlier point, restoring code, the conversation, or both"
-              },
-              {
-                "value": "b",
-                "label": "Undoes everything Claude did, including anything its commands changed"
+                "label": "Claude writes a plan into a file, then builds it at once"
               },
               {
                 "value": "c",
@@ -1456,37 +1416,17 @@ window.HAND_LEARN = {
             "knows": "b"
           },
           {
-            "id": "b4",
-            "module": "context",
-            "text": "What belongs in a CLAUDE.md file?",
-            "options": [
-              {
-                "value": "a",
-                "label": "Every rule and detail about the project, so nothing is missed"
-              },
-              {
-                "value": "b",
-                "label": "Only what Claude can't work out from the project itself, kept short"
-              },
-              {
-                "value": "c",
-                "label": "Not sure"
-              }
-            ],
-            "knows": "b"
-          },
-          {
             "id": "b5",
             "module": "connectors",
-            "text": "Have you connected Claude Code to another tool through a connector or MCP server (not only a command-line tool)?",
+            "text": "A service offers both a connector and a command-line tool. Which one adds less to Claude's context before you ask for anything?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, at least one"
+                "label": "The command-line tool"
               },
               {
                 "value": "b",
-                "label": "No, not yet"
+                "label": "The connector"
               },
               {
                 "value": "c",
@@ -1498,15 +1438,15 @@ window.HAND_LEARN = {
           {
             "id": "b6",
             "module": "skills",
-            "text": "Have you written or installed a skill (a SKILL.md file)?",
+            "text": "Claude has a skill called check-my-page. When do the skill's full instructions take up room in Claude's context?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes"
+                "label": "Only when the skill is used; until then, only its short description"
               },
               {
                 "value": "b",
-                "label": "No, or I don't know what that is"
+                "label": "In every session from the start, the same as CLAUDE.md"
               },
               {
                 "value": "c",
@@ -1518,35 +1458,15 @@ window.HAND_LEARN = {
           {
             "id": "b7",
             "module": "build-the-app",
-            "text": "Before building something with Claude, do you write down yes-or-no checks for what \"done\" means?",
+            "text": "Claude says your site is done. What lets you check that claim?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, I write an acceptance list first"
+                "label": "Yes-or-no checks you wrote first, and Claude's evidence for each"
               },
               {
                 "value": "b",
-                "label": "No, I go by how it looks"
-              },
-              {
-                "value": "c",
-                "label": "Not sure"
-              }
-            ],
-            "knows": "a"
-          },
-          {
-            "id": "b8",
-            "module": "build-the-app",
-            "text": "Have you put something you built with Claude Code online, at a real link?",
-            "options": [
-              {
-                "value": "a",
-                "label": "Yes"
-              },
-              {
-                "value": "b",
-                "label": "No, not yet"
+                "label": "Asking Claude to confirm it tested everything carefully"
               },
               {
                 "value": "c",
@@ -1562,18 +1482,18 @@ window.HAND_LEARN = {
             "options": [
               {
                 "value": "a",
-                "label": "Only the files the website needs, because anyone with the link can see them"
+                "label": "The whole project, including notes and plans, so nothing is missing"
               },
               {
                 "value": "b",
-                "label": "The whole project, including notes and plans, so nothing is missing"
+                "label": "Only the files the website needs, because anyone with the link can see them"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b9",
@@ -1582,38 +1502,38 @@ window.HAND_LEARN = {
             "options": [
               {
                 "value": "a",
-                "label": "The reading stays on its own desk and only a short summary comes back to yours"
+                "label": "It double-checks Claude's work, so its answers are more accurate"
               },
               {
                 "value": "b",
-                "label": "It checks Claude's work, so the answers are more accurate"
+                "label": "The reading stays on its own desk and only a summary comes back"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b10",
             "module": "loop-engineering",
-            "text": "Have you used /goal to give Claude a finish line it can prove for a long job?",
+            "text": "Which /goal finish line works best for a long job?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes"
+                "label": "Make the site as good as you can, and stop when it feels finished"
               },
               {
                 "value": "b",
-                "label": "No"
+                "label": "Every check in ACCEPTANCE.md passes, with evidence, or stop after 20 turns"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           }
         ]
       },
