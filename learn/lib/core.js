@@ -778,6 +778,43 @@
     return any ? { checkpoint: extra } : null;
   }
 
+  // ------------------------------------------------------------ numbering --
+  // The first module of every course is its welcome: it has no number. The
+  // rest are Module 1, Module 2 and so on, by their place in the registry, so
+  // inserting a module renumbers everything after it. Counts of "modules"
+  // count the numbered ones only. Keys, URLs and saved progress never change.
+
+  // 1, 2, 3 ... by place in the course; null for the welcome (index 0).
+  function moduleNumber(index) {
+    return index > 0 ? index : null;
+  }
+
+  // "Welcome" or "Module 3".
+  function moduleLabel(index) {
+    return index > 0 ? 'Module ' + index : 'Welcome';
+  }
+
+  // "Module 3 · Context", or the welcome by its title ("Welcome · Start here";
+  // a title that already starts with Welcome is not said twice).
+  function moduleName(index, title) {
+    if (index > 0) return 'Module ' + index + ' · ' + title;
+    return /^welcome\b/i.test(String(title)) ? String(title) : 'Welcome · ' + title;
+  }
+
+  // How many numbered modules a course of `total` modules has.
+  function numberedCount(total) {
+    return total > 1 ? total - 1 : 0;
+  }
+
+  var NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine',
+    'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen',
+    'nineteen', 'twenty'];
+
+  // "eight"; past twenty, the digits.
+  function numberWord(n) {
+    return NUMBER_WORDS[n] || String(n);
+  }
+
   // ------------------------------------------------------------- baseline --
   // The "Start here" check: one or two questions per module, scored here.
 
@@ -1080,6 +1117,11 @@
     setKnown: setKnown,
     mergeKnown: mergeKnown,
     localProgressWrite: localProgressWrite,
+    moduleNumber: moduleNumber,
+    moduleLabel: moduleLabel,
+    moduleName: moduleName,
+    numberedCount: numberedCount,
+    numberWord: numberWord,
     START_HERE_KEY: START_HERE_KEY,
     scoreBaseline: scoreBaseline,
     baselinePlan: baselinePlan,

@@ -2,7 +2,7 @@
 // The build passes in registry entries, parsed fragments and asset stamps;
 // nothing here reads files. Registry strings are plain text and escaped here.
 
-import { moduleNum, moduleUrl } from './registry.mjs';
+import { moduleNumber, moduleLabel, moduleName, numberedCount, numberWord, moduleUrl } from './registry.mjs';
 
 export const DEFAULT_STUCK_INTRO =
   "Tell us what's happening in your own words: what you tried, what you expected, " +
@@ -11,8 +11,8 @@ export const DEFAULT_STUCK_DONE =
   'Got it. A real person has been pinged with your note and where you are in the ' +
   "course. They'll reach out soon.";
 
-const NUMBER_WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine',
-  'Ten', 'Eleven', 'Twelve'];
+// "8 modules": the numbered ones; the welcome comes before them.
+const modulesCount = (course) => `${numberedCount(course)} module${numberedCount(course) === 1 ? '' : 's'}`;
 
 // Text nodes keep their quotes as typed; attribute values escape them too.
 const escText = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -253,7 +253,9 @@ const stripEmoji = (s) => String(s).replace(/^[\p{Extended_Pictographic}\u200d\u
 
 function lessonHeader(course, index, homeUrl) {
   const mod = course.modules[index];
-  const label = `Module ${moduleNum(index)} · ${index + 1} of ${course.modules.length}${mod.key === course.final ? ' · Final module' : ''}`;
+  // "Welcome", or "Module 3 of 8": the welcome has no number and is not counted.
+  const place = index === 0 ? 'Welcome' : `Module ${moduleNumber(index)} of ${numberedCount(course)}`;
+  const label = `${place}${mod.key === course.final ? ' · Final module' : ''}`;
   return `    <header class="lesson-header container container--doc">
 ${crumbs(label, { short: course.short || course.title, home: homeUrl })}
       <h1>${esc(mod.title)}</h1>
@@ -276,7 +278,7 @@ function navLink(cls, href, dir, title) {
 function lessonNav(course, index, homeUrl) {
   const prev = course.modules[index - 1];
   const next = course.modules[index + 1];
-  const label = (i) => `Module ${moduleNum(i)} · ${esc(course.modules[i].title)}`;
+  const label = (i) => esc(moduleName(course, i));
   return `      <nav class="lesson-nav" aria-label="Module pages">
 ${prev
     ? navLink('lesson-nav--prev', moduleUrl(course, prev), '← Previous', label(index - 1))
@@ -384,7 +386,7 @@ const hasDoors = (course) => !!(course.doors && course.doors.length);
 export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/', sections = [], video = null }) {
   const mod = course.modules[index];
   return `${head({
-    title: fitTitle([`Module ${moduleNum(index)} · ${mod.title}`, course.short, 'HAND Learn']),
+    title: fitTitle([moduleName(course, index), course.short, 'HAND Learn']),
     description: mod.summary,
     stamps,
     path: moduleUrl(course, mod),
@@ -479,9 +481,10 @@ function authCard(course) {
 }
 
 function moduleMap(course) {
-  const n = course.modules.length;
-  const cards = course.modules.map((m, i) => `        <a class="module-card" data-lesson="${esc(m.key)}" href="${moduleUrl(course, m)}">
-          <span class="module-card__num">${moduleNum(i)}</span>
+  const n = numberedCount(course);
+  // The welcome's card has no number: a small "Hi" mark in the number's place.
+  const cards = course.modules.map((m, i) => `        <a class="module-card${i === 0 ? ' module-card--welcome' : ''}" data-lesson="${esc(m.key)}" href="${moduleUrl(course, m)}">
+          <span class="module-card__num"${i === 0 ? ' aria-hidden="true"' : ''}>${i === 0 ? 'Hi' : moduleNumber(i)}</span>
           <span>
             <span class="module-card__title">${esc(m.title)}</span>
             <span class="module-card__desc">${esc(m.desc)}</span>
@@ -490,7 +493,7 @@ function moduleMap(course) {
         </a>`).join('\n');
   return `    <section class="modules container" id="modules">
       <div class="modules__head">
-        <h2>${NUMBER_WORDS[n] || n} modules, ${esc(course.mapTagline)}</h2>
+        <h2>A welcome and ${numberWord(n)} modules, ${esc(course.mapTagline)}</h2>
         <div class="course-progress" data-course-progress aria-hidden="true">
           <div class="course-progress__bar"><div class="course-progress__fill"></div></div>
           <span data-progress-label>0 of ${n} modules complete</span>
@@ -550,7 +553,7 @@ function lessonFigure(sample) {
   return `
       <figure class="lesson-figure" aria-labelledby="lesson-figure-key">
         <div class="lesson-figure__page" aria-hidden="true">
-          <p class="lesson-figure__crumb">Module ${esc(sample.num)} · ${esc(sample.title)}</p>
+          <p class="lesson-figure__crumb">${esc(sample.name)}</p>
           <div class="lesson-figure__head">
             <span class="lesson-figure__h">${esc(sample.section)}</span>
             <span class="lesson-figure__pin">${PIN_SVG}<i class="lesson-figure__n">1</i></span>
@@ -579,7 +582,7 @@ function lessonFigure(sample) {
 }
 
 export function renderHomePage({ course, home, stamps, baseline = null, homeUrl = '/learn/', sample = null }) {
-  const chips = [`${course.modules.length} modules`, ...(course.homeChips || []).map(stripEmoji)];
+  const chips = [`A welcome and ${modulesCount(course)}`, ...(course.homeChips || []).map(stripEmoji)];
   return `${head({
     title: fitTitle([course.title, 'HAND Learn']),
     description: course.summary,
@@ -616,12 +619,12 @@ ${footer('home', stamps)}`;
 // courses: [{ course, homeUrl }]
 export function renderPickerPage({ courses, stamps }) {
   const cards = courses.map(({ course, homeUrl }, i) => `        <a class="module-card" data-course-card="${esc(course.key)}" href="${homeUrl}">
-          <span class="module-card__num">${moduleNum(i + 1)}</span>
+          <span class="module-card__num">${i + 1}</span>
           <span>
             <span class="module-card__title">${esc(course.title)}</span>
             <span class="module-card__desc">${esc(course.summary)}</span>
           </span>
-          <span class="module-card__state">${course.modules.length} modules</span>
+          <span class="module-card__state">A welcome and ${modulesCount(course)}</span>
         </a>`).join('\n');
   return `${head({
     title: 'HAND Learn: free courses with a human behind them',
@@ -782,7 +785,9 @@ export function renderRegistryJs(reg, sectionsByModule, homeUrls, baselines = {}
       final: c.final,
       modules: c.modules.map((m, i) => ({
         key: m.key,
-        num: moduleNum(i),
+        num: moduleNumber(i),
+        label: moduleLabel(i),
+        name: moduleName(c, i),
         title: m.title,
         url: moduleUrl(c, m),
         testOut: m.testOut === true,

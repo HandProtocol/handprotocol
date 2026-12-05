@@ -40,7 +40,9 @@ describe('a draft second course', () => {
     assert.ok(first.includes(`<a href="/learn/${FX}/" class="lesson-nav--prev">`));
     const last = out.get(`web/learn/${FX}/wrap-up/index.html`);
     assert.ok(last.includes(`<a href="/learn/${FX}/" class="lesson-nav--next">`));
-    assert.ok(last.includes('Module 01 · 2 of 2 · Final module'));
+    // The first module is the welcome; the second is Module 1 of 1.
+    assert.ok(last.includes('<span>Module 1 of 1 · Final module</span>'));
+    assert.ok(first.includes('<span>Welcome</span>'));
     assert.ok(home.includes(`data-resume-link href="/learn/${FX}/start/"`));
   });
 

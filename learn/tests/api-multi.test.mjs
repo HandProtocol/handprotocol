@@ -372,7 +372,8 @@ describe('coach', () => {
     assert.deepEqual(res.json.progress.map((p) => [p.learner_id, p.lesson_key]), [[b.learner.id, 'start']]);
     assert.ok(res.json.events.every((e) => e.course_key === FX));
     assert.deepEqual(res.json.courses.map((c) => c.key), [LEGACY, 'local-audit', 'claude-code', FX]);
-    assert.deepEqual(res.json.courses.at(-1).modules.map((m) => m.num), ['00', '01']);
+    // The first module is the welcome, with no number; the rest count from 1.
+    assert.deepEqual(res.json.courses.at(-1).modules.map((m) => [m.num, m.label]), [[null, 'Welcome'], [1, 'Module 1']]);
     const fxEnrolled = res.json.enrollments.filter((e) => e.course_key === FX);
     assert.deepEqual(fxEnrolled.map((e) => [e.learner_id, e.door]), [[b.learner.id, 'owner']]);
     // Only the course asked about: another course's learners are not the coach's to see here.

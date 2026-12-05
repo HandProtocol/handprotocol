@@ -11,7 +11,7 @@ import { REPO } from './helpers/fake-backend.mjs';
 import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
 import { fixtureRoot } from './helpers/fixture-registry.mjs';
 import { buildOutputs, numberCompleteButton } from '../build.mjs';
-import { loadRegistry, validateRegistry, watchHref, fragmentPath, modulePagePath, moduleNum } from '../lib/registry.mjs';
+import { loadRegistry, validateRegistry, watchHref, fragmentPath, modulePagePath, moduleNumber } from '../lib/registry.mjs';
 import { parseFragment } from '../lib/fragment.mjs';
 import { validateAchievements, achievementsForBrowser } from '../lib/achievements.mjs';
 
@@ -184,7 +184,7 @@ describe('achievements.json', () => {
 });
 
 describe('the checkpoint button names the module by its place', () => {
-  test('"Complete this module" becomes "Complete Module NN" in the page; the fragment keeps no number', () => {
+  test('"Complete this module" becomes "Complete Module N" in the page ("Finish the welcome" on the first); the fragment keeps no number', () => {
     course.modules.forEach((m, i) => {
       const frag = read(fragmentPath(course, m));
       assert.doesNotMatch(frag, /Complete Module \d/, m.key);
@@ -192,15 +192,17 @@ describe('the checkpoint button names the module by its place', () => {
       if (m.key === course.final) {
         assert.match(page, /data-check type="button">Graduate</);
       } else {
-        assert.match(page, new RegExp(`data-check type="button">Complete Module ${moduleNum(i)}<`), m.key);
+        const words = i === 0 ? 'Finish the welcome' : `Complete Module ${moduleNumber(i)}`;
+        assert.match(page, new RegExp(`data-check type="button">${words}<`), m.key);
         assert.doesNotMatch(page, /Complete this module/, m.key);
       }
     });
   });
   test('numberCompleteButton only touches the data-check button', () => {
     const html = '<p>Complete this module</p><button class="btn" data-check type="button">Complete this module</button><button data-checkpoint>Complete this module</button>';
-    assert.equal(numberCompleteButton(html, '04'),
-      '<p>Complete this module</p><button class="btn" data-check type="button">Complete Module 04</button><button data-checkpoint>Complete this module</button>');
+    assert.equal(numberCompleteButton(html, 4),
+      '<p>Complete this module</p><button class="btn" data-check type="button">Complete Module 4</button><button data-checkpoint>Complete this module</button>');
+    assert.equal(numberCompleteButton('<button data-check>Complete this module 🚀</button>', 0), '<button data-check>Finish the welcome 🚀</button>');
   });
 });
 

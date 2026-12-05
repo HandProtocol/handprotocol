@@ -39,7 +39,10 @@ describe('no second lesson list', () => {
     new Function('window', js)(win);
     const mods = win.HAND_LEARN.courses[0].modules;
     assert.deepEqual(mods.map((m) => m.key), KEYS);
-    assert.deepEqual(mods.map((m) => m.num), KEYS.map((k) => k.slice(0, 2)));
+    // The key's 00 to 08 stays in the URL; the welcome (00) has no number,
+    // and the rest are Module 1 to 8, no leading zero.
+    assert.deepEqual(mods.map((m) => m.num), KEYS.map((k) => (k.startsWith('00') ? null : Number(k.slice(0, 2)))));
+    assert.deepEqual(mods.map((m) => m.label), KEYS.map((k) => (k.startsWith('00') ? 'Welcome' : `Module ${Number(k.slice(0, 2))}`)));
     assert.deepEqual(mods.map((m) => m.url), KEYS.map((k) => `/learn/${k}/`));
     assert.equal(win.HAND_LEARN.courses[0].final, reg.courses[0].final);
   });

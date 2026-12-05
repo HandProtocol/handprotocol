@@ -118,9 +118,9 @@ describe('second review: lessons and checkpoints', () => {
     assert.ok(all.some((q) => q.correct !== 'a' && /^Ask the owner (again|to confirm)/.test(q.labels.a || '')));
     for (const letter of ['a', 'b', 'c']) assert.ok(all.filter((q) => q.correct === letter).length >= all.length / 5, letter);
   });
-  test('Module 05 teaches Bing Webmaster Tools, so Module 06 can point back to it', () => {
+  test('SEO basics teaches Bing Webmaster Tools, so Listings can point back to it', () => {
     assert.match(read('seo-basics.html'), /Bing Webmaster\s+Tools/);
-    assert.match(read('listings.html'), /Module 05 shows both/);
+    assert.match(read('listings.html'), /\{\{module:seo-basics\}\} shows both/);
   });
   test('the owner is asked to request canonical tags and structured data, not taught to write them', () => {
     const owner = doorText(mod('seo-basics'), 'owner');

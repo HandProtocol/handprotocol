@@ -3,6 +3,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import core from './core-esm.mjs';
 
 export const REGISTRY_FILE = 'learn/courses.json';
 const KEY_RE = /^[a-z0-9][a-z0-9-]{0,60}$/;
@@ -224,7 +225,62 @@ export function loadRegistry(root) {
   return reg;
 }
 
-export const moduleNum = (index) => String(index).padStart(2, '0');
+// Numbering lives in learn/lib/core.js (the browser and the functions use
+// the same rule): the first module is the welcome, with no number; the rest
+// are Module 1 to Module N.
+export const moduleNumber = (index) => core.moduleNumber(index);
+export const moduleLabel = (index) => core.moduleLabel(index);
+export const moduleName = (course, index) => core.moduleName(index, course.modules[index].title);
+export const numberedCount = (course) => core.numberedCount(course.modules.length);
+export const numberWord = (n) => core.numberWord(n);
+const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Cross-references in lesson prose and course data are tokens, so moving or
+// inserting a module never leaves a stale number:
+//   {{module:<key>}}   "Module 6", or "the welcome" for the first module
+//   {{Module:<key>}}   the same to start a sentence ("The welcome")
+//   {{module_count}}   "eight" (numbered modules), {{Module_count}} "Eight"
+// Returns { text, errors }; an unknown key or token is an error.
+export const MODULE_TOKEN_RE = /\{\{\s*([A-Za-z_]+)(?::([a-z0-9-]+))?\s*\}\}/g;
+export function resolveModuleTokens(text, course) {
+  const errors = [];
+  const out = String(text).replace(MODULE_TOKEN_RE, (all, name, key) => {
+    if ((name === 'module' || name === 'Module') && key) {
+      const i = course.modules.findIndex((m) => m.key === key);
+      if (i === -1) { errors.push(`${all}: "${key}" is not a module of ${course.key}`); return all; }
+      if (i > 0) return moduleLabel(i);
+      return name === 'Module' ? 'The welcome' : 'the welcome';
+    }
+    if (!key && (name === 'module_count' || name === 'Module_count')) {
+      const w = numberWord(numberedCount(course));
+      return name === 'Module_count' ? capital(w) : w;
+    }
+    errors.push(`${all}: unknown token (use {{module:<key>}} or {{module_count}})`);
+    return all;
+  });
+  return { text: out, errors };
+}
+
+// Every string in a JSON value, tokens resolved (scorecard fixes, baseline
+// intros). errors collects the problems.
+export function resolveTokensDeep(value, course, errors) {
+  if (typeof value === 'string') {
+    const typed = HARD_MODULE_NUMBER_RE.exec(value);
+    if (typed) errors.push(`"${typed[0]}" is typed in; write {{module:<key>}} so the number follows the registry`);
+    const r = resolveModuleTokens(value, course);
+    errors.push(...r.errors);
+    return r.text;
+  }
+  if (Array.isArray(value)) return value.map((v) => resolveTokensDeep(v, course, errors));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, resolveTokensDeep(v, course, errors)]));
+  }
+  return value;
+}
+
+// A number written into prose or a button instead of a token or "Complete
+// this module". "Module 3", "Module 03", "Module 0".
+export const HARD_MODULE_NUMBER_RE = /\bModule\s+\d/;
 
 export function defaultCourse(reg) {
   return reg.courses.find((c) => c.key === reg.defaultCourse);

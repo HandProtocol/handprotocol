@@ -854,7 +854,7 @@ describe('the Start here check on the fixture course home, end to end on the dev
     assert.equal(page.calls.length, 0, 'signed out: nothing sent yet');
     assert.equal(result.hidden, false);
     const texts = page.created.map((n) => n.textContent);
-    assert.ok(texts.includes('Start with Module 01 · Wrap up →'));
+    assert.ok(texts.includes('Start with Module 1 · Wrap up →'));
     assert.ok(texts.includes('You likely know this'));
     assert.ok(texts.includes('Start here'));
     assert.ok(texts.includes('Redo the check'));
@@ -888,22 +888,25 @@ describe('the Start here result agrees with itself (real claude-code course)', (
     });
     return page;
   }
-  test('all but start-here known: the lead points at Module 00 and the list calls it a quick read', async () => {
+  test('all but start-here known: the lead points at the welcome and the list calls it a quick read', async () => {
     const page = showSaved(keys.slice(1));
     await settle();
     const texts = page.created.map((n) => n.textContent);
-    assert.ok(texts.some((x) => /^You likely know every module after Module 00\. Give it a quick read/.test(x)), texts.join(' | '));
-    assert.ok(texts.includes('Open Module 00 →'));
+    assert.ok(texts.some((x) => /^You likely know every module after the welcome\. Give it a quick read/.test(x)), texts.join(' | '));
+    assert.ok(texts.includes('Open the welcome →'));
+    // The list names the welcome by its title, never "Module 0".
+    assert.ok(texts.includes('Welcome · Start here: what you\'ll build and how this works'), texts.join(' | '));
+    assert.ok(!texts.some((x) => /Module 0/.test(x)), texts.join(' | '));
     assert.ok(texts.includes('Quick read'));
     assert.ok(!texts.includes('Learn this'));
     assert.ok(!texts.some((x) => /^You likely know every module\. /.test(x)));
     assert.equal(texts.filter((x) => x === 'You likely know this').length, 8);
   });
-  test('none known: start with Module 01, start-here a quick read, the rest to learn', async () => {
+  test('none known: start with Module 1, start-here a quick read, the rest to learn', async () => {
     const page = showSaved([]);
     await settle();
     const texts = page.created.map((n) => n.textContent);
-    assert.ok(texts.includes('Start with Module 01 · Set up your workspace →'));
+    assert.ok(texts.includes('Start with Module 1 · Set up your workspace →'));
     assert.equal(texts.filter((x) => x === 'Quick read').length, 1);
     assert.equal(texts.filter((x) => x === 'Start here').length, 1);
     assert.equal(texts.filter((x) => x === 'Learn this').length, 7);
@@ -1034,8 +1037,9 @@ describe('coach view: skipped, tested out and the baseline line', () => {
     nodes['[data-coach-form]'].handlers.submit({ preventDefault() {} });
     await settle();
     const card = learnersOut[0].innerHTML;
-    assert.match(card, /class="mod-dot mod-dot--testout" title="Start here: tested out"/);
-    assert.match(card, /class="mod-dot mod-dot--skipped" title="Wrap up: skipped for now"/);
+    // The welcome's dot reads W (it has no number); the next is 1.
+    assert.match(card, /class="mod-dot mod-dot--testout" title="Welcome · Start here: tested out">W</);
+    assert.match(card, /class="mod-dot mod-dot--skipped" title="Module 1 · Wrap up: skipped for now">1</);
     assert.match(card, /Baseline: knows 1 of 2, suggested start: <strong>Wrap up<\/strong> \(/);
     assert.equal(legend.length, 1);
     assert.match(legend[0].innerHTML, /mod-dot--skipped[\s\S]*skipped for now/);
@@ -1924,5 +1928,59 @@ describe('shared computers (security round 2, item 7)', () => {
     buttons['[data-signout-all]'].handlers.click();
     await settle();
     assert.match(lastToast(page), /coding agent was disconnected too: make a new code/);
+  });
+});
+
+describe('renumbering: the welcome has no number, counts name the numbered modules', () => {
+  const KEYS = ['00-welcome', '01-what-is-claude-code', '02-set-up', '03-first-conversation', '04-core-skills',
+    '05-plan-your-app', '06-build-and-iterate', '07-put-it-online', '08-level-up'];
+  function homeWith(done) {
+    const label = stubEl();
+    const wrap = stubEl({ querySelector: (sel) => ({ '[data-progress-label]': label, '.course-progress__fill': stubEl() })[sel] || null });
+    const cards = KEYS.map((k) => {
+      const state = stubEl();
+      const card = stubEl({ querySelector: (sel) => (sel === '.module-card__state' ? state : null) });
+      card.setAttribute('data-lesson', k);
+      card.setAttribute('href', `/learn/${k}/`);
+      return card;
+    });
+    const rows = done.map((k) => ({ course_key: LEGACY, lesson_key: k, status: 'complete', checkpoint: null }));
+    bootPage({
+      storage: signedInStore({ progress: rows, lastCourse: LEGACY }),
+      bodyAttrs: { 'data-page': 'home', 'data-course': LEGACY },
+      selectors: { '[data-course-progress]': wrap },
+      selectorsAll: { '.module-card[data-lesson]': cards },
+      respond: () => okState(rows),
+    });
+    return label;
+  }
+  test('the welcome alone done: 0 of 8 modules complete', async () => {
+    const label = homeWith(['00-welcome']);
+    await settle();
+    assert.equal(label.textContent, '0 of 8 modules complete');
+  });
+  test('three numbered modules done: 3 of 8', async () => {
+    const label = homeWith(['00-welcome', '01-what-is-claude-code', '02-set-up', '03-first-conversation']);
+    await settle();
+    assert.equal(label.textContent, '3 of 8 modules complete');
+  });
+  test('all eight done but the welcome open: it says so', async () => {
+    const label = homeWith(KEYS.slice(1));
+    await settle();
+    assert.equal(label.textContent, '8 of 8 modules complete, the welcome still open');
+  });
+  test('everything done', async () => {
+    const label = homeWith(KEYS);
+    await settle();
+    assert.equal(label.textContent, 'The welcome and all 8 modules complete. You did it!');
+  });
+  test('learn.js names modules from registry.js, never by a zero-padded number', () => {
+    assert.doesNotMatch(LEARN_JS, /padStart|'Module ' \+ [a-z]+\.num|Module 0\d/);
+    const win = {};
+    new Function('window', REGISTRY_JS)(win);
+    const mods = win.HAND_LEARN.courses.find((c) => c.key === LEGACY).modules;
+    assert.deepEqual(mods.map((m) => m.label), ['Welcome', ...KEYS.slice(1).map((k, i) => `Module ${i + 1}`)]);
+    assert.equal(mods[0].name, 'Welcome & how this works');
+    assert.equal(mods[4].name, 'Module 4 · The skills that matter');
   });
 });

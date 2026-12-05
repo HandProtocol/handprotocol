@@ -13,6 +13,7 @@ import { parseFragment } from '../lib/fragment.mjs';
 import { buildOutputs, LESSONS_FILE } from '../build.mjs';
 import { validateAchievements, achievementsForBrowser } from '../lib/achievements.mjs';
 import { scorecardForBrowser } from '../lib/scorecard.mjs';
+import { resolveTokensDeep } from '../lib/registry.mjs';
 
 const core = loadCjs(path.join(REPO, 'learn/lib/core.js'));
 const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
@@ -133,7 +134,10 @@ describe('the build and _learn-lessons.json', () => {
     }
   });
   test('the audit course carries the same scorecard the site scores with', () => {
-    assert.deepEqual(committed.courses['local-audit'].scorecard, scorecardForBrowser(JSON.parse(read('learn/content/local-audit/scorecard.json'))));
+    const la = reg.courses.find((c) => c.key === 'local-audit');
+    const errors = [];
+    assert.deepEqual(committed.courses['local-audit'].scorecard, scorecardForBrowser(resolveTokensDeep(JSON.parse(read('learn/content/local-audit/scorecard.json')), la, errors)));
+    assert.deepEqual(errors, []);
     assert.equal(committed.courses['local-audit'].modules.find((m) => m.scorecard).key, 'run-the-audit');
   });
   test('no page chrome leaks into the text', () => {

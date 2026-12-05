@@ -28,7 +28,7 @@
           "id": "gbp-exists",
           "text": "Does the business show up on Google Maps when you search its name and town?",
           "how": "Open Google Maps on your phone and search the exact name plus the town. Yes if the business's own entry appears.",
-          "fix": "Put it on the map: in your phone's browser go to business.google.com/add, tap Add your business to Google and follow the steps. Then verify it (Module 02).",
+          "fix": "Put it on the map: in your phone's browser go to business.google.com/add, tap Add your business to Google and follow the steps. Then verify it ({{module:google-business-profile}}).",
           "module": "google-business-profile",
           "check": "GOOGLE_STEPS business-profile",
           "urgency": "now"

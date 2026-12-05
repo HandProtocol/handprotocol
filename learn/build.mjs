@@ -11,12 +11,12 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
-  loadRegistry, validateRegistry, moduleNum, modulePagePath, fragmentPath, liveCourses, builtCourses, hasPicker, courseHomeUrl, courseHomePath,
+  loadRegistry, validateRegistry, moduleNumber, moduleName, resolveModuleTokens, resolveTokensDeep, HARD_MODULE_NUMBER_RE, modulePagePath, fragmentPath, liveCourses, builtCourses, hasPicker, courseHomeUrl, courseHomePath,
   baselinePath, captionsPath, captionsUrl, scorecardPath, achievementsPath, watchHref, TEST_OUT_MIN_QUESTIONS,
 } from './lib/registry.mjs';
 import { validateAchievements, achievementsForBrowser } from './lib/achievements.mjs';
 import { parseFragment, markCheckpoint, quizCountsByDoor, tagDoors } from './lib/fragment.mjs';
-import { validateBaseline, baselineForBrowser } from './lib/baseline.mjs';
+import { validateBaseline, baselineForBrowser, withQuestionCount } from './lib/baseline.mjs';
 import { validateScorecard, scorecardForBrowser, fillScorecard, SCORECARD_SLOT } from './lib/scorecard.mjs';
 import { parseVtt, transcriptParagraphs } from './lib/vtt.mjs';
 import { lessonsData } from './lib/lesson-text.mjs';
@@ -92,16 +92,18 @@ export function lessonSample(course, sections) {
   for (const i of order) {
     const mod = course.modules[i];
     const first = (sections[`${course.key}/${mod.key}`] || []).find((s) => !s.door);
-    if (first) return { num: moduleNum(i), title: mod.title, section: first.title };
+    if (first) return { name: moduleName(course, i), section: first.title };
   }
   return null;
 }
 
 // A checkpoint button that says "Complete this module" gets the module's
 // number from its place in the course, so reordering never leaves a stale one.
-const COMPLETE_THIS = /(<button\b[^>]*\sdata-check\b[^>]*>)(\s*)Complete this module(\s*<)/g;
-export function numberCompleteButton(html, num) {
-  return html.replace(COMPLETE_THIS, (m, open, pre, post) => `${open}${pre}Complete Module ${num}${post}`);
+// The welcome has no number: its button reads "Finish the welcome".
+const COMPLETE_THIS = /(<button\b[^>]*\sdata-check\b[^>]*>)(\s*)Complete this module([^<]*<)/g;
+export const checkpointWords = (index) => (index === 0 ? 'Finish the welcome' : `Complete Module ${moduleNumber(index)}`);
+export function numberCompleteButton(html, index) {
+  return html.replace(COMPLETE_THIS, (m, open, pre, post) => `${open}${pre}${checkpointWords(index)}${post}`);
 }
 
 const escAttr = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
@@ -149,7 +151,10 @@ export function buildOutputs(root = ROOT, registry = null) {
         if (def) {
           const problems = validateScorecard(def, course);
           problems.forEach((e) => errors.push(`${scRel}: ${e}`));
-          if (!problems.length) { scorecardDef = def; scorecards[course.key] = scorecardForBrowser(def); }
+          const tokenErrors = [];
+          const resolved = resolveTokensDeep(def, course, tokenErrors);
+          tokenErrors.forEach((e) => errors.push(`${scRel}: ${e}`));
+          if (!problems.length) { scorecardDef = resolved; scorecards[course.key] = scorecardForBrowser(resolved); }
         }
       }
     } else if (hasScorecardFile) {
@@ -162,7 +167,16 @@ export function buildOutputs(root = ROOT, registry = null) {
       const vttRel = captionsPath(course, mod);
       known.add(path.basename(vttRel));
       if (!fs.existsSync(path.join(root, rel))) { errors.push(`${rel}: missing`); continue; }
-      const html = read(root, rel);
+      const source = read(root, rel);
+      // Module numbers come from the registry: a number typed into a
+      // fragment goes stale the day a module is inserted.
+      const typed = HARD_MODULE_NUMBER_RE.exec(source);
+      if (typed) {
+        errors.push(`${rel}: "${typed[0]}" is typed in; write {{module:<key>}} in prose and "Complete this module" on the checkpoint button`);
+      }
+      const tokens = resolveModuleTokens(source, course);
+      tokens.errors.forEach((e) => errors.push(`${rel}: ${e}`));
+      const html = tokens.text;
       rawFragments[`${course.key}/${mod.key}`] = html;
       const parsed = parseFragment(html);
       parsed.errors.forEach((e) => errors.push(`${rel}: ${e}`));
@@ -187,11 +201,6 @@ export function buildOutputs(root = ROOT, registry = null) {
       }
       const slots = html.split(SCORECARD_SLOT).length - 1;
       if (mod.scorecard && slots !== 1) errors.push(`${rel}: scorecard: true needs exactly one ${SCORECARD_SLOT}, found ${slots}`);
-      // The checkpoint button names the module by its number in the course.
-      const num = moduleNum(course.modules.indexOf(mod));
-      for (const [, n] of html.matchAll(/>\s*Complete Module (\d+)\s*</g)) {
-        if (n !== num) errors.push(`${rel}: the button says "Complete Module ${n}", but ${mod.key} is Module ${num}`);
-      }
       // The fragment's own watch-along link must point where the registry says.
       if (mod.watch && !html.includes(`href="${escAttr(watchHref(mod.watch))}"`)) {
         errors.push(`${rel}: has no link to ${watchHref(mod.watch)} (watch in the registry); the two must agree`);
@@ -214,7 +223,7 @@ export function buildOutputs(root = ROOT, registry = null) {
           };
         }
       }
-      let page = parsed.errors.length ? html : numberCompleteButton(markCheckpoint(html), num);
+      let page = parsed.errors.length ? html : numberCompleteButton(markCheckpoint(html), course.modules.indexOf(mod));
       if (doorKeys.length) page = tagDoors(page);
       if (mod.scorecard && scorecardDef) page = fillScorecard(page, scorecardDef);
       // The scorecard form is in the page; only the scoring needs the script.
@@ -239,7 +248,10 @@ export function buildOutputs(root = ROOT, registry = null) {
         if (def) {
           const problems = validateBaseline(def, course);
           problems.forEach((e) => errors.push(`${baseRel}: ${e}`));
-          if (!problems.length) baselines[course.key] = baselineForBrowser(def);
+          const tokenErrors = [];
+          const resolved = resolveTokensDeep(withQuestionCount(def), course, tokenErrors);
+          tokenErrors.forEach((e) => errors.push(`${baseRel}: ${e}`));
+          if (!problems.length) baselines[course.key] = baselineForBrowser(resolved);
         }
       }
     } else if (hasBaselineFile) {
@@ -254,12 +266,19 @@ export function buildOutputs(root = ROOT, registry = null) {
       if (def) {
         const problems = validateAchievements(def, course);
         problems.forEach((e) => errors.push(`${achRel}: ${e}`));
-        if (!problems.length) achievements[course.key] = achievementsForBrowser(def, course);
+        const tokenErrors = [];
+        const resolved = resolveTokensDeep(def, course, tokenErrors);
+        tokenErrors.forEach((e) => errors.push(`${achRel}: ${e}`));
+        if (!problems.length) achievements[course.key] = achievementsForBrowser(resolved, course);
       }
     }
     const dir = path.join(root, 'learn/content', course.key);
     if (fs.existsSync(dir)) {
       for (const f of fs.readdirSync(dir)) {
+        // <module>.sources.md and <module>.notes.md: the research and review
+        // notes kept beside a module's fragment; never built or served.
+        const note = /^([a-z0-9][a-z0-9-]*)\.(sources|notes)\.md$/.exec(f);
+        if (note && known.has(`${note[1]}.html`)) continue;
         if (!known.has(f)) errors.push(`learn/content/${course.key}/${f}: not a module in the registry`);
       }
     }

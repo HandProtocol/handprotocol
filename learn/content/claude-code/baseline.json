@@ -1,5 +1,5 @@
 {
-  "intro": "Nine quick questions, about three minutes. Nothing is graded. Each one checks what a module teaches, and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+  "intro": "{{Question_count}} quick questions, about three minutes. Nothing is graded. Each one checks what a module teaches, and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
   "questions": [
     { "id": "b1m", "module": "setup", "text": "You open a new Claude Code session to make your first change in this course. What do you look at first, before your first message?",
       "options": [ {"value":"a","label":"The model picker, set to the biggest one"}, {"value":"b","label":"The permission mode"}, {"value":"c","label":"Not sure"} ], "knows": "b" },

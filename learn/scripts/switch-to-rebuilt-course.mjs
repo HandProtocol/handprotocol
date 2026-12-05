@@ -32,7 +32,7 @@ const TOML_FILE = 'netlify.toml';
 // so they pass before and after it. None needs editing for the switch; they
 // can be retired in a later clean-up.
 export const LEGACY_TESTS = [
-  'learn/tests/build.test.mjs: round trip against the pre-engine pages, "Module NN of 08" crumbs, the --check cases on a temp copy',
+  'learn/tests/build.test.mjs: round trip against the pre-engine pages, "Welcome" and "Module N of 8" crumbs, the --check cases on a temp copy',
   'learn/tests/build-multi, build-skip, build-doors-scorecard, claude-code-course, parity: page counts and first-course claims',
   'learn/tests/registry.test.mjs, migration.test.mjs: claude-code-101 as the live default course',
   'learn/tests/client.test.mjs, api*.test.mjs, golden.test.mjs: the fake backend and fixture registry use the pre-switch registry',
