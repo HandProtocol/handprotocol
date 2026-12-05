@@ -481,3 +481,16 @@ describe('item 5: the Mac and Linux setup lines', async () => {
     });
   }
 });
+
+describe('item 5: migration 064 re-run', () => {
+  test('the status step reads the current check first and leaves one that already allows skipped alone', () => {
+    const sql = fs.readFileSync(path.join(REPO, 'command/supabase/migrations/064_course_multi.sql'), 'utf8');
+    const block = sql.slice(sql.indexOf("-- Status: 'skipped' joins"));
+    const guard = block.indexOf("conname = 'course_progress_status_check'");
+    const leave = block.indexOf("current_def like '%''skipped''%' then\n    return;");
+    const drop = block.indexOf('drop constraint %I');
+    assert.ok(guard > 0 && leave > guard && drop > leave, 'look up, leave alone, then (only otherwise) drop');
+    assert.ok(block.indexOf('add constraint course_progress_status_check') > drop);
+    assert.ok(block.indexOf('end $$;') > block.indexOf('add constraint course_progress_status_check'), 'the add is inside the same block');
+  });
+});

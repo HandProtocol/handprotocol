@@ -36,13 +36,23 @@ create index if not exists course_enrollments_course_idx
   on command.course_enrollments (course_key, started_at desc);
 
 -- Status: 'skipped' joins in_progress, complete and stuck. The old check was
--- created inline by 042, so its name is looked up rather than assumed. Any
--- check on course_progress that mentions status is dropped, then the named
--- one is added back (so a second run drops and re-adds the same check).
+-- created inline by 042, so its name is looked up rather than assumed. When
+-- course_progress_status_check already allows 'skipped' (this ran before, or
+-- a later migration widened it to more statuses) it is left exactly as it
+-- is, so a re-run never narrows a newer check. Otherwise every check on
+-- course_progress that mentions status is dropped and the named one added.
 do $$
 declare
   c record;
+  current_def text;
 begin
+  select pg_get_constraintdef(oid) into current_def
+  from pg_constraint
+  where conrelid = 'command.course_progress'::regclass
+    and conname = 'course_progress_status_check';
+  if current_def is not null and current_def like '%''skipped''%' then
+    return;
+  end if;
   for c in
     select conname from pg_constraint
     where conrelid = 'command.course_progress'::regclass
@@ -51,11 +61,10 @@ begin
   loop
     execute format('alter table command.course_progress drop constraint %I', c.conname);
   end loop;
+  alter table command.course_progress
+    add constraint course_progress_status_check
+    check (status in ('in_progress', 'complete', 'stuck', 'skipped'));
 end $$;
-
-alter table command.course_progress
-  add constraint course_progress_status_check
-  check (status in ('in_progress', 'complete', 'stuck', 'skipped'));
 
 -- The API caps a checkpoint at 8 KB; the table holds twice that so a cap
 -- change in code never meets a hard wall first.
