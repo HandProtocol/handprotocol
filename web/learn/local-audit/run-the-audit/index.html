@@ -152,8 +152,9 @@
         </p>
         <p>
           Some questions do not fit every business. If there is no website, answer No to
-          "Does the business have its own website?" and the website questions are
-          skipped: they do not count against the business. If customers never come to a
+          "Does the business have its own website?" and the website detail questions
+          are skipped. Having no website does cost points, since a website is one of the
+          places people look, but none of the website detail questions count. If customers never come to a
           shop or office, the street-address question is skipped and the service-area one
           is asked instead. If the business is not on Google Maps at all, the profile and
           review questions wait: they count as No, and getting on the map is the one fix
@@ -162,7 +163,7 @@
         <div class="scorecard" id="scorecard" data-scorecard>
           <p class="scorecard__note">Your scorecard is saved with your progress, and the HAND coach who supports you can see it.</p>
           <p class="scorecard__note">Never guess a fact about the business. If you cannot tell, answer <strong>Not sure</strong>. It is not a fail: it goes on a short list of things to find out.</p>
-          <p class="scorecard__note">No website, or no shop customers visit? Say so in those questions, and the ones that do not apply are skipped.</p>
+          <p class="scorecard__note">No website, or no shop customers visit? Say so in those questions, and the ones that do not apply are skipped. Having no website does cost points, since a website is one of the places people look, but none of the website detail questions count.</p>
           <div class="scorecard__meta">
             <div class="field">
               <label for="scorecard-biz">Business name (optional)</label>
@@ -309,7 +310,7 @@
             <legend>Reaching the business from its website <span class="scorecard__weight">20 of 100 points</span></legend>
             <div class="scorecard__item" data-scorecard-item="site-exists">
               <p class="scorecard__q" id="sc-q-site-exists">15 · Does the business have its own website?</p>
-              <p class="scorecard__how" id="sc-how-site-exists"><span class="scorecard__how-label">How to check:</span> Tap Website on the profile, or search the name. A social page, a link list or a booking page alone counts as No. If No, the website questions are skipped.</p>
+              <p class="scorecard__how" id="sc-how-site-exists"><span class="scorecard__how-label">How to check:</span> Tap Website on the profile, or search the name. A social page, a link list or a booking page alone counts as No. No website does cost points, since a site is one place people look, but none of the website detail questions count.</p>
               <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-site-exists" aria-describedby="sc-how-site-exists">
                 <label><input type="radio" name="sc-site-exists" value="y"> Yes</label>
                 <label><input type="radio" name="sc-site-exists" value="n"> No</label>
@@ -697,10 +698,10 @@
           </div>
           <div class="quiz-q" data-correct="a">
             <p class="quiz-q__text">3 · A food truck has no website. How does the scorecard treat the website questions?</p>
-            <label><input type="radio" name="q3" value="a"> They are skipped and do not count; getting a simple site becomes one item on the fix list</label>
-            <label><input type="radio" name="q3" value="b"> Each one counts as a No and becomes its own fix</label>
-            <label><input type="radio" name="q3" value="c"> The scorecard cannot be used until there is a website</label>
-            <p class="quiz-q__why">Questions that do not apply are skipped. The profile and reviews still count the most.</p>
+            <label><input type="radio" name="q3" value="a"> Having no site costs some points, but the detail questions are skipped; getting a simple site is one item on the fix list</label>
+            <label><input type="radio" name="q3" value="b"> Each detail question counts as a No and becomes its own fix</label>
+            <label><input type="radio" name="q3" value="c"> Nothing about the website counts, so the truck loses no points</label>
+            <p class="quiz-q__why">A website is one of the places people look, so having none costs points. The detail questions (title, phone link, speed) do not apply, so they are skipped. The profile and reviews still count the most.</p>
           </div>
           <div class="check-list">
             <label><input type="checkbox"> I audited one real business, not a made-up one</label>
@@ -763,8 +764,8 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=9f1df8fc" defer></script>
+  <script src="/learn/registry.js?v=2ead41ec" defer></script>
   <script src="/learn/learn-core.js?v=16da6db6" defer></script>
-  <script src="/learn/learn.js?v=21be2f1c" defer></script>
+  <script src="/learn/learn.js?v=763d3219" defer></script>
 </body>
 </html>

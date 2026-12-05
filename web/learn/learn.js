@@ -1134,6 +1134,21 @@
     });
   }
 
+  // With "no website" answered (scorecard.json site-exists), how many website
+  // detail questions that skips; 0 otherwise.
+  var SCORECARD_SITE_ID = 'site-exists';
+  function scorecardNoSite(def, r) {
+    if (scorecard.a[SCORECARD_SITE_ID] !== 'n') return 0;
+    var n = 0;
+    def.areas.forEach(function (area) {
+      area.items.forEach(function (item) {
+        var waits = [].concat(item['if'] || []).some(function (c) { return c && c.id === SCORECARD_SITE_ID; });
+        if (waits && r.skipped.indexOf(item.id) !== -1) n++;
+      });
+    });
+    return n;
+  }
+
   function renderScorecardResult(box) {
     var def = scorecardDef();
     var r = core().scoreScorecard(def, scorecard.a);
@@ -1153,6 +1168,11 @@
         if (r.best > r.total) {
           notes.push('It could be up to ' + r.best + ' once you find out the ' +
             (r.unsure === 1 ? 'one not-sure answer.' : r.unsure + ' not-sure answers.'));
+        }
+        var noSite = scorecardNoSite(def, r);
+        if (noSite) {
+          notes.push('Having no website does cost points, since a website is one of the places people look, but none of the ' +
+            noSite + ' website detail questions count.');
         }
       }
       total.textContent = line;

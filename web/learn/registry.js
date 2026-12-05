@@ -756,7 +756,7 @@ window.HAND_LEARN = {
               {
                 "id": "site-exists",
                 "text": "Does the business have its own website?",
-                "how": "Tap Website on the profile, or search the name. A social page, a link list or a booking page alone counts as No. If No, the website questions are skipped.",
+                "how": "Tap Website on the profile, or search the name. A social page, a link list or a booking page alone counts as No. No website does cost points, since a site is one place people look, but none of the website detail questions count.",
                 "module": "website-basics",
                 "fix": "Get a simple one-page site with the phone number, hours, area, a few real photos and a way to book or write. Until then, keep the profile strong: it brings most of the calls.",
                 "urgency": "reach"

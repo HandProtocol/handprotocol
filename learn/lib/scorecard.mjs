@@ -143,7 +143,7 @@ ${items}
   return `<div class="scorecard" id="scorecard" data-scorecard>
           <p class="scorecard__note">Your scorecard is saved with your progress, and the HAND coach who supports you can see it.</p>
           <p class="scorecard__note">Never guess a fact about the business. If you cannot tell, answer <strong>Not sure</strong>. It is not a fail: it goes on a short list of things to find out.</p>
-          <p class="scorecard__note">No website, or no shop customers visit? Say so in those questions, and the ones that do not apply are skipped.</p>
+          <p class="scorecard__note">No website, or no shop customers visit? Say so in those questions, and the ones that do not apply are skipped. Having no website does cost points, since a website is one of the places people look, but none of the website detail questions count.</p>
           <div class="scorecard__meta">
             <div class="field">
               <label for="scorecard-biz">Business name (optional)</label>

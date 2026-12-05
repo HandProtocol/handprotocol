@@ -70,6 +70,24 @@ describe('no website, no shop: what does not apply is skipped', () => {
     assert.deepEqual(withOld.fixes, r.fixes);
     assert.deepEqual(withOld.toFindOut, []);
   });
+  test('the words agree with the maths: no website costs points, its detail questions do not', () => {
+    const r = core.scoreScorecard(DEF, A);
+    const withSite = core.scoreScorecard(DEF, { ...A, 'site-exists': 'y', ...Object.fromEntries(items.filter((it) => needsSite(it.id)).map((it) => [it.id, 'y'])) });
+    assert.ok(r.total < withSite.total, 'no website costs points');
+    // Every detail answer changes nothing once there is no website.
+    const allNo = core.scoreScorecard(DEF, { ...A, ...Object.fromEntries(items.filter((it) => needsSite(it.id)).map((it) => [it.id, 'n'])) });
+    assert.equal(allNo.total, r.total);
+    const SAYS = /Having no website does cost points, since a website is one of the places people look, but none of the (website )?detail questions count/;
+    const read = (f) => fs.readFileSync(path.join(REPO, f), 'utf8').replace(/\s+/g, ' ');
+    assert.match(read('learn/content/local-audit/run-the-audit.html'), SAYS);
+    assert.match(read('learn/content/local-audit/website-basics.html'), SAYS);
+    assert.match(read('learn/lib/scorecard.mjs'), SAYS);
+    assert.match(read('web/learn/learn.js'), /Having no website does cost points, since a website is one of the places people look, but none of the ' \+/);
+    assert.match(byId['site-exists'].how, /No website does cost points.*none of the website detail questions count/);
+    for (const f of ['run-the-audit.html', 'website-basics.html', 'scorecard.json']) {
+      assert.doesNotMatch(read(`learn/content/local-audit/${f}`), /do not count against/i, f);
+    }
+  });
   test('a website "not sure" keeps every website question open', () => {
     const r = core.scoreScorecard(DEF, { ...A, 'site-exists': 'u' });
     assert.equal(r.complete, false);
