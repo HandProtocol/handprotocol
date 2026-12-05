@@ -186,8 +186,11 @@ describe('learn/scripts/switch-to-rebuilt-course.mjs', () => {
   // hold on a switched tree too. This copies what the tests read, applies the
   // switch there with the real script, rebuilds and runs the whole suite in
   // the copy. The run inside the copy skips this test (no recursion), and a
-  // checkout that is already switched has nothing to prove here.
-  test('the whole unit suite passes on a switched copy of this checkout', { skip: LEGACY_RETIRED || process.env.LEARN_SWITCHED_COPY === '1' }, (t) => {
+  // checkout that is already switched has nothing to prove here. It doubles
+  // the suite's run time, so it runs in CI (CI=true) and when asked for with
+  // LEARN_SWITCH_SUITE=1; the switch runbook asks for it.
+  const wanted = process.env.CI === 'true' || process.env.LEARN_SWITCH_SUITE === '1';
+  test('the whole unit suite passes on a switched copy of this checkout', { skip: LEGACY_RETIRED || process.env.LEARN_SWITCHED_COPY === '1' || (!wanted && 'set LEARN_SWITCH_SUITE=1 (CI runs it)') }, (t) => {
     const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'learn-switched-suite-'));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
     for (const rel of ['learn', 'web/learn', 'web/_redirects', 'netlify', 'netlify.toml', 'command/supabase', '.claude-plugin']) {
