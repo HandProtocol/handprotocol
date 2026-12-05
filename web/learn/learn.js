@@ -1137,6 +1137,8 @@
   // The result leads with this many fixes (Module 08: "a list of three").
   var SCORECARD_FIRST = 3;
   var SCORECARD_FIRST_HEADS = ['', 'Start with this one', 'Start with these two', 'Start with these three'];
+  // Below this, a finished scorecard adds one warm line about starting low.
+  var SCORECARD_LOW = 50;
 
   // With "no website" answered (scorecard.json site-exists), how many website
   // detail questions that skips; 0 otherwise.
@@ -1164,6 +1166,12 @@
       else {
         line = 'Score: ' + r.total + ' out of 100' + (r.complete ? '' : ' so far');
         if (!r.complete) notes.push(r.answered + ' of ' + r.of + ' questions answered.');
+        // A low score, warmly: where many start, and the next step.
+        if (r.complete && r.total < SCORECARD_LOW) {
+          notes.push('A low score is a starting point, not a grade, and a new business often starts here. ' +
+            (r.fixes.length ? 'Start with the first fix below: each one you finish moves the score up.'
+              : 'Start with the things to find out below.'));
+        }
         if (r.urgent) {
           notes.push((r.urgent === 1 ? 'One thing' : r.urgent + ' things') +
             ' can lose a caller today: fix ' + (r.urgent === 1 ? 'it' : 'them') + ' first.');

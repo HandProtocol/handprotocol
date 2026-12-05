@@ -1233,6 +1233,9 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     const more = r.fixes.length - 3;
     assert.equal(dom.laterHead.textContent, `After that: ${more === 1 ? 'one more fix' : more + ' more fixes'}, most urgent first`);
     assert.equal(dom.laterList.children.length, more);
+    // A brand-new business scores very low: the result says that is a start, not a grade.
+    assert.match(dom.nodes['[data-scorecard-total]'].textContent, /^Score: \d out of 100$/);
+    assert.match(dom.nodes['[data-scorecard-total-note]'].textContent, /^A low score is a starting point, not a grade, and a new business often starts here\. Start with the first fix below: each one you finish moves the score up\. /);
     assert.match(dom.nodes['[data-scorecard-total-note]'].textContent, /Having no website does cost points, since a website is one of the places people look, but none of the \d+ website detail questions count\./);
   });
 
