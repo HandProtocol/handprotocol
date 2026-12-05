@@ -250,7 +250,52 @@
     return p && p.checkpoint && typeof p.checkpoint === 'object' ? p.checkpoint : {};
   }
 
+  // Pins made signed out live on this device in local[course].pins, keyed
+  // "lesson#anchor", like the door and Start here choices, and go to the
+  // server after sign-in (syncLocalPins).
+  function localPins(courseKey) {
+    var c = store.local[courseKey];
+    return c && c.pins && typeof c.pins === 'object' && !Array.isArray(c.pins) ? c.pins : {};
+  }
+  function setLocalPin(courseKey, lesson, anchor, fields) {
+    var c = core().localCourse(store.local, courseKey);
+    if (!c.pins || typeof c.pins !== 'object' || Array.isArray(c.pins)) c.pins = {};
+    var key = lesson + '#' + anchor;
+    var prev = c.pins[key] || {};
+    c.pins[key] = {
+      lesson: lesson, anchor: anchor,
+      title: fields.title || prev.title || anchor,
+      note: fields.note !== undefined ? fields.note : prev.note || '',
+      at: prev.at || new Date().toISOString(),
+    };
+    saveStore(store);
+  }
+  function removeLocalPin(courseKey, lesson, anchor) {
+    delete localPins(courseKey)[lesson + '#' + anchor];
+    saveStore(store);
+  }
+  // Pins as the review page shows them: the account's, or this device's
+  // when signed out (same row shape, marked local).
+  function shownPins() {
+    if (signedIn()) return store.pins;
+    var rows = [];
+    Object.keys(store.local || {}).forEach(function (courseKey) {
+      var pins = localPins(courseKey);
+      Object.keys(pins).forEach(function (k) {
+        var p = pins[k];
+        if (p && p.lesson && p.anchor) {
+          rows.push({ course_key: courseKey, lesson_key: p.lesson, anchor: p.anchor, title: p.title, note: p.note, local: true });
+        }
+      });
+    });
+    return rows;
+  }
+
   function openPinFor(courseKey, lesson, anchor) {
+    if (!signedIn()) {
+      var mine = localPins(courseKey)[lesson + '#' + anchor];
+      return mine ? { course_key: courseKey, lesson_key: lesson, anchor: anchor, note: mine.note || '', local: true } : null;
+    }
     for (var i = 0; i < store.pins.length; i++) {
       var p = store.pins[i];
       if (p.course_key === courseKey && p.lesson_key === lesson && p.anchor === anchor && !p.resolved_at) return p;
@@ -525,6 +570,32 @@
     return chain;
   }
 
+  // Pins made signed out, sent once there is an account. Each is cleared
+  // once the server has it or it is queued (the outbox sends it later), or
+  // when the server refuses it (it would be refused again).
+  function syncLocalPins() {
+    if (!signedIn()) return Promise.resolve();
+    var chain = Promise.resolve();
+    Object.keys(store.local || {}).forEach(function (courseKey) {
+      var pins = localPins(courseKey);
+      Object.keys(pins).forEach(function (key) {
+        chain = chain.then(function () {
+          if (!signedIn()) return null;
+          var p = localPins(courseKey)[key];
+          function clear() { delete localPins(courseKey)[key]; saveStore(store); }
+          if (!p || !p.anchor || !lessonFor(courseKey, p.lesson)) { clear(); return null; }
+          var data = { course: courseKey, lesson: p.lesson, anchor: p.anchor, title: p.title || p.anchor };
+          if (p.note) data.note = p.note;
+          return sendOrQueue('pin', data).then(clear, function (err) {
+            console.warn('HAND Learn: the server refused a pin saved on this device; dropping it.', err.message);
+            clear();
+          });
+        });
+      });
+    });
+    return chain;
+  }
+
   function initAuthCard() {
     var card = document.querySelector('[data-auth-card]');
     if (!card) return;
@@ -569,7 +640,7 @@
 
     function afterAuth(json, isNew) {
       setSession(json);
-      syncLocalProgress().then(syncLocalChoices).then(flushOutbox).then(function () {
+      syncLocalProgress().then(syncLocalChoices).then(syncLocalPins).then(flushOutbox).then(function () {
         renderAccountChip();
         renderAuthState();
         renderModuleMap();
@@ -813,11 +884,24 @@
       }
 
       btn.addEventListener('click', function () {
+        var pinned = btn.classList.contains('is-pinned');
         if (!signedIn()) {
-          toast('Create a free account on the course home to save pins. It takes 20 seconds.');
+          // Kept on this device; sent to the account at sign-in.
+          if (!pinned) {
+            setLocalPin(currentCourse, lessonKey, anchor, { title: title });
+            setPinned(true);
+            noteWrap.classList.add('is-visible');
+            noteInput.focus();
+            toast('Pinned on this device. It is on “My review list”, and joins your account when you sign in.');
+          } else {
+            removeLocalPin(currentCourse, lessonKey, anchor);
+            setPinned(false);
+            noteWrap.classList.remove('is-visible');
+            toast('Marked as reviewed. Nice.');
+          }
+          renderSectionMarks(lessonKey);
           return;
         }
-        var pinned = btn.classList.contains('is-pinned');
         if (!pinned) {
           setPinned(true);
           noteWrap.classList.add('is-visible');
@@ -841,7 +925,13 @@
       });
 
       function saveNote() {
-        if (!signedIn()) return;
+        if (!signedIn()) {
+          if (!openPinFor(currentCourse, lessonKey, anchor)) return;
+          setLocalPin(currentCourse, lessonKey, anchor, { title: title, note: noteInput.value });
+          noteWrap.classList.remove('is-visible');
+          toast('Note kept with your pin on this device.');
+          return;
+        }
         sendOrQueue('pin', { course: currentCourse, lesson: lessonKey, anchor: anchor, title: title, note: noteInput.value })
           .then(function (json) {
             noteWrap.classList.remove('is-visible');
@@ -2180,13 +2270,20 @@
       listNode.innerHTML = '';
       var course = courseByKey(currentCourse);
       var home = course ? course.home : '/learn/';
-      if (!signedIn()) {
+      var allPins = shownPins();
+      if (!signedIn() && !allPins.length) {
         listNode.innerHTML = '<div class="empty-note"><p class="empty-note__title">Sign in to see your pins</p>' +
-          '<p>Pins are saved with your account, so they are here on any device.</p>' +
+          '<p>Pins are saved with your account, so they are here on any device. Pins you make before signing in stay on this device and show here too.</p>' +
           '<div class="empty-note__actions"><a class="btn btn--primary" href="' + esc(home) + '#join">Sign in or create an account</a></div></div>';
         return;
       }
-      if (!store.pins.length) {
+      if (!signedIn()) {
+        var onDevice = el('div', 'pin-device-note');
+        onDevice.innerHTML = '<p>These pins are on this device only. Create a free account and they join it, so they are on every device and your HAND guide can see them.</p>' +
+          '<a class="btn btn--small btn--ghost" href="' + esc(home) + '#join">Create a free account</a>';
+        listNode.appendChild(onDevice);
+      }
+      if (!allPins.length) {
         var first = firstOpenLesson();
         var lesson = first ? lessonFor(currentCourse, first) : null;
         listNode.innerHTML = '<div class="empty-note"><div class="empty-note__picture">' + PIN_SVG + '</div>' +
@@ -2217,6 +2314,12 @@
         var resolve = item.querySelector('[data-resolve]');
         if (resolve) {
           resolve.addEventListener('click', function () {
+            if (p.local) {
+              removeLocalPin(p.course_key, p.lesson_key, p.anchor);
+              render();
+              toast('Nice, marked as reviewed.');
+              return;
+            }
             api('unpin', { course: p.course_key, lesson: p.lesson_key, anchor: p.anchor })
               .then(function (json) { setSession(json); render(); toast('Nice, marked as reviewed.'); })
               .catch(function () { toast('Could not update that pin. Try again.'); });
@@ -2231,11 +2334,11 @@
       (registry() ? registry().courses : []).forEach(function (c) {
         if (order.indexOf(c.key) === -1) order.push(c.key);
       });
-      store.pins.forEach(function (p) {
+      allPins.forEach(function (p) {
         if (order.indexOf(p.course_key) === -1) order.push(p.course_key);
       });
       var groups = order.map(function (key) {
-        return store.pins.filter(function (p) { return p.course_key === key; });
+        return allPins.filter(function (p) { return p.course_key === key; });
       }).filter(function (pins) { return pins.length; });
 
       groups.forEach(function (pins, gi) {
@@ -2597,6 +2700,22 @@
     mePromise.catch(function () {}).then(flushOutbox).then(rerender);
   }
 
+  // The bar at the top is opaque; its hairline shows once the page has
+  // scrolled under it. A passive listener that writes only when that flips.
+  function initNavEdge() {
+    var nav = document.querySelector('.nav');
+    if (!nav || !window.addEventListener) return;
+    var on = null;
+    function check() {
+      var now = (window.pageYOffset || (document.documentElement && document.documentElement.scrollTop) || 0) > 4;
+      if (now === on) return;
+      on = now;
+      nav.classList.toggle('is-scrolled', now);
+    }
+    window.addEventListener('scroll', check, { passive: true });
+    check();
+  }
+
   document.addEventListener('DOMContentLoaded', function () { withDeps(boot); });
 
   function boot() {
@@ -2613,6 +2732,7 @@
     }
     renderAccountChip();
     ensureToast();
+    initNavEdge();
     initCopyButtons(document);
 
     var lessonKey = document.body.getAttribute('data-lesson');

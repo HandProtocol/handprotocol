@@ -90,3 +90,19 @@ test('fonts are served from /learn/fonts/ with their licences, small, and only I
     assert.ok(html.indexOf('rel="preload"') < html.indexOf('rel="stylesheet"'), `${f}: the preload comes before the stylesheet`);
   }
 });
+
+test('the sticky bar and the docked stuck bar are opaque, with no backdrop blur to repaint on scroll', () => {
+  assert.doesNotMatch(CSS, /backdrop-filter/);
+  assert.doesNotMatch(CSS, /--color-nav-glass/);
+  const nav = rules(CSS).find(([s]) => s === '.nav')[1];
+  assert.match(nav, /background: var\(--color-bg\)/);
+  assert.match(nav, /border-bottom: 1px solid transparent/);
+  assert.match(CSS, /\.nav\.is-scrolled, \.no-js \.nav \{ border-bottom-color: var\(--color-border\); \}/);
+  assert.match(LEARN_JS, /addEventListener\('scroll', check, \{ passive: true \}\)/);
+});
+
+test('signed out, pins are kept on the device and listed on the review page', () => {
+  assert.match(LEARN_JS, /function setLocalPin\(/);
+  assert.match(LEARN_JS, /syncLocalChoices\)\.then\(syncLocalPins\)\.then\(flushOutbox\)/);
+  assert.match(LEARN_JS, /var allPins = shownPins\(\);/);
+});

@@ -245,6 +245,18 @@ async function main() {
     const knownId = await page.locator('.lesson section[data-pin]').first().getAttribute('id');
     await firstKnow.click();
     await shot(page, 'module-midway-section-list', 1280);
+    // Pin a section signed out, with a note: kept on the device, on the review list.
+    await go(page, '/learn/claude-code/prompting/');
+    const anonPinId = await page.locator('.lesson section[data-pin]').nth(1).getAttribute('id');
+    await page.locator(`#${anonPinId} > .pin-btn`).click();
+    await page.locator(`#${anonPinId} .pin-note.is-visible input`).fill('fuzzy on this one');
+    await page.locator(`#${anonPinId} .pin-note.is-visible button`).click();
+    s = await store(page);
+    const devPin = s.local['claude-code'] && s.local['claude-code'].pins && s.local['claude-code'].pins[`prompting#${anonPinId}`];
+    expect(notes, devPin && devPin.note === 'fuzzy on this one', `signed-out pin not kept on the device: ${JSON.stringify(s.local['claude-code'])}`);
+    await go(page, '/learn/review/');
+    expect(notes, await page.locator(`.pin-item a[href$="#${anonPinId}"]`).count() === 1, 'signed-out pin not on the review list');
+    await shot(page, 'review-device-pins', 1280);
     // Skip prompting.
     await go(page, '/learn/claude-code/prompting/');
     await page.click('[data-skip-module]');
@@ -310,6 +322,9 @@ async function main() {
     expect(notes, ens['claude-code'] && ens['claude-code'].baseline, `claude-code baseline not synced: ${JSON.stringify(ens['claude-code'])}`);
     expect(notes, ens['local-audit'] && ens['local-audit'].baseline, `local-audit baseline not synced: ${JSON.stringify(ens['local-audit'])}`);
     expect(notes, ens['local-audit'] && ens['local-audit'].door === 'owner', `door not synced: ${JSON.stringify(ens['local-audit'])}`);
+    const devPinRows = sqlJson(`select p.anchor, p.note from command.course_pins p join command.course_learners l on l.id=p.learner_id where l.email='${anonMail}' and p.anchor='${anonPinId}'`);
+    expect(notes, devPinRows.length === 1 && devPinRows[0].note === 'fuzzy on this one', `signed-out pin not synced: ${JSON.stringify(devPinRows)}`);
+    expect(notes, !(s.local['claude-code'] && s.local['claude-code'].pins && Object.keys(s.local['claude-code'].pins).length), 'device pins not cleared after sync');
     notes.push(...(await finish(page)).map((n) => `after sign-up: ${n}`));
     fs.writeFileSync(path.join(STATE, 'anon-local.json'), localSnap);
 
@@ -325,7 +340,7 @@ async function main() {
     await page.waitForTimeout(600);
     await pins.nth(1).click();
     await page.waitForTimeout(600);
-    const pinRows = sqlJson(`select p.anchor, p.note, p.resolved_at from command.course_pins p join command.course_learners l on l.id=p.learner_id where l.email='${anonMail}' order by p.created_at`);
+    const pinRows = sqlJson(`select p.anchor, p.note, p.resolved_at from command.course_pins p join command.course_learners l on l.id=p.learner_id where l.email='${anonMail}' and p.anchor<>'${anonPinId}' order by p.created_at`);
     expect(notes, pinRows.length === 2 && pinRows[0].note && !pinRows[0].resolved_at && pinRows[1].resolved_at, `pins wrong: ${JSON.stringify(pinRows).slice(0, 300)}`);
     // Stuck on in-progress setup and completed context.
     for (const mod of ['setup', 'context']) {

@@ -784,6 +784,31 @@ describe('skip ahead and the Start here check (Phase 3)', () => {
       ['wrap-up', undefined, { known: ['last-idea'] }],
     ]);
   });
+
+  test('signed-out pins are sent after sign-in with their notes, then cleared from the device', async (t) => {
+    const registryJs = fixtureRegistryJs(t);
+    const storage = {
+      [STORE_KEY]: JSON.stringify({
+        v: 2, token: null, learner: null, enrollments: {}, progress: [], pins: [], outbox: [], lastCourse: FX,
+        local: { [FX]: { door: null, baseline: null, lessons: {}, pins: {
+          'start#first-idea': { lesson: 'start', anchor: 'first-idea', title: 'First idea', note: 'fuzzy', at: 'a' },
+          'gone#x': { lesson: 'gone', anchor: 'x', title: 'Not a module any more', note: '', at: 'a' },
+        } } },
+      }),
+    };
+    const dom = loginDom();
+    const page = bootPage({
+      storage, registryJs, bodyAttrs: { 'data-page': 'home', 'data-course': FX },
+      selectors: { '[data-auth-card]': dom.card },
+      respond: () => ({ status: 200, json: { ok: true, token: 'tok', learner: LEARNER, progress: [], pins: [], enrollments: {} } }),
+    });
+    await settle();
+    dom.login.handlers.submit({ preventDefault() {} });
+    await settle();
+    const sent = page.calls.filter((c) => c.action === 'pin').map((c) => [c.course, c.lesson, c.anchor, c.title, c.note, c.token]);
+    assert.deepEqual(sent, [[FX, 'start', 'first-idea', 'First idea', 'fuzzy', 'tok']]);
+    assert.deepEqual(page.store().local[FX].pins, {});
+  });
 });
 
 describe('the Start here check on the fixture course home, end to end on the device', () => {
@@ -933,6 +958,31 @@ describe('"I know this" on a section', () => {
     assert.equal(knows[0].getAttribute('aria-pressed'), 'false');
     assert.equal(opens[0].hidden, true);
     assert.deepEqual(page.calls.filter((c) => c.action === 'progress').pop().checkpoint, { known: ['s2'] });
+  });
+
+  test('signed out, a pin and its note are kept on this device and undone on a second press', async () => {
+    const one = sectionDom('s1');
+    const page = bootPage({
+      storage: {},
+      bodyAttrs: { 'data-lesson': '04-core-skills', 'data-course': LEGACY },
+      selectorsAll: { '[data-pin]': [one], '.lesson section[data-pin]': [one] },
+      respond: () => okState(),
+    });
+    await settle();
+    const pin = page.created.find((n) => n.title === 'Pin for review later');
+    assert.ok(pin, 'a pin button is made');
+    pin.handlers.click();
+    await settle();
+    const note = page.created.find((n) => n.textContent === 'Save note');
+    const input = page.created.find((n) => n.placeholder && /fuzzy/.test(n.placeholder));
+    input.value = 'still fuzzy';
+    note.handlers.click();
+    const kept = page.store().local[LEGACY].pins['04-core-skills#s1'];
+    assert.deepEqual([kept.lesson, kept.anchor, kept.title, kept.note], ['04-core-skills', 's1', 'Title s1', 'still fuzzy']);
+    assert.equal(page.calls.filter((c) => c.action === 'pin').length, 0, 'nothing sent while signed out');
+    pin.handlers.click();
+    await settle();
+    assert.equal(page.store().local[LEGACY].pins['04-core-skills#s1'], undefined);
   });
 
   test('signed out, known sections are kept on this device', async () => {
