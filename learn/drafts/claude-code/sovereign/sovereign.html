@@ -100,3 +100,90 @@
         <p><strong>Done when</strong> you have found the training setting (or confirmed
         you are on a business plan) and it is set the way you chose.</p>
       </section>
+
+      <section data-pin id="what-it-costs">
+        <h2>What it costs a business</h2>
+        <p>
+          This section has no prices in it on purpose: they change too often. For today's
+          figures, read the official pages for
+          <a href="https://claude.com/pricing" target="_blank" rel="noopener">plans</a>
+          and for
+          <a href="https://platform.claude.com/docs/en/about-claude/pricing" target="_blank" rel="noopener">paying per use</a>.
+          What lasts is how the bills work.
+        </p>
+
+        <h3>Two ways to pay</h3>
+        <ul>
+          <li><strong>A plan per person.</strong> Each person has their own account with a
+            usage allowance that refills over time. Hit the allowance and you wait for it
+            to refill, or turn on extra usage (Anthropic calls these usage credits) with a
+            monthly limit you choose. The bill is steady and easy to predict.</li>
+          <li><strong>Paying per use with an API key.</strong> You sign up on the
+            developer console, and every request is billed by how much text goes in and
+            comes out (measured in <em>tokens</em>, small pieces of words). Quiet months
+            are cheap, busy months are not. There is no allowance to run out of, so the
+            limit is the one you set.</li>
+        </ul>
+
+        <h3>What makes usage jump</h3>
+        <p>Claude does not just read your latest message. With every request it sends the
+        whole conversation so far. That one fact explains most surprises:</p>
+        <ul>
+          <li><strong>Long sessions.</strong> A one-line question in a session open all day
+            still carries the whole day with it. <code>/clear</code> between unrelated
+            tasks is the single best habit for your bill.</li>
+          <li><strong>Large files.</strong> Every file Claude reads joins the conversation
+            and is sent again with each later request.</li>
+          <li><strong>Many agents.</strong> Each helper (subagent) or teammate runs its own
+            conversation and makes its own requests. Five helpers can cost close to five
+            times as much.</li>
+          <li><strong>Things that run while you are away.</strong> A loop, a scheduled
+            task or a long goal keeps sending requests when nobody is watching.</li>
+        </ul>
+
+        <h3>See your usage and set a limit</h3>
+        <ul>
+          <li><strong>Inside Claude Code</strong>, type <code>/usage</code>. On a plan, it
+            shows how much of your allowance is used and what used it.</li>
+          <li><strong>On a personal plan</strong>, extra usage and its monthly spending
+            limit live in your account settings, under <strong>Usage</strong>.</li>
+          <li><strong>On a Team plan</strong>, an admin sets spending limits for the whole
+            organization, a group or one person, in the organization settings.</li>
+          <li><strong>With an API key</strong>, the developer console has a
+            <strong>Spend limits</strong> page where you set a monthly limit for the
+            organization (and a usage page to see where it went). When the limit is
+            reached, requests stop until next month or until you raise it.</li>
+        </ul>
+
+        <h3>Who pays is not who owns</h3>
+        <p>
+          On a Team or Enterprise plan, the business is the customer, and the account has
+          a <strong>Primary Owner</strong> who, in Anthropic's words, manages the account
+          "and all associated data". The person whose card pays the bill is not
+          automatically that person. Make sure the Primary Owner role sits with someone
+          who owns the business, not with a helper or contractor who might leave.
+        </p>
+
+        <h3>Worked example: two people, three choices</h3>
+        <p>Rosa and Dev run a small bakery and both want to use Claude Code: Rosa for the
+        website, Dev for ordering spreadsheets.</p>
+        <ul>
+          <li><strong>One shared login.</strong> Tempting, and not allowed: Anthropic's
+            consumer terms say you may not share your login or let anyone else use your
+            account. It also mixes both people's work in one history, and the account
+            belongs to whoever signed up. Rule this one out.</li>
+          <li><strong>Two seats</strong> (two personal plans, or a small Team plan). Each
+            has their own history and allowance, and the bill is predictable. A Team plan
+            adds the business terms (no training by default) and puts the data under the
+            business's control. Best when both use it most days.</li>
+          <li><strong>One API key with a monthly cap.</strong> Pay only for what you use,
+            with a hard limit you set on the Spend limits page. Best when use is light or
+            comes in bursts. The catch: someone has to watch the usage page, and a long
+            unattended run can reach the cap early in the month.</li>
+        </ul>
+        <p>Rosa and Dev pick two seats on a Team plan, because both use it daily and
+        Dev's spreadsheets hold customer orders. If one of them only used it once a week,
+        a capped API key would be the cheaper fit.</p>
+        <p><strong>Done when</strong> you have run <code>/usage</code> once, and either set
+        a spending limit or decided, for a reason you can say, that you do not need one.</p>
+      </section>
