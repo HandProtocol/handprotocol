@@ -388,12 +388,12 @@ ${footer('lesson', stamps)}`;
 function authCard(course) {
   return `      <div class="auth-card" data-auth-card>
         <div class="auth-card__forms">
-          <div class="auth-card__tabs" role="group" aria-label="Create an account or sign in">
-            <button class="auth-card__tab is-active" data-auth-tab="signup" type="button" aria-pressed="true">Create account</button>
-            <button class="auth-card__tab" data-auth-tab="login" type="button" aria-pressed="false">Sign in</button>
+          <div class="auth-card__tabs" role="tablist" aria-label="Create an account or sign in">
+            <button class="auth-card__tab is-active" id="auth-tab-signup" data-auth-tab="signup" type="button" role="tab" aria-selected="true" aria-controls="auth-panel-signup">Create account</button>
+            <button class="auth-card__tab" id="auth-tab-login" data-auth-tab="login" type="button" role="tab" aria-selected="false" aria-controls="auth-panel-login" tabindex="-1">Sign in</button>
           </div>
 
-          <form data-auth-panel="signup" data-signup-form novalidate>
+          <form id="auth-panel-signup" role="tabpanel" aria-labelledby="auth-tab-signup" data-auth-panel="signup" data-signup-form novalidate>
             <div class="form-error" role="alert"></div>
             <div class="field">
               <label for="su-name">Your name</label>
@@ -425,7 +425,7 @@ function authCard(course) {
             </p>
           </form>
 
-          <form data-auth-panel="login" data-login-form hidden novalidate>
+          <form id="auth-panel-login" role="tabpanel" aria-labelledby="auth-tab-login" data-auth-panel="login" data-login-form hidden novalidate>
             <div class="form-error" role="alert"></div>
             <div class="field">
               <label for="li-email">Email</label>

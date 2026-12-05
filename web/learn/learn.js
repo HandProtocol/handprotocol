@@ -529,19 +529,36 @@
     var card = document.querySelector('[data-auth-card]');
     if (!card) return;
 
-    var tabs = card.querySelectorAll('.auth-card__tab');
+    // The standard tabs pattern: one Tab stop for the pair (the selected
+    // tab), arrow keys, Home and End move between them, and Tab goes on into
+    // the open form.
+    var tabs = Array.prototype.slice.call(card.querySelectorAll('.auth-card__tab'));
     var panels = card.querySelectorAll('[data-auth-panel]');
-    tabs.forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        tabs.forEach(function (t) {
-          t.classList.toggle('is-active', t === tab);
-          t.setAttribute('aria-pressed', t === tab ? 'true' : 'false');
-        });
-        panels.forEach(function (p) {
-          var on = p.getAttribute('data-auth-panel') === tab.getAttribute('data-auth-tab');
-          p.hidden = !on;
-          p.style.display = '';
-        });
+    function selectTab(tab, focus) {
+      tabs.forEach(function (t) {
+        var on = t === tab;
+        t.classList.toggle('is-active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.tabIndex = on ? 0 : -1;
+      });
+      panels.forEach(function (p) {
+        var on = p.getAttribute('data-auth-panel') === tab.getAttribute('data-auth-tab');
+        p.hidden = !on;
+        p.style.display = '';
+      });
+      if (focus) tab.focus();
+    }
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener('click', function () { selectTab(tab, false); });
+      tab.addEventListener('keydown', function (e) {
+        var to = null;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') to = tabs[(i + 1) % tabs.length];
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') to = tabs[(i - 1 + tabs.length) % tabs.length];
+        else if (e.key === 'Home') to = tabs[0];
+        else if (e.key === 'End') to = tabs[tabs.length - 1];
+        if (!to) return;
+        e.preventDefault();
+        selectTab(to, true);
       });
     });
 
@@ -767,7 +784,10 @@
       btn.innerHTML = PIN_SVG;
       btn.setAttribute('aria-label', 'Pin “' + title + '” for review later');
       btn.title = 'Pin for review later';
-      section.appendChild(btn);
+      // Right after the heading it sits beside, so Tab reaches it before
+      // the section's own controls (the order you see).
+      if (heading && heading.parentNode === section) heading.insertAdjacentElement('afterend', btn);
+      else section.appendChild(btn);
 
       var noteWrap = el('div', 'pin-note');
       var noteInput = el('input');
@@ -778,7 +798,8 @@
       noteSave.type = 'button';
       noteWrap.appendChild(noteInput);
       noteWrap.appendChild(noteSave);
-      if (heading) heading.insertAdjacentElement('afterend', noteWrap);
+      if (btn.previousElementSibling === heading) btn.insertAdjacentElement('afterend', noteWrap);
+      else if (heading) heading.insertAdjacentElement('afterend', noteWrap);
 
       function setPinned(pinned) {
         btn.classList.toggle('is-pinned', pinned);

@@ -581,6 +581,55 @@ async function main() {
     await ctx.close();
   });
 
+  await journey('keyboard: tabs pattern and no trap and the stuck dialog keeps focus', async (notes) => {
+    const here = () => ({ tag: document.activeElement.tagName, id: document.activeElement.id,
+      label: (document.activeElement.innerText || document.activeElement.getAttribute('aria-label') || '').trim().slice(0, 40),
+      ring: getComputedStyle(document.activeElement).outlineStyle !== 'none',
+      inDialog: !!document.activeElement.closest('dialog') });
+    for (const width of [1280, 390]) {
+      const ctx = await newCtx(browser, width, ip());
+      const page = await newPage(ctx, `kbd-${width}`);
+      for (const url of ['/learn/', '/learn/claude-code/', '/learn/local-audit/website-basics/', '/learn/review/', '/learn/coach/']) {
+        await go(page, url);
+        const seen = [];
+        for (let i = 0; i < 160; i++) {
+          await page.keyboard.press('Tab');
+          const s = await page.evaluate(here);
+          if (s.tag === 'BODY') break;
+          if (!s.ring) notes.push(`${url} @${width}: no focus ring on ${s.tag} ${s.label}`);
+          seen.push(s);
+        }
+        expect(notes, seen.length > 3 && seen.length < 160, `${url} @${width}: Tab walk did not reach the end (${seen.length} stops)`);
+        const tabStops = seen.filter((s) => /^auth-tab-/.test(s.id)).length;
+        if (await page.locator('[data-auth-card]').count()) expect(notes, tabStops === 1, `${url} @${width}: the auth tabs take ${tabStops} Tab stops, not 1`);
+      }
+      await go(page, '/learn/claude-code/');
+      await page.focus('#auth-tab-signup');
+      await page.keyboard.press('ArrowRight');
+      const sw = await page.evaluate(() => [document.activeElement.id, document.querySelector('#auth-panel-login').hidden, document.querySelector('#auth-tab-login').getAttribute('aria-selected')]);
+      expect(notes, sw[0] === 'auth-tab-login' && sw[1] === false && sw[2] === 'true', `@${width}: ArrowRight did not open Sign in: ${sw}`);
+      await page.keyboard.press('Tab');
+      expect(notes, (await page.evaluate(() => document.activeElement.id)) === 'li-email', `@${width}: Tab from the Sign in tab did not reach its form`);
+      // On a lesson, a section's pin comes straight after its heading.
+      await go(page, '/learn/local-audit/website-basics/');
+      const order = await page.evaluate(() => { const s = document.querySelector('section[data-pin]'); return [...s.children].slice(0, 3).map((c) => c.className || c.tagName); });
+      expect(notes, order[1] === 'pin-btn', `@${width}: pin is not next to its heading: ${order}`);
+      await page.focus('[data-stuck-fab]');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('[data-stuck-modal][open]');
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press('Tab');
+        const s = await page.evaluate(here);
+        if (s.tag !== 'BODY' && !s.inDialog) { notes.push(`@${width}: focus left the open dialog to ${s.tag} ${s.label}`); break; }
+      }
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(200);
+      expect(notes, await page.evaluate(() => document.activeElement.matches('[data-stuck-fab]')), `@${width}: Escape did not return focus to I'm stuck`);
+      notes.push(...(await finish(page)).map((n) => `@${width}: ${n}`));
+      await ctx.close();
+    }
+  });
+
   await browser.close();
   fs.writeFileSync(path.join(STATE, 'browser-results.json'), JSON.stringify(results, null, 2));
   const failed = results.filter((r) => !r.ok).length;

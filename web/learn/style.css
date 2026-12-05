@@ -411,7 +411,7 @@ a:hover { color: var(--color-accent-action-hover); }
 }
 .auth-card__tab:hover { color: var(--color-text); background: var(--color-bg); border-color: var(--color-border); }
 .auth-card__tab:active { transform: scale(0.98); }
-.auth-card__tab.is-active, .auth-card__tab[aria-pressed="true"] {
+.auth-card__tab.is-active, .auth-card__tab[aria-selected="true"] {
   background: var(--color-bg); color: var(--color-text); border-color: var(--color-border-control);
 }
 .field { margin-bottom: var(--space-4); }
