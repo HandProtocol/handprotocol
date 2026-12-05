@@ -323,7 +323,7 @@ window.HAND_LEARN = {
       ],
       "baseline": true,
       "baselineDef": {
-        "intro": "Ten quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+        "intro": "Eleven quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
         "questions": [
           {
             "id": "b1",
@@ -348,15 +348,15 @@ window.HAND_LEARN = {
           {
             "id": "b2",
             "module": "google-business-profile",
-            "text": "Has the business verified its Google Business Profile, and has someone checked its hours and phone number against the truth in the last three months?",
+            "text": "Has the business verified its Google Business Profile?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, to both"
+                "label": "Yes, and I have seen the profile's edit buttons"
               },
               {
                 "value": "b",
-                "label": "No, to one or both"
+                "label": "No, or it is still waiting"
               },
               {
                 "value": "c",
@@ -364,6 +364,26 @@ window.HAND_LEARN = {
               }
             ],
             "knows": "a"
+          },
+          {
+            "id": "b11",
+            "module": "google-business-profile",
+            "text": "A holiday is coming and the business will close early that day. What should happen on its Google profile?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Nothing: people expect holiday hours to differ"
+              },
+              {
+                "value": "b",
+                "label": "Set the hours for that day ahead of time"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
           },
           {
             "id": "b3",
@@ -388,15 +408,15 @@ window.HAND_LEARN = {
           {
             "id": "b4",
             "module": "reviews",
-            "text": "A shop wants to send review requests only to customers who seemed happy. What is that called, and is it allowed?",
+            "text": "A shop wants to send review requests only to customers who seemed happy. Is that allowed?",
             "options": [
               {
                 "value": "a",
-                "label": "Fine, it saves the bad ones for private feedback"
+                "label": "Yes: it saves the unhappy ones for private feedback"
               },
               {
                 "value": "b",
-                "label": "Review gating. Ask everyone with the same link."
+                "label": "No: that is review gating. Ask everyone with the same link."
               },
               {
                 "value": "c",
@@ -488,22 +508,22 @@ window.HAND_LEARN = {
           {
             "id": "b9",
             "module": "run-the-audit",
-            "text": "Have you ever checked how your business, or someone else's, shows up online, and ended with a written list of what to fix?",
+            "text": "An audit finds eighteen things to fix. What do you hand the owner first?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, more than once"
+                "label": "All eighteen, so nothing is hidden"
               },
               {
                 "value": "b",
-                "label": "No, never"
+                "label": "The three most urgent, with the rest kept for after"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b10",

@@ -120,12 +120,23 @@
         </ul>
         <p>
           The fix is that every extra address <strong>redirects</strong> (sends the
-          visitor on) to the one true address, and each page names its own true address
-          in a <strong>canonical tag</strong> (a line in the page's hidden header that
-          says "this is the real address of this page"). A web address that does not
-          exist should show a "page not found" message, not a blank page.
+          visitor on) to the one true address. A web address that does not exist should show a "page not found"
+          message, not a blank page. This is work for whoever builds the site.
         </p>
+        <div data-door="owner">
+          <p>
+            <strong>What to ask for:</strong> "Please make every version of my web
+            address lead to one address, and make a missing page show a page-not-found
+            message." Then type your address with and without <code>www.</code> and check
+            both end up at the same one.
+          </p>
+        </div>
         <div data-door="rep">
+          <p>
+            Use a permanent redirect for each extra address, and have each page name its
+            own true address in a <strong>canonical tag</strong> (a line in the page's hidden header that says
+            "this is the real address of this page").
+          </p>
           <p>
             HAND's baseline treats this as one line: https, canonical tags, no
             <code>/index.html</code> twin, and no indexable preview address (such as
@@ -163,18 +174,25 @@
           fixed format that crawlers read exactly. It is how a page tells Google "this
           is a local business, here are its facts". Nobody sees it on screen.
         </p>
-        <ul>
-          <li>It must hold <strong>true facts only</strong>. No placeholders. No hours
-            or prices that are not real.</li>
-          <li>It must match what the page shows, and what the Business Profile says.</li>
-          <li>It should include links to the business's other profiles (Business
-            Profile, social pages).</li>
-        </ul>
-        <p>
-          The owner does not write this. Whoever builds the site adds it. The owner's
-          part is giving the facts and checking they are right.
-        </p>
+        <div data-door="owner">
+          <p>
+            You do not write this yourself. <strong>What to ask for:</strong> "Please add
+            my business facts as structured data, and send me the list of facts you used
+            so I can check each one is right."
+          </p>
+        </div>
         <div data-door="rep">
+          <ul>
+            <li>It must hold <strong>true facts only</strong>. No placeholders. No hours
+              or prices that are not real.</li>
+            <li>It must match what the page shows, and what the Business Profile says.</li>
+            <li>It should include links to the business's other profiles (Business
+              Profile, social pages).</li>
+          </ul>
+          <p>
+            Whoever builds the site adds it. The owner's part is giving the facts and
+            checking the list you send back.
+          </p>
           <p>
             On HAND engine sites, the facts come from the site config's
             <code>seo</code> block. Record what the owner confirms with
@@ -230,6 +248,13 @@
           searches bring in customers, and Module 08 uses it to tell whether the work paid
           off.
         </p>
+        <p>
+          Bing has the same kind of dashboard, called <strong>Bing Webmaster
+          Tools</strong>, at <a href="https://www.bing.com/webmasters" target="_blank" rel="noopener">bing.com/webmasters</a>.
+          It is optional too. Once Search Console is set up, Bing can import the site
+          from it (choose <strong>Import</strong> on its My Sites page), so there is no
+          second code to paste.
+        </p>
       </section>
 
       <div class="checkpoint" data-checkpoint>
@@ -256,8 +281,8 @@
             <p class="quiz-q__text">3 · The page does not name a city. What do you do?</p>
             <label><input type="radio" name="q3" value="a"> Ask the owner where they work, then put it in the title, copy and data</label>
             <label><input type="radio" name="q3" value="b"> Pick the biggest nearby city</label>
-            <label><input type="radio" name="q3" value="c"> List twenty neighborhoods to be safe</label>
-            <p class="quiz-q__why">A place word is a fact, and an unknown fact is a question for the owner.</p>
+            <label><input type="radio" name="q3" value="c"> Use the town in the business's mailing address</label>
+            <p class="quiz-q__why">A place word is a fact, and an unknown fact is a question for the owner. A mailing address can sit in a different town from where the work happens.</p>
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">4 · What does Search Console give a business owner?</p>

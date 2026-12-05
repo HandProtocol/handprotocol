@@ -95,3 +95,52 @@ describe('checkpoints, baseline and achievements', () => {
     assert.match(read('listings.html'), /<strong>The place\.<\/strong>[\s\S]*<strong>The phone\.<\/strong>[\s\S]*<strong>The email<\/strong>[\s\S]*<strong>How to book:<\/strong>/);
   });
 });
+
+describe('second review: lessons and checkpoints', () => {
+  // Each quiz question of a fragment: its name, right letter and option labels.
+  const quizzes = (html) => [...html.matchAll(/<div class="quiz-q"[^>]*data-correct="([a-z])"[^>]*>([\s\S]*?)<\/div>/g)].map(([, correct, body]) => {
+    const labels = Object.fromEntries([...body.matchAll(/<input type="radio" name="([^"]+)" value="([a-z])">\s*([^<]*)/g)].map(([, , v, t]) => [v, t.trim()]));
+    return { correct, labels, name: (/name="([^"]+)"/.exec(body) || [])[1] };
+  });
+  const FILES = COURSE.modules.map((m) => [m.key, read(`${m.key}.html`)]);
+
+  test('every module has at least four checkpoint questions (a door pair counts once)', () => {
+    for (const [key, html] of FILES) {
+      const names = new Set(quizzes(html).map((q) => q.name.replace(/o$/, '')));
+      assert.ok(names.size >= 4, `${key} has ${names.size}`);
+    }
+  });
+  test('the right answer is not guessable by tone: "ask" or "not sure" is right in at most a quarter, and the letters spread', () => {
+    const all = FILES.flatMap(([, html]) => quizzes(html));
+    const careful = all.filter((q) => /\b(ask|not sure|find out)\b/i.test(q.labels[q.correct] || ''));
+    assert.ok(careful.length <= all.length / 4, `${careful.length} of ${all.length}`);
+    // At least one question where asking again is the wrong answer: the fact is already confirmed.
+    assert.ok(all.some((q) => q.correct !== 'a' && /^Ask the owner (again|to confirm)/.test(q.labels.a || '')));
+    for (const letter of ['a', 'b', 'c']) assert.ok(all.filter((q) => q.correct === letter).length >= all.length / 5, letter);
+  });
+  test('Module 05 teaches Bing Webmaster Tools, so Module 06 can point back to it', () => {
+    assert.match(read('seo-basics.html'), /Bing Webmaster\s+Tools/);
+    assert.match(read('listings.html'), /Module 05 shows both/);
+  });
+  test('the owner is asked to request canonical tags and structured data, not taught to write them', () => {
+    const owner = doorText(mod('seo-basics'), 'owner');
+    assert.doesNotMatch(owner, /canonical/i);
+    assert.doesNotMatch(owner, /It must hold true facts only/);
+    assert.equal((owner.match(/What to ask for:/g) || []).length, 2);
+    assert.match(doorText(mod('seo-basics'), 'rep'), /canonical tag/);
+  });
+  test('the rep has words for the commonest gap: few or old reviews', () => {
+    assert.match(doorText(mod('audit-to-action'), 'rep'), /You have 6 reviews, and the newest is from last spring/);
+  });
+  test('baseline: one question each; the profile module needs a status and a knowledge answer to be skipped', () => {
+    const b = JSON.parse(read('baseline.json'));
+    for (const q of b.questions) assert.doesNotMatch(q.text, /, and (has|have|is|are|does|do) /i, q.id);
+    for (const q of b.questions) assert.ok(!q.options.some((o) => /to both|one or both/i.test(o.label)), q.id);
+    const gbp = b.questions.filter((q) => q.module === 'google-business-profile');
+    assert.equal(gbp.length, 2);
+    assert.ok(gbp.some((q) => !/^(Has|Have|Do|Does|Is) (the|you)/.test(q.text)), 'one checks what the learner knows');
+    const plan = core.scoreBaseline({ modules: COURSE.modules.map((m) => m.key), questions: b.questions }, { b2: 'a', b11: 'a' });
+    assert.ok(!plan.known.includes('google-business-profile'), 'a confident yes alone does not skip the module');
+    assert.ok(core.scoreBaseline({ modules: COURSE.modules.map((m) => m.key), questions: b.questions }, { b2: 'a', b11: 'b' }).known.includes('google-business-profile'));
+  });
+});
