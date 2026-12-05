@@ -1909,12 +1909,12 @@ window.HAND_LEARN = {
         "name": "Codex",
         "steps": [
           {
-            "text": "On a Mac or Linux, paste this in a terminal. It saves your code and connects HAND Learn to Codex.",
-            "copy": "for f in ~/.zshrc ~/.bashrc; do echo 'export HAND_LEARN_TOKEN=\"{token}\"' >> \"$f\"; done; export HAND_LEARN_TOKEN=\"{token}\"; codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN"
+            "text": "On a Mac or Linux, paste this in a terminal, then paste your code when asked. It is kept in ~/.config/hand-learn/env, which only you can read, and never in shell history. To remove it, delete that file.",
+            "copy": "printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs HAND_LEARN_TOKEN; echo; mkdir -p ~/.config/hand-learn; (umask 077; printf \"export HAND_LEARN_TOKEN='%s'\\n\" \"$HAND_LEARN_TOKEN\" > ~/.config/hand-learn/env); export HAND_LEARN_TOKEN; for f in ~/.zshrc ~/.bashrc; do grep -qs hand-learn/env \"$f\" || echo '[ -f ~/.config/hand-learn/env ] && . ~/.config/hand-learn/env' >> \"$f\"; done; codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN"
           },
           {
-            "text": "On Windows, paste this in PowerShell instead. It does the same.",
-            "copy": "[Environment]::SetEnvironmentVariable(\"HAND_LEARN_TOKEN\", \"{token}\", \"User\"); $env:HAND_LEARN_TOKEN = \"{token}\"; codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN"
+            "text": "On Windows, paste this in PowerShell instead, then paste your code when asked. It is kept in your Windows user variable HAND_LEARN_TOKEN. To remove it: [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $null, 'User')",
+            "copy": "$t = Read-Host 'Paste your HAND Learn code'; [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN"
           },
           {
             "text": "Go to your project folder. On a Mac or Linux, paste this to add the coach notes to AGENTS.md there. Run it once.",
@@ -1939,8 +1939,12 @@ window.HAND_LEARN = {
         "name": "Gemini CLI",
         "steps": [
           {
-            "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It connects HAND Learn to Gemini CLI with your code.",
-            "copy": "gemini mcp add --scope user --transport http --header \"Authorization: Bearer {token}\" hand-learn {endpoint}"
+            "text": "On a Mac or Linux, paste this in a terminal, then paste your code when asked. It is kept in ~/.config/hand-learn/env, which only you can read, and never in shell history. To remove it, delete that file.",
+            "copy": "printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs HAND_LEARN_TOKEN; echo; mkdir -p ~/.config/hand-learn; (umask 077; printf \"export HAND_LEARN_TOKEN='%s'\\n\" \"$HAND_LEARN_TOKEN\" > ~/.config/hand-learn/env); export HAND_LEARN_TOKEN; for f in ~/.zshrc ~/.bashrc; do grep -qs hand-learn/env \"$f\" || echo '[ -f ~/.config/hand-learn/env ] && . ~/.config/hand-learn/env' >> \"$f\"; done; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn {endpoint}"
+          },
+          {
+            "text": "On Windows, paste this in PowerShell instead, then paste your code when asked. It is kept in your Windows user variable HAND_LEARN_TOKEN. To remove it: [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $null, 'User')",
+            "copy": "$t = Read-Host 'Paste your HAND Learn code'; [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn {endpoint}"
           },
           {
             "text": "Go to your project folder. On a Mac or Linux, paste this to add the coach notes to GEMINI.md there. Run it once.",

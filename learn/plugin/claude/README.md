@@ -57,6 +57,8 @@ If you only want the course tools, without the coach skill, this one command con
 claude mcp add --transport http hand-learn https://handprotocol.org/.netlify/functions/learn-mcp --header "Authorization: Bearer YOUR_CODE"
 ```
 
+The code also lands in your shell history this way. To remove it later: `claude mcp remove hand-learn`, then press **Revoke** next to the agent on your course home.
+
 ## For HAND
 
 - The coach text is made from `learn/plugin/coach.md`. Edit that file, then run `node learn/scripts/build-coach.mjs`. A test fails if the copies are out of date.

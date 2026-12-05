@@ -197,7 +197,7 @@ describe('one endpoint, no secrets', () => {
     assert.doesNotMatch(read(SETUP), /learn-mcp/);
   });
   test('no token and no fixed Authorization value anywhere', () => {
-    const placeholders = ['${user_config.learn_token}', '${HAND_LEARN_TOKEN}', 'YOUR_CODE', '{token}'];
+    const placeholders = ['${user_config.learn_token}', '${HAND_LEARN_TOKEN}', '$HAND_LEARN_TOKEN', 'YOUR_CODE', '{token}'];
     for (const f of [...ALL_FILES, SETUP]) {
       const text = read(f);
       assert.doesNotMatch(text, /hl_[A-Za-z0-9_-]{20,}/, f);
@@ -258,7 +258,14 @@ describe('the connect card', () => {
         for (const [, ph] of `${s.text} ${s.copy}`.matchAll(/\{([^}]*)\}/g)) assert.ok(['endpoint', 'token'].includes(ph), ph);
       }
       assert.equal(a.steps[a.steps.length - 1].copy, 'Start my HAND Learn course', a.key);
-      assert.ok(a.steps.some((s) => s.copy.includes('{token}')), `${a.key} never uses the code`);
+      // Claude Code takes the code in its own secure box; Codex and Gemini CLI
+      // steps ask for it at a hidden prompt, so it is never inside a pasted
+      // command (shell history) and never in their settings.
+      if (a.key === 'claude-code') assert.ok(a.steps.some((s) => s.copy === '{token}'), `${a.key} never uses the code`);
+      else {
+        assert.ok(a.steps.every((s) => !s.copy.includes('{token}')), `${a.key}: the code is never in a pasted command`);
+        assert.ok(a.steps.some((s) => /read -rs HAND_LEARN_TOKEN/.test(s.copy)) && a.steps.some((s) => /Read-Host/.test(s.copy)), a.key);
+      }
     }
   });
   test('Claude Code steps install this plugin from this repository', () => {
@@ -279,10 +286,23 @@ describe('the connect card', () => {
     assert.equal(adds.length, 2);
     for (const c of adds) {
       assert.ok(c.endsWith('codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN'), c);
-      assert.ok(c.includes('HAND_LEARN_TOKEN') && c.includes('{token}'));
+      assert.ok(!c.includes('{token}'));
     }
     const gemini = setup.find((a) => a.key === 'gemini-cli').steps.map((s) => s.copy);
-    assert.ok(gemini.includes('gemini mcp add --scope user --transport http --header "Authorization: Bearer {token}" hand-learn {endpoint}'));
+    const gAdds = gemini.filter((c) => c.includes('gemini mcp add'));
+    assert.equal(gAdds.length, 2);
+    // Single quotes: the shell leaves $HAND_LEARN_TOKEN alone, Gemini CLI fills it in from the environment.
+    for (const c of gAdds) assert.ok(c.endsWith("gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn {endpoint}"), c);
+  });
+  test('the Mac and Linux step keeps the code in a file only the learner can read, loaded once from each shell file', () => {
+    for (const key of ['codex', 'gemini-cli']) {
+      const step = setup.find((a) => a.key === key).steps[0];
+      assert.match(step.copy, /\(umask 077; printf .*> ~\/\.config\/hand-learn\/env\)/);
+      assert.match(step.copy, /grep -qs hand-learn\/env "\$f" \|\|/);
+      assert.match(step.text, /~\/\.config\/hand-learn\/env/);
+      assert.match(step.text, /To remove it/);
+      assert.match(setup.find((a) => a.key === key).steps[1].text, /To remove it/);
+    }
   });
   test('every file the card or a README downloads is in the repository', () => {
     let seen = 0;
