@@ -1770,19 +1770,19 @@ window.HAND_LEARN = {
             },
             {
               "id": "be-specific",
-              "title": "Skill 1 · Be specific about the outcome"
+              "title": "Move 1 · Be specific about the outcome"
             },
             {
               "id": "small-steps",
-              "title": "Skill 2 · One thing at a time"
+              "title": "Move 2 · One thing at a time"
             },
             {
               "id": "plan-mode",
-              "title": "Skill 3 · Plan mode for anything big"
+              "title": "Move 3 · Plan mode for anything big"
             },
             {
               "id": "permission-modes",
-              "title": "Skill 4 · Know your permission modes"
+              "title": "Move 4 · Know your permission modes"
             },
             {
               "id": "steer-and-input",
