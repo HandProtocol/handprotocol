@@ -1,0 +1,10 @@
+# HAND Learn for Codex. Add this to ~/.codex/config.toml, or run the one
+# command in README.md, which writes the same thing for you.
+# Your code stays in the HAND_LEARN_TOKEN environment variable, never in this file.
+
+[mcp_servers.hand_learn]
+url = "https://handprotocol.org/.netlify/functions/learn-mcp"
+bearer_token_env_var = "HAND_LEARN_TOKEN"
+startup_timeout_sec = 20
+tool_timeout_sec = 60
+enabled = true
