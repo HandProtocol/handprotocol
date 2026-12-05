@@ -750,6 +750,59 @@ describe('skip ahead and the Start here check (Phase 3)', () => {
   });
 });
 
+describe('the Start here check on the fixture course home, end to end on the device', () => {
+  const FX = FIXTURE_COURSE.key;
+  test('scores the answers, saves on this device, shows one start and marks known modules on the map', async (t) => {
+    const radios = [['b1', 'a', true], ['b1', 'b', false], ['b2', 'yes', false], ['b2', 'no', true]]
+      .map(([name, value, checked]) => ({ name, value, checked, focus() {} }));
+    const submit = stubEl();
+    const form = stubEl({
+      hidden: true,
+      querySelectorAll: (sel) => (sel === 'input[type=radio]' ? radios : []),
+      querySelector: (sel) => (sel === 'button[type=submit]' ? submit : sel === 'input' ? radios[0] : null),
+    });
+    const startBtn = stubEl();
+    const result = stubEl();
+    const box = stubEl({
+      querySelector: (sel) => ({ '[data-baseline-start]': startBtn, '[data-baseline-form]': form, '[data-baseline-result]': result })[sel] || null,
+    });
+    const cards = FIXTURE_COURSE.modules.map((m) => {
+      const state = stubEl();
+      const card = stubEl({ querySelector: (sel) => (sel === '.module-card__state' ? state : null) });
+      card.setAttribute('data-lesson', m.key);
+      card.setAttribute('href', `/learn/${FX}/${m.key}/`);
+      return { card, state };
+    });
+    const page = bootPage({
+      storage: {},
+      registryJs: buildOutputs(fixtureRoot(t)).get('web/learn/registry.js'),
+      bodyAttrs: { 'data-page': 'home', 'data-course': FX },
+      selectors: { '[data-baseline]': box },
+      selectorsAll: { '.module-card[data-lesson]': cards.map((c) => c.card) },
+      respond: () => okState(),
+    });
+    await settle();
+    startBtn.handlers.click();
+    assert.equal(form.hidden, false);
+    assert.equal(startBtn.getAttribute('aria-expanded'), 'true');
+    form.handlers.submit({ preventDefault() {} });
+    await settle();
+    const local = page.store().local[FX];
+    assert.deepEqual(local.baseline, { answers: { b1: 'a', b2: 'no' }, known: ['start'], start: 'wrap-up' });
+    assert.equal(page.calls.length, 0, 'signed out: nothing sent yet');
+    assert.equal(result.hidden, false);
+    const texts = page.created.map((n) => n.textContent);
+    assert.ok(texts.includes('Start with Module 01 · Wrap up →'));
+    assert.ok(texts.includes('You likely know this'));
+    assert.ok(texts.includes('Start here'));
+    assert.ok(texts.includes('Redo the check'));
+    // The map: "start" is known and offers test-out, so it links to its checkpoint.
+    assert.equal(cards[0].state.textContent, 'You likely know this: try the checkpoint');
+    assert.equal(cards[0].card.getAttribute('href'), `/learn/${FX}/start/#checkpoint`);
+    assert.ok(!cards[0].card.classList.has('is-complete') && !cards[0].card.classList.has('is-skipped'), 'never marks anything by itself');
+  });
+});
+
 describe('"I know this" on a section', () => {
   function sectionDom(id) {
     const heading = stubEl({ textContent: `Title ${id}` });
