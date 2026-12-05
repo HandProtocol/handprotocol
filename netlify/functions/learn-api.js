@@ -26,8 +26,9 @@
 //   ALERTS_TOPIC_ID, ACTIVITY_TOPIC_ID             — optional pings (best effort)
 //   RESEND_API_KEY, EMAIL_FROM                     — optional welcome email
 //   LEARN_EMAIL_DAILY_CAP                          — optional; Learn's own daily email
-//                                                    budget (default 60), taken before
-//                                                    the site-wide EMAIL_DAILY_CAP
+//                                                    budget (default 30), taken before
+//                                                    the site-wide EMAIL_DAILY_CAP and
+//                                                    never more than 60% of it
 //   LEARN_SIGNUP_OPS_EMAIL                         — optional; any value turns on the ops
 //                                                    copy of each sign-up email (default
 //                                                    off: the Telegram alert says it)

@@ -9,7 +9,7 @@
 
 const crypto = require('crypto');
 const { notify, escapeHtml } = require('./_telegram.js');
-const { sendEmail } = require('./_email.js');
+const { sendEmail, dailyCap: siteEmailCap } = require('./_email.js');
 const { take, hashKey } = require('./_ratelimit.js');
 // Shared pure rules (status, checkpoint merge); the browser loads the same file.
 const core = require('../../learn/lib/core.js');
@@ -455,13 +455,24 @@ function greetingName(value) {
 }
 
 // Learn's own daily email budget, taken before the site-wide one in
-// _email.js, so sign-ups can never spend the budget the rest of
-// handprotocol.org mails from. Fail closed: no counter, no email (the
-// sign-up itself still succeeds).
-const LEARN_EMAIL_DEFAULT_CAP = 60;
+// _email.js (EMAIL_DAILY_CAP, default 50), and every Learn email counts
+// against both. Learn may use at most LEARN_EMAIL_SHARE of the site cap
+// (30 of 50), whatever LEARN_EMAIL_DAILY_CAP says, so the rest of
+// handprotocol.org always keeps the other part. Fail closed: no counter, no
+// email (the sign-up itself still succeeds and says no email is coming).
+const LEARN_EMAIL_DEFAULT_CAP = 30;
+const LEARN_EMAIL_SHARE = 0.6;
+let warnedEmailCap = false;
 function learnEmailCap() {
   const n = Number.parseInt(env('LEARN_EMAIL_DAILY_CAP'), 10);
-  return Number.isFinite(n) && n >= 0 ? n : LEARN_EMAIL_DEFAULT_CAP;
+  const asked = Number.isFinite(n) && n >= 0 ? n : LEARN_EMAIL_DEFAULT_CAP;
+  const most = Math.floor(siteEmailCap() * LEARN_EMAIL_SHARE);
+  if (asked > most && !warnedEmailCap) {
+    warnedEmailCap = true;
+    console.warn(`learn-api: Learn's email budget is held at ${most} a day (${LEARN_EMAIL_SHARE * 100}% of the site's ` +
+      `EMAIL_DAILY_CAP), below LEARN_EMAIL_DAILY_CAP=${asked}, so other HAND forms keep their share.`);
+  }
+  return Math.min(asked, most);
 }
 
 async function sendLearnEmail(message) {

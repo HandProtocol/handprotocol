@@ -148,3 +148,45 @@ describe('item 1: request size and a linear passcode check', () => {
     assert.equal(res.statusCode, 401);
   });
 });
+
+describe('item 2: Learn may use only its share of the site email budget', () => {
+  // The site cap at its default (50), counted like command.rate_take.
+  const SITE_DEFAULT = { EMAIL_DAILY_CAP: undefined, LEARN_EMAIL_DAILY_CAP: undefined };
+
+  test('both caps at their defaults: 30 welcome emails at most, and another HAND form can still send 20', async (t) => {
+    const h = withApi(t, { env: SITE_DEFAULT });
+    useStore(h);
+    let sent = 0;
+    for (let i = 0; i < 55; i++) {
+      const r = await signupAt(h, `2001:db8:${(i + 1).toString(16)}::1`);
+      assert.equal(r.status, 200, `sign-up ${i + 1} still works`);
+      if (r.json.welcome_email === 'sent') sent++;
+    }
+    assert.equal(sent, 30);
+    assert.equal(h.backend.emails.length, 30);
+    const emailLib = loadCjs(path.join(REPO, 'netlify/functions/_email.js'));
+    for (let i = 0; i < 20; i++) {
+      const other = await emailLib.sendEmail({ to: 'ops-test@handprotocol.org', subject: `another form ${i}`, text: 'x' });
+      assert.deepEqual(other, { ok: true }, `other send ${i + 1}`);
+    }
+    const over = await emailLib.sendEmail({ to: 'ops-test@handprotocol.org', subject: 'one too many', text: 'x' });
+    assert.equal(over.reason, 'email-daily-cap', 'the site cap itself is unchanged (50)');
+  });
+
+  test('LEARN_EMAIL_DAILY_CAP above the share is held to 60% of the site cap, with one warning', async (t) => {
+    const h = withApi(t, { env: { EMAIL_DAILY_CAP: undefined, LEARN_EMAIL_DAILY_CAP: '100' } });
+    await signupAt(h, '198.51.100.30');
+    await signupAt(h, '198.51.100.31');
+    assert.equal(h.backend.rateCalls.find((c) => c.bucket === 'email:learn').limit, 30);
+    assert.equal(h.logs.filter(([, m]) => /email budget is held at 30/.test(m)).length, 1);
+    const h2 = withApi(t, { env: { EMAIL_DAILY_CAP: '10', LEARN_EMAIL_DAILY_CAP: undefined } });
+    await signupAt(h2, '198.51.100.32');
+    assert.equal(h2.backend.rateCalls.find((c) => c.bucket === 'email:learn').limit, 6, 'a smaller site cap shrinks Learn\'s share');
+  });
+
+  test('a lower LEARN_EMAIL_DAILY_CAP is kept as set', async (t) => {
+    const h = withApi(t, { env: { EMAIL_DAILY_CAP: undefined, LEARN_EMAIL_DAILY_CAP: '5' } });
+    await signupAt(h, '198.51.100.33');
+    assert.equal(h.backend.rateCalls.find((c) => c.bucket === 'email:learn').limit, 5);
+  });
+});
