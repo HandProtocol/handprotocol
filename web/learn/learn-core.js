@@ -352,7 +352,8 @@
   //     pins: [{ course_key, lesson_key, anchor, title, note, created_at, resolved_at }],
   //     local: { <course>: { door, baseline, lessons: { <key>: { status, checkpoint, at } } } },
   //     outbox: [{ action, learner_id, data: { course, lesson, ... }, at }],
-  //     lastCourse }
+  //     lastCourse,
+  //     remapped?: { <retired course>: <course it was folded into> } }
   // progress, pins and enrollments mirror the server; local is what was done
   // signed out on this device; outbox holds signed-in writes not yet confirmed.
 
@@ -437,6 +438,7 @@
     if (isPlainObject(s.local)) out.local = s.local;
     if (Array.isArray(s.outbox)) out.outbox = s.outbox;
     if (typeof s.lastCourse === 'string' && s.lastCourse) out.lastCourse = s.lastCourse;
+    if (isPlainObject(s.remapped)) out.remapped = s.remapped;
     return out;
   }
 
@@ -703,6 +705,153 @@
     return out;
   }
 
+  // ------------------------------------------------------- legacy course --
+  // A rebuilt course can replace an older one (registry `legacy` block:
+  // { course, lessons: { <old lesson>: <module> }, anchors: { <section id>: <module> } }).
+  // Several old lessons may fold into one module. Migration 065 applies the
+  // same rule in SQL; learn/tests/legacy-remap.test.mjs keeps the two equal.
+
+  // How many old lessons fold into each module: { <module>: n }.
+  function legacySourceCounts(legacy) {
+    var out = {};
+    var lessons = legacy && isPlainObject(legacy.lessons) ? legacy.lessons : {};
+    for (var k in lessons) {
+      if (Object.prototype.hasOwnProperty.call(lessons, k)) out[lessons[k]] = (out[lessons[k]] || 0) + 1;
+    }
+    return out;
+  }
+
+  // One module's status from the statuses of the old rows that fold into it
+  // (one per old lesson that has a row).
+  //   statuses     list of stored statuses
+  //   sourceCount  how many old lessons fold into the module
+  // stuck if any is stuck; else complete only when every old lesson is
+  // complete; else skipped when every old lesson has a row and each is
+  // complete or skipped; else in_progress. No rows: null (no row is made).
+  function mergeLegacyStatuses(statuses, sourceCount) {
+    var list = [];
+    for (var i = 0; i < (Array.isArray(statuses) ? statuses.length : 0); i++) {
+      if (isStatus(statuses[i])) list.push(statuses[i]);
+    }
+    if (!list.length) return null;
+    var complete = 0;
+    var settled = 0;
+    for (var j = 0; j < list.length; j++) {
+      if (list[j] === 'stuck') return 'stuck';
+      if (list[j] === 'complete') complete++;
+      if (list[j] === 'complete' || list[j] === 'skipped') settled++;
+    }
+    if (complete === sourceCount) return 'complete';
+    if (list.length === sourceCount && settled === list.length) return 'skipped';
+    return 'in_progress';
+  }
+
+  // On-device progress of the old course, folded into the course that
+  // replaced it. Pure: returns a new `local`; the old course's entry is kept
+  // (a rollback still finds it) and nothing already saved for the new
+  // course is overwritten. Known sections follow the anchor map, but only
+  // into a module this fold makes an entry for: a moved section alone never
+  // starts a module.
+  //   local         store.local
+  //   legacy        the replacing course's legacy block
+  //   sourceCounts  legacySourceCounts(legacy)
+  //   courseKey     the replacing course
+  function remapLocal(local, legacy, sourceCounts, courseKey) {
+    var out = {};
+    var k;
+    var src = isPlainObject(local) ? local : {};
+    for (k in src) if (Object.prototype.hasOwnProperty.call(src, k)) out[k] = src[k];
+    if (!legacy || !isPlainObject(legacy.lessons) || !courseKey) return out;
+    var old = isPlainObject(src[legacy.course]) && isPlainObject(src[legacy.course].lessons)
+      ? src[legacy.course].lessons : null;
+    if (!old) return out;
+    var anchors = isPlainObject(legacy.anchors) ? legacy.anchors : {};
+    var groups = {};
+    var known = {};
+    for (k in old) {
+      if (!Object.prototype.hasOwnProperty.call(old, k)) continue;
+      var mod = legacy.lessons[k];
+      var entry = old[k];
+      if (!mod || !isPlainObject(entry) || !isStatus(entry.status)) continue;
+      var g = groups[mod] || (groups[mod] = { statuses: [], at: null });
+      g.statuses.push(entry.status);
+      if (typeof entry.at === 'string' && (!g.at || entry.at > g.at)) g.at = entry.at;
+      var list = isPlainObject(entry.checkpoint) ? anchorList(entry.checkpoint.known) : [];
+      for (var i = 0; i < list.length; i++) {
+        var to = Object.prototype.hasOwnProperty.call(anchors, list[i]) ? anchors[list[i]] : mod;
+        known[to] = mergeKnown(known[to], [list[i]]);
+      }
+    }
+    var prev = isPlainObject(src[courseKey]) ? src[courseKey] : null;
+    var next = { door: prev ? prev.door || null : null, baseline: prev ? prev.baseline || null : null, lessons: {} };
+    if (prev) for (k in prev) if (Object.prototype.hasOwnProperty.call(prev, k) && k !== 'lessons') next[k] = prev[k];
+    var have = prev && isPlainObject(prev.lessons) ? prev.lessons : {};
+    for (k in have) if (Object.prototype.hasOwnProperty.call(have, k)) next.lessons[k] = have[k];
+    var added = false;
+    for (var m in groups) {
+      if (!Object.prototype.hasOwnProperty.call(groups, m) || next.lessons[m]) continue;
+      var status = mergeLegacyStatuses(groups[m].statuses, sourceCounts && sourceCounts[m] || 0);
+      if (!status) continue;
+      next.lessons[m] = { status: status, checkpoint: known[m] && known[m].length ? { known: known[m] } : null, at: groups[m].at };
+      added = true;
+    }
+    if (added) out[courseKey] = next;
+    return out;
+  }
+
+  // Where a lesson page should send the browser instead, or null to stay.
+  //   reg   window.HAND_LEARN (courses with modules[].url and sections, legacy, retired)
+  //   page  { course: data-course or null, lesson: data-lesson, hash: location.hash
+  //           without '#', onPage: function (id) -> true when the id is on this page }
+  // A page of a retired course (a cached old page) goes to the module its
+  // lesson (or its section) moved to. On a live course's page, a hash that
+  // names a section of another module of the same course goes there.
+  function legacyHop(reg, page) {
+    if (!reg || !Array.isArray(reg.courses) || !page || !page.lesson) return null;
+    var hash = typeof page.hash === 'string' ? page.hash.replace(/^#/, '') : '';
+    var courses = reg.courses;
+    var retired = Array.isArray(reg.retired) ? reg.retired : [];
+    function find(key) {
+      for (var i = 0; i < courses.length; i++) if (courses[i].key === key) return courses[i];
+      return null;
+    }
+    function moduleOf(course, key) {
+      for (var i = 0; i < course.modules.length; i++) if (course.modules[i].key === key) return course.modules[i];
+      return null;
+    }
+    function urlFor(course, key) {
+      var m = moduleOf(course, key);
+      return m ? m.url + (hash ? '#' + hash : '') : null;
+    }
+    var here = page.course ? find(page.course) : null;
+    if (!here || retired.indexOf(page.course) !== -1) {
+      // An old page: data-course names a retired course, or there is no
+      // data-course and the lesson is an old lesson key.
+      for (var c = 0; c < courses.length; c++) {
+        var L = courses[c].legacy;
+        if (!L || retired.indexOf(L.course) === -1 || !isPlainObject(L.lessons)) continue;
+        if (page.course && page.course !== L.course) continue;
+        if (!Object.prototype.hasOwnProperty.call(L.lessons, page.lesson)) continue;
+        var anchors = isPlainObject(L.anchors) ? L.anchors : {};
+        var to = hash && Object.prototype.hasOwnProperty.call(anchors, hash) ? anchors[hash] : L.lessons[page.lesson];
+        return urlFor(courses[c], to);
+      }
+      return null;
+    }
+    if (!hash || (page.onPage && page.onPage(hash))) return null;
+    var mine = moduleOf(here, page.lesson);
+    if (!mine) return null;
+    for (var s = 0; s < (mine.sections || []).length; s++) if (mine.sections[s].id === hash) return null;
+    for (var j = 0; j < here.modules.length; j++) {
+      var other = here.modules[j];
+      if (other.key === page.lesson) continue;
+      for (var t = 0; t < (other.sections || []).length; t++) {
+        if (other.sections[t].id === hash) return other.url + '#' + hash;
+      }
+    }
+    return null;
+  }
+
   return {
     STATUSES: STATUSES,
     CHECKPOINT_KEYS: CHECKPOINT_KEYS,
@@ -737,6 +886,10 @@
     scoreBaseline: scoreBaseline,
     baselinePlan: baselinePlan,
     baselineSummary: baselineSummary,
-    pendingChoices: pendingChoices
+    pendingChoices: pendingChoices,
+    legacySourceCounts: legacySourceCounts,
+    mergeLegacyStatuses: mergeLegacyStatuses,
+    remapLocal: remapLocal,
+    legacyHop: legacyHop
   };
 });
