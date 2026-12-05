@@ -264,7 +264,7 @@ describe('the connect card', () => {
       if (a.key === 'claude-code') assert.ok(a.steps.some((s) => s.copy === '{token}'), `${a.key} never uses the code`);
       else {
         assert.ok(a.steps.every((s) => !s.copy.includes('{token}')), `${a.key}: the code is never in a pasted command`);
-        assert.ok(a.steps.some((s) => /read -rs HAND_LEARN_TOKEN/.test(s.copy)) && a.steps.some((s) => /Read-Host/.test(s.copy)), a.key);
+        assert.ok(a.steps.some((s) => /read -rs t;/.test(s.copy)) && a.steps.some((s) => /Read-Host/.test(s.copy)), a.key);
       }
     }
   });
@@ -295,11 +295,15 @@ describe('the connect card', () => {
     // Single quotes: the shell leaves $HAND_LEARN_TOKEN alone, Gemini CLI fills it in from the environment.
     for (const c of gAdds) assert.ok(/gemini mcp add --scope user --transport http --header 'Authorization: Bearer \$HAND_LEARN_TOKEN' hand-learn \{endpoint\}(;| \}) else /.test(c), c);
   });
-  test('the Mac and Linux step keeps the code in a file only the learner can read, loaded once from each shell file', () => {
+  test('the Mac and Linux step keeps the code in a file only the learner can read, loaded only by the agent, added once to each shell file', () => {
     for (const key of ['codex', 'gemini-cli']) {
       const step = setup.find((a) => a.key === key).steps[0];
-      assert.match(step.copy, /\(umask 077; printf .*> ~\/\.config\/hand-learn\/env\)/);
-      assert.match(step.copy, /grep -qs hand-learn\/env "\$f" \|\|/);
+      const tool = key === 'codex' ? 'codex' : 'gemini';
+      assert.ok(step.copy.includes('d=~/.config/hand-learn; mkdir -p "$d"; chmod 700 "$d"; (umask 077; printf'), key);
+      assert.ok(step.copy.includes('> "$d/env"); chmod 600 "$d/env";'), key);
+      assert.ok(step.copy.includes(`l='${tool}() { ( . ~/.config/hand-learn/env && command ${tool} "$@" ); } # hand-learn ${tool}'`), key);
+      assert.ok(step.copy.includes('grep -qsxF "$l" "$f" || echo "$l" >> "$f"'), key);
+      assert.ok(!/export HAND_LEARN_TOKEN;/.test(step.copy), 'the code is not exported into the shell');
       assert.match(step.text, /~\/\.config\/hand-learn\/env/);
       assert.match(step.text, /To remove it/);
       assert.match(setup.find((a) => a.key === key).steps[1].text, /To remove it/);

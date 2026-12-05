@@ -13,10 +13,10 @@ These steps use only what the Gemini CLI docs describe. Start Gemini CLI from a 
    On a Mac or Linux, paste this in a terminal, then paste your code when it asks (nothing shows as you paste):
 
    ```
-   printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs HAND_LEARN_TOKEN; echo; if printf '%s' "$HAND_LEARN_TOKEN" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then mkdir -p ~/.config/hand-learn; (umask 077; printf "export HAND_LEARN_TOKEN='%s'\n" "$HAND_LEARN_TOKEN" > ~/.config/hand-learn/env); export HAND_LEARN_TOKEN; for f in ~/.zshrc ~/.bashrc; do grep -qs hand-learn/env "$f" || echo '[ -f ~/.config/hand-learn/env ] && . ~/.config/hand-learn/env' >> "$f"; done; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn https://handprotocol.org/.netlify/functions/learn-mcp; else unset HAND_LEARN_TOKEN; echo 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi
+   printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs t; echo; if printf '%s' "$t" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then d=~/.config/hand-learn; mkdir -p "$d"; chmod 700 "$d"; (umask 077; printf "export HAND_LEARN_TOKEN='%s'\n" "$t" > "$d/env"); chmod 600 "$d/env"; l='gemini() { ( . ~/.config/hand-learn/env && command gemini "$@" ); } # hand-learn gemini'; eval "$l"; for f in ~/.zshrc ~/.bashrc; do grep -qsxF "$l" "$f" || echo "$l" >> "$f"; done; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn https://handprotocol.org/.netlify/functions/learn-mcp; else echo 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi; unset t
    ```
 
-   It keeps the code in `~/.config/hand-learn/env`, a file only you can read, and adds one line to `~/.zshrc` and `~/.bashrc` that loads it in new terminal windows.
+   It keeps the code in `~/.config/hand-learn/env`, a file only you can read, and adds one line to `~/.zshrc` and `~/.bashrc` so that only `gemini` loads it when it starts (the code is not put into every program your terminal runs).
 
    On Windows, paste this in PowerShell, then paste your code when it asks:
 
@@ -72,7 +72,7 @@ Gemini CLI asks for your HAND Learn code while it installs. If `/mcp` then shows
 ## Change or remove
 
 - New code: run step 1 again and paste the new code (remove the old entry first with `gemini mcp remove --scope user hand-learn`).
-- Remove the code from your computer: on a Mac or Linux, delete `~/.config/hand-learn/env` and the line that loads it from `~/.zshrc` and `~/.bashrc`. On Windows, run `[Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $null, 'User')`.
+- Remove the code from your computer: on a Mac or Linux, delete `~/.config/hand-learn/env` and the line ending in `# hand-learn gemini` from `~/.zshrc` and `~/.bashrc`. On Windows, run `[Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $null, 'User')`.
 - Remove: `gemini mcp remove --scope user hand-learn`, delete the HAND Learn part of your `GEMINI.md`, and press **Revoke** next to the agent on your course home.
 
 ## If it does not work

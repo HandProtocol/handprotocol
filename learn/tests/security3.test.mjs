@@ -435,3 +435,49 @@ describe('item 5: the smaller items', () => {
     assert.match(src, /sessionStorage\.removeItem\(TOKEN_KEY\);\n\s+if \(token\) api\('coach_signout'/);
   });
 });
+
+describe('item 5: the Mac and Linux setup lines', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const os = await import('node:os');
+  const SETUP = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/content/agent-setup.json'), 'utf8'));
+  const lineFor = (tool) => SETUP.flatMap((a) => a.steps.map((s) => s.copy))
+    .find((l) => /read -rs/.test(l) && l.includes(`${tool} mcp add`))
+    .replace('{endpoint}', 'https://handprotocol.org/.netlify/functions/learn-mcp');
+
+  for (const tool of ['codex', 'gemini']) {
+    test(`${tool}: a re-run resets the file and folder to only-you, and only ${tool} gets the code`, { skip: !fs.existsSync('/bin/bash') }, () => {
+      const home = fs.mkdtempSync(path.join(os.tmpdir(), 'hand-learn-setup3-'));
+      try {
+        fs.mkdirSync(path.join(home, 'bin'));
+        // The fake tool notes whether it saw the code, and the fake env
+        // checker shows what every other program sees.
+        fs.writeFileSync(path.join(home, `bin/${tool}`), `#!/bin/sh\necho "${tool} token=\${HAND_LEARN_TOKEN:+set}" >> "$HOME/tool.log"\n`, { mode: 0o755 });
+        const env = { HOME: home, PATH: `${home}/bin:/usr/bin:/bin` };
+        const run = (input) => execFileSync('/bin/bash', ['-c', lineFor(tool)], { input: `${input}\n`, env, encoding: 'utf8' });
+        // An earlier run left the folder and file open to others.
+        fs.mkdirSync(path.join(home, '.config/hand-learn'), { recursive: true, mode: 0o755 });
+        fs.writeFileSync(path.join(home, '.config/hand-learn/env'), 'old', { mode: 0o644 });
+        fs.chmodSync(path.join(home, '.config/hand-learn'), 0o755);
+        fs.chmodSync(path.join(home, '.config/hand-learn/env'), 0o644);
+        const good = `hl_${crypto.randomBytes(32).toString('base64url')}`;
+        run(good);
+        run(good);
+        assert.equal(fs.statSync(path.join(home, '.config/hand-learn')).mode & 0o777, 0o700);
+        assert.equal(fs.statSync(path.join(home, '.config/hand-learn/env')).mode & 0o777, 0o600);
+        assert.equal(fs.readFileSync(path.join(home, '.config/hand-learn/env'), 'utf8'), `export HAND_LEARN_TOKEN='${good}'\n`);
+        const rc = fs.readFileSync(path.join(home, '.bashrc'), 'utf8');
+        assert.equal(rc.split('\n').filter((l) => l.includes(`# hand-learn ${tool}`)).length, 1, 'the line is added once');
+        assert.ok(!/^\s*(\[ -f [^\n]*\] && )?\. ~\/\.config\/hand-learn\/env\s*$/m.test(rc), 'no line sources the code into every shell');
+        // The setup's own run of the tool saw the code.
+        assert.match(fs.readFileSync(path.join(home, 'tool.log'), 'utf8'), new RegExp(`${tool} token=set`));
+        // A new interactive shell: the code is not in its environment, but the tool still gets it.
+        const out = execFileSync('/bin/bash', ['-ic', `printf 'env=%s\\n' "\${HAND_LEARN_TOKEN:-none}"; env | grep -c HAND_LEARN_TOKEN || true; ${tool} mcp list`], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+        assert.match(out, /env=none\n0\n/);
+        const log = fs.readFileSync(path.join(home, 'tool.log'), 'utf8').trim().split('\n');
+        assert.equal(log[log.length - 1], `${tool} token=set`);
+      } finally {
+        fs.rmSync(home, { recursive: true, force: true });
+      }
+    });
+  }
+});
