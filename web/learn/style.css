@@ -130,7 +130,7 @@ h1, h2, h3, h4 { line-height: var(--leading-snug); }
 a { color: var(--color-accent-hover); text-decoration: none; }
 a:hover { color: var(--color-accent-action-hover); }
 /* Links inside running text are underlined: colour alone is not enough. */
-.lesson :where(p, li, td) a, .hero__lede a, .about a, .field__hint a, .page-lede a,
+.lesson :where(p, li, td) a:not(.btn):not([data-section-link]), .hero__lede a, .about a, .field__hint a, .page-lede a,
 .empty-note a, .modal a:not(.btn), .skip-bar__status a, .door-picker__status a {
   text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px;
 }
@@ -544,7 +544,7 @@ a:hover { color: var(--color-accent-action-hover); }
 }
 .lesson-header__crumbs a { color: var(--color-text-secondary); padding: var(--space-3) var(--space-1); }
 .lesson-header__crumbs a:hover { color: var(--color-accent-hover); text-decoration: underline; text-underline-offset: 0.18em; }
-.lesson-header__crumbs [aria-hidden] { color: var(--color-border-control); }
+.lesson-header__crumbs [aria-hidden] { color: var(--color-text-muted); }
 .lesson-header h1 {
   font-size: var(--text-h1); letter-spacing: -0.028em; line-height: var(--leading-tight);
   view-transition-name: page-title;
@@ -609,6 +609,7 @@ a:hover { color: var(--color-accent-action-hover); }
    The build puts the controls in the page; learn.js only wires them. */
 .section-tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: calc(-1 * var(--space-1)) 0 var(--space-4); }
 .section-tools .btn { color: var(--color-text-secondary); }
+.section-tools .btn:first-child { margin-left: calc(-1 * var(--space-3)); }
 .section-tools .btn:hover { color: var(--color-text); }
 .section-tools svg { width: 14px; height: 14px; }
 .section-tools__check { transform: scale(0.6); opacity: 0.55; transition: transform var(--transition-base), opacity var(--transition-fast); }
