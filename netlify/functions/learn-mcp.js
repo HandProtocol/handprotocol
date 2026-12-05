@@ -547,10 +547,15 @@ async function toolStuck(learner, args) {
   // alerted is false when a person was already alerted about this module (or
   // this learner, several times) within the hour: the note is saved with it.
   const sent = res.alerted !== false;
+  // held 'busy': HAND's alerts for the hour are spent (many learners at
+  // once); the note waits on the coach view a person checks.
+  const busy = !sent && res.held === 'busy';
   return {
     text: sent
       ? `Sent. A real person at HAND has the note and knows the learner is on Module ${mod.num}, ${mod.title}. They will reach out, usually the same day. The module is marked stuck until it is completed.`
-      : `Saved. A person at HAND was already told within the last hour that the learner is stuck on Module ${mod.num}, ${mod.title}, so no second alert went out; this note is saved where they will see it. Do not send it again.`,
+      : busy
+        ? `Saved. Many learners are asking for help right now, so no instant alert went out; this note is saved on the coach page a person at HAND checks, and the module is marked stuck. Do not send it again.`
+        : `Saved. A person at HAND was already told within the last hour that the learner is stuck on Module ${mod.num}, ${mod.title}, so no second alert went out; this note is saved where they will see it. Do not send it again.`,
     structured: { course: course.key, module: mod.key, sent },
   };
 }

@@ -153,6 +153,18 @@ const LIMITS = {
   stuckModule: ['learn:alert:stuck', 60 * MINUTE, 1],
   stuckLearner: ['learn:alert:stuck-learner', 60 * MINUTE, 5],
   enrollPing: ['learn:alert:enroll', 60 * MINUTE, 1],
+  // The site-wide budget over every Telegram message Learn sends (sign-up,
+  // stuck, module complete, graduation, door, coach tries): learners cost
+  // nothing to make, so per-learner limits alone do not bound a flood. A
+  // workshop of 30 signing up in a few minutes and finishing two or three
+  // modules an hour fits; a script does not. Past it the alert is held (the
+  // event row says so) and one summary goes out an hour (alertSummary).
+  alertMinute: ['learn:alert:all-minute', MINUTE, 15],
+  alertHour: ['learn:alert:all', 60 * MINUTE, 150],
+  // Only stuck alerts may use this once the shared budget is spent, so a
+  // flood of activity pings never silences a learner asking for help.
+  alertStuckReserve: ['learn:alert:stuck-reserve', 60 * MINUTE, 30],
+  alertSummary: ['learn:alert:held-summary', 60 * MINUTE, 1],
   // Every write a signed-in learner makes (views, saves, stuck, pins, doors,
   // baseline, check-offs), site and agent together. A real learner makes a
   // few dozen an hour, a sign-in sync a few dozen more; a script meets it in
@@ -176,6 +188,67 @@ async function alertAllowed([bucket, windowSeconds, max], key, failOpen) {
   if (!r.ok) return failOpen;
   if (!r.allowed) console.warn('learn-api alert held back', bucket);
   return r.allowed;
+}
+
+// When the counter store cannot be read, a stuck alert still goes out (a
+// person asking for help should reach a person), but at most this many an
+// hour from one running instance, so an outage is not an open door.
+const STUCK_FALLBACK_PER_HOUR = 10;
+const stuckFallback = [];
+function stuckFallbackAllows(now = Date.now()) {
+  while (stuckFallback.length && stuckFallback[0] <= now - 3600 * 1000) stuckFallback.shift();
+  if (stuckFallback.length >= STUCK_FALLBACK_PER_HOUR) return false;
+  stuckFallback.push(now);
+  return true;
+}
+
+// Whether one Learn Telegram message may go out under the site-wide budget.
+// kind 'stuck' may fall back on its own reserve, and fails open (bounded per
+// instance) when the store is down; every other kind fails closed.
+async function alertSlot(kind) {
+  const stuck = kind === 'stuck';
+  const minute = await take(LIMITS.alertMinute[0], 'site', LIMITS.alertMinute[1], LIMITS.alertMinute[2]);
+  const hour = minute.ok && minute.allowed
+    ? await take(LIMITS.alertHour[0], 'site', LIMITS.alertHour[1], LIMITS.alertHour[2])
+    : null;
+  if (hour && hour.ok && hour.allowed) return true;
+  if (!stuck) return false;
+  const reserve = await take(LIMITS.alertStuckReserve[0], 'site', LIMITS.alertStuckReserve[1], LIMITS.alertStuckReserve[2]);
+  if (reserve.ok) return reserve.allowed;
+  console.warn('learn-api alert budget unreadable; stuck alert sent under the per-instance fallback');
+  return stuckFallbackAllows();
+}
+
+// An event detail with the held mark added when the alert did not go out.
+function withHeld(detail, sent) {
+  if (sent) return detail;
+  return { ...(detail || {}), alert: 'held' };
+}
+
+// Sends the message when its slot was granted; otherwise, at most once an
+// hour for the whole site, one summary of how many alerts are held.
+async function deliverAlert(sent, topic, message) {
+  if (sent) return notify(topic, message);
+  console.warn('learn-api alert held (site budget)');
+  const [bucket, windowSeconds, max] = LIMITS.alertSummary;
+  const r = await take(bucket, 'site', windowSeconds, max);
+  if (!r.ok || !r.allowed) return null;
+  let held = 0;
+  try {
+    const since = new Date(Date.now() - windowSeconds * 1000).toISOString();
+    const rows = await sb(`/course_events?created_at=gte.${since}&detail->>alert=eq.held&select=kind&limit=1000`);
+    held = (rows || []).length;
+  } catch (err) {
+    console.warn('learn-api held count failed:', err.message);
+  }
+  return notify('alerts', {
+    title: '⏸ HAND Learn alerts held',
+    lines: [
+      `Learn has sent its ${LIMITS.alertHour[2]} alerts for this hour. ` +
+        `${held >= 1000 ? '1000+' : Math.max(held, 1)} more held this hour so far; the rest of the hour's are held without another message.`,
+      'Every one is saved. Stuck learners show on the coach view: https://handprotocol.org/learn/coach/',
+    ],
+  });
 }
 
 // ---------------------------------------------------------------- helpers --
@@ -720,8 +793,9 @@ async function actionSignup(body, ip, ctx) {
   if (!learner) return json(500, { error: 'Could not create your account. Try again.' });
   await upsertEnrollment(learner.id, course.key, door.door ? { door: door.door } : {});
 
-  await logEvent(learner.id, course.key, null, 'signup', door.door ? { mode, door: door.door } : { mode });
-  await notify('alerts', {
+  const alertSent = await alertSlot('signup');
+  await logEvent(learner.id, course.key, null, 'signup', withHeld(door.door ? { mode, door: door.door } : { mode }, alertSent));
+  await deliverAlert(alertSent, 'alerts', {
     title: '🎒 New course learner',
     lines: [
       `${escapeHtml(name)} · ${escapeHtml(email)}`,
@@ -859,8 +933,9 @@ async function graduate(learner, course, lesson) {
       body: { graduated_at: now },
     });
   }
-  await logEvent(learner.id, course.key, lesson, 'graduated', null);
-  await notify('alerts', {
+  const alertSent = await alertSlot('graduated');
+  await logEvent(learner.id, course.key, lesson, 'graduated', withHeld(null, alertSent));
+  await deliverAlert(alertSent, 'alerts', {
     title: '🎓 Course graduate!',
     lines: [
       `${escapeHtml(learner.name)} · ${escapeHtml(learner.email)}`,
@@ -915,8 +990,9 @@ async function actionProgress(learner, body, ctx) {
   await touchLastSeen(learner.id);
 
   if (status === 'complete' && prevStatus !== 'complete') {
-    await logEvent(learner.id, course.key, lesson, 'complete', null);
-    await notify('activity', {
+    const alertSent = await alertSlot('complete');
+    await logEvent(learner.id, course.key, lesson, 'complete', withHeld(null, alertSent));
+    await deliverAlert(alertSent, 'activity', {
       title: `📗 Course progress · ${escapeHtml(learner.name)}`,
       lines: [`Completed: ${escapeHtml(course.lessons[lesson])}`, `Course: ${escapeHtml(course.title)}`],
     });
@@ -973,13 +1049,17 @@ async function actionStuck(learner, body, ctx) {
   // The row and the event are always saved; the Telegram alert goes out only
   // under the limits (LIMITS.stuckModule, stuckLearner), so a script or a
   // looping agent cannot flood the group every HAND function shares.
-  const alerted =
+  // Then the site-wide budget (alertSlot), whose stuck reserve keeps room
+  // for a learner asking for help when activity pings have used the rest.
+  const perLearner =
     (await alertAllowed(LIMITS.stuckModule, `learner:${learner.id}|${course.key}|${lesson}`, true)) &&
     (await alertAllowed(LIMITS.stuckLearner, `learner:${learner.id}`, true));
+  const alerted = perLearner && (await alertSlot('stuck'));
   const detail = note ? { note } : {};
   if (!alerted) detail.alert = 'held';
   await logEvent(learner.id, course.key, lesson, 'stuck', Object.keys(detail).length ? detail : null);
-  if (alerted) await notify('alerts', {
+  // Held by the learner's own limits: a person already has it, no summary.
+  if (perLearner) await deliverAlert(alerted, 'alerts', {
     title: '🆘 Course learner is stuck',
     lines: [
       `${escapeHtml(learner.name)} · ${escapeHtml(learner.email)}`,
@@ -993,7 +1073,12 @@ async function actionStuck(learner, body, ctx) {
   const state = await loadState(learner.id, ctx);
   // alerted (v2 shape only; old tabs get exactly the old keys): false when
   // an alert for this went out within the hour already.
-  return json(200, ctx.v2 ? { ok: true, alerted, ...state } : { ok: true, ...state });
+  // held (v2, only when not alerted): 'recent' when a person was told about
+  // this learner within the hour, 'busy' when Learn's site-wide alert budget
+  // is spent (the note waits on the coach view).
+  return json(200, ctx.v2
+    ? { ok: true, alerted, ...(alerted ? {} : { held: perLearner ? 'busy' : 'recent' }), ...state }
+    : { ok: true, ...state });
 }
 
 async function actionPin(learner, body, ctx) {
@@ -1077,11 +1162,15 @@ async function actionEnroll(learner, body, ctx) {
 
   const doorChanged = !!(prev && door.door && door.door !== prev.door);
   if (!prev || doorChanged) {
-    await logEvent(learner.id, course.key, null, prev ? 'door' : 'enroll', door.door ? { door: door.door } : null);
     const doorText = door.door ? ` (${escapeHtml(course.doors[door.door])})` : '';
     // Flipping doors back and forth must not flood the group: one ping per
-    // learner per course an hour (the event is still saved every time).
-    if (await alertAllowed(LIMITS.enrollPing, `learner:${learner.id}|${course.key}`, false)) await notify('activity', {
+    // learner per course an hour (the event is still saved every time), and
+    // then the site-wide budget.
+    const perLearner = await alertAllowed(LIMITS.enrollPing, `learner:${learner.id}|${course.key}`, false);
+    const alertSent = perLearner && (await alertSlot(prev ? 'door' : 'enroll'));
+    const detail = door.door ? { door: door.door } : null;
+    await logEvent(learner.id, course.key, null, prev ? 'door' : 'enroll', perLearner ? withHeld(detail, alertSent) : detail);
+    if (perLearner) await deliverAlert(alertSent, 'activity', {
       title: `📘 Course ${prev ? 'door' : 'enrollment'} · ${escapeHtml(learner.name)}`,
       lines: [`${prev ? 'Door changed' : 'Joined'}: ${escapeHtml(course.title)}${doorText}`],
     });
