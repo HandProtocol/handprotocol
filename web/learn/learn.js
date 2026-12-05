@@ -2700,6 +2700,13 @@
     mePromise.catch(function () {}).then(flushOutbox).then(rerender);
   }
 
+  function armSmoothScroll() {
+    var root = document.documentElement;
+    function on() { setTimeout(function () { root.classList.add('is-ready'); }, 0); }
+    if (document.readyState === 'complete') on();
+    else if (window.addEventListener) window.addEventListener('load', on);
+  }
+
   // The bar at the top is opaque; its hairline shows once the page has
   // scrolled under it. A passive listener that writes only when that flips.
   function initNavEdge() {
@@ -2733,6 +2740,7 @@
     renderAccountChip();
     ensureToast();
     initNavEdge();
+    armSmoothScroll();
     initCopyButtons(document);
 
     var lessonKey = document.body.getAttribute('data-lesson');

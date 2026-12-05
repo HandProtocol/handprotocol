@@ -113,3 +113,20 @@ test('phone details: roomy lesson bar, balanced door labels, taller inline links
   assert.match(door, /text-wrap: balance/);
   assert.match(CSS, /\.door-picker__status a \{[^}]*padding-block: 0\.2em;/);
 });
+
+test('page transitions: opted in only when motion is welcome, nav and title shared, one name each', () => {
+  assert.match(motionBlock, /@view-transition \{ navigation: auto; \}/);
+  assert.doesNotMatch(outsideMotion, /@view-transition/);
+  for (const name of ['site-nav', 'page-title']) {
+    assert.equal((CSS.match(new RegExp(`view-transition-name: ${name};`, 'g')) || []).length, 1, `${name} is named once`);
+  }
+  // Smooth scrolling waits for load, so a jump from another page to
+  // #a-section lands on it instead of stopping short mid-transition.
+  assert.doesNotMatch(rules(CSS).find(([s]) => s === 'html')[1], /scroll-behavior: smooth/);
+  assert.match(CSS, /html\.is-ready \{ scroll-behavior: smooth; \}/);
+  assert.match(LEARN_JS, /root\.classList\.add\('is-ready'\)/);
+  for (const k of ['vt-out', 'vt-in']) {
+    const kf = new RegExp(`@keyframes ${k} \\{([^}]*\\})`).exec(CSS)[1];
+    assert.doesNotMatch(kf.replace(/opacity|transform|translateY\([^)]*\)/g, ''), /[a-z-]+\s*:/, `${k} animates transform and opacity only`);
+  }
+});

@@ -134,7 +134,7 @@
 
 html {
   color-scheme: only light;
-  scroll-behavior: smooth; scroll-padding-top: 88px;
+  scroll-padding-top: 88px;
   /* Stop iOS/Android from inflating text in landscape. */
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
 }
@@ -155,6 +155,12 @@ h1, h2, h3, h4 { line-height: var(--leading-snug); }
 /* The hidden attribute wins over any display a class sets (.btn is
    inline-flex, video is block): learn.js shows and hides with it. */
 [hidden] { display: none !important; }
+
+/* Smooth jumps within a page (On this page, Jump to the checkpoint), armed
+   by learn.js after load: a link from another page that lands on #a-section
+   jumps straight there, because a smooth scroll started while the page is
+   still coming in (or during the page transition) stops short of it. */
+html.is-ready { scroll-behavior: smooth; }
 
 /* Controls that need the script stay out of the page without it. */
 .no-js .section-tools, .no-js .skip-bar, .no-js .stuck-fab, .no-js .door-picker,
@@ -1463,10 +1469,13 @@ html[data-door] .door-tag { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
   @view-transition { navigation: auto; }
-  ::view-transition-old(root) { animation: 180ms var(--ease) both vt-out; }
-  ::view-transition-new(root) { animation: 260ms var(--ease) both vt-in; }
-  @keyframes vt-out { to { opacity: 0; } }
-  @keyframes vt-in { from { opacity: 0; transform: translateY(6px); } }
+  /* The bar and the page title are shared: they hold or glide into place
+     while the old page lifts away and the new one rises in under them. */
+  ::view-transition-old(root) { animation: 200ms var(--ease) both vt-out; }
+  ::view-transition-new(root) { animation: 340ms 80ms var(--ease) both vt-in; }
+  ::view-transition-group(page-title), ::view-transition-group(site-nav) { animation-duration: 340ms; animation-timing-function: var(--ease); }
+  @keyframes vt-out { to { opacity: 0; transform: translateY(-6px); } }
+  @keyframes vt-in { from { opacity: 0; transform: translateY(10px); } }
   .btn--primary:hover, .btn--ghost:hover, .door-picker__option:hover, .lesson-nav a:hover, .module-card:hover,
   .auth-card__tab:hover, .agent-tab:hover { transform: translateY(-1px); }
   .pin-btn:hover svg { transform: rotate(-12deg); }
