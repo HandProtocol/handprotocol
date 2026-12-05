@@ -288,6 +288,22 @@ async function sb(path, { method = 'GET', body, prefer } = {}) {
   return res.json().catch(() => null);
 }
 
+// PostgREST answers at most its max-rows setting per read (1000 on Supabase
+// unless changed) and cuts a longer list short without saying so. A read
+// that can be longer goes through here: pages in the fixed order the path
+// names, until an empty page (so any server cap works) or `max` rows.
+const PAGE_ROWS = 1000;
+async function sbAll(pathWithOrder, max) {
+  const out = [];
+  while (out.length < max) {
+    const n = Math.min(PAGE_ROWS, max - out.length);
+    const rows = (await sb(`${pathWithOrder}&limit=${n}&offset=${out.length}`)) || [];
+    if (!rows.length) break;
+    out.push(...rows);
+  }
+  return out;
+}
+
 function publicLearner(row) {
   return {
     id: row.id,
@@ -475,11 +491,19 @@ async function actionSignup(body, ip, ctx) {
     return json(409, { error: 'That email already has an account. Sign in instead.' });
   }
 
-  const rows = await sb('/course_learners', {
-    method: 'POST',
-    prefer: 'return=representation',
-    body: { name, email, passcode_hash: hashPasscode(passcode), mode },
-  });
+  let rows;
+  try {
+    rows = await sb('/course_learners', {
+      method: 'POST',
+      prefer: 'return=representation',
+      body: { name, email, passcode_hash: hashPasscode(passcode), mode },
+    });
+  } catch (err) {
+    // Two sign-ups for one email at once (a double tap, two tabs) both pass
+    // the check above; the unique index refuses the second with a 409.
+    if (err.status === 409) return json(409, { error: 'That email already has an account. Sign in instead.' });
+    throw err;
+  }
   const learner = rows && rows[0];
   if (!learner) return json(500, { error: 'Could not create your account. Try again.' });
   await upsertEnrollment(learner.id, course.key, door.door ? { door: door.door } : {});
@@ -851,12 +875,18 @@ async function actionCoach(body, ip, ctx) {
   // An open coach tab from before (no course in its request) keeps today's
   // unfiltered event feed; a request naming a course gets that course's events.
   const eventFilter = body.course == null ? '' : `course_key=eq.${course.key}&`;
+  // Lists that can pass PostgREST's 1000-row cap are read in pages (sbAll),
+  // each in an order with a unique tie-break so no row is skipped or repeated.
   const [learners, progress, pins, events, enrollments, achievements] = await Promise.all([
     sb(
       '/course_learners?select=id,name,email,mode,created_at,last_seen_at,graduated_at' +
         '&order=created_at.desc&limit=500'
     ),
-    sb(`/course_progress?course_key=eq.${course.key}&select=learner_id,course_key,lesson_key,status,checkpoint,updated_at`),
+    sbAll(
+      `/course_progress?course_key=eq.${course.key}&select=learner_id,course_key,lesson_key,status,checkpoint,updated_at` +
+        '&order=learner_id.asc,lesson_key.asc',
+      20000
+    ),
     sb(
       `/course_pins?course_key=eq.${course.key}` +
         '&select=learner_id,course_key,lesson_key,anchor,title,note,created_at,resolved_at&order=created_at.desc&limit=1000'
@@ -865,13 +895,16 @@ async function actionCoach(body, ip, ctx) {
       `/course_events?${eventFilter}select=learner_id,course_key,lesson_key,kind,detail,created_at` +
         '&order=created_at.desc&limit=300'
     ),
-    sb(
+    sbAll(
       '/course_enrollments?select=learner_id,course_key,door,baseline,baseline_at,started_at,graduated_at' +
-        '&order=started_at.desc&limit=2000'
+        '&order=started_at.desc,learner_id.asc,course_key.asc',
+      2000
     ),
-    sb(
+    sbAll(
       `/course_achievements?course_key=eq.${course.key}` +
-        '&select=learner_id,course_key,achievement_key,source,note,created_at&order=created_at.desc&limit=2000'
+        '&select=learner_id,course_key,achievement_key,source,note,created_at' +
+        '&order=created_at.desc,learner_id.asc,achievement_key.asc',
+      2000
     ),
   ]);
   return json(200, {
@@ -989,7 +1022,7 @@ async function actionAgentRevoke(learner, body, ctx) {
 module.exports = {
   registry, RETIRED, COURSES, LEGACY_COURSE, courseHomeUrl, resolveCourse, legacyTabOf, translateLegacy,
   courseSummaries, LIMITS, json, clientIp, limit, clip, env, signToken, verifyToken, constantTimeEqual,
-  sb, publicLearner, loadState, loadProgressRow, loadEnrollment, upsertEnrollment, parseDoor, missingMigration,
+  sb, sbAll, publicLearner, loadState, loadProgressRow, loadEnrollment, upsertEnrollment, parseDoor, missingMigration,
   getLearner, logEvent, touchLastSeen, graduate,
   actionSignup, actionLogin, actionMe, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
   actionEnroll, actionBaseline, actionCoach,

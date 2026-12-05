@@ -84,16 +84,18 @@ function parseQuery(search) {
   let select = null;
   let order = null;
   let limit = null;
+  let offset = 0;
   let onConflict = null;
   for (const [k, v] of params) {
     if (k === 'select') select = v;
     else if (k === 'order') order = v;
     else if (k === 'limit') limit = Number(v);
+    else if (k === 'offset') offset = Number(v);
     else if (k === 'on_conflict') onConflict = v.split(',');
     else if (v.startsWith('eq.')) filters.push([k, v.slice(3)]);
     else throw new Error(`fake supabase: unsupported filter ${k}=${v}`);
   }
-  return { filters, select, order, limit, onConflict };
+  return { filters, select, order, limit, offset, onConflict };
 }
 
 function matches(row, filters) {
@@ -132,6 +134,8 @@ export function createBackend() {
     rate: () => true,
     // (method, table) => status code to fail with, or null
     failRest: () => null,
+    // PostgREST's max-rows: a read returns at most this many rows.
+    maxRows: Infinity,
     eventSeq: 1,
   };
 
@@ -185,11 +189,20 @@ export function createBackend() {
     if (method === 'GET') {
       let out = rows.filter((r) => matches(r, q.filters));
       if (q.order) {
-        const [col, dir] = q.order.split('.');
-        out = out.slice().sort((a, b) => (a[col] < b[col] ? -1 : a[col] > b[col] ? 1 : 0));
-        if (dir === 'desc') out.reverse();
+        // One or more col.asc|desc terms, the first deciding first.
+        const terms = q.order.split(',').map((t) => t.split('.'));
+        out = out.slice().sort((a, b) => {
+          for (const [col, dir] of terms) {
+            const c = a[col] < b[col] ? -1 : a[col] > b[col] ? 1 : 0;
+            if (c) return dir === 'desc' ? -c : c;
+          }
+          return 0;
+        });
       }
-      if (q.limit != null) out = out.slice(0, q.limit);
+      // Real PostgREST caps every read at max-rows (1000 on Supabase) and
+      // says nothing; backend.maxRows plays that cap.
+      const cap = Math.min(q.limit == null ? Infinity : q.limit, backend.maxRows);
+      out = out.slice(q.offset, q.offset + cap);
       return respond(200, out.map((r) => project(r, q.select)));
     }
 
