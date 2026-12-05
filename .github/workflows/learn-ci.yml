@@ -6,6 +6,9 @@ on:
       - "learn/**"
       - "web/learn/**"
       - "netlify/functions/learn-api.js"
+      - "command/supabase/migrations/064_course_multi.sql"
+      - "web/_redirects"
+      - "netlify.toml"
       - ".github/workflows/learn-ci.yml"
   push:
     branches: [main]
@@ -13,6 +16,9 @@ on:
       - "learn/**"
       - "web/learn/**"
       - "netlify/functions/learn-api.js"
+      - "command/supabase/migrations/064_course_multi.sql"
+      - "web/_redirects"
+      - "netlify.toml"
       - ".github/workflows/learn-ci.yml"
   workflow_dispatch:
 
