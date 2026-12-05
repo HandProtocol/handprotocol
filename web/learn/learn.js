@@ -1296,6 +1296,14 @@
     if (print && window.print) {
       print.addEventListener('click', function () {
         var root = document.documentElement;
+        // Paper starts with what this is, whose it is and when.
+        var headLine = box.querySelector('.scorecard__print-head');
+        if (!headLine) {
+          headLine = el('p', 'scorecard__print-head');
+          if (box.insertBefore) box.insertBefore(headLine, box.firstChild);
+        }
+        headLine.textContent = ['Audit scorecard', scorecard && scorecard.biz, scorecard && scorecard.date]
+          .filter(Boolean).join(' · ');
         var path = [];
         for (var n = box.parentNode; n && n !== document.body; n = n.parentNode) {
           n.classList.add('print-path');

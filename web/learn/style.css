@@ -1268,7 +1268,8 @@ html[data-door] .door-tag { display: none; }
      "How to check" stays on screen (and in the result's things to find out). */
   .is-printing-scorecard body { font-size: 10pt; line-height: 1.35; }
   .is-printing-scorecard .scorecard__print-head { display: block; font: 700 12pt var(--font-sans); margin: 0 0 4pt; }
-  .is-printing-scorecard .scorecard .scorecard__note:first-of-type,
+  .is-printing-scorecard .scorecard > .scorecard__note:first-child,
+  .is-printing-scorecard .scorecard__print-head + .scorecard__note,
   .is-printing-scorecard .scorecard .scorecard__how { display: none; }
   .is-printing-scorecard .scorecard .scorecard__note { font-size: 9pt; margin-bottom: 4px; }
   .is-printing-scorecard .scorecard__meta { grid-template-columns: 1fr 1fr; margin: 4px 0 0; }

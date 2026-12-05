@@ -213,6 +213,10 @@ export function buildOutputs(root = ROOT, registry = null) {
       let page = parsed.errors.length ? html : numberCompleteButton(markCheckpoint(html), num);
       if (doorKeys.length) page = tagDoors(page);
       if (mod.scorecard && scorecardDef) page = fillScorecard(page, scorecardDef);
+      // The scorecard form is in the page; only the scoring needs the script.
+      if (mod.scorecard) {
+        page = page.replace(/(\n[ \t]*)(<div class="scorecard__result")/, '$1<noscript><p class="scorecard__note">The score and the list of fixes need JavaScript. Turn it on in your browser to see them.</p></noscript>$1$2');
+      }
       page = labelTableCells(addSectionTools(page));
       fragments[`${course.key}/${mod.key}`] = page;
       sections[`${course.key}/${mod.key}`] = parsed.sections;
