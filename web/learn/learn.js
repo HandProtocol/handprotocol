@@ -484,6 +484,7 @@
         renderAuthState();
         renderModuleMap();
         renderBaseline();
+        renderDoor();
         toast(isNew
           ? 'Welcome aboard, ' + store.learner.name + '! Your progress now saves automatically.'
           : 'Welcome back, ' + store.learner.name + '.');
@@ -496,13 +497,17 @@
         e.preventDefault();
         var btn = signupForm.querySelector('button[type=submit]');
         btn.disabled = true;
-        api('signup', {
+        var payload = {
           name: signupForm.name.value,
           email: signupForm.email.value,
           passcode: signupForm.passcode.value,
           mode: signupForm.mode.value,
           website: signupForm.website ? signupForm.website.value : '',
-        }).then(function (json) {
+        };
+        // A course with doors: the door picked on this device comes along.
+        var door = currentDoor();
+        if (door) payload.door = door;
+        api('signup', payload).then(function (json) {
           afterAuth(json, true);
         }).catch(function (err) {
           showError(signupForm, err.message);
@@ -804,6 +809,282 @@
     return Promise.resolve();
   }
 
+  // ----------------------------------------------------------------- doors --
+  // A course with doors (rep / owner) shows a few blocks to one door only.
+  // The head script sets html[data-door] before first paint; this keeps it
+  // in step after a choice, a sign-in or a sync. No door: both show.
+
+  function doorKeysOf(courseKey) {
+    var c = courseByKey(courseKey);
+    return c && c.doors ? c.doors.map(function (d) { return d.key; }) : [];
+  }
+
+  function currentDoor() {
+    return core().doorOf(store, currentCourse, doorKeysOf(currentCourse));
+  }
+
+  // "Rep door": the same words the build puts on door blocks (fragment.mjs doorTagText).
+  function doorTag(key) {
+    return key.charAt(0).toUpperCase() + key.slice(1).replace(/-/g, ' ') + ' door';
+  }
+
+  // The door a node is for: its own data-door or the nearest block's (never <html>).
+  function doorOfNode(node) {
+    var n = node && node.closest ? node.closest('[data-door]') : null;
+    if (!n || n === document.documentElement) return null;
+    return n.getAttribute('data-door') || null;
+  }
+
+  function isHidden(node) {
+    return !!(node && typeof node.getClientRects === 'function' && !node.getClientRects().length);
+  }
+
+  function renderDoor() {
+    if (!doorKeysOf(currentCourse).length) return;
+    var door = currentDoor();
+    var root = document.documentElement;
+    if (root) {
+      if (door) root.setAttribute('data-door', door);
+      else root.removeAttribute('data-door');
+    }
+    document.querySelectorAll('[data-door-choice]').forEach(function (btn) {
+      var on = btn.getAttribute('data-door-choice') === door;
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.classList.toggle('is-chosen', on);
+    });
+    var chip = document.querySelector('[data-door-chip]');
+    if (chip) chip.textContent = door ? doorTag(door) + ' · Switch' : 'Pick your door';
+  }
+
+  function sayDoor(text) {
+    document.querySelectorAll('[data-door-status]').forEach(function (n) { n.textContent = text; });
+  }
+
+  function chooseDoor(key) {
+    if (doorKeysOf(currentCourse).indexOf(key) === -1) return;
+    if (key === currentDoor()) {
+      sayDoor('You are using the ' + doorTag(key).toLowerCase() + '.');
+      return;
+    }
+    // Show it at once; renderDoor puts back what is really saved if the save fails.
+    if (document.documentElement) document.documentElement.setAttribute('data-door', key);
+    enroll(currentCourse, key).then(function (res) {
+      renderDoor();
+      sayDoor((res && res.local ? 'Saved on this device. ' : 'Saved. ') +
+        'You are using the ' + doorTag(key).toLowerCase() + '. You can switch any time.');
+      renderScorecardGate(document.body.getAttribute('data-lesson'));
+    }, function (err) {
+      renderDoor();
+      toast(err.message || 'Could not save that. Try again.');
+    });
+  }
+
+  function initDoors() {
+    if (!doorKeysOf(currentCourse).length) return;
+    document.querySelectorAll('[data-door-picker]').forEach(function (p) { p.hidden = false; });
+    document.querySelectorAll('[data-door-choice]').forEach(function (btn) {
+      btn.addEventListener('click', function () { chooseDoor(btn.getAttribute('data-door-choice')); });
+    });
+    var chip = document.querySelector('[data-door-chip]');
+    var panel = document.querySelector('[data-door-switch]');
+    if (chip && panel) {
+      chip.hidden = false;
+      chip.addEventListener('click', function () {
+        var open = panel.hidden;
+        panel.hidden = !open;
+        chip.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open) {
+          var first = panel.querySelector('[data-door-choice]');
+          if (first) first.focus();
+        }
+      });
+    }
+    renderDoor();
+  }
+
+  // ------------------------------------------------------------- scorecard --
+  // The audit scorecard on the module with scorecard: true. Answers restore
+  // from the module's checkpoint, score live (core.scoreScorecard), save a
+  // moment after each change (signed out: on this device) and print.
+
+  var scorecard = null; // { a, biz, date, at } for this page
+
+  function scorecardDef() {
+    var c = courseByKey(currentCourse);
+    return c && c.scorecardDef ? c.scorecardDef : null;
+  }
+
+  function hasScorecard(lessonKey) {
+    var lesson = lessonFor(currentCourse, lessonKey);
+    return !!(lesson && lesson.scorecard && scorecardDef());
+  }
+
+  // How many scorecard questions still have no answer (0 when there is no scorecard).
+  function scorecardLeft(lessonKey) {
+    if (!hasScorecard(lessonKey)) return 0;
+    var saved = scorecard || core().normalizeScorecard(checkpointOf(currentCourse, lessonKey).scorecard, scorecardDef());
+    var r = core().scoreScorecard(scorecardDef(), saved.a);
+    return r.of - r.answered;
+  }
+
+  function scorecardGateText(left) {
+    return 'This module completes once every scorecard question has an answer. ' +
+      (left === 1 ? '1 question is' : left + ' questions are') + ' still open. Not sure counts as an answer.';
+  }
+
+  // The plain reason next to the Complete button while the scorecard is open.
+  function renderScorecardGate(lessonKey) {
+    if (!lessonKey || !hasScorecard(lessonKey)) return;
+    var actions = document.querySelector('[data-checkpoint] .checkpoint__actions');
+    if (!actions) return;
+    var note = actions.querySelector('[data-scorecard-gate]');
+    if (!note) {
+      note = el('p', 'checkpoint__gate');
+      note.setAttribute('data-scorecard-gate', '');
+      actions.appendChild(note);
+    }
+    var left = scorecardLeft(lessonKey);
+    note.hidden = !left;
+    note.textContent = left ? scorecardGateText(left) : '';
+  }
+
+  function scorecardCompact() {
+    var out = { a: scorecard.a, at: scorecard.at };
+    if (scorecard.biz) out.biz = scorecard.biz;
+    if (scorecard.date) out.date = scorecard.date;
+    return out;
+  }
+
+  function renderScorecardResult(box) {
+    var def = scorecardDef();
+    var r = core().scoreScorecard(def, scorecard.a);
+    var total = box.querySelector('[data-scorecard-total]');
+    if (total) {
+      total.textContent = !r.answered ? 'Answer a question to see the score.'
+        : 'Score: ' + r.total + ' out of 100' +
+          (r.complete ? '.' : ' so far, with ' + r.answered + ' of ' + r.of + ' questions answered.');
+    }
+    var areas = box.querySelector('[data-scorecard-areas]');
+    if (areas) {
+      areas.innerHTML = '';
+      def.areas.forEach(function (area, i) {
+        var a = r.areas[i];
+        var li = el('li');
+        li.appendChild(el('strong', null, area.title + ': ' + a.score + ' of 100'));
+        li.appendChild(el('span', null, ' (' + a.yes + ' of ' + a.of + ' yes' +
+          (a.unsure ? ', ' + a.unsure + ' not sure' : '') + ')'));
+        areas.appendChild(li);
+      });
+    }
+    function fill(sel, items, line) {
+      var wrap = box.querySelector(sel);
+      if (!wrap) return;
+      var list = wrap.querySelector('ol, ul');
+      wrap.hidden = !items.length;
+      if (!list) return;
+      list.innerHTML = '';
+      items.forEach(function (item) { list.appendChild(line(item)); });
+    }
+    fill('[data-scorecard-fixes]', r.fixes, function (f) {
+      var li = el('li');
+      li.appendChild(el('strong', null, f.text));
+      li.appendChild(el('p', null, f.fix));
+      var lesson = lessonFor(currentCourse, f.module);
+      if (lesson) {
+        var a = el('a', null, 'Learn how: Module ' + lesson.num + ' · ' + lesson.title + ' →');
+        a.href = lesson.url;
+        li.appendChild(a);
+      }
+      return li;
+    });
+    fill('[data-scorecard-unsure]', r.toFindOut, function (f) {
+      var li = el('li');
+      li.appendChild(el('strong', null, f.text));
+      li.appendChild(el('p', null, 'How to check: ' + f.how));
+      return li;
+    });
+  }
+
+  function initScorecard(lessonKey) {
+    if (!hasScorecard(lessonKey)) return;
+    var def = scorecardDef();
+    scorecard = core().normalizeScorecard(checkpointOf(currentCourse, lessonKey).scorecard, def);
+    var box = document.querySelector('[data-scorecard]');
+    if (!box) return;
+    var savedNote = box.querySelector('[data-scorecard-saved]');
+    var timer = null;
+
+    function note(text) { if (savedNote) savedNote.textContent = text; }
+
+    function save() {
+      timer = null;
+      scorecard.at = new Date().toISOString();
+      saveProgress(lessonKey, undefined, { scorecard: scorecardCompact() }).then(function (res) {
+        note(res && res.local ? 'Saved on this device.'
+          : res && res.queued ? 'Saved on this device. It will sync when you are back online.' : 'Saved.');
+      }, function () {
+        note('Could not save. Your answers are still on this page.');
+      });
+    }
+
+    function changed() {
+      renderScorecardResult(box);
+      renderScorecardGate(lessonKey);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(save, 800);
+    }
+
+    box.querySelectorAll('input[type=radio]').forEach(function (input) {
+      var id = input.name.replace(/^sc-/, '');
+      input.checked = scorecard.a[id] === input.value;
+      input.addEventListener('change', function () {
+        if (!input.checked) return;
+        scorecard.a[id] = input.value;
+        changed();
+      });
+    });
+    var biz = box.querySelector('[data-scorecard-biz]');
+    if (biz) {
+      biz.value = scorecard.biz;
+      biz.addEventListener('input', function () {
+        scorecard.biz = biz.value.trim().slice(0, core().SCORECARD_BIZ_MAX);
+        changed();
+      });
+    }
+    var date = box.querySelector('[data-scorecard-date]');
+    if (date) {
+      date.value = scorecard.date;
+      date.addEventListener('change', function () {
+        scorecard.date = /^\d{4}-\d{2}-\d{2}$/.test(date.value) ? date.value : '';
+        changed();
+      });
+    }
+
+    // Print only the scorecard: everything off the path down to it is hidden
+    // for the print (style.css, .is-printing-scorecard).
+    var print = box.querySelector('[data-scorecard-print]');
+    if (print && window.print) {
+      print.addEventListener('click', function () {
+        var root = document.documentElement;
+        var path = [];
+        for (var n = box.parentNode; n && n !== document.body; n = n.parentNode) {
+          n.classList.add('print-path');
+          path.push(n);
+        }
+        document.body.classList.add('print-path');
+        path.push(document.body);
+        root.classList.add('is-printing-scorecard');
+        window.print();
+        root.classList.remove('is-printing-scorecard');
+        path.forEach(function (p) { p.classList.remove('print-path'); });
+      });
+    }
+
+    var result = box.querySelector('[data-scorecard-result]');
+    if (result) result.hidden = false;
+    renderScorecardResult(box);
+  }
+
   // ------------------------------------------------------------ checkpoint --
 
   function initCheckpoint(lessonKey) {
@@ -822,8 +1103,17 @@
     });
 
     if (!button) return;
+    renderScorecardGate(lessonKey);
     button.addEventListener('click', function () {
+      // The capstone completes only once every scorecard question has an answer.
+      var left = scorecardLeft(lessonKey);
+      if (left) {
+        result.textContent = scorecardGateText(left);
+        result.className = 'checkpoint__result is-retry';
+        return;
+      }
       var chosenInputs = quizzes.map(function (q) { return q.querySelector('input:checked'); });
+      // Questions and boxes for the other door are left out of the grade.
       var grade = core().gradeCheckpoint({
         questions: quizzes.map(function (q, i) {
           var chosen = chosenInputs[i];
@@ -831,13 +1121,16 @@
             name: chosen ? chosen.name : null,
             correct: q.getAttribute('data-correct'),
             chosen: chosen ? chosen.value : null,
+            door: doorOfNode(q),
           };
         }),
-        checks: checks.map(function (c) { return c.checked; }),
+        checks: checks.map(function (c) { return { checked: c.checked, door: doorOfNode(c) }; }),
+        door: currentDoor(),
       });
 
       quizzes.forEach(function (q, i) {
         var chosen = chosenInputs[i];
+        if (grade.questions[i].hidden) return;
         q.classList.add('is-answered');
         q.classList.remove('is-right', 'is-wrong');
         q.querySelectorAll('label').forEach(function (l) { l.classList.remove('is-chosen'); });
@@ -994,7 +1287,7 @@
       ticking = false;
       var current = -1;
       for (var i = 0; i < targets.length; i++) {
-        if (targets[i] && targets[i].getBoundingClientRect().top <= 120) current = i;
+        if (targets[i] && !isHidden(targets[i]) && targets[i].getBoundingClientRect().top <= 120) current = i;
       }
       links.forEach(function (a, i) {
         if (i === current) a.setAttribute('aria-current', 'location');
@@ -1067,7 +1360,11 @@
           renderSectionMarks(lessonKey);
           toast('Could not save that. Try again.');
         });
-        if (isKnown) scrollToNode(sections[i + 1] || document.getElementById('checkpoint'));
+        if (isKnown) {
+          var next = null;
+          for (var j = i + 1; j < sections.length && !next; j++) if (!isHidden(sections[j])) next = sections[j];
+          scrollToNode(next || document.getElementById('checkpoint'));
+        }
       });
     });
   }
@@ -1210,14 +1507,16 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var answers = {};
-      def.questions.forEach(function (q) {
+      var door = currentDoor();
+      var questions = def.questions.filter(function (q) { return core().doorVisible(q.door, door); });
+      questions.forEach(function (q) {
         var chosen = null;
         form.querySelectorAll('input[type=radio]').forEach(function (input) {
           if (input.name === q.id && input.checked) chosen = input.value;
         });
         if (chosen !== null) answers[q.id] = chosen;
       });
-      var score = core().scoreBaseline({ modules: lessonKeys(currentCourse), questions: def.questions }, answers);
+      var score = core().scoreBaseline({ modules: lessonKeys(currentCourse), questions: questions }, answers);
       var submit = form.querySelector('button[type=submit]');
       if (submit) submit.disabled = true;
       saveBaseline(currentCourse, { answers: answers, known: score.known, start: score.start })
@@ -1532,6 +1831,30 @@
         (pinsByLearner[p.learner_id] = pinsByLearner[p.learner_id] || []).push(p);
       });
 
+      var courseDoors = doorKeysOf(coachCourse);
+      var course = courseByKey(coachCourse);
+      var scDef = course && course.scorecardDef;
+      var scLesson = null;
+      lessonsOf(coachCourse).forEach(function (m) { if (m.scorecard) scLesson = m; });
+
+      // The learner's audit scorecard, when they have one in this course.
+      function scorecardDetails(prog) {
+        var row = scDef && scLesson ? prog[scLesson.key] : null;
+        var saved = row && row.checkpoint && row.checkpoint.scorecard;
+        if (!saved) return '';
+        var sc = core().normalizeScorecard(saved, scDef);
+        var r = core().scoreScorecard(scDef, sc.a);
+        return '<details class="learner-card__scorecard"><summary>📋 Audit scorecard: <strong>' + r.total +
+          ' of 100</strong> · ' + r.answered + ' of ' + r.of + ' answered</summary>' +
+          '<p>Business: ' + esc(sc.biz || 'not given') + ' · Date: ' + esc(sc.date || 'not given') +
+          (r.unsure ? ' · To find out: ' + r.unsure : '') + '</p><ul>' +
+          scDef.areas.map(function (area, i) {
+            var a = r.areas[i];
+            return '<li>' + esc(area.title) + ': ' + a.score + ' of 100 (' + a.yes + ' yes, ' + a.no + ' no, ' +
+              a.unsure + ' not sure, of ' + a.of + ')</li>';
+          }).join('') + '</ul></details>';
+      }
+
       var QUIET_DAYS = 5;
       var now = Date.now();
       function isQuiet(l) {
@@ -1585,6 +1908,12 @@
 
         var badges = '';
         if (l.mode === 'guided') badges += '<span class="badge badge--guided">Guided</span>';
+        var enrolledHere = enrolled && enrolled[l.id];
+        if (courseDoors.length) {
+          badges += enrolledHere && courseDoors.indexOf(enrolledHere.door) !== -1
+            ? '<span class="badge badge--door">' + esc(doorTag(enrolledHere.door)) + '</span>'
+            : '<span class="badge badge--door">No door yet</span>';
+        }
         if (l.graduated_at) badges += '<span class="badge badge--done">Graduated 🎓</span>';
         if (stuck.length) badges += '<span class="badge badge--stuck">Stuck</span>';
         else if (isQuiet(l)) badges += '<span class="badge badge--quiet">Quiet ' + relTime(l.last_seen_at) + '</span>';
@@ -1611,6 +1940,7 @@
           detail += '<br>🆘 Stuck on <strong>' + esc(lessonTitle(coachCourse, k)) + '</strong>' +
             (note ? ': “' + esc(note) + '”' : '');
         });
+        detail += scorecardDetails(prog);
 
         var openPins = (pinsByLearner[l.id] || []).filter(function (p) { return !p.resolved_at; });
         var pinsHtml = openPins.length
@@ -1699,12 +2029,14 @@
     initCopyButtons(document);
 
     var lessonKey = document.body.getAttribute('data-lesson');
+    if (lessonKey || document.body.getAttribute('data-page') === 'home') initDoors();
     if (lessonKey) {
       initPins(lessonKey);
       initKnown(lessonKey);
       initSectionList(lessonKey);
       initSkipBar(lessonKey);
       initVideo(lessonKey);
+      initScorecard(lessonKey);
       initCheckpoint(lessonKey);
       initStuck(lessonKey);
       renderLessonStatus(lessonKey);
@@ -1716,6 +2048,7 @@
         api('view', { lesson: lessonKey }).catch(function () {});
         syncThenFlush(api('me').then(function (json) {
           setSession(json);
+          renderDoor();
           renderLessonStatus(lessonKey);
           renderSectionMarks(lessonKey);
         }), function () { renderLessonStatus(lessonKey); });
@@ -1736,6 +2069,7 @@
       if (signedIn()) {
         syncThenFlush(api('me').then(function (json) {
           setSession(json);
+          renderDoor();
           renderAuthState();
           renderModuleMap();
           renderBaseline();

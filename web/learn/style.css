@@ -771,6 +771,138 @@ a:hover { color: var(--color-accent-action-hover); }
   .lesson-header__crumbs a { padding: 10px 2px; }
 }
 
+/* ------------------------------------------------------------------ doors -- */
+/* A course with doors: the head script sets html[data-door] and an inline
+   style hides the other door's blocks. With no door, each block says whose it is. */
+
+.door-picker[hidden], .door-switch[hidden], .door-chip[hidden],
+.checkpoint__gate[hidden], .scorecard [hidden] { display: none; }
+.door-tag {
+  display: block; width: fit-content; margin-bottom: 6px;
+  font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  border-radius: 99px; padding: 3px 10px;
+  background: var(--color-teal-light); color: var(--color-teal-dark);
+}
+label > .door-tag { display: inline-block; margin: 0 8px 0 0; }
+html[data-door] .door-tag { display: none; }
+
+.door-picker { padding-top: 28px; }
+.door-picker__card {
+  max-width: var(--container-doc);
+  background: var(--color-bg-warm); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); padding: 22px 20px;
+}
+.door-picker__card h2 {
+  font-size: clamp(1.3rem, 2.6vw, 1.6rem); letter-spacing: -0.02em; margin: 8px 0 8px;
+}
+.door-picker__lead, .door-switch__lead {
+  color: var(--color-text-secondary); line-height: 1.6; margin-bottom: 14px; font-size: 0.9375rem;
+}
+.door-picker__options { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.door-picker__option {
+  min-height: 56px; padding: 14px 18px; text-align: left;
+  font: inherit; font-size: 1rem; font-weight: 600; line-height: 1.35; color: var(--color-text);
+  background: var(--color-bg); border: 1px solid var(--color-border-strong); border-radius: var(--radius);
+  cursor: pointer;
+}
+.door-picker__option:hover { border-color: var(--color-text-muted); }
+.door-picker__option[aria-pressed="true"] {
+  background: var(--color-accent-light); border-color: var(--color-accent-action);
+}
+.door-picker__option[aria-pressed="true"]::after { content: " ✓"; color: var(--color-accent-action); }
+.door-picker__status { font-size: 0.875rem; color: var(--color-text); margin-top: 10px; }
+.door-picker__status:empty { display: none; }
+.door-switch { padding-top: 14px; padding-bottom: 4px; }
+.door-chip {
+  font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+  border-radius: 99px; padding: 6px 12px; min-height: 32px; cursor: pointer;
+  background: var(--color-teal-light); color: var(--color-teal-dark); border: 1px solid transparent;
+}
+.door-chip:hover { border-color: var(--color-teal); }
+.badge--door { background: var(--color-teal-light); color: var(--color-teal-dark); border-color: transparent; }
+.door-picker :focus-visible, .door-switch :focus-visible, .door-chip:focus-visible,
+.scorecard :focus-visible {
+  outline: 2px solid var(--color-accent-action); outline-offset: 2px;
+}
+@media (min-width: 640px) {
+  .door-picker__options { grid-template-columns: 1fr 1fr; }
+  .door-picker__card { padding: 26px 24px; }
+}
+
+/* -------------------------------------------------------------- scorecard -- */
+
+.scorecard { margin: 22px 0; }
+.scorecard__note { font-size: 0.9375rem; color: var(--color-text-secondary); margin-bottom: 10px; }
+.scorecard__meta { display: grid; grid-template-columns: 1fr; gap: 0 16px; margin: 16px 0 4px; }
+.scorecard__meta input { font-size: 1rem; }
+.scorecard__area { border: 0; padding: 0; margin: 22px 0 0; min-width: 0; }
+.scorecard__area legend {
+  font-size: 1.125rem; font-weight: 700; letter-spacing: -0.01em;
+  padding: 0 0 8px; width: 100%; border-bottom: 2px solid var(--color-text);
+}
+.scorecard__weight {
+  font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted);
+  margin-left: 6px; white-space: nowrap;
+}
+.scorecard__item { padding: 14px 0; border-bottom: 1px solid var(--color-border); }
+.scorecard__q { font-weight: 600; line-height: 1.5; margin-bottom: 4px; color: var(--color-text); }
+.scorecard__how { font-size: 0.875rem; line-height: 1.6; color: var(--color-text-secondary); margin-bottom: 8px; }
+.scorecard__how-label { font-weight: 600; color: var(--color-text); }
+.scorecard__choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.scorecard__choices label {
+  display: inline-flex; align-items: center; gap: 10px; min-height: 44px;
+  padding: 8px 14px; border: 1px solid var(--color-border); border-radius: 8px;
+  cursor: pointer; font-size: 1rem; color: var(--color-text-secondary);
+}
+.scorecard__choices label:has(input:checked) {
+  background: var(--color-accent-light); border-color: var(--color-accent-action); color: var(--color-text);
+}
+.scorecard__choices input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--color-accent-action); }
+.scorecard__result {
+  margin-top: 24px; background: var(--color-bg-warm); border-radius: var(--radius-lg); padding: 20px;
+}
+.scorecard__result h3 { font-size: 1.125rem; margin-bottom: 6px; }
+.scorecard__result h4 { font-size: 1rem; margin: 18px 0 8px; }
+.scorecard__total { font-size: 1.25rem; font-weight: 700; color: var(--color-text); margin-bottom: 10px; }
+.scorecard__areas { list-style: none; margin: 0; padding: 0; }
+.scorecard__areas li { padding: 6px 0; border-bottom: 1px solid var(--color-border-light); font-size: 0.9375rem; }
+.scorecard__areas li span { color: var(--color-text-muted); }
+.scorecard__list ol, .scorecard__list ul { margin: 0; padding-left: 22px; }
+.scorecard__list li { margin-bottom: 12px; font-size: 0.9375rem; line-height: 1.55; }
+.scorecard__list li p { color: var(--color-text-secondary); margin: 2px 0 4px; }
+.scorecard__list li a { font-weight: 600; }
+.scorecard__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.scorecard__saved { font-size: 0.8125rem; color: var(--color-text-muted); }
+.checkpoint__gate { flex-basis: 100%; font-size: 0.875rem; color: var(--color-text-secondary); margin: 0; }
+.learner-card__scorecard { margin-top: 8px; }
+.learner-card__scorecard summary { cursor: pointer; }
+.learner-card__scorecard ul { margin: 6px 0 0; padding-left: 18px; }
+@media (min-width: 640px) {
+  .scorecard__meta { grid-template-columns: 1fr 1fr; }
+}
+
+/* ------------------------------------------------------------------ print -- */
+/* Any lesson prints without the site chrome. "Print the scorecard" prints
+   the scorecard alone: learn.js marks the path down to it (.print-path). */
+
+@media print {
+  .nav, .footer, .skip-link, .stuck-fab, .modal-backdrop, .toast, .lesson-tools,
+  .door-picker, .door-switch, .door-chip, .section-tools, .lesson-nav, .pin-btn,
+  .scorecard__actions, .checkpoint__actions .btn { display: none !important; }
+  body { background: #fff; color: #000; }
+  .scorecard__item, .scorecard__areas li, .scorecard__list li { break-inside: avoid; }
+  .scorecard__area legend { break-after: avoid; }
+  .scorecard__choices label { min-height: 0; padding: 2px 8px; }
+  .scorecard__result { background: none; border: 1px solid #999; break-inside: auto; }
+  .is-printing-scorecard .print-path > *:not(.print-path):not([data-scorecard]) { display: none !important; }
+  .is-printing-scorecard .print-path { margin: 0 !important; padding: 0 !important; }
+  .is-printing-scorecard .scorecard__item { padding: 6px 0; }
+  .is-printing-scorecard .scorecard__how { margin-bottom: 4px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { transition: none !important; animation: none !important; }

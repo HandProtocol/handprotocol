@@ -60,7 +60,7 @@ async function settle() {
 // Boots learn.js on a page. `responses` is (body) => { status, json } or throws.
 function bootPage({
   storage, bodyAttrs = {}, selectors = {}, selectorsAll = {}, respond, withCore = true, withRegistry = true,
-  registryJs = REGISTRY_JS,
+  registryJs = REGISTRY_JS, docExtra = {},
 }) {
   const calls = [];
   const created = [];
@@ -79,6 +79,7 @@ function bootPage({
     querySelectorAll: (sel) => selectorsAll[sel] || [],
     getElementById: (id) => selectors[`#${id}`] || null,
     createElement: () => { const n = stubEl(); created.push(n); return n; },
+    ...docExtra,
   };
   const ctx = {
     document,
@@ -907,5 +908,286 @@ describe('coach view: skipped, tested out and the baseline line', () => {
     assert.match(card, /Baseline: knows 1 of 2, suggested start: <strong>Wrap up<\/strong> \(/);
     assert.equal(legend.length, 1);
     assert.match(legend[0].innerHTML, /mod-dot--skipped[\s\S]*skipped for now/);
+  });
+});
+
+describe('doors and the audit scorecard (Phase 4)', () => {
+  const LA = 'local-audit';
+  const SC_DEF = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/content/local-audit/scorecard.json'), 'utf8'));
+  const ALL_IDS = SC_DEF.areas.flatMap((a) => a.items.map((i) => i.id));
+  const signedOutStore = (local = {}) => ({
+    [STORE_KEY]: JSON.stringify({ v: 2, token: null, learner: null, enrollments: {}, progress: [], pins: [], outbox: [], lastCourse: LA, local }),
+  });
+  // A node inside a door block: closest('[data-door]') finds the block.
+  const inDoor = (door, extra = {}) => stubEl({ closest: (sel) => (sel === '[data-door]' && door ? stubEl({ getAttribute: (n) => (n === 'data-door' ? door : null) }) : null), ...extra });
+
+  function doorDom() {
+    const root = stubEl();
+    const rep = stubEl({ getAttribute: (n) => (n === 'data-door-choice' ? 'rep' : null) });
+    const owner = stubEl({ getAttribute: (n) => (n === 'data-door-choice' ? 'owner' : null) });
+    const picker = stubEl({ hidden: true });
+    const chip = stubEl({ hidden: true });
+    const panel = stubEl({ hidden: true, querySelector: () => rep });
+    rep.setAttribute = owner.setAttribute = undefined;
+    for (const b of [rep, owner]) {
+      const attrs = {};
+      b.setAttribute = (k, v) => { attrs[k] = String(v); };
+      b.getAttribute = ((key) => (n) => (n === 'data-door-choice' ? key : n in attrs ? attrs[n] : null))(b === rep ? 'rep' : 'owner');
+    }
+    return {
+      root, rep, owner, picker, chip, panel,
+      docExtra: { documentElement: Object.assign(root, { removeAttribute(k) { delete root.attrs[k]; } }) },
+      selectors: { '[data-door-chip]': chip, '[data-door-switch]': panel },
+      selectorsAll: { '[data-door-choice]': [rep, owner], '[data-door-picker]': [picker], '[data-door-status]': [] },
+    };
+  }
+
+  test('signed out: picking a door keeps it on the device and shows it at once', async () => {
+    const dom = doorDom();
+    const page = bootPage({
+      storage: signedOutStore(), docExtra: dom.docExtra, selectors: dom.selectors, selectorsAll: dom.selectorsAll,
+      bodyAttrs: { 'data-lesson': 'start-here', 'data-course': LA }, respond: () => okState(),
+    });
+    await settle();
+    assert.equal(dom.picker.hidden, false);
+    assert.equal(dom.chip.hidden, false);
+    assert.equal(dom.chip.textContent, 'Pick your door');
+    dom.chip.handlers.click();
+    assert.equal(dom.panel.hidden, false);
+    assert.equal(dom.chip.getAttribute('aria-expanded'), 'true');
+    dom.owner.handlers.click();
+    await settle();
+    assert.equal(page.store().local[LA].door, 'owner');
+    assert.equal(dom.root.getAttribute('data-door'), 'owner');
+    assert.equal(dom.owner.getAttribute('aria-pressed'), 'true');
+    assert.equal(dom.rep.getAttribute('aria-pressed'), 'false');
+    assert.equal(dom.chip.textContent, 'Owner door · Switch');
+    assert.equal(page.calls.length, 0, 'nothing sent while signed out');
+  });
+
+  test('signed in: picking a door enrolls with it', async () => {
+    const dom = doorDom();
+    const page = bootPage({
+      storage: signedInStore({ lastCourse: LA }), docExtra: dom.docExtra, selectors: dom.selectors, selectorsAll: dom.selectorsAll,
+      bodyAttrs: { 'data-lesson': 'reviews', 'data-course': LA },
+      respond: (b) => (b.action === 'enroll'
+        ? { status: 200, json: { ok: true, learner: LEARNER, progress: [], pins: [], enrollments: { [LA]: { door: 'rep' } } } }
+        : okState()),
+    });
+    await settle();
+    dom.rep.handlers.click();
+    await settle();
+    const enroll = page.calls.find((c) => c.action === 'enroll');
+    assert.deepEqual([enroll.course, enroll.door], [LA, 'rep']);
+    assert.equal(dom.root.getAttribute('data-door'), 'rep');
+    assert.equal(page.store().enrollments[LA].door, 'rep');
+  });
+
+  test('a course without doors shows no door chrome and sends no door', async () => {
+    const dom = doorDom();
+    bootPage({
+      storage: signedOutStore(), docExtra: dom.docExtra, selectors: dom.selectors, selectorsAll: dom.selectorsAll,
+      bodyAttrs: { 'data-lesson': '02-set-up', 'data-course': LEGACY }, respond: () => okState(),
+    });
+    await settle();
+    assert.equal(dom.picker.hidden, true);
+    assert.equal(dom.chip.hidden, true);
+    assert.equal(dom.root.getAttribute('data-door'), null);
+  });
+
+  test('sign-up on a course with doors sends the door picked on this device', async () => {
+    const submit = stubEl();
+    const form = stubEl({
+      name: { value: 'Ann' }, email: { value: 'a@example.com' }, passcode: { value: 'secret1' }, mode: { value: 'solo' },
+      querySelector: (sel) => (sel === 'button[type=submit]' ? submit : null),
+    });
+    const card = stubEl({ querySelector: (sel) => (sel === '[data-signup-form]' ? form : null) });
+    const page = bootPage({
+      storage: signedOutStore({ [LA]: { door: 'owner', baseline: null, lessons: {} } }),
+      bodyAttrs: { 'data-page': 'home', 'data-course': LA }, selectors: { '[data-auth-card]': card },
+      respond: () => ({ status: 200, json: { ok: true, token: 'tok', learner: LEARNER, progress: [], pins: [], enrollments: { [LA]: { door: 'owner' } } } }),
+    });
+    await settle();
+    form.handlers.submit({ preventDefault() {} });
+    await settle();
+    const signup = page.calls.find((c) => c.action === 'signup');
+    assert.deepEqual([signup.course, signup.door], [LA, 'owner']);
+    assert.equal(page.calls.filter((c) => c.action === 'enroll').length, 0, 'the account already has that door');
+  });
+
+  function gradedDom(items) {
+    const quizzes = items.quiz.map(([name, correct, chosen, door]) => {
+      const input = chosen == null ? null : { name, value: chosen, closest: () => stubEl() };
+      return inDoor(door, {
+        getAttribute: (n) => (n === 'data-correct' ? correct : null),
+        querySelector: (sel) => (sel === 'input:checked' ? input : null),
+        querySelectorAll: () => [],
+      });
+    });
+    const checks = items.checks.map(([checked, door]) => inDoor(door, { checked }));
+    const button = stubEl();
+    const result = stubEl();
+    const actions = stubEl({ querySelector: () => null });
+    const box = stubEl({
+      querySelectorAll: (sel) => (sel === '.quiz-q' ? quizzes : sel.includes('checkbox') ? checks : []),
+      querySelector: (sel) => (sel === '[data-check]' ? button : sel === '.checkpoint__result' ? result : null),
+    });
+    return { box, button, result, quizzes, actions };
+  }
+
+  test('grading leaves out the other door\'s question and box', async () => {
+    const dom = gradedDom({
+      quiz: [['q1', 'b', 'b', null], ['q2', 'a', 'a', null], ['q3', 'c', 'c', null], ['q4', 'b', 'b', 'rep'], ['q4o', 'b', null, 'owner']],
+      checks: [[true, null], [false, 'owner'], [true, 'rep']],
+    });
+    const page = bootPage({
+      storage: signedOutStore({ [LA]: { door: 'rep', baseline: null, lessons: {} } }),
+      bodyAttrs: { 'data-lesson': 'audit-to-action', 'data-course': LA },
+      selectors: { '[data-checkpoint]': dom.box }, respond: () => okState(),
+    });
+    await settle();
+    dom.button.handlers.click();
+    await settle();
+    assert.equal(dom.result.textContent, 'Checkpoint passed!');
+    assert.ok(!dom.quizzes[4].classList.has('is-wrong'), 'the owner question is not marked');
+    const saved = page.store().local[LA].lessons['audit-to-action'];
+    assert.equal(saved.status, 'complete');
+    assert.deepEqual(saved.checkpoint, { quiz: { q1: 'b', q2: 'a', q3: 'c', q4: 'b' }, tasks_done: 2 });
+  });
+
+  test('with no door chosen every question counts', async () => {
+    const dom = gradedDom({ quiz: [['q4', 'b', 'b', 'rep'], ['q4o', 'b', null, 'owner']], checks: [] });
+    bootPage({
+      storage: signedOutStore(), bodyAttrs: { 'data-lesson': 'audit-to-action', 'data-course': LA },
+      selectors: { '[data-checkpoint]': dom.box }, respond: () => okState(),
+    });
+    await settle();
+    dom.button.handlers.click();
+    assert.match(dom.result.textContent, /look at the highlighted answers/i);
+    assert.ok(dom.quizzes[1].classList.has('is-wrong'));
+  });
+
+  function capstone(storage) {
+    const dom = gradedDom({ quiz: [], checks: [[true, null]] });
+    const actions = stubEl({ querySelector: () => null, appendChild(n) { actions.gate = n; } });
+    const page = bootPage({
+      storage, bodyAttrs: { 'data-lesson': 'run-the-audit', 'data-course': LA },
+      selectors: { '[data-checkpoint]': dom.box, '[data-checkpoint] .checkpoint__actions': actions },
+      respond: (b) => okState(b.action === 'progress' ? [{ course_key: LA, lesson_key: 'run-the-audit', status: 'complete' }] : []),
+    });
+    return { dom, actions, page };
+  }
+
+  test('the capstone cannot complete until every scorecard question has an answer, and says why', async () => {
+    const a = Object.fromEntries(ALL_IDS.slice(1).map((id) => [id, 'u']));
+    const { dom, actions, page } = capstone(signedInStore({
+      lastCourse: LA, progress: [{ course_key: LA, lesson_key: 'run-the-audit', status: 'in_progress', checkpoint: { scorecard: { a } } }],
+    }));
+    await settle();
+    assert.equal(actions.gate.hidden, false);
+    assert.match(actions.gate.textContent, /completes once every scorecard question has an answer\. 1 question is still open\. Not sure counts as an answer\./);
+    dom.button.handlers.click();
+    await settle();
+    assert.match(dom.result.textContent, /every scorecard question/);
+    assert.equal(page.calls.filter((c) => c.action === 'progress').length, 0);
+  });
+
+  test('with every scorecard question answered the capstone completes and keeps the scorecard', async () => {
+    const a = Object.fromEntries(ALL_IDS.map((id, i) => [id, ['y', 'n', 'u'][i % 3]]));
+    const { dom, actions, page } = capstone(signedInStore({
+      lastCourse: LA, progress: [{ course_key: LA, lesson_key: 'run-the-audit', status: 'in_progress', checkpoint: { scorecard: { a } } }],
+    }));
+    await settle();
+    assert.equal(actions.gate.hidden, true);
+    dom.button.handlers.click();
+    await settle();
+    const sent = page.calls.find((c) => c.action === 'progress');
+    assert.equal(sent.status, 'complete');
+    assert.equal(sent.checkpoint.scorecard, undefined, 'completion merges; the saved scorecard stays');
+  });
+
+  test('the scorecard restores, scores live and saves compactly on the device after a pause', async () => {
+    const [first, second] = ALL_IDS;
+    const radios = [];
+    for (const id of [first, second]) {
+      for (const v of ['y', 'n', 'u']) radios.push(stubEl({ name: `sc-${id}`, value: v, checked: false }));
+    }
+    const list = () => stubEl({ innerHTML: '', children: [], appendChild(n) { this.children.push(n); } });
+    const fixes = stubEl({ hidden: true }); const fixList = list(); fixes.querySelector = () => fixList;
+    const unsure = stubEl({ hidden: true }); const unsureList = list(); unsure.querySelector = () => unsureList;
+    const nodes = {
+      '[data-scorecard-total]': stubEl(), '[data-scorecard-areas]': list(), '[data-scorecard-fixes]': fixes,
+      '[data-scorecard-unsure]': unsure, '[data-scorecard-result]': stubEl({ hidden: true }),
+      '[data-scorecard-saved]': stubEl(), '[data-scorecard-biz]': stubEl({ value: '' }), '[data-scorecard-date]': stubEl({ value: '' }),
+    };
+    const box = stubEl({
+      querySelector: (sel) => nodes[sel] || null,
+      querySelectorAll: (sel) => (sel === 'input[type=radio]' ? radios : []),
+    });
+    const storage = signedOutStore({ [LA]: { door: null, baseline: null, lessons: {
+      'run-the-audit': { status: 'in_progress', checkpoint: { scorecard: { a: { [first]: 'n' }, biz: 'Taco Stand' } }, at: 'a' },
+    } } });
+    const page = bootPage({
+      storage, bodyAttrs: { 'data-lesson': 'run-the-audit', 'data-course': LA },
+      selectors: { '[data-scorecard]': box }, respond: () => okState(),
+    });
+    await settle();
+    assert.equal(radios[1].checked, true, 'the saved No is restored');
+    assert.equal(nodes['[data-scorecard-biz]'].value, 'Taco Stand');
+    assert.equal(nodes['[data-scorecard-result]'].hidden, false);
+    assert.match(nodes['[data-scorecard-total]'].textContent, /^Score: 0 out of 100 so far, with 1 of 22 questions answered\.$/);
+    assert.equal(fixes.hidden, false);
+    assert.equal(fixList.children.length, 1);
+    radios[5].checked = true; // second: Not sure
+    radios[5].handlers.change();
+    assert.equal(unsure.hidden, false);
+    assert.equal(unsureList.children.length, 1);
+    await new Promise((r) => setTimeout(r, 900));
+    const saved = page.store().local[LA].lessons['run-the-audit'];
+    assert.deepEqual(saved.checkpoint.scorecard.a, { [first]: 'n', [second]: 'u' });
+    assert.equal(saved.checkpoint.scorecard.biz, 'Taco Stand');
+    assert.ok(saved.checkpoint.scorecard.at);
+    assert.equal(saved.status, 'in_progress');
+    assert.equal(nodes['[data-scorecard-saved]'].textContent, 'Saved on this device.');
+    assert.equal(page.calls.length, 0);
+  });
+
+  test('coach view: a door badge and the scorecard details for the audit course', async () => {
+    const learnersOut = [];
+    const cards = stubEl({ appendChild(n) { learnersOut.push(n); } });
+    cards.parentNode = { insertBefore() {} };
+    const nodes = {
+      '[data-coach-form]': stubEl({ password: { value: 'pw' }, querySelector: () => stubEl() }),
+      '[data-coach-dash]': stubEl(), '[data-coach-summary]': stubEl(), '[data-coach-learners]': cards, '[data-coach-events]': stubEl(),
+    };
+    const pageNode = stubEl({ querySelector: (sel) => nodes[sel] || null });
+    const a = Object.fromEntries(ALL_IDS.map((id) => [id, 'y']));
+    a[ALL_IDS[0]] = 'u';
+    const seen = '2026-12-01T00:00:00Z';
+    const page = bootPage({
+      storage: signedInStore({ lastCourse: LA }),
+      bodyAttrs: { 'data-page': 'coach' }, selectors: { '[data-coach]': pageNode },
+      respond: () => ({ status: 200, json: {
+        learners: [
+          { id: 'b', name: 'Bo', email: 'b@example.com', mode: 'solo', created_at: seen, last_seen_at: seen },
+          { id: 'c', name: 'Cy', email: 'c@example.com', mode: 'solo', created_at: seen, last_seen_at: seen },
+        ],
+        enrollments: [{ learner_id: 'b', course_key: LA, door: 'owner' }, { learner_id: 'c', course_key: LA, door: null }],
+        progress: [{ learner_id: 'b', course_key: LA, lesson_key: 'run-the-audit', status: 'in_progress',
+          checkpoint: { scorecard: { a, biz: 'Taco <Stand>', date: '2026-12-05' } } }],
+        pins: [], events: [],
+      } }),
+    });
+    await settle();
+    nodes['[data-coach-form]'].handlers.submit({ preventDefault() {} });
+    await settle();
+    assert.equal(page.calls.find((c) => c.action === 'coach').course, LA);
+    const [bo, cy] = learnersOut.map((n) => n.innerHTML);
+    assert.match(bo, /<span class="badge badge--door">Owner door<\/span>/);
+    assert.match(cy, /<span class="badge badge--door">No door yet<\/span>/);
+    assert.match(bo, /<details class="learner-card__scorecard"><summary>📋 Audit scorecard: <strong>\d+ of 100<\/strong> · 22 of 22 answered<\/summary>/);
+    assert.match(bo, /Business: Taco &lt;Stand&gt; · Date: 2026-12-05 · To find out: 1/);
+    assert.match(bo, /<li>Google Business Profile: 75 of 100 \(3 yes, 0 no, 1 not sure, of 4\)<\/li>/);
+    assert.doesNotMatch(cy, /learner-card__scorecard/);
   });
 });
