@@ -40,7 +40,11 @@
           Profile and reviews count the most, then being easy to reach, then how search
           reads the page, then listings, then speed and security.
         </p>
-        <!-- VERIFY: that the scorecard widget adds answers up area by area using these weights and treats "Not sure" like "No" for the score; confirm against the widget once it is built. -->
+        <p>
+          "Not sure" scores zero, the same as "No", but it is counted separately. The
+          result shows those answers as <strong>things to find out</strong>, so they
+          become your questions for the owner instead of disappearing.
+        </p>
       </section>
 
       <section data-pin id="audit-reading">
@@ -82,7 +86,7 @@
           </div>
           <ul>
             <li><code>audit &lt;slug|url|folder&gt;</code> crawls and scores. A target can be a
-              client slug, any URL, or a folder.</li>
+              site slug, any URL, or a folder.</li>
             <li><code>--psi</code> adds PageSpeed numbers, and <code>--lab</code> adds a
               real-browser check at phone and desktop width.</li>
             <li><code>test &lt;slug&gt; --psi --lab --gate</code> does the same and exits with

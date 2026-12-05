@@ -173,7 +173,7 @@
           "id": "list-bing-apple",
           "text": "Does the business show up correctly in Bing and in Apple Maps?",
           "how": "Search the business name in Bing, and in the Maps app on an iPhone. Check the name, phone and hours.",
-          "fix": "Claim Bing Places and Apple Business Connect, importing from the Business Profile. Do not pay for a listing package.",
+          "fix": "Claim Bing Places and Apple Business, importing from the Business Profile. Do not pay for a listing package.",
           "module": "listings",
           "check": "GOOGLE_STEPS bing"
         },
