@@ -17,7 +17,7 @@ import { buildOutputs } from '../build.mjs';
 import { parseFragment, tagDoors, quizCountsByDoor, doorTagText } from '../lib/fragment.mjs';
 import { validateBaseline } from '../lib/baseline.mjs';
 import { validateScorecard, renderScorecard, scorecardForBrowser } from '../lib/scorecard.mjs';
-import { validateRegistry, liveCourses, hasPicker } from '../lib/registry.mjs';
+import { validateRegistry, liveCourses, hasPicker, resolveTokensDeep } from '../lib/registry.mjs';
 
 // After the switch, the first course as it was (helpers/pre-switch.mjs).
 const PRE_SWITCH = LEGACY_RETIRED ? preSwitchRegistry() : null;
@@ -85,7 +85,12 @@ describe('the local-audit course', () => {
   });
   test('registry.js carries the scorecard and the scorecard module', () => {
     const data = registryOf(real).courses.find((c) => c.key === LA);
-    assert.deepEqual(data.scorecardDef, scorecardForBrowser(SCORECARD));
+    // Its {{module:<key>}} tokens are resolved from the registry ("Module 2").
+    const course = (LEGACY_RETIRED ? preSwitchRegistry() : JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8'))).courses.find((c) => c.key === LA);
+    const errors = [];
+    assert.deepEqual(data.scorecardDef, scorecardForBrowser(resolveTokensDeep(SCORECARD, course, errors)));
+    assert.deepEqual(errors, []);
+    assert.match(JSON.stringify(data.scorecardDef), /Then verify it \(Module 2\)\./);
     assert.deepEqual(data.modules.filter((m) => m.scorecard).map((m) => m.key), ['run-the-audit']);
     assert.equal(registryOf(real).courses[0].scorecardDef, undefined);
   });

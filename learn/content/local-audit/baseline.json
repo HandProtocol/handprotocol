@@ -1,5 +1,5 @@
 {
-  "intro": "Eleven quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+  "intro": "{{Question_count}} quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
   "questions": [
     {
       "id": "b1",

@@ -1,5 +1,5 @@
 {
-  "intro": "Two quick questions, one for each module. Answer what you can; a guess is fine.",
+  "intro": "{{Question_count}} quick questions, one for each module. Answer what you can; a guess is fine.",
   "questions": [
     {
       "id": "b1",

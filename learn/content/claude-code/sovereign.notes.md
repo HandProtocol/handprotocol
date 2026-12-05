@@ -16,7 +16,7 @@
 ## Checks run on the draft
 
 - `parseFragment` (learn/lib/fragment.mjs): no errors; 5 sections, 6 quiz questions, 4 checks.
-- Copy rules: no em dash or `--` in prose, no `data-door`, no model name (the course's
+- Copy rules: no em dash or double hyphen in prose, no `data-door`, no model name (the course's
   MODEL regex), no price (PRICE regex), the word "client" never appears.
 - Not run: the full build and test suite with the module wired in (wiring is out of scope).
 
@@ -105,3 +105,20 @@ connection), looking up memory (3 min). Total about 40 to 45 minutes. The intro 
 - Should the course link the Texas Attorney General's page directly for Texas owners?
   The draft names the law but links nothing in section 3, to keep the page calm; links
   are in SOURCES.md.
+
+## Wired in (2026-12-05)
+
+- Key `sovereign`, right after `connectors`: Module 5 of 9 once the welcome lost its number.
+  Loops stays the final, graduation module.
+- Registry: 45 minutes ("About 40 to 45 minutes"), `testOut: true`, and
+  `watchNone` with the reason the video has no chapter for it (the registry check now
+  wants `watch` or `watchNone` on every numbered module of a course that follows a video).
+- Baseline question `b5s` sits after `b5` (connectors); the intro now counts itself with
+  `{{Question_count}}` ("Ten quick questions").
+- The three achievements follow `connectors` in `achievements.json`.
+- Start here's time line names Sovereign 45 and the course total is about eight hours
+  (the home chip says "About 8 hours").
+- These notes and `sovereign.sources.md` live beside the fragment; the build skips
+  `<module>.sources.md` and `<module>.notes.md` and never serves them.
+- Still open from above: the live-page checks (1), the on-screen labels (2), the
+  HAND-contact line and the Texas link questions.

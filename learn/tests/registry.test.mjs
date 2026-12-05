@@ -8,7 +8,7 @@ import { REPO } from './helpers/fake-backend.mjs';
 // After the switch, the first course as it was.
 import { preSwitchRegistry } from './helpers/pre-switch.mjs';
 import {
-  validateRegistry, loadRegistry, moduleNum, moduleUrl, defaultCourse, courseHomeUrl, hasPicker, liveCourses,
+  validateRegistry, loadRegistry, moduleNumber, moduleLabel, moduleName, numberedCount, resolveModuleTokens, moduleUrl, defaultCourse, courseHomeUrl, hasPicker, liveCourses,
 } from '../lib/registry.mjs';
 import { fixtureRegistry, FIXTURE_COURSE } from './helpers/fixture-registry.mjs';
 
@@ -42,13 +42,28 @@ describe('the committed registry', () => {
     assert.equal(hasPicker(REAL), false);
     assert.equal(courseHomeUrl(REAL, c), '/learn/');
   });
-  test('module number is the array position', () => {
+  test('module number is the array position; the first module is the welcome, with no number', () => {
     const c = defaultCourse(REAL);
     c.modules.forEach((m, i) => {
-      assert.equal(moduleNum(i), m.key.slice(0, 2));
+      // The key keeps its 00 to 08 (URLs, saved progress); the number loses the zero.
+      assert.equal(moduleNumber(i), i === 0 ? null : Number(m.key.slice(0, 2)));
+      assert.equal(moduleLabel(i), i === 0 ? 'Welcome' : `Module ${Number(m.key.slice(0, 2))}`);
       assert.equal(moduleUrl(c, m), `/learn/${m.key}/`);
       assert.ok(!('num' in m), 'no stored module number');
     });
+    assert.equal(numberedCount(c), 8);
+    // A welcome titled "Welcome ..." is not named twice.
+    assert.equal(moduleName(c, 0), 'Welcome & how this works');
+    assert.equal(moduleName(c, 4), 'Module 4 · The skills that matter');
+    assert.equal(moduleName({ modules: [{ title: 'Start here' }] }, 0), 'Welcome · Start here');
+  });
+  test('tokens: {{module:<key>}}, {{Module:<key>}}, {{module_count}}; unknown ones are errors', () => {
+    const c = defaultCourse(REAL);
+    const r = resolveModuleTokens('{{module:04-core-skills}}, {{module:00-welcome}}; {{Module:00-welcome}}. {{Module_count}} or {{module_count}}.', c);
+    assert.deepEqual(r.errors, []);
+    assert.equal(r.text, 'Module 4, the welcome; The welcome. Eight or eight.');
+    assert.match(resolveModuleTokens('{{module:nope}}', c).errors[0], /"nope" is not a module of claude-code-101/);
+    assert.match(resolveModuleTokens('{{modules}}', c).errors[0], /unknown token/);
   });
   test('a nested course builds under its slug', () => {
     assert.equal(moduleUrl({ slug: 'local-audit' }, { key: 'setup' }), '/learn/local-audit/setup/');

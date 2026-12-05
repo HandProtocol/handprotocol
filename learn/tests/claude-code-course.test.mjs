@@ -11,7 +11,7 @@ import { REPO } from './helpers/fake-backend.mjs';
 import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
 import { fixtureRoot } from './helpers/fixture-registry.mjs';
 import { buildOutputs, numberCompleteButton } from '../build.mjs';
-import { loadRegistry, validateRegistry, watchHref, fragmentPath, modulePagePath, moduleNum } from '../lib/registry.mjs';
+import { loadRegistry, validateRegistry, watchHref, fragmentPath, modulePagePath, moduleNumber } from '../lib/registry.mjs';
 import { parseFragment } from '../lib/fragment.mjs';
 import { validateAchievements, achievementsForBrowser } from '../lib/achievements.mjs';
 
@@ -29,11 +29,11 @@ const registryOf = (outputs) => {
   new Function('window', outputs.get('web/learn/registry.js'))(win);
   return win.HAND_LEARN;
 };
-const ORDER = ['start-here', 'setup', 'prompting', 'context', 'connectors', 'skills', 'build-the-app', 'subagents', 'loop-engineering'];
+const ORDER = ['start-here', 'setup', 'prompting', 'context', 'connectors', 'sovereign', 'skills', 'build-the-app', 'subagents', 'loop-engineering'];
 const parsed = Object.fromEntries(course.modules.map((m) => [m.key, parseFragment(read(fragmentPath(course, m)))]));
 
 describe('the claude-code course in the registry', () => {
-  test('a draft with no doors, a baseline, nine modules in order and loop-engineering last', () => {
+  test('a draft with no doors, a baseline, a welcome and nine modules in order, loop-engineering last', () => {
     assert.equal(course.slug, CC);
     assert.equal(course.status, 'draft');
     assert.equal(course.doors, null);
@@ -114,8 +114,16 @@ describe('legacy map (for the later switch)', () => {
 
 describe('watch-along links', () => {
   test('modules with a chapter carry watch; the fragment links to the same place', () => {
-    const withWatch = course.modules.filter((m) => m.watch).map((m) => m.key);
-    assert.deepEqual(withWatch, ORDER.filter((k) => k !== 'start-here'));
+    // Every numbered module links its chapter, or says in the registry why
+    // the video has none (watchNone); the welcome needs neither.
+    for (const m of course.modules.slice(1)) {
+      assert.ok(m.watch || m.watchNone, `${m.key}: watch or watchNone`);
+      assert.ok(!(m.watch && m.watchNone), `${m.key}: not both`);
+    }
+    for (const m of course.modules.filter((x) => x.watchNone)) {
+      assert.match(m.watchNone, /\w+ \w+ \w+/, `${m.key}: a reason in words`);
+      assert.doesNotMatch(read(fragmentPath(course, m)), /youtube\.com\/watch/, `${m.key} links no chapter`);
+    }
     for (const m of course.modules.filter((x) => x.watch)) {
       assert.equal(m.watch.label, 'AI LABS: Claude Code tutorial');
       const href = watchHref(m.watch).replace(/&/g, '&amp;');
@@ -136,6 +144,16 @@ describe('watch-along links', () => {
     assert.match(bad({ label: 'x', url: 'https://example.com/v', seconds: 1.5 }), /watch\.seconds/);
     assert.match(bad({ label: '', url: 'https://example.com/v', seconds: 1 }), /watch\.label is required/);
     assert.match(bad('https://example.com'), /watch must be/);
+    const noReason = (edit) => {
+      const r = clone(reg);
+      edit(r.courses.find((c) => c.key === CC).modules);
+      return validateRegistry(r).join('\n');
+    };
+    assert.match(noReason((ms) => { delete ms.find((m) => m.key === 'sovereign').watchNone; }),
+      /module sovereign: the other modules link a chapter of the video; give this one watch, or watchNone/);
+    assert.match(noReason((ms) => { ms.find((m) => m.key === 'sovereign').watchNone = ' '; }), /watchNone must be the reason/);
+    assert.match(noReason((ms) => { ms.find((m) => m.key === 'context').watchNone = 'x y z'; }), /context: has both watch and watchNone/);
+    assert.equal(noReason((ms) => { delete ms[0].watchNone; }), '', 'the welcome needs neither');
   });
   test('the build fails when the registry and the fragment disagree', (t) => {
     const root = fixtureRoot(t);
@@ -184,7 +202,7 @@ describe('achievements.json', () => {
 });
 
 describe('the checkpoint button names the module by its place', () => {
-  test('"Complete this module" becomes "Complete Module NN" in the page; the fragment keeps no number', () => {
+  test('"Complete this module" becomes "Complete Module N" in the page ("Finish the welcome" on the first); the fragment keeps no number', () => {
     course.modules.forEach((m, i) => {
       const frag = read(fragmentPath(course, m));
       assert.doesNotMatch(frag, /Complete Module \d/, m.key);
@@ -192,15 +210,17 @@ describe('the checkpoint button names the module by its place', () => {
       if (m.key === course.final) {
         assert.match(page, /data-check type="button">Graduate</);
       } else {
-        assert.match(page, new RegExp(`data-check type="button">Complete Module ${moduleNum(i)}<`), m.key);
+        const words = i === 0 ? 'Finish the welcome' : `Complete Module ${moduleNumber(i)}`;
+        assert.match(page, new RegExp(`data-check type="button">${words}<`), m.key);
         assert.doesNotMatch(page, /Complete this module/, m.key);
       }
     });
   });
   test('numberCompleteButton only touches the data-check button', () => {
     const html = '<p>Complete this module</p><button class="btn" data-check type="button">Complete this module</button><button data-checkpoint>Complete this module</button>';
-    assert.equal(numberCompleteButton(html, '04'),
-      '<p>Complete this module</p><button class="btn" data-check type="button">Complete Module 04</button><button data-checkpoint>Complete this module</button>');
+    assert.equal(numberCompleteButton(html, 4),
+      '<p>Complete this module</p><button class="btn" data-check type="button">Complete Module 4</button><button data-checkpoint>Complete this module</button>');
+    assert.equal(numberCompleteButton('<button data-check>Complete this module 🚀</button>', 0), '<button data-check>Finish the welcome 🚀</button>');
   });
 });
 

@@ -18,7 +18,9 @@ window.HAND_LEARN = {
       "modules": [
         {
           "key": "00-welcome",
-          "num": "00",
+          "num": null,
+          "label": "Welcome",
+          "name": "Welcome & how this works",
           "title": "Welcome & how this works",
           "url": "/learn/00-welcome/",
           "testOut": false,
@@ -48,7 +50,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "01-what-is-claude-code",
-          "num": "01",
+          "num": 1,
+          "label": "Module 1",
+          "name": "Module 1 · What is Claude Code?",
           "title": "What is Claude Code?",
           "url": "/learn/01-what-is-claude-code/",
           "testOut": true,
@@ -78,7 +82,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "02-set-up",
-          "num": "02",
+          "num": 2,
+          "label": "Module 2",
+          "name": "Module 2 · Set up your workspace",
           "title": "Set up your workspace",
           "url": "/learn/02-set-up/",
           "testOut": false,
@@ -112,7 +118,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "03-first-conversation",
-          "num": "03",
+          "num": 3,
+          "label": "Module 3",
+          "name": "Module 3 · Your first conversation",
           "title": "Your first conversation",
           "url": "/learn/03-first-conversation/",
           "testOut": false,
@@ -142,7 +150,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "04-core-skills",
-          "num": "04",
+          "num": 4,
+          "label": "Module 4",
+          "name": "Module 4 · The skills that matter",
           "title": "The skills that matter",
           "url": "/learn/04-core-skills/",
           "testOut": true,
@@ -180,7 +190,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "05-plan-your-app",
-          "num": "05",
+          "num": 5,
+          "label": "Module 5",
+          "name": "Module 5 · Plan your app",
           "title": "Plan your app",
           "url": "/learn/05-plan-your-app/",
           "testOut": false,
@@ -210,7 +222,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "06-build-and-iterate",
-          "num": "06",
+          "num": 6,
+          "label": "Module 6",
+          "name": "Module 6 · Build and iterate",
           "title": "Build and iterate",
           "url": "/learn/06-build-and-iterate/",
           "testOut": false,
@@ -244,7 +258,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "07-put-it-online",
-          "num": "07",
+          "num": 7,
+          "label": "Module 7",
+          "name": "Module 7 · Put it online",
           "title": "Put it online",
           "url": "/learn/07-put-it-online/",
           "testOut": false,
@@ -278,7 +294,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "08-level-up",
-          "num": "08",
+          "num": 8,
+          "label": "Module 8",
+          "name": "Module 8 · Level up & graduate",
           "title": "Level up & graduate",
           "url": "/learn/08-level-up/",
           "testOut": false,
@@ -578,7 +596,7 @@ window.HAND_LEARN = {
                 "text": "Does the business show up on Google Maps when you search its name and town?",
                 "how": "Open Google Maps on your phone and search the exact name plus the town. Yes if the business's own entry appears.",
                 "module": "google-business-profile",
-                "fix": "Put it on the map: in your phone's browser go to business.google.com/add, tap Add your business to Google and follow the steps. Then verify it (Module 02).",
+                "fix": "Put it on the map: in your phone's browser go to business.google.com/add, tap Add your business to Google and follow the steps. Then verify it (Module 2).",
                 "urgency": "now"
               },
               {
@@ -1099,7 +1117,9 @@ window.HAND_LEARN = {
       "modules": [
         {
           "key": "start-here",
-          "num": "00",
+          "num": null,
+          "label": "Welcome",
+          "name": "Welcome · Start here",
           "title": "Start here",
           "url": "/learn/local-audit/start-here/",
           "testOut": false,
@@ -1132,7 +1152,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "how-people-find-you",
-          "num": "01",
+          "num": 1,
+          "label": "Module 1",
+          "name": "Module 1 · How people find a local business",
           "title": "How people find a local business",
           "url": "/learn/local-audit/how-people-find-you/",
           "testOut": true,
@@ -1169,7 +1191,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "google-business-profile",
-          "num": "02",
+          "num": 2,
+          "label": "Module 2",
+          "name": "Module 2 · Google Business Profile",
           "title": "Google Business Profile",
           "url": "/learn/local-audit/google-business-profile/",
           "testOut": true,
@@ -1221,7 +1245,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "reviews",
-          "num": "03",
+          "num": 3,
+          "label": "Module 3",
+          "name": "Module 3 · Reviews",
           "title": "Reviews",
           "url": "/learn/local-audit/reviews/",
           "testOut": true,
@@ -1258,7 +1284,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "website-basics",
-          "num": "04",
+          "num": 4,
+          "label": "Module 4",
+          "name": "Module 4 · What a website needs",
           "title": "What a website needs",
           "url": "/learn/local-audit/website-basics/",
           "testOut": true,
@@ -1303,7 +1331,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "seo-basics",
-          "num": "05",
+          "num": 5,
+          "label": "Module 5",
+          "name": "Module 5 · SEO basics",
           "title": "SEO basics",
           "url": "/learn/local-audit/seo-basics/",
           "testOut": true,
@@ -1348,7 +1378,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "listings",
-          "num": "06",
+          "num": 6,
+          "label": "Module 6",
+          "name": "Module 6 · Listings and consistency",
           "title": "Listings and consistency",
           "url": "/learn/local-audit/listings/",
           "testOut": true,
@@ -1385,7 +1417,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "run-the-audit",
-          "num": "07",
+          "num": 7,
+          "label": "Module 7",
+          "name": "Module 7 · Run the audit",
           "title": "Run the audit",
           "url": "/learn/local-audit/run-the-audit/",
           "testOut": false,
@@ -1427,7 +1461,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "audit-to-action",
-          "num": "08",
+          "num": 8,
+          "label": "Module 8",
+          "name": "Module 8 · From audit to action",
           "title": "From audit to action",
           "url": "/learn/local-audit/audit-to-action/",
           "testOut": true,
@@ -1474,7 +1510,7 @@ window.HAND_LEARN = {
       "doors": null,
       "baseline": true,
       "baselineDef": {
-        "intro": "Nine quick questions, about three minutes. Nothing is graded. Each one checks what a module teaches, and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+        "intro": "Ten quick questions, about three minutes. Nothing is graded. Each one checks what a module teaches, and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
         "questions": [
           {
             "id": "b1m",
@@ -1555,6 +1591,26 @@ window.HAND_LEARN = {
               }
             ],
             "knows": "a"
+          },
+          {
+            "id": "b5s",
+            "module": "sovereign",
+            "text": "You switch off the setting that lets a cloud AI provider train on your chats. What changes?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Nothing you type is stored by the provider any more"
+              },
+              {
+                "value": "b",
+                "label": "New chats are not used for training, but they are still kept for a while"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
           },
           {
             "id": "b6",
@@ -1662,7 +1718,9 @@ window.HAND_LEARN = {
       "modules": [
         {
           "key": "start-here",
-          "num": "00",
+          "num": null,
+          "label": "Welcome",
+          "name": "Welcome · Start here: what you'll build and how this works",
           "title": "Start here: what you'll build and how this works",
           "url": "/learn/claude-code/start-here/",
           "testOut": true,
@@ -1712,7 +1770,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "setup",
-          "num": "01",
+          "num": 1,
+          "label": "Module 1",
+          "name": "Module 1 · Set up your workspace",
           "title": "Set up your workspace",
           "url": "/learn/claude-code/setup/",
           "testOut": true,
@@ -1766,7 +1826,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "prompting",
-          "num": "02",
+          "num": 2,
+          "label": "Module 2",
+          "name": "Module 2 · Prompting: your first conversation",
           "title": "Prompting: your first conversation",
           "url": "/learn/claude-code/prompting/",
           "testOut": true,
@@ -1841,7 +1903,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "context",
-          "num": "03",
+          "num": 3,
+          "label": "Module 3",
+          "name": "Module 3 · Context: keeping Claude sharp",
           "title": "Context: keeping Claude sharp",
           "url": "/learn/claude-code/context/",
           "testOut": true,
@@ -1891,7 +1955,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "connectors",
-          "num": "04",
+          "num": 4,
+          "label": "Module 4",
+          "name": "Module 4 · Connectors: reach your other tools",
           "title": "Connectors: reach your other tools",
           "url": "/learn/claude-code/connectors/",
           "testOut": true,
@@ -1936,8 +2002,59 @@ window.HAND_LEARN = {
           ]
         },
         {
+          "key": "sovereign",
+          "num": 5,
+          "label": "Module 5",
+          "name": "Module 5 · Sovereign: your data, your costs, your machine",
+          "title": "Sovereign: your data, your costs, your machine",
+          "url": "/learn/claude-code/sovereign/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "checked-data-setting",
+              "title": "Checked what your account does with data",
+              "how": "You tell the coach where your account's training setting is, how you set it and why, or that you are on a business plan that does not train by default."
+            },
+            {
+              "key": "decided-spend-limit",
+              "title": "Set a spending limit, or chose not to",
+              "how": "You ran /usage, and you tell the coach the limit you set and where, or the reason you do not need one."
+            },
+            {
+              "key": "ran-local-model",
+              "title": "Ran a model on your own computer",
+              "how": "You tell the coach a local model answered you with the internet off, or you name your computer's memory and the model size it could run."
+            }
+          ],
+          "sections": [
+            {
+              "id": "where-your-words-go",
+              "title": "Where your words go"
+            },
+            {
+              "id": "what-it-costs",
+              "title": "What it costs a business"
+            },
+            {
+              "id": "legal-exposure",
+              "title": "Before customer data goes in"
+            },
+            {
+              "id": "local-path",
+              "title": "The local path"
+            },
+            {
+              "id": "understand-the-machine",
+              "title": "Understanding the machine"
+            }
+          ]
+        },
+        {
           "key": "skills",
-          "num": "05",
+          "num": 6,
+          "label": "Module 6",
+          "name": "Module 6 · Skills: write a process once",
           "title": "Skills: write a process once",
           "url": "/learn/claude-code/skills/",
           "testOut": true,
@@ -1987,7 +2104,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "build-the-app",
-          "num": "06",
+          "num": 7,
+          "label": "Module 7",
+          "name": "Module 7 · Build the app and put it online",
           "title": "Build the app and put it online",
           "url": "/learn/claude-code/build-the-app/",
           "testOut": true,
@@ -2090,7 +2209,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "subagents",
-          "num": "07",
+          "num": 8,
+          "label": "Module 8",
+          "name": "Module 8 · Subagents: helpers for big jobs",
           "title": "Subagents: helpers for big jobs",
           "url": "/learn/claude-code/subagents/",
           "testOut": true,
@@ -2145,7 +2266,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "loop-engineering",
-          "num": "08",
+          "num": 9,
+          "label": "Module 9",
+          "name": "Module 9 · Loop engineering and graduation",
           "title": "Loop engineering and graduation",
           "url": "/learn/claude-code/loop-engineering/",
           "testOut": true,

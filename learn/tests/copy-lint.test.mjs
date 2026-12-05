@@ -115,6 +115,9 @@ describe('no em dash or "--" in copy', () => {
       for (const f of fs.readdirSync(path.join(dir, course))) {
         const rel = `learn/content/${course}/${f}`;
         if (ALLOWLIST.includes(rel)) continue;
+        // <module>.sources.md and .notes.md are research notes beside a
+        // fragment, never built or served; sources quote pages word for word.
+        if (/\.(sources|notes)\.md$/.test(f)) continue;
         // Captions: the cue timing line ("00:01.000 --> 00:04.000") is not copy.
         const text = f.endsWith('.vtt') ? read(rel).replace(/^.*-->.*$/gm, '') : read(rel);
         assert.deepEqual(offending(proseOf(text)), [], rel);

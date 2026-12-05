@@ -12,6 +12,7 @@
 //   ...
 //   :::
 
+import core from './core-esm.mjs';
 import { decodeEntities } from './fragment.mjs';
 
 export const SITE_ORIGIN = 'https://handprotocol.org';
@@ -372,7 +373,8 @@ export function lessonsData(courses, fragments, achievements, scorecards) {
       const ach = (achievements[course.key] && achievements[course.key][mod.key]) || [];
       return {
         key: mod.key,
-        num: String(i).padStart(2, '0'),
+        num: core.moduleNumber(i),
+        label: core.moduleLabel(i),
         title: mod.title,
         minutes: mod.minutes,
         ...(mod.scorecard ? { scorecard: true } : {}),

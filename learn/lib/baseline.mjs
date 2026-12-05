@@ -7,6 +7,8 @@
 //                      "options": [ { "value": "a", "label": "..." } ], "knows": "a",
 //                      "door": "<door key>" (optional: asked of that door only) } ] }
 
+import core from './core-esm.mjs';
+
 // Same shape learn-api.js accepts for a baseline answer key (ANSWER_KEY_RE).
 export const QUESTION_ID_RE = /^[a-z0-9][a-z0-9_-]{0,40}$/i;
 export const BASELINE_MAX_QUESTIONS = 20;
@@ -18,6 +20,13 @@ export function validateBaseline(def, course) {
   const errors = [];
   if (!def || typeof def !== 'object' || Array.isArray(def)) return ['must be a JSON object'];
   if (!isText(def.intro)) errors.push('intro is required');
+  // The intro says how many questions with {{question_count}}, so adding
+  // one never leaves "Nine quick questions" over ten.
+  else if (COUNTED_QUESTIONS_RE.test(def.intro)) {
+    errors.push(`intro: "${COUNTED_QUESTIONS_RE.exec(def.intro)[0]}" types the count; write {{question_count}} (or {{Question_count}} to start a sentence)`);
+  } else if (/\{\{\s*[Qq]uestion_count\s*\}\}/.test(def.intro) && Array.isArray(def.questions) && def.questions.some((q) => q && q.door !== undefined)) {
+    errors.push('intro: {{question_count}} cannot count questions asked of one door only; say it without a number');
+  }
   if (!Array.isArray(def.questions) || !def.questions.length) {
     errors.push('questions must be a non-empty list');
     return errors;
@@ -53,6 +62,20 @@ export function validateBaseline(def, course) {
     if (!values.has(q.knows)) errors.push(`${where}: knows "${q.knows}" is not one of its option values`);
   });
   return errors;
+}
+
+const COUNT_WORDS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty';
+const COUNTED_QUESTIONS_RE = new RegExp(`\\b(?:\\d+|${COUNT_WORDS})\\s+(?:\\w+\\s+)?questions\\b`, 'i');
+
+// The intro with {{question_count}} ("ten") and {{Question_count}} ("Ten")
+// filled in from the number of questions.
+export function withQuestionCount(def) {
+  if (!def || typeof def.intro !== 'string' || !Array.isArray(def.questions)) return def;
+  const word = core.numberWord(def.questions.length);
+  const intro = def.intro
+    .replace(/\{\{\s*question_count\s*\}\}/g, word)
+    .replace(/\{\{\s*Question_count\s*\}\}/g, word.charAt(0).toUpperCase() + word.slice(1));
+  return { ...def, intro };
 }
 
 // What the browser needs (registry.js): no extra keys from the file.

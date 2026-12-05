@@ -53,6 +53,12 @@
     return c ? c.modules : [];
   }
 
+  // "Module 3 · Context", or "Welcome · Start here" for the first module,
+  // which has no number (registry.js carries it; core.js holds the rule).
+  function lessonName(lesson) {
+    return lesson.name || (lesson.label ? lesson.label + ' · ' + lesson.title : lesson.title);
+  }
+
   function lessonFor(courseKey, key) {
     var list = lessonsOf(courseKey);
     for (var i = 0; i < list.length; i++) {
@@ -858,6 +864,10 @@
     });
 
     var total = keys.length;
+    // The label counts the numbered modules; the welcome (the first) is
+    // named only while it is still open after all the others.
+    var numbered = core().courseCounts(keys.slice(1), function (k) { return statusOf(currentCourse, k); });
+    var numberedTotal = core().numberedCount(total);
     var wrap = document.querySelector('[data-course-progress]');
     if (wrap && total) {
       var pct = Math.round((completed / total) * 100);
@@ -868,8 +878,9 @@
       if (label) {
         // Skipped is never counted as complete; it is named beside the count.
         label.textContent = completed === total
-          ? 'All ' + total + ' modules complete. You did it!'
-          : completed + ' of ' + total + ' modules complete' +
+          ? 'The welcome and all ' + numberedTotal + ' modules complete. You did it!'
+          : numbered.complete + ' of ' + numberedTotal + ' modules complete' +
+            (numbered.complete === numberedTotal ? ', the welcome still open' : '') +
             (counts.skipped ? ', ' + counts.skipped + ' skipped for now' : '');
       }
     }
@@ -1040,9 +1051,9 @@
   }
 
   // The checkpoint's main button. Until the module is complete it is the
-  // page's primary ("Complete Module 03"); once complete it is done: teal,
-  // a tick and the words ("Module 03 complete"), still pressable to check
-  // the answers again.
+  // page's primary ("Complete Module 3", or "Finish the welcome"); once
+  // complete it is done: teal, a tick and the words ("Module 3 complete",
+  // "Welcome finished"), still pressable to check the answers again.
   var checkLabel = null;
   function renderCheckButton(complete) {
     var button = document.querySelector('[data-checkpoint] [data-check]');
@@ -1054,7 +1065,8 @@
     if (!complete) { button.textContent = checkLabel; return; }
     var m = /Module (\d+)/.exec(checkLabel);
     button.innerHTML = TICK_SVG;
-    button.appendChild(el('span', null, m ? 'Module ' + m[1] + ' complete' : 'Module complete'));
+    button.appendChild(el('span', null, m ? 'Module ' + m[1] + ' complete'
+      : /welcome/i.test(checkLabel) ? 'Welcome finished' : 'Module complete'));
   }
 
   // A save from the skip bar, "I know this" or the video: signed in it goes
@@ -1110,11 +1122,13 @@
   function showLessonDone(lessonKey, saved) {
     var done = document.querySelector('[data-lesson-done]');
     if (!done) return;
+    var here = lessonFor(currentCourse, lessonKey);
+    var what = here && here.num === null ? 'Welcome finished' : 'Module complete';
     var words = {
-      server: 'Module complete. Saved to your progress.',
-      queued: 'Module complete. Saved on this device; it syncs once HAND Learn is back.',
-      device: 'Module complete on this device.',
-    }[saved.where] || 'Module complete.';
+      server: what + '. Saved to your progress.',
+      queued: what + '. Saved on this device; it syncs once HAND Learn is back.',
+      device: what + ' on this device.',
+    }[saved.where] || what + '.';
     var next = nextLessonAfter(lessonKey);
     var course = courseByKey(currentCourse);
     done.innerHTML = '';
@@ -1125,7 +1139,7 @@
     line.appendChild(el('span', null, words));
     done.appendChild(line);
     var actions = el('div', 'lesson-done__actions');
-    var go = el('a', 'btn btn--primary', next ? 'Next: Module ' + next.num + ' · ' + next.title + ' ' : 'Back to the course home ');
+    var go = el('a', 'btn btn--primary', next ? 'Next: ' + lessonName(next) + ' ' : 'Back to the course home ');
     go.appendChild(el('span', 'btn__arrow', '→'));
     go.href = next ? next.url : (course ? course.home : '/learn/');
     actions.appendChild(go);
@@ -1334,7 +1348,7 @@
     });
   }
 
-  // The result leads with this many fixes (Module 08: "a list of three").
+  // The result leads with this many fixes (audit-to-action: "a list of three").
   var SCORECARD_FIRST = 3;
   var SCORECARD_FIRST_HEADS = ['', 'Start with this one', 'Start with these two', 'Start with these three'];
   // Below this, a finished scorecard adds one warm line about starting low.
@@ -1453,7 +1467,7 @@
           li.appendChild(el('p', null, f.fix));
           var lesson = lessonFor(currentCourse, f.module);
           if (lesson) {
-            var a = el('a', null, 'Learn how: Module ' + lesson.num + ' · ' + lesson.title + ' →');
+            var a = el('a', null, 'Learn how: ' + lessonName(lesson) + ' →');
             a.href = lesson.url;
             li.appendChild(a);
           }
@@ -1807,7 +1821,7 @@
             ? 'Saved as skipped. Come back any time: it stays on your course map.'
             : 'Saved as skipped on this device. Come back any time: it stays on your course map.',
           next
-            ? { href: next.url, label: 'Next: Module ' + next.num + ' · ' + next.title + ' →' }
+            ? { href: next.url, label: 'Next: ' + lessonName(next) + ' →' }
             : { href: course ? course.home : '/learn/', label: 'Back to the course home →' });
         }, function (err) {
           toast(err.message || 'Could not save that. Try again.');
@@ -2024,13 +2038,13 @@
     result.appendChild(el('h3', null, 'Here is where to start'));
     var lead = el('p', 'baseline__lead');
     if (start) {
-      var go = el('a', 'btn btn--primary', 'Start with Module ' + start.num + ' · ' + start.title + ' →');
+      var go = el('a', 'btn btn--primary', 'Start with ' + lessonName(start) + ' →');
       go.href = start.url;
       lead.appendChild(go);
     } else if (plan.lead === 'intro' && intro) {
-      lead.appendChild(el('span', null, 'You likely know every module after Module ' + intro.num +
+      lead.appendChild(el('span', null, 'You likely know every module after the welcome' +
         '. Give it a quick read for how the course works, then use each checkpoint to be sure. '));
-      var open = el('a', null, 'Open Module ' + intro.num + ' →');
+      var open = el('a', null, 'Open the welcome →');
       open.href = intro.url;
       lead.appendChild(open);
     } else {
@@ -2052,7 +2066,7 @@
       var lesson = lessonFor(currentCourse, row.key);
       if (!lesson) return;
       var li = el('li');
-      var name = el('a', null, 'Module ' + lesson.num + ' · ' + lesson.title);
+      var name = el('a', null, lessonName(lesson));
       name.href = row.chip === 'known' && lesson.testOut ? lesson.url + '#checkpoint' : lesson.url;
       li.appendChild(name);
       li.appendChild(el('span', 'chip ' + CHIPS[row.chip][0], CHIPS[row.chip][1]));
@@ -2499,7 +2513,7 @@
         listNode.innerHTML = emptyReviewCard('No pins yet',
           'On any lesson, press the pin beside a section heading. That section lands here, ready to revisit alone or with your HAND guide.',
           '<a class="btn btn--primary" href="' + esc(lesson ? lesson.url : home) + '">' +
-          esc(lesson ? 'Go to Module ' + lesson.num + ' · ' + lesson.title : 'Go to the course') + '</a>');
+          esc(lesson ? 'Go to ' + lessonName(lesson) : 'Go to the course') + '</a>');
         return;
       }
 
@@ -2509,8 +2523,7 @@
         var html =
           '<div class="pin-item__row"><div>' +
           '<div class="pin-item__module">' +
-          (lesson ? 'Module ' + esc(lesson.num) + ' · ' : '') +
-          esc(lessonTitle(p.course_key, p.lesson_key)) + '</div>' +
+          esc(lesson ? lessonName(lesson) : lessonTitle(p.course_key, p.lesson_key)) + '</div>' +
           '<div class="pin-item__title"><a href="' + esc(lessonUrl(p.course_key, p.lesson_key)) + '#' +
           esc(p.anchor) + '">' + esc(p.title || p.anchor) + '</a></div>' +
           (p.note ? '<div class="pin-item__note">“' + esc(p.note) + '”</div>' : '') +
@@ -2839,8 +2852,9 @@
         var dots = lessonsOf(coachCourse).map(function (lesson) {
           var shown = core().progressState(prog[lesson.key]);
           var cls = 'mod-dot' + (DOT[shown] ? ' ' + DOT[shown] : '');
-          return '<span class="' + cls + '" title="' + esc(lesson.title) + ': ' +
-            DOT_LABEL[shown] + '">' + lesson.num + '</span>';
+          // The welcome's dot has no number: W.
+          return '<span class="' + cls + '" title="' + esc(lessonName(lesson)) + ': ' +
+            DOT_LABEL[shown] + '">' + (lesson.num === null || lesson.num === undefined ? 'W' : esc(String(lesson.num))) + '</span>';
         }).join('');
 
         var detail = 'Joined ' + relTime(l.created_at) + ' · Last seen <strong>' +

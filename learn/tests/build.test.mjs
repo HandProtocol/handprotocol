@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { REPO } from './helpers/fake-backend.mjs';
 import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
 import { buildOutputs, checkOutputs, writeOutputs, stamp, parseHome } from '../build.mjs';
-import { loadRegistry, defaultCourse, moduleNum, moduleUrl, modulePagePath } from '../lib/registry.mjs';
+import { loadRegistry, defaultCourse, moduleNumber, moduleName, numberedCount, moduleUrl, modulePagePath } from '../lib/registry.mjs';
 import { LEGACY_REF, gitShow } from '../lib/legacy.mjs';
 import { sliceArticle, COPY_FIXES } from '../scripts/extract-legacy.mjs';
 
@@ -47,6 +47,15 @@ const DESIGN_ROUND = [
     mask: /<main id="main">(?=\s*<header class="hero)[\s\S]*?<\/main>|<main id="main">(?=[\s\S]{0,800}<h1>My review list<\/h1>)[\s\S]*?<\/main>|<main id="main" data-coach>[\s\S]*?<\/main>/g },
 ];
 
+// The renumbering (founder, December 2026: "8 modules with a welcome intro"):
+// the welcome has no number and its button reads "Finish the welcome"; the
+// rest lose the leading zero; prose counts the numbered modules. Applied to
+// the hand-written page's side; the fragments now hold {{module:<key>}} tokens.
+export const RENUMBER = (s) => s
+  .replace(/Complete Module 00/g, 'Finish the welcome')
+  .replace(/\bModule 0(\d)/g, 'Module $1')
+  .replace(/a programmer in nine\s+modules/, 'a programmer in eight modules');
+
 // Every way a built page may differ from the hand-written page at LEGACY_REF.
 // Each entry: what it is, and how the comparison neutralises it.
 export const DECLARED_DIFFERENCES = [
@@ -77,6 +86,8 @@ export const DECLARED_DIFFERENCES = [
   { what: 'the checkpoint element carries id="checkpoint" for the section list and test-out (Phase 3)',
     strip: CHECKPOINT_ID },
   ...DESIGN_ROUND,
+  { what: 'renumbering: the welcome has no number, Module 1 to 8 have no leading zero, "eight modules"',
+    transform: RENUMBER },
   { what: 'second design round: fonts are self-hosted (the Google preconnects and stylesheet give way to one preload of Inter) and the logo loads at low priority',
     strip: /\n {2}<link rel="preconnect" href="https:\/\/fonts\.g[^\n]*|\n {2}<link href="https:\/\/fonts\.googleapis\.com[^\n]*|\n {2}<link rel="preload" href="\/learn\/fonts\/[^\n]*| fetchpriority="low"/g },
   { what: 'third design round: the skip bar, rail and lesson sit in one .lesson-body box, so the rail starts level with the first content under the title',
@@ -91,6 +102,7 @@ function comparable(html, applyFixes) {
   for (const d of DECLARED_DIFFERENCES) if (d.mask) s = s.replace(d.mask, '[masked]');
   s = norm(s).replace(/(\[masked\] ?)+/g, '[masked] ');
   if (applyFixes) {
+    for (const d of DECLARED_DIFFERENCES) if (d.transform) s = norm(d.transform(s));
     for (const d of DECLARED_DIFFERENCES) {
       for (const [before, after] of d.fix || []) s = s.split(norm(before)).join(norm(after));
     }
@@ -116,7 +128,7 @@ describe('round trip against the hand-written pages', () => {
       // Only the declared checkpoint id is added inside the article.
       let built = sliceArticle(outputs.get(rel)).replace(CHECKPOINT_ID, '');
       for (const r of IN_ARTICLE) built = built.replace(r, '');
-      assert.equal(norm(built), norm(sliceArticle(before)));
+      assert.equal(norm(built), norm(RENUMBER(sliceArticle(before))));
       assert.equal((sliceArticle(outputs.get(rel)).match(CHECKPOINT_ID) || []).length, 1);
     });
     test(`${mod.key}: the rest of the page differs only as declared`, () => {
@@ -131,8 +143,8 @@ describe('round trip against the hand-written pages', () => {
       assert.deepEqual(links(outputs.get(rel)), links(legacy(rel)));
       const titles = [...nav(outputs.get(rel)).matchAll(/lesson-nav__title">([^<]+)</g)].map((m) => m[1]);
       const expect = [
-        i > 0 ? `Module ${moduleNum(i - 1)} · ${course.modules[i - 1].title.replace(/&/g, '&amp;')}` : 'Course home',
-        i < course.modules.length - 1 ? `Module ${moduleNum(i + 1)} · ${course.modules[i + 1].title.replace(/&/g, '&amp;')}` : 'Back to course home',
+        i > 0 ? moduleName(course, i - 1).replace(/&/g, '&amp;') : 'Course home',
+        i < course.modules.length - 1 ? moduleName(course, i + 1).replace(/&/g, '&amp;') : 'Back to course home',
       ];
       assert.deepEqual(titles, expect);
     });
@@ -162,7 +174,8 @@ describe('generated chrome', () => {
     course.modules.forEach((mod, i) => {
       const html = outputs.get(modulePagePath(course, mod));
       const final = mod.key === course.final ? ' · Final module' : '';
-      assert.ok(html.includes(`<span>Module ${moduleNum(i)} · ${i + 1} of ${course.modules.length}${final}</span>`), mod.key);
+      const place = i === 0 ? 'Welcome' : `Module ${moduleNumber(i)} of ${numberedCount(course)}`;
+      assert.ok(html.includes(`<span>${place}${final}</span>`), mod.key);
       assert.ok(html.includes(`<a href="/learn/">${course.short}</a>`), mod.key);
       assert.ok(html.includes(`<body data-lesson="${mod.key}" data-course="${course.key}">`));
     });
@@ -192,11 +205,16 @@ describe('generated chrome', () => {
   });
   test('home page counts and module map come from the registry', () => {
     const html = outputs.get('web/learn/index.html');
-    assert.ok(html.includes('<li>9 modules</li>'));
-    assert.ok(html.includes('<span data-progress-label>0 of 9 modules complete</span>'));
-    assert.ok(html.includes('<h2>Nine modules, one real app at the end</h2>'));
-    const cards = [...html.matchAll(/<a class="module-card" data-lesson="([^"]+)" href="([^"]+)">/g)].map((m) => [m[1], m[2]]);
+    // Counts name the numbered modules; the welcome comes before them.
+    assert.ok(html.includes('<li>A welcome and 8 modules</li>'));
+    assert.ok(html.includes('<span data-progress-label>0 of 8 modules complete</span>'));
+    assert.ok(html.includes('<h2>A welcome and eight modules, one real app at the end</h2>'));
+    assert.doesNotMatch(html, /[Nn]ine modules|9 modules/);
+    const cards = [...html.matchAll(/<a class="module-card(?: module-card--welcome)?" data-lesson="([^"]+)" href="([^"]+)">/g)].map((m) => [m[1], m[2]]);
     assert.deepEqual(cards, course.modules.map((m) => [m.key, moduleUrl(course, m)]));
+    // The welcome's card has no number; the rest are 1 to 8, no leading zero.
+    const nums = [...html.matchAll(/<span class="module-card__num"( aria-hidden="true")?>([^<]*)<\/span>/g)].map((m) => m[2]);
+    assert.deepEqual(nums, ['Hi', '1', '2', '3', '4', '5', '6', '7', '8']);
     assert.ok(html.includes(`data-resume-link href="/learn/00-welcome/"`));
   });
   test('home.html needs both slots', () => {

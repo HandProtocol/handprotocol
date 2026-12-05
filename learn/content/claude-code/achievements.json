@@ -16,6 +16,11 @@
     { "key": "connected-a-tool", "title": "Connected one tool", "how": "A connector or MCP server shows as connected in the Connectors tab or in /mcp." },
     { "key": "used-a-connector", "title": "Had Claude use a connected tool", "how": "You saw a tool call labeled with the connector's name and an answer from it." }
   ],
+  "sovereign": [
+    { "key": "checked-data-setting", "title": "Checked what your account does with data", "how": "You tell the coach where your account's training setting is, how you set it and why, or that you are on a business plan that does not train by default." },
+    { "key": "decided-spend-limit", "title": "Set a spending limit, or chose not to", "how": "You ran /usage, and you tell the coach the limit you set and where, or the reason you do not need one." },
+    { "key": "ran-local-model", "title": "Ran a model on your own computer", "how": "You tell the coach a local model answered you with the internet off, or you name your computer's memory and the model size it could run." }
+  ],
   "skills": [
     { "key": "wrote-a-skill", "title": "Wrote a skill", "how": "A SKILL.md file exists in a skills folder and you read it through." },
     { "key": "ran-a-skill", "title": "Ran a skill by name", "how": "You typed the skill's slash command and it ran its steps." }

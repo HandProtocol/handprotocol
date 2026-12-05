@@ -138,7 +138,7 @@ describe('current era (2026-07-28): a whole session', () => {
     assert.equal(call.json.result.resultType, 'complete');
     assert.equal(call.json.result.isError, false);
     assert.equal(call.json.result.structuredContent.module, 'setup');
-    assert.match(call.json.result.content[0].text, /^# Module 01: /);
+    assert.match(call.json.result.content[0].text, /^# Module 1 · Set up your workspace /);
   });
 
   test('initialize is never needed and no session id is issued', async (t) => {
@@ -267,7 +267,10 @@ describe('the tools', () => {
     assert.equal(sc.next.kind, 'module');
     assert.equal(sc.next.module, 'setup');
     assert.ok(sc.course.achievements.open.some((a) => a.key === 'installed-claude-code'));
-    assert.match(r.json.result.content[0].text, /Next: Module 01, /);
+    assert.match(r.json.result.content[0].text, /Next: Module 1 · Set up your workspace: /);
+    // The welcome is listed by name, never as Module 0.
+    assert.match(r.json.result.content[0].text, /\n- Welcome, start-here: /);
+    assert.doesNotMatch(r.json.result.content[0].text, /Module 0|\b0\d /);
     const bad = await legacyCall('learn_status', { course: 'nope' });
     assert.equal(bad.json.result.isError, true);
     assert.match(bad.json.result.content[0].text, /There is no course "nope"/);

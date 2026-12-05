@@ -115,7 +115,7 @@ function courseSummaries() {
     final: c.final,
     home: courseHomeUrl(c),
     doors: c.doors || null,
-    modules: c.modules.map((m, i) => ({ key: m.key, title: m.title, num: String(i).padStart(2, '0') })),
+    modules: c.modules.map((m, i) => ({ key: m.key, title: m.title, num: core.moduleNumber(i), label: core.moduleLabel(i) })),
   }));
 }
 
