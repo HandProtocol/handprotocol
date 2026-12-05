@@ -305,3 +305,248 @@
         <p><strong>Done when</strong> you can answer all five for one tool your business
         uses, or you have written down which ones you need help with.</p>
       </section>
+
+      <section data-pin id="local-path">
+        <h2>The local path</h2>
+        <p>
+          You can also run a model on your own computer. The model is a large file you
+          download once; after that it runs with the internet off. Three things change:
+        </p>
+        <ul>
+          <li><strong>Nothing leaves the machine.</strong> No provider sees your words, so
+            there is nothing for anyone else to keep or train on.</li>
+          <li><strong>No bill per use.</strong> You pay with your own electricity and
+            hardware, not by the request.</li>
+          <li><strong>You choose the version and keep it.</strong> It will not change
+            under you or disappear because a company retired it.</li>
+        </ul>
+
+        <h3>An honest comparison</h3>
+        <p>
+          Models small enough for a normal computer are good at everyday language work:
+          summarizing a document, rewriting a paragraph in a kinder tone, sorting a list,
+          pulling names and dates out of a page, drafting a first version. They fall
+          short of the leading cloud models on hard, many-step reasoning, on long coding
+          jobs like the ones in this course, and on using tools by themselves. They make
+          more mistakes, not fewer, and on a modest computer they are slower. Private is
+          not the same as right: check a local model's work the way you would check
+          anyone's.
+        </p>
+
+        <h3>The free tools people actually use</h3>
+        <ul>
+          <li><a href="https://ollama.com" target="_blank" rel="noopener">Ollama</a>:
+            free and open source, for Mac, Windows and Linux. A small app plus a command
+            line that downloads and runs open models. On a Mac it needs macOS 14 (Sonoma)
+            or newer; on Windows, Windows 10 (22H2) or newer.</li>
+          <li><a href="https://jan.ai" target="_blank" rel="noopener">Jan</a>: free and
+            open source, for Mac, Windows and Linux. A chat app with a built-in place to
+            find and download models, no terminal needed.</li>
+        </ul>
+        <div class="callout">
+          <span class="callout__label">Local means local models</span>
+          <p>Some of these apps can also run models in their own company's cloud, which
+          is fast but is not local. In Ollama, for example, a cloud model's name ends in
+          <code>:cloud</code>, and you sign in to use one. For privacy, pick a model you
+          download, and skip the sign-in.</p>
+        </div>
+
+        <h3>Try it: one small model, internet off</h3>
+        <ol>
+          <li><strong>Check you have room.</strong> You need at least 8 GB of memory and
+            about 10 GB of free disk space. The next section shows how to look these up.
+            <strong>Done when</strong> you know both numbers.</li>
+          <li><strong>Install one tool.</strong> Download
+            <a href="https://ollama.com/download" target="_blank" rel="noopener">Ollama</a>
+            (or Jan, if you prefer a chat window) and install it like any app.
+            <strong>Done when</strong> the app opens.</li>
+          <li><strong>Download a small local model.</strong> When the app offers models,
+            choose a small one (a few billion parameters, a download of a few GB), not a
+            cloud one. <strong>Done when</strong> the download finishes.</li>
+          <li><strong>Turn off your Wi-Fi and ask it something.</strong> For example:
+            <em>Rewrite this sentence so it sounds friendlier: "Your order is late."</em>
+            <strong>Done when</strong> it answers with the internet off. That is the proof
+            nothing left your machine.</li>
+        </ol>
+        <p>
+          <strong>If your computer cannot run one</strong> (less than 8 GB of memory, an
+          older system, or no free space), that is common and fine. Do the next section to
+          learn what your machine <em>could</em> run, and for private work in the meantime
+          rely on the steps from section one: a business plan's no-training terms, training
+          off, and keeping sensitive details out.
+        </p>
+
+        <h3>Can Claude Code use a local model?</h3>
+        <p>
+          Not in a way Anthropic supports. Claude Code can be pointed at a company's own
+          gateway (a relay server), but Anthropic's documentation says it does not
+          support routing Claude Code to non-Claude models through any gateway. Some local
+          tools offer a shortcut that starts Claude Code with their models anyway; that is
+          outside what Anthropic supports, so this course does not teach it. Use the
+          local model <em>beside</em> Claude Code: Claude Code for building, the local
+          model for the private parts, like summarizing customer emails or rewriting notes
+          that should never leave the office.
+        </p>
+
+        <h3>A simple rule</h3>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th>Local wins when</th><th>Cloud wins when</th></tr>
+          <tr><td>The data is sensitive and should not leave</td><td>The task is hard: big builds, tricky reasoning</td></tr>
+          <tr><td>You need it to work offline</td><td>You need speed</td></tr>
+          <tr><td>You want a fixed cost, not a bill per use</td><td>You do not have the hardware</td></tr>
+          <tr><td>You want the same version for years</td><td>You want the newest abilities</td></tr>
+        </table>
+        </div>
+      </section>
+
+      <section data-pin id="understand-the-machine">
+        <h2>Understanding the machine</h2>
+        <p>When a model runs on your computer, each part has a job:</p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th>Part</th><th>What it does for a model</th></tr>
+          <tr><td>CPU (processor)</td><td>Runs everything, and can run a model on its own, slowly.</td></tr>
+          <tr><td>GPU (graphics chip)</td><td>Does the model's math many times faster, because it does thousands of small sums at once.</td></tr>
+          <tr><td>VRAM (graphics memory)</td><td>The memory on a separate graphics card. The model must fit here for the card to run it at full speed.</td></tr>
+          <tr><td>System memory (RAM)</td><td>The computer's main memory. Holds the model when there is no graphics card, or the part that does not fit on the card (much slower).</td></tr>
+          <tr><td>Storage (disk)</td><td>Keeps the downloaded model files. Only affects how fast a model loads, not how fast it answers.</td></tr>
+        </table>
+        </div>
+        <p>
+          <strong>Memory is usually the limit.</strong> The whole model has to sit in
+          memory while it works. If it does not fit, it will not load, or it spills into
+          slower memory and crawls. A faster processor or more processor cores does not
+          fix that; only more memory, or a smaller model, does.
+        </p>
+
+        <h3>The rule of thumb</h3>
+        <p>
+          A model's size is counted in <strong>billions of parameters</strong>: the numbers
+          it learned in training. Each number takes memory. At the precision models are
+          usually trained in, each takes 2 bytes, so a model of 7 billion parameters needs
+          about 7 × 2 = 14 GB just to load.
+        </p>
+        <p>
+          <strong>Quantization</strong> stores each number with fewer digits of precision,
+          trading a little accuracy for a lot less memory. At 8 bits, each number takes 1
+          byte; at 4 bits, half a byte. So the same 7 billion model at 4 bits needs about
+          7 × 0.5 = 3.5 GB, plus some working room for your conversation: call it 4 to 5
+          GB. Hugging Face's guide to running models gives the same arithmetic, and its
+          worked example, a model of over 15 billion parameters at 4 bits, used about 9.5
+          GB. Shortened models can answer a little differently from the full one, so if a
+          4-bit model seems off, a less shortened version may do better.
+        </p>
+        <p>
+          In words: <strong>billions of parameters × half a GB, plus a few GB to spare,
+          at 4 bits.</strong> And leave room for your system and other apps.
+        </p>
+
+        <h3>Shared memory on a Mac</h3>
+        <p>
+          A PC with a separate graphics card has two pools: the card's VRAM and the
+          system memory. Macs with Apple's own chips have one pool, which Apple calls
+          unified memory: the processor and the graphics chip use the same memory without
+          copying between them. So on a recent Mac, most of the total memory is available
+          to the model, while on a PC the graphics card's VRAM is what counts for speed.
+          (Ollama runs on the graphics chip of Apple's M-series Macs; on older Intel Macs it
+          uses only the processor.)
+        </p>
+
+        <h3>Try it: look up your own computer</h3>
+        <ul>
+          <li><strong>On a Mac:</strong> click the Apple menu in the top-left corner and
+            choose <strong>About This Mac</strong>. It shows your chip and your memory.
+            If the chip name starts with "Apple M", you have unified memory.</li>
+          <li><strong>On Windows, memory:</strong> right-click <strong>Start</strong>,
+            choose <strong>Settings</strong>, then <strong>System</strong>, then
+            <strong>About</strong>. Under <strong>Device specifications</strong>, read the
+            amount of RAM installed.</li>
+          <li><strong>On Windows, graphics:</strong> open <strong>Task Manager</strong>
+            (right-click <strong>Start</strong> to find it) and choose the
+            <strong>Performance</strong> tab. Each graphics chip is listed on the left.
+            For a separate graphics card, <strong>Dedicated GPU memory</strong> is its
+            VRAM. "Shared GPU memory" is ordinary system memory, not VRAM.</li>
+        </ul>
+        <p><strong>Done when</strong> you have written down your memory, and your graphics
+        memory if you have a separate card.</p>
+
+        <h3>What a typical computer can run</h3>
+        <p>A rough guide at 4 bits, from the rule of thumb above. Jan's own guidance is in
+        the same range: 8 GB of memory for models of about 3 billion parameters, 16 GB
+        for 7 billion, 32 GB for 13 billion.</p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th>Computer</th><th>Model size it can run</th></tr>
+          <tr><td>Typical laptop, 8 GB, no separate graphics card</td><td>Small models, about 1 to 4 billion parameters, at reading pace or slower</td></tr>
+          <tr><td>Laptop with 16 GB</td><td>Up to about 7 to 8 billion</td></tr>
+          <tr><td>Gaming PC, graphics card with 8 to 12 GB of VRAM</td><td>7 to 8 billion quickly; up to about 13 or 14 billion on the larger cards</td></tr>
+          <tr><td>Recent Mac with an Apple chip, 16 GB</td><td>Up to about 7 to 8 billion, quicker than a laptop without a graphics card</td></tr>
+          <tr><td>Recent Mac with 32 GB or more</td><td>About 13 billion comfortably, and larger as the memory grows</td></tr>
+        </table>
+        </div>
+        <p>None of these will match the leading cloud models on the hardest work. All of
+        them can keep a private task private.</p>
+      </section>
+
+      <div class="checkpoint" data-checkpoint>
+        <div class="checkpoint__head">
+          <p class="eyebrow eyebrow--accent">Checkpoint</p>
+          <h2>In charge of your data</h2>
+        </div>
+        <div class="checkpoint__body">
+          <div class="check-list">
+            <label><input type="checkbox"> I found my account's training setting and chose on purpose (or confirmed I am on a business plan)</label>
+            <label><input type="checkbox"> I ran /usage, and set a spending limit or decided I do not need one</label>
+            <label><input type="checkbox"> I answered the five questions for one tool, or wrote down which ones I need help with</label>
+            <label><input type="checkbox"> I ran a model on my own computer with the internet off, or looked up my memory and know what size it could run</label>
+          </div>
+          <div class="quiz-q" data-correct="c">
+            <p class="quiz-q__text">1 · You turn off the setting that lets your chats be used for training. What is true now?</p>
+            <label><input type="radio" name="q1" value="a"> Nothing you type is stored anywhere any more</label>
+            <label><input type="radio" name="q1" value="b"> Your old chats are removed from models that were already trained</label>
+            <label><input type="radio" name="q1" value="c"> New chats are not used for training, but they are still kept for a while</label>
+            <p class="quiz-q__why">Turning training off stops future training use and shortens how long chats are kept (about 30 days). It does not stop storage, and it cannot take data back out of a model already trained.</p>
+          </div>
+          <div class="quiz-q" data-correct="a">
+            <p class="quiz-q__text">2 · Claude uses a connected document tool to read your files. Who now has your data?</p>
+            <label><input type="radio" name="q2" value="a"> Anthropic and the company that runs the document tool, each under its own terms</label>
+            <label><input type="radio" name="q2" value="b"> Only Anthropic, because Claude made the request</label>
+            <label><input type="radio" name="q2" value="c"> Nobody new: connectors only read, they never send</label>
+            <p class="quiz-q__why">A connector brings a second company into the picture. It receives the data directly and handles it under its own privacy policy.</p>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">3 · A dental office on a personal plan wants Claude to tidy up patient notes. What is the right first step?</p>
+            <label><input type="radio" name="q3" value="a"> Turn training off; then patient notes are fine to paste</label>
+            <label><input type="radio" name="q3" value="b"> Keep patient notes out until they have a business associate agreement, on a service and plan that offers one</label>
+            <label><input type="radio" name="q3" value="c"> Nothing: HIPAA only applies to hospitals</label>
+            <p class="quiz-q__why">Dentists are among the providers HIPAA covers. A cloud service that handles patient information for them needs a signed BAA first, and Anthropic offers one only on certain business services, not personal plans.</p>
+          </div>
+          <div class="quiz-q" data-correct="c">
+            <p class="quiz-q__text">4 · A local model will not load: the app says there is not enough memory. What helps?</p>
+            <label><input type="radio" name="q4" value="a"> A computer with more processor cores</label>
+            <label><input type="radio" name="q4" value="b"> A faster internet connection</label>
+            <label><input type="radio" name="q4" value="c"> A smaller model, or a more shortened (quantized) version of the same one</label>
+            <p class="quiz-q__why">The whole model has to fit in memory. Cores and internet speed do not change that; a smaller or more quantized model needs less memory.</p>
+          </div>
+          <div class="quiz-q" data-correct="a">
+            <p class="quiz-q__text">5 · A model running on your own laptop drafts a reply to a customer. What is true about it?</p>
+            <label><input type="radio" name="q5" value="a"> It stayed private, but it can still be wrong, so you check it</label>
+            <label><input type="radio" name="q5" value="b"> It runs on your machine, so it makes no mistakes</label>
+            <label><input type="radio" name="q5" value="c"> It is private only if you also turn off the training setting</label>
+            <p class="quiz-q__why">Local means private, not correct. Models small enough for a laptop make more mistakes than the leading cloud models, and there is no training setting because nothing is sent.</p>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">6 · Your usage was much higher than usual this week. You kept one Claude Code session open all week for every task. Why does that matter?</p>
+            <label><input type="radio" name="q6" value="a"> It does not: you pay only for your newest message</label>
+            <label><input type="radio" name="q6" value="b"> Each request carries the whole conversation, so a long session costs more every time</label>
+            <label><input type="radio" name="q6" value="c"> Sessions left open are billed by the hour</label>
+            <p class="quiz-q__why">Claude sends the conversation so far with each request. Use /clear between unrelated tasks.</p>
+          </div>
+          <div class="checkpoint__actions">
+            <button class="btn btn--primary" data-check type="button">Complete this module</button>
+            <span class="checkpoint__result"></span>
+          </div>
+          <div class="lesson-done" data-lesson-done>Module complete. Saved to your progress.</div>
+        </div>
+      </div>
