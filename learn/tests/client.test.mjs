@@ -12,6 +12,7 @@ import { fixtureRoot, FIXTURE_COURSE } from './helpers/fixture-registry.mjs';
 import { buildOutputs } from '../build.mjs';
 import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
 import { switchedRegistry } from '../lib/switch.mjs';
+import { loadCjs } from './helpers/load-cjs.mjs';
 
 const LEARN_JS = fs.readFileSync(path.join(REPO, 'web/learn/learn.js'), 'utf8');
 const CORE_JS = fs.readFileSync(path.join(REPO, 'web/learn/learn-core.js'), 'utf8');
@@ -1186,14 +1187,14 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     assert.equal(sent.checkpoint.scorecard, undefined, 'completion merges; the saved scorecard stays');
   });
 
-  test('the scorecard restores, scores live and saves compactly on the device after a pause', async () => {
-    const [first, second] = ALL_IDS;
-    const radios = [];
-    for (const id of [first, second]) {
-      for (const v of ['y', 'n', 'u']) radios.push(stubEl({ name: `sc-${id}`, value: v, checked: false }));
-    }
+  // The result part of the scorecard markup (learn/lib/scorecard.mjs) as stubs.
+  function scorecardDom(radios = []) {
     const list = () => stubEl({ innerHTML: '', children: [], appendChild(n) { this.children.push(n); } });
-    const fixes = stubEl({ hidden: true }); const fixList = list(); fixes.querySelector = () => fixList;
+    const fixList = list(); const laterList = list(); const firstHead = stubEl(); const laterHead = stubEl();
+    const later = stubEl({ hidden: true, open: false });
+    later.querySelector = (sel) => ({ '[data-scorecard-later-head]': laterHead, '[data-scorecard-later-list]': laterList }[sel] || null);
+    const fixes = stubEl({ hidden: true });
+    fixes.querySelector = (sel) => ({ '[data-scorecard-first]': fixList, '[data-scorecard-first-head]': firstHead, '[data-scorecard-later]': later }[sel] || null);
     const unsure = stubEl({ hidden: true }); const unsureList = list(); unsure.querySelector = () => unsureList;
     const nodes = {
       '[data-scorecard-total]': stubEl(), '[data-scorecard-total-note]': stubEl(), '[data-scorecard-areas]': list(), '[data-scorecard-fixes]': fixes,
@@ -1204,13 +1205,44 @@ describe('doors and the audit scorecard (Phase 4)', () => {
       querySelector: (sel) => nodes[sel] || null,
       querySelectorAll: (sel) => (sel === 'input[type=radio]' ? radios : []),
     });
+    return { box, nodes, fixes, fixList, firstHead, later, laterHead, laterList, unsure, unsureList };
+  }
+  const bootScorecard = (a, radios) => {
+    const dom = scorecardDom(radios);
     const storage = signedOutStore({ [LA]: { door: null, baseline: null, lessons: {
-      'run-the-audit': { status: 'in_progress', checkpoint: { scorecard: { a: { [first]: 'n' }, biz: 'Taco Stand' } }, at: 'a' },
+      'run-the-audit': { status: 'in_progress', checkpoint: { scorecard: { a, biz: 'Taco Stand' } }, at: 'a' },
     } } });
     const page = bootPage({
       storage, bodyAttrs: { 'data-lesson': 'run-the-audit', 'data-course': LA },
-      selectors: { '[data-scorecard]': box }, respond: () => okState(),
+      selectors: { '[data-scorecard]': dom.box }, respond: () => okState(),
     });
+    return { ...dom, page };
+  };
+
+  test('the result leads with three fixes; the rest wait under "After that", which prints open', async () => {
+    // A brand-new business: nothing online yet (Module 08 promises a list of three).
+    const a = { 'gbp-exists': 'n', 'biz-visit': 'n', 'site-exists': 'n', 'list-match': 'n', 'list-social': 'y', 'list-bing-apple': 'n', 'list-apple': 'n' };
+    const r = loadCjs(path.join(REPO, 'learn/lib/core.js')).scoreScorecard(SC_DEF, a);
+    assert.ok(r.fixes.length > 3, `${r.fixes.length} fixes`);
+    const dom = bootScorecard(a);
+    await settle();
+    assert.equal(dom.firstHead.textContent, 'Start with these three');
+    assert.equal(dom.fixList.children.length, 3);
+    assert.equal(dom.later.hidden, false);
+    assert.equal(dom.later.open, false, '"After that" starts closed');
+    const more = r.fixes.length - 3;
+    assert.equal(dom.laterHead.textContent, `After that: ${more === 1 ? 'one more fix' : more + ' more fixes'}, most urgent first`);
+    assert.equal(dom.laterList.children.length, more);
+    assert.match(dom.nodes['[data-scorecard-total-note]'].textContent, /Having no website does cost points, since a website is one of the places people look, but none of the \d+ website detail questions count\./);
+  });
+
+  test('the scorecard restores, scores live and saves compactly on the device after a pause', async () => {
+    const [first, second] = ALL_IDS;
+    const radios = [];
+    for (const id of [first, second]) {
+      for (const v of ['y', 'n', 'u']) radios.push(stubEl({ name: `sc-${id}`, value: v, checked: false }));
+    }
+    const { nodes, fixes, fixList, unsure, unsureList, firstHead, later, page } = bootScorecard({ [first]: 'n' }, radios);
     await settle();
     assert.equal(radios[1].checked, true, 'the saved No is restored');
     assert.equal(nodes['[data-scorecard-biz]'].value, 'Taco Stand');
@@ -1222,6 +1254,8 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     assert.equal(nodes['[data-scorecard-total-note]'].textContent, '1 of 19 questions answered. One thing can lose a caller today: fix it first.');
     assert.equal(fixes.hidden, false);
     assert.equal(fixList.children.length, 1);
+    assert.equal(firstHead.textContent, 'Start with this one');
+    assert.equal(later.hidden, true, 'nothing waits after the first');
     radios[5].checked = true; // second: Not sure
     radios[5].handlers.change();
     assert.equal(unsure.hidden, false);
@@ -1253,7 +1287,7 @@ describe('doors and the audit scorecard (Phase 4)', () => {
       for (const it of area.items) itemNodes[it.id] = stubEl({ hidden: false });
     }
     const fixList = stubEl({ innerHTML: '', children: [], appendChild(n) { this.children.push(n); } });
-    const fixes = stubEl({ hidden: true, querySelector: (sel) => (sel === 'ol' ? fixList : null) });
+    const fixes = stubEl({ hidden: true, querySelector: (sel) => (sel === '[data-scorecard-first]' ? fixList : null) });
     const areasList = stubEl({ innerHTML: '', children: [], appendChild(n) { this.children.push(n); } });
     const nodes = {
       '[data-scorecard-total]': stubEl(), '[data-scorecard-total-note]': stubEl(), '[data-scorecard-areas]': areasList, '[data-scorecard-fixes]': fixes,
@@ -1299,7 +1333,8 @@ describe('doors and the audit scorecard (Phase 4)', () => {
   test('Print the scorecard keeps the print marks until afterprint (a phone prints after print() returns)', async () => {
     const printBtn = stubEl();
     const section = stubEl();
-    const box = stubEl({ parentNode: section, querySelector: (sel) => (sel === '[data-scorecard-print]' ? printBtn : null) });
+    const later = stubEl({ open: false });
+    const box = stubEl({ parentNode: section, querySelector: (sel) => (sel === '[data-scorecard-print]' ? printBtn : sel === '[data-scorecard-later]' ? later : null) });
     const root = stubEl({ removeAttribute() {} });
     const winHandlers = {};
     let printed = 0;
@@ -1319,7 +1354,9 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     assert.equal(printed, 1);
     assert.equal(root.classList.contains('is-printing-scorecard'), true, 'still marked after print() returns');
     assert.equal(section.classList.contains('print-path'), true);
+    assert.equal(later.open, true, 'paper carries "After that" too, after the first three');
     winHandlers.afterprint();
+    assert.equal(later.open, false, 'and it closes again on screen');
     assert.equal(root.classList.contains('is-printing-scorecard'), false);
     assert.equal(section.classList.contains('print-path'), false);
     assert.equal(page.ctx.document.body.classList.contains('print-path'), false);

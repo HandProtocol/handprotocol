@@ -475,15 +475,20 @@
           <div class="scorecard__result" data-scorecard-result hidden>
             <h3>Your result</h3>
             <p class="scorecard__total" role="status" aria-live="polite" data-scorecard-total></p>
-            <ul class="scorecard__areas" data-scorecard-areas></ul>
             <div class="scorecard__list" data-scorecard-fixes hidden>
-              <h4>What to fix, most urgent first</h4>
-              <ol></ol>
+              <h4 data-scorecard-first-head>Start with these three</h4>
+              <ol data-scorecard-first></ol>
+              <details data-scorecard-later hidden>
+                <summary><strong data-scorecard-later-head>After that</strong></summary>
+                <ol start="4" data-scorecard-later-list></ol>
+              </details>
             </div>
             <div class="scorecard__list" data-scorecard-unsure hidden>
               <h4>Things to find out</h4>
               <ul></ul>
             </div>
+            <h4>Score by area</h4>
+            <ul class="scorecard__areas" data-scorecard-areas></ul>
             <div class="scorecard__actions">
               <button class="btn btn--ghost btn--small" type="button" data-scorecard-print>Print the scorecard</button>
               <span class="scorecard__saved" data-scorecard-saved></span>
@@ -510,9 +515,11 @@
           <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
         </div>
         <p>
-          Look at the areas, not just the total. A business can score fine overall and
-          still have one gap that costs it calls. The list of fixes is already in order
-          of urgency, not of points:
+          The result starts with <strong>Start with these three</strong>: the three most
+          urgent fixes. The rest are under <strong>After that</strong>, in the same order;
+          open them when the first three are done. Then look at the areas, not just the
+          total. A business can score fine overall and still have one gap that costs it
+          calls. The fixes run in order of urgency, not of points:
         </p>
         <div class="table-scroll">
         <table class="term-table">
@@ -666,8 +673,9 @@
           <li><strong>The facts you confirmed</strong> (name, phone, area, hours).</li>
           <li><strong>The scorecard answers</strong> for each area, with "Not sure" kept as
             it is.</li>
-          <li><strong>The three things you would fix first.</strong> Pick them with the
-            next module's order in mind.</li>
+          <li><strong>The three things you would fix first.</strong> The result lists
+            them under <strong>Start with these three</strong>; the rest waits under
+            <strong>After that</strong>.</li>
           <li><strong>Questions for the owner.</strong></li>
         </ol>
         <p>
@@ -766,6 +774,6 @@
 
   <script src="/learn/registry.js?v=2ead41ec" defer></script>
   <script src="/learn/learn-core.js?v=16da6db6" defer></script>
-  <script src="/learn/learn.js?v=763d3219" defer></script>
+  <script src="/learn/learn.js?v=14d62f25" defer></script>
 </body>
 </html>

@@ -158,15 +158,20 @@ ${areas}
           <div class="scorecard__result" data-scorecard-result hidden>
             <h3>Your result</h3>
             <p class="scorecard__total" role="status" aria-live="polite" data-scorecard-total></p>
-            <ul class="scorecard__areas" data-scorecard-areas></ul>
             <div class="scorecard__list" data-scorecard-fixes hidden>
-              <h4>What to fix, most urgent first</h4>
-              <ol></ol>
+              <h4 data-scorecard-first-head>Start with these three</h4>
+              <ol data-scorecard-first></ol>
+              <details data-scorecard-later hidden>
+                <summary><strong data-scorecard-later-head>After that</strong></summary>
+                <ol start="4" data-scorecard-later-list></ol>
+              </details>
             </div>
             <div class="scorecard__list" data-scorecard-unsure hidden>
               <h4>Things to find out</h4>
               <ul></ul>
             </div>
+            <h4>Score by area</h4>
+            <ul class="scorecard__areas" data-scorecard-areas></ul>
             <div class="scorecard__actions">
               <button class="btn btn--ghost btn--small" type="button" data-scorecard-print>Print the scorecard</button>
               <span class="scorecard__saved" data-scorecard-saved></span>
