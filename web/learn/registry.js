@@ -1870,5 +1870,52 @@ window.HAND_LEARN = {
         }
       }
     }
-  ]
+  ],
+  "agent": {
+    "endpointPath": "/.netlify/functions/learn-mcp",
+    "setup": [
+      {
+        "key": "claude-code",
+        "name": "Claude Code",
+        "steps": [
+          {
+            "text": "A ready-made setup for Claude Code is on the way. For now, add HAND Learn as a remote MCP server with this address:",
+            "copy": "{endpoint}"
+          },
+          {
+            "text": "Use your code as a Bearer token. The header to send is:",
+            "copy": "Authorization: Bearer {token}"
+          }
+        ]
+      },
+      {
+        "key": "codex",
+        "name": "Codex",
+        "steps": [
+          {
+            "text": "A ready-made setup for Codex is on the way. For now, add HAND Learn as a remote MCP server with this address:",
+            "copy": "{endpoint}"
+          },
+          {
+            "text": "Use your code as a Bearer token. The header to send is:",
+            "copy": "Authorization: Bearer {token}"
+          }
+        ]
+      },
+      {
+        "key": "gemini-cli",
+        "name": "Gemini CLI",
+        "steps": [
+          {
+            "text": "A ready-made setup for Gemini CLI is on the way. For now, add HAND Learn as a remote MCP server with this address:",
+            "copy": "{endpoint}"
+          },
+          {
+            "text": "Use your code as a Bearer token. The header to send is:",
+            "copy": "Authorization: Bearer {token}"
+          }
+        ]
+      }
+    ]
+  }
 };

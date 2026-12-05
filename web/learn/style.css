@@ -982,3 +982,73 @@ html[data-door] .door-chip { background: var(--color-teal-light); border-color: 
   html { scroll-behavior: auto; }
   * { transition: none !important; animation: none !important; }
 }
+
+/* -------------------------------------------------------- do it for real -- */
+/* A module's achievements, beside the checkpoint. A coding agent checks
+   them off; completing them never completes the module. */
+
+.do-real { margin: 40px 0 8px; }
+.do-real h2 { margin: 0 0 6px; }
+.do-real__lead { color: var(--color-text-secondary); font-size: 0.9375rem; line-height: 1.6; margin-bottom: 12px; }
+.do-real__list { list-style: none; padding: 0; margin: 0; }
+.do-real__item {
+  display: grid; gap: 2px; padding: 12px 0;
+  border-top: 1px solid var(--color-border);
+}
+.do-real__item:last-child { border-bottom: 1px solid var(--color-border); }
+.do-real__title { font-weight: 700; }
+.do-real__how { color: var(--color-text-secondary); font-size: 0.9063rem; line-height: 1.55; }
+.do-real__state { font-size: 0.8125rem; font-weight: 600; color: var(--color-text-muted); }
+.do-real__item.is-done .do-real__state { color: var(--color-teal-dark); }
+.course-progress { flex-wrap: wrap; }
+.course-progress__real { flex-basis: 100%; font-size: 0.8125rem; color: var(--color-text-secondary); }
+
+/* ------------------------------------------------ connect a coding agent -- */
+
+.agent-connect { padding-bottom: 48px; }
+.agent-card {
+  max-width: var(--container-doc);
+  background: var(--color-bg-warm); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); padding: 22px 20px;
+}
+.agent-card h2 { font-size: clamp(1.3rem, 2.6vw, 1.6rem); letter-spacing: -0.02em; margin: 8px 0 8px; }
+.agent-card__lead, .agent-card__once { color: var(--color-text-secondary); line-height: 1.6; margin-bottom: 14px; font-size: 0.9375rem; }
+.agent-card__go { min-height: 44px; width: 100%; }
+.agent-card__sub { font-size: 1rem; margin: 22px 0 6px; }
+.agent-card__none { color: var(--color-text-muted); font-size: 0.9063rem; }
+.agent-copy {
+  display: flex; align-items: center; gap: 8px; margin: 6px 0 14px;
+  background: var(--color-bg); border: 1px solid var(--color-border-strong); border-radius: var(--radius);
+  padding: 6px 6px 6px 12px;
+}
+.agent-copy code {
+  flex: 1; min-width: 0; overflow-wrap: anywhere;
+  font-family: var(--font-mono); font-size: 0.8125rem; background: none; padding: 0;
+}
+.agent-copy .btn { min-height: 44px; min-width: 64px; }
+.agent-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
+.agent-tab {
+  min-height: 44px; padding: 0 14px; border-radius: 99px; cursor: pointer;
+  font: inherit; font-size: 0.875rem; font-weight: 600;
+  background: transparent; border: 1px solid var(--color-teal); color: var(--color-teal-dark);
+}
+.agent-tab.is-active { background: var(--color-teal-light); border-color: transparent; }
+.agent-steps { padding-left: 20px; margin: 0; }
+.agent-steps li { margin-bottom: 6px; }
+.agent-steps p { font-size: 0.9375rem; line-height: 1.55; margin: 0; }
+.agent-list { list-style: none; padding: 0; margin: 0; }
+.agent-list__item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 0; border-top: 1px solid var(--color-border);
+}
+.agent-list__name { display: block; font-weight: 600; }
+.agent-list__meta { display: block; font-size: 0.8125rem; color: var(--color-text-muted); }
+.agent-list__revoke { min-height: 44px; }
+
+.learner-card__real { margin-top: 8px; }
+.learner-card__real summary { cursor: pointer; }
+.learner-card__real ul { margin: 6px 0 0; padding-left: 18px; }
+@media (min-width: 640px) {
+  .agent-card { padding: 26px 24px; }
+  .agent-card__go { width: auto; }
+}

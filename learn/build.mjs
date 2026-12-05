@@ -19,6 +19,7 @@ import { validateBaseline, baselineForBrowser } from './lib/baseline.mjs';
 import { validateScorecard, scorecardForBrowser, fillScorecard, SCORECARD_SLOT } from './lib/scorecard.mjs';
 import { parseVtt, transcriptParagraphs } from './lib/vtt.mjs';
 import { lessonsData } from './lib/lesson-text.mjs';
+import { validateAgentSetup, AGENT_ENDPOINT_PATH } from './lib/agent-setup.mjs';
 import {
   renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderRegistryJs,
 } from './lib/templates.mjs';
@@ -203,6 +204,15 @@ export function buildOutputs(root = ROOT, registry = null) {
       }
     }
   }
+  // How to connect a coding agent (the course homes' connect card).
+  const agentRel = 'learn/content/agent-setup.json';
+  let agentSetup = null;
+  if (!fs.existsSync(path.join(root, agentRel))) {
+    errors.push(`${agentRel}: missing; the course homes' "Connect your coding agent" card needs it`);
+  } else {
+    try { agentSetup = JSON.parse(read(root, agentRel)); } catch (err) { errors.push(`${agentRel}: could not be read: ${err.message}`); }
+    if (agentSetup) validateAgentSetup(agentSetup).forEach((e) => errors.push(`${agentRel}: ${e}`));
+  }
   if (errors.length) throw new Error(`HAND Learn build failed:\n  - ${errors.join('\n  - ')}`);
   // Markup the lesson text does not know fails the build (no words dropped).
   let lessons;
@@ -218,7 +228,8 @@ export function buildOutputs(root = ROOT, registry = null) {
   // A retired course is not built: no pages, nothing in registry.js but its
   // key (its old URLs are redirects, see learn/lib/switch.mjs).
   const homeUrls = Object.fromEntries(builtCourses(reg).map((c) => [c.key, courseHomeUrl(reg, c)]));
-  const registryJs = renderRegistryJs(reg, sections, homeUrls, baselines, scorecards, achievements);
+  const registryJs = renderRegistryJs(reg, sections, homeUrls, baselines, scorecards, achievements,
+    { endpointPath: AGENT_ENDPOINT_PATH, setup: agentSetup });
   const stamps = {
     'style.css': stamp(read(root, 'web/learn/style.css')),
     'learn.js': stamp(read(root, 'web/learn/learn.js')),

@@ -1358,3 +1358,136 @@ describe('after the switch (claude-code-101 retired)', () => {
     assert.deepEqual(s.pins, []);
   });
 });
+
+describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
+  const CCK = 'claude-code';
+  const LAK = 'local-audit';
+  const sameTime = '2026-12-01T00:00:00Z';
+
+  test('a signed-in course home lists connected agents, makes a code once, shows it with each agent\'s setup, and revokes', async () => {
+    const inserted = [];
+    const join = stubEl();
+    join.parentNode = { insertBefore(node) { inserted.push(node); } };
+    const go = stubEl();
+    const revoke = stubEl({ getAttribute: (k) => (k === 'data-agent-revoke' ? 'tok-1' : null) });
+    const page = bootPage({
+      storage: signedInStore({ lastCourse: CCK }),
+      bodyAttrs: { 'data-page': 'home', 'data-course': CCK },
+      selectors: { '#join': join },
+      docExtra: {
+        createElement: () => stubEl({
+          querySelector: (sel) => (sel === '[data-agent-link]' ? go : null),
+          querySelectorAll: (sel) => (sel === '[data-agent-revoke]' ? [revoke] : []),
+        }),
+      },
+      respond: (b) => {
+        if (b.action === 'agent_tokens') return { status: 200, json: { ok: true, tokens: [{ id: 'tok-1', label: null, created_at: sameTime, last_used_at: null }] } };
+        if (b.action === 'agent_link') return { status: 200, json: { ok: true, token: 'hl_FAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAK', tokens: [{ id: 'tok-1', label: null, created_at: sameTime, last_used_at: null }, { id: 'tok-2', label: null, created_at: sameTime, last_used_at: null }] } };
+        if (b.action === 'agent_revoke') return { status: 200, json: { ok: true, tokens: [] } };
+        return okState();
+      },
+    });
+    await settle();
+    assert.ok(page.calls.some((c) => c.action === 'agent_tokens' && c.course === CCK));
+    let box = inserted[inserted.length - 1].innerHTML;
+    assert.match(box, /Connect your coding agent/);
+    assert.match(box, /Connected agents[\s\S]*Coding agent[\s\S]*Last used never[\s\S]*>Revoke<\/button>/);
+    go.handlers.click();
+    await settle();
+    assert.ok(page.calls.some((c) => c.action === 'agent_link'));
+    box = inserted[inserted.length - 1].innerHTML;
+    assert.match(box, /It shows only this once/);
+    assert.match(box, /<code>hl_FAKEfake/);
+    assert.match(box, /role="tab"[^>]*>Claude Code<\/button>[\s\S]*>Codex<\/button>[\s\S]*>Gemini CLI<\/button>/);
+    assert.match(box, /https:\/\/handprotocol\.org\/\.netlify\/functions\/learn-mcp/);
+    assert.match(box, /Authorization: Bearer hl_FAKEfake/);
+    assert.doesNotMatch(box, /Connect your coding agent<\/button>/, 'the button is replaced by the code');
+    assert.ok(!JSON.stringify(page.store()).includes('hl_FAKE'), 'the code is never kept on the device');
+    revoke.handlers.click();
+    await settle();
+    assert.ok(page.calls.some((c) => c.action === 'agent_revoke' && c.id === 'tok-1'));
+    assert.match(inserted[inserted.length - 1].innerHTML, /None yet\./);
+  });
+
+  test('signed out, the course home makes no agent calls and shows no card', async () => {
+    const inserted = [];
+    const join = stubEl();
+    join.parentNode = { insertBefore(node) { inserted.push(node); } };
+    const page = bootPage({
+      storage: {}, bodyAttrs: { 'data-page': 'home', 'data-course': CCK }, selectors: { '#join': join },
+      respond: () => okState(),
+    });
+    await settle();
+    assert.ok(!page.calls.some((c) => /^agent_/.test(c.action)));
+    assert.equal(inserted.length, 0);
+  });
+
+  test('a module page lists its achievements; signed in, each says done or not yet', async () => {
+    const article = stubEl({ querySelector: () => null, appendChild(n) { this.added = n; } });
+    const page = bootPage({
+      storage: signedInStore({ lastCourse: CCK, achievements: [{ course_key: CCK, achievement_key: 'made-first-page', source: 'agent', note: 'x', created_at: sameTime }] }),
+      bodyAttrs: { 'data-lesson': 'prompting', 'data-course': CCK }, selectors: { 'article.lesson': article },
+      respond: (b) => (b.action === 'me'
+        ? { status: 200, json: { ok: true, learner: LEARNER, progress: [], pins: [], enrollments: {}, achievements: [{ course_key: CCK, achievement_key: 'made-first-page', source: 'agent', note: 'x', created_at: sameTime }] } }
+        : okState()),
+    });
+    await settle();
+    const html = article.added.innerHTML;
+    assert.match(html, /<h2 id="do-real-title">Do it for real<\/h2>/);
+    assert.match(html, /<li class="do-real__item is-done"><span class="do-real__title">Made your first web page<\/span>[\s\S]*Done for real ✓/);
+    assert.match(html, /Used plan mode<\/span>[\s\S]*?Not yet/);
+    assert.ok(page.store().achievements.length === 1, 'kept with the session');
+  });
+
+  test('signed out, the list shows without states; a door-only item carries its door', async () => {
+    const article = stubEl({ querySelector: () => null, appendChild(n) { this.added = n; } });
+    bootPage({
+      storage: {}, bodyAttrs: { 'data-lesson': 'google-business-profile', 'data-course': LAK }, selectors: { 'article.lesson': article },
+      respond: () => okState(),
+    });
+    await settle();
+    const html = article.added.innerHTML;
+    assert.doesNotMatch(html, /do-real__state/);
+    assert.match(html, /<li class="do-real__item" data-door="rep"><span class="door-tag">Rep door<\/span>/);
+    assert.match(html, /data-door="owner"/);
+  });
+
+  test('a module without achievements gets no list', async () => {
+    const article = stubEl({ querySelector: () => null, appendChild(n) { this.added = n; } });
+    bootPage({ storage: {}, bodyAttrs: { 'data-lesson': 'start-here', 'data-course': CCK }, selectors: { 'article.lesson': article }, respond: () => okState() });
+    await settle();
+    assert.equal(article.added, undefined);
+  });
+
+  test('coach view: a count and the list reported by the learner\'s coding agent', async () => {
+    const learnersOut = [];
+    const cards = stubEl({ appendChild(n) { learnersOut.push(n); } });
+    cards.parentNode = { insertBefore() {} };
+    const nodes = {
+      '[data-coach-form]': stubEl({ password: { value: 'pw' }, querySelector: () => stubEl() }),
+      '[data-coach-dash]': stubEl(), '[data-coach-summary]': stubEl(), '[data-coach-learners]': cards, '[data-coach-events]': stubEl(),
+    };
+    const pageNode = stubEl({ querySelector: (sel) => nodes[sel] || null });
+    bootPage({
+      storage: signedInStore({ lastCourse: CCK }),
+      bodyAttrs: { 'data-page': 'coach' }, selectors: { '[data-coach]': pageNode },
+      respond: () => ({ status: 200, json: {
+        learners: [
+          { id: 'b', name: 'Bo', email: 'b@example.com', mode: 'solo', created_at: sameTime, last_seen_at: sameTime },
+          { id: 'c', name: 'Cy', email: 'c@example.com', mode: 'solo', created_at: sameTime, last_seen_at: sameTime },
+        ],
+        enrollments: [{ learner_id: 'b', course_key: CCK }, { learner_id: 'c', course_key: CCK }],
+        progress: [], pins: [], events: [],
+        achievements: [{ learner_id: 'b', course_key: CCK, achievement_key: 'made-first-page', source: 'agent', note: 'Opened <hello.html>', created_at: sameTime }],
+      } }),
+    });
+    await settle();
+    nodes['[data-coach-form]'].handlers.submit({ preventDefault() {} });
+    await settle();
+    const [bo, cy] = learnersOut.map((n) => n.innerHTML);
+    assert.match(bo, /<details class="learner-card__real"><summary>🛠 Done for real: <strong>1 of 19<\/strong>, reported by the learner’s coding agent<\/summary>/);
+    assert.match(bo, /<li><strong>Made your first web page<\/strong> \([^)]*\): “Opened &lt;hello\.html&gt;”<\/li>/);
+    assert.match(cy, /🛠 Done for real: 0 of 19/);
+    assert.doesNotMatch(cy, /<details class="learner-card__real"/);
+  });
+});

@@ -174,6 +174,42 @@
     return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }
 
+  // ---------------------------------------------------------- achievements --
+  // Things done for real (learn/content/<course>/achievements.json), checked
+  // off by the learner's coding agent (command.course_achievements rows).
+  //   modules   the course's registry modules ([{ key, achievements? }])
+  //   rows      the learner's achievement rows ([{ course_key, achievement_key }])
+  //   door      the learner's door or null (an achievement for another door
+  //             is left out)
+  // Returns { total, done, doneKeys: { <key>: row } }.
+  function achievementTally(modules, rows, courseKey, door) {
+    var doneKeys = {};
+    var list = Array.isArray(rows) ? rows : [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].course_key === courseKey) doneKeys[list[i].achievement_key] = list[i];
+    }
+    var total = 0;
+    var done = 0;
+    var mods = Array.isArray(modules) ? modules : [];
+    for (var m = 0; m < mods.length; m++) {
+      var achs = Array.isArray(mods[m].achievements) ? mods[m].achievements : [];
+      for (var j = 0; j < achs.length; j++) {
+        if (!doorVisible(achs[j].door || null, door)) continue;
+        total++;
+        if (doneKeys[achs[j].key]) done++;
+      }
+    }
+    return { total: total, done: done, doneKeys: doneKeys };
+  }
+
+  // A step of learn/content/agent-setup.json with {endpoint} and {token} filled in.
+  function fillAgentStep(text, values) {
+    var v = isPlainObject(values) ? values : {};
+    return String(text == null ? '' : text).replace(/\{(endpoint|token)\}/g, function (m, name) {
+      return v[name] == null ? m : String(v[name]);
+    });
+  }
+
   // Grades a lesson checkpoint from plain data (what initCheckpoint reads
   // off the page):
   //   questions  [{ name, correct, chosen, door }]  chosen is null when
@@ -461,6 +497,7 @@
     if (Array.isArray(s.outbox)) out.outbox = s.outbox;
     if (typeof s.lastCourse === 'string' && s.lastCourse) out.lastCourse = s.lastCourse;
     if (isPlainObject(s.remapped)) out.remapped = s.remapped;
+    if (Array.isArray(s.achievements)) out.achievements = s.achievements;
     return out;
   }
 
@@ -886,6 +923,8 @@
     doorVisible: doorVisible,
     doorOf: doorOf,
     lessonTextForDoor: lessonTextForDoor,
+    achievementTally: achievementTally,
+    fillAgentStep: fillAgentStep,
     gradeCheckpoint: gradeCheckpoint,
     SCORECARD_BIZ_MAX: SCORECARD_BIZ_MAX,
     scoreScorecard: scoreScorecard,

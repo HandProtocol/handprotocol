@@ -174,6 +174,7 @@
     if (data.progress) store.progress = core().stampCourse(data.progress, legacyCourseKey()).filter(notRetired);
     if (data.pins) store.pins = core().stampCourse(data.pins, legacyCourseKey()).filter(notRetired);
     if (data.enrollments && typeof data.enrollments === 'object') store.enrollments = data.enrollments;
+    if (Array.isArray(data.achievements)) store.achievements = data.achievements;
     saveStore(store);
   }
 
@@ -615,6 +616,7 @@
           : 'Self-serve: go at your own pace. A human is one button away.';
       }
     }
+    renderAgentConnect();
   }
 
   // ----------------------------------------------------------- module map --
@@ -688,6 +690,8 @@
             (counts.skipped ? ', ' + counts.skipped + ' skipped for now' : '');
       }
     }
+
+    renderRealCount(wrap);
 
     var resume = document.querySelector('[data-resume-link]');
     if (resume && total) {
@@ -1716,6 +1720,206 @@
     course: function () { return currentCourse; },
   };
 
+  // ---------------------------------------------------- do it for real --
+  // A module's achievements (achievements.json): things done for real on the
+  // learner's own computer, checked off by their coding agent. They sit
+  // beside the checkpoint and never complete a module.
+
+  function realDoneKeys(courseKey) {
+    var course = courseByKey(courseKey);
+    var door = currentDoor();
+    return core().achievementTally(course ? course.modules : [], store.achievements, courseKey, door).doneKeys;
+  }
+
+  function renderDoReal(lessonKey) {
+    var lesson = lessonFor(currentCourse, lessonKey);
+    var list = lesson && Array.isArray(lesson.achievements) ? lesson.achievements : [];
+    var article = document.querySelector('article.lesson');
+    if (!list.length || !article || !article.querySelector) return;
+    var box = article.querySelector('[data-do-real]');
+    if (!box) {
+      box = el('section', 'do-real');
+      box.setAttribute('data-do-real', '');
+      box.setAttribute('aria-labelledby', 'do-real-title');
+      var nav = article.querySelector('.lesson-nav');
+      if (nav && nav.parentNode === article) article.insertBefore(box, nav);
+      else article.appendChild(box);
+    }
+    var done = signedIn() ? realDoneKeys(currentCourse) : null;
+    var doors = doorKeysOf(currentCourse).length > 0;
+    box.innerHTML =
+      '<h2 id="do-real-title">Do it for real</h2>' +
+      '<p class="do-real__lead">Things to do on your own computer. If you take the course in your coding agent, ' +
+      'it checks each one off once it sees it done.</p>' +
+      '<ul class="do-real__list">' + list.map(function (a) {
+        var isDone = !!(done && done[a.key]);
+        return '<li class="do-real__item' + (isDone ? ' is-done' : '') + '"' +
+          (a.door ? ' data-door="' + esc(a.door) + '"' : '') + '>' +
+          (doors && a.door ? '<span class="door-tag">' + esc(doorTag(a.door)) + '</span>' : '') +
+          '<span class="do-real__title">' + esc(a.title) + '</span>' +
+          '<span class="do-real__how">' + esc(a.how) + '</span>' +
+          (done ? '<span class="do-real__state">' + (isDone ? 'Done for real ✓' : 'Not yet') + '</span>' : '') +
+          '</li>';
+      }).join('') + '</ul>';
+  }
+
+  // "2 of 3 done for real" under the course progress bar, signed in only.
+  function renderRealCount(wrap) {
+    if (!wrap || !wrap.querySelector) return;
+    var course = courseByKey(currentCourse);
+    var tally = core().achievementTally(course ? course.modules : [], store.achievements, currentCourse, currentDoor());
+    var node = wrap.querySelector('[data-real-count]');
+    if (!tally.total || !signedIn()) {
+      if (node) node.textContent = '';
+      return;
+    }
+    if (!node) {
+      node = el('span', 'course-progress__real');
+      node.setAttribute('data-real-count', '');
+      wrap.appendChild(node);
+    }
+    node.textContent = tally.done + ' of ' + tally.total + ' done for real';
+  }
+
+  // ------------------------------------------------- connect a coding agent --
+  // On each course home, signed in: make a code (learn-api agent_link), show
+  // it once with the setup for each agent (agent-setup.json via registry.js),
+  // and list the connected agents with a Revoke button. The code is kept in
+  // memory only, never on the device.
+
+  var agentTokens = null; // [{ id, label, created_at, last_used_at }] once loaded
+  var agentNew = null;    // the code just made, while this page is open
+  var agentTab = 0;
+
+  function agentEndpoint() {
+    var agent = registry() && registry().agent;
+    var origin = window.location && window.location.origin ? window.location.origin : 'https://handprotocol.org';
+    return origin + (agent ? agent.endpointPath : '/.netlify/functions/learn-mcp');
+  }
+
+  function copyText(btn, text) {
+    var done = function () {
+      btn.textContent = 'Copied ✓';
+      setTimeout(function () { btn.textContent = 'Copy'; }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, done);
+    else done();
+  }
+
+  function agentConnectBox() {
+    var box = document.querySelector('[data-agent-connect]');
+    if (box) return box;
+    var join = document.getElementById('join');
+    if (!join || !join.parentNode || !document.createElement) return null;
+    box = el('section', 'agent-connect container');
+    box.setAttribute('data-agent-connect', '');
+    box.setAttribute('aria-labelledby', 'agent-connect-title');
+    join.parentNode.insertBefore(box, join.nextSibling);
+    return box;
+  }
+
+  function renderAgentConnect() {
+    if (document.body.getAttribute('data-page') !== 'home') return;
+    var box = document.querySelector('[data-agent-connect]');
+    if (!signedIn()) {
+      if (box) box.hidden = true;
+      agentTokens = null;
+      agentNew = null;
+      return;
+    }
+    box = agentConnectBox();
+    if (!box) return;
+    box.hidden = false;
+    if (agentTokens === null) {
+      agentTokens = [];
+      api('agent_tokens').then(function (json) {
+        agentTokens = json.tokens || [];
+        renderAgentConnect();
+      }, function (err) {
+        // A server from before this card: hide it rather than show an error.
+        if (err && err.status === 400) box.hidden = true;
+      });
+    }
+    var setup = (registry() && registry().agent && registry().agent.setup) || [];
+    var html = '<div class="agent-card">' +
+      '<p class="eyebrow eyebrow--accent">Coding agent</p>' +
+      '<h2 id="agent-connect-title">Take this course in your coding agent</h2>' +
+      '<p class="agent-card__lead">Your coding agent can read you the lessons, check off what you do for real, ' +
+      'and save your checkpoints here.</p>';
+    if (!agentNew) {
+      html += '<button class="btn btn--primary agent-card__go" type="button" data-agent-link>Connect your coding agent</button>' +
+        '<p class="form-error" role="alert" data-agent-error></p>';
+    } else {
+      var values = { endpoint: agentEndpoint(), token: agentNew };
+      html += '<p class="agent-card__once"><strong>Your code.</strong> It shows only this once, so copy it now.</p>' +
+        '<div class="agent-copy"><code>' + esc(agentNew) + '</code>' +
+        '<button class="btn btn--small" type="button" data-agent-copy="' + esc(agentNew) + '">Copy</button></div>';
+      if (setup.length) {
+        html += '<div class="agent-tabs" role="tablist" aria-label="Your coding agent">' + setup.map(function (a, i) {
+          return '<button class="agent-tab' + (i === agentTab ? ' is-active' : '') + '" type="button" role="tab" ' +
+            'aria-selected="' + (i === agentTab ? 'true' : 'false') + '" data-agent-tab="' + i + '">' + esc(a.name) + '</button>';
+        }).join('') + '</div>';
+        var agent = setup[agentTab] || setup[0];
+        html += '<ol class="agent-steps" role="tabpanel">' + agent.steps.map(function (st) {
+          var copy = st.copy ? core().fillAgentStep(st.copy, values) : '';
+          return '<li><p>' + esc(core().fillAgentStep(st.text, values)) + '</p>' + (copy
+            ? '<div class="agent-copy"><code>' + esc(copy) + '</code>' +
+              '<button class="btn btn--small" type="button" data-agent-copy="' + esc(copy) + '">Copy</button></div>'
+            : '') + '</li>';
+        }).join('') + '</ol>';
+      }
+    }
+    var list = agentTokens || [];
+    html += '<h3 class="agent-card__sub">Connected agents</h3>';
+    html += list.length
+      ? '<ul class="agent-list">' + list.map(function (tk) {
+          return '<li class="agent-list__item"><span><span class="agent-list__name">' + esc(tk.label || 'Coding agent') + '</span>' +
+            '<span class="agent-list__meta">Connected ' + esc(relTime(tk.created_at)) + ' · Last used ' + esc(relTime(tk.last_used_at)) + '</span></span>' +
+            '<button class="btn btn--quiet agent-list__revoke" type="button" data-agent-revoke="' + esc(tk.id) + '">Revoke</button></li>';
+        }).join('') + '</ul>'
+      : '<p class="agent-card__none">None yet.</p>';
+    html += '</div>';
+    box.innerHTML = html;
+
+    var go = box.querySelector('[data-agent-link]');
+    if (go) {
+      go.addEventListener('click', function () {
+        go.disabled = true;
+        api('agent_link', {}).then(function (json) {
+          agentNew = json.token;
+          agentTokens = json.tokens || agentTokens;
+          renderAgentConnect();
+        }, function (err) {
+          go.disabled = false;
+          var note = box.querySelector('[data-agent-error]');
+          if (note) note.textContent = (err && err.message) || 'That did not work. Try again in a minute.';
+        });
+      });
+    }
+    box.querySelectorAll('[data-agent-copy]').forEach(function (btn) {
+      btn.addEventListener('click', function () { copyText(btn, btn.getAttribute('data-agent-copy')); });
+    });
+    box.querySelectorAll('[data-agent-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        agentTab = Number(btn.getAttribute('data-agent-tab')) || 0;
+        renderAgentConnect();
+      });
+    });
+    box.querySelectorAll('[data-agent-revoke]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        btn.disabled = true;
+        api('agent_revoke', { id: btn.getAttribute('data-agent-revoke') }).then(function (json) {
+          agentTokens = json.tokens || [];
+          toast('Revoked. That agent can no longer reach your course.');
+          renderAgentConnect();
+        }, function (err) {
+          btn.disabled = false;
+          toast((err && err.message) || 'That did not work. Try again in a minute.');
+        });
+      });
+    });
+  }
+
   // ----------------------------------------------------------- review page --
 
   function initReview() {
@@ -1932,6 +2136,28 @@
           }).join('') + '</ul></details>';
       }
 
+      // What the learner's coding agent checked off in this course.
+      var realByLearner = {};
+      (Array.isArray(data.achievements) ? data.achievements : []).forEach(function (a) {
+        if (a.course_key === coachCourse) (realByLearner[a.learner_id] = realByLearner[a.learner_id] || []).push(a);
+      });
+      function realDetails(learnerId, door) {
+        var rows = realByLearner[learnerId] || [];
+        var tally = core().achievementTally(course ? course.modules : [], rows, coachCourse, door || null);
+        if (!tally.total) return '';
+        var titles = {};
+        (course ? course.modules : []).forEach(function (m) {
+          (m.achievements || []).forEach(function (a) { titles[a.key] = a.title; });
+        });
+        if (!rows.length) return '<br>🛠 Done for real: 0 of ' + tally.total;
+        return '<details class="learner-card__real"><summary>🛠 Done for real: <strong>' + tally.done + ' of ' +
+          tally.total + '</strong>, reported by the learner\u2019s coding agent</summary><ul>' +
+          rows.map(function (a) {
+            return '<li><strong>' + esc(titles[a.achievement_key] || a.achievement_key) + '</strong> (' +
+              esc(relTime(a.created_at)) + ')' + (a.note ? ': “' + esc(a.note) + '”' : '') + '</li>';
+          }).join('') + '</ul></details>';
+      }
+
       var QUIET_DAYS = 5;
       var now = Date.now();
       function isQuiet(l) {
@@ -2018,6 +2244,7 @@
             (note ? ': “' + esc(note) + '”' : '');
         });
         detail += scorecardDetails(prog);
+        detail += realDetails(l.id, enrolledHere && enrolledHere.door);
 
         var openPins = (pinsByLearner[l.id] || []).filter(function (p) { return !p.resolved_at; });
         var pinsHtml = openPins.length
@@ -2119,6 +2346,7 @@
       initCheckpoint(lessonKey);
       initStuck(lessonKey);
       renderLessonStatus(lessonKey);
+      renderDoReal(lessonKey);
       // Arriving at #checkpoint (from the map's "You likely know this") is
       // the same as pressing "Jump to the checkpoint".
       if (window.location && window.location.hash === '#checkpoint') armTestOut(lessonKey);
@@ -2130,6 +2358,7 @@
           renderDoor();
           renderLessonStatus(lessonKey);
           renderSectionMarks(lessonKey);
+          renderDoReal(lessonKey);
         }), function () { renderLessonStatus(lessonKey); });
       }
 
@@ -2145,6 +2374,7 @@
       initAuthCard();
       initBaseline();
       renderModuleMap();
+      renderAgentConnect();
       if (signedIn()) {
         syncThenFlush(api('me').then(function (json) {
           setSession(json);
