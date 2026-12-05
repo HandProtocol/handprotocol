@@ -21,7 +21,7 @@ const lessons = require('./_learn-lessons.json');
 const shared = require('./_learn-shared.js');
 
 const {
-  registry, COURSES, RETIRED, resolveCourse, LIMITS, clientIp, networkOf, originAllowed, limit, env, sb, loadState, loadProgressRow,
+  registry, COURSES, RETIRED, resolveCourse, LIMITS, clientIp, networkOf, coarseNetworkOf, originAllowed, limit, env, sb, loadState, loadProgressRow,
   upsertEnrollment, logEvent, touchLastSeen, checkAgentToken, missingMigrationOf,
   actionView, actionProgress, actionStuck,
 } = shared;
@@ -801,16 +801,24 @@ exports.handler = async (event) => {
   }
 
   try {
-    // Fail closed: a limiter outage must not open the door to token guessing.
+    // The token first (a SHA-256 and one indexed read), so a client with a
+    // bad token never spends what classmates on its network share. A failure
+    // counts only against the network's failure budget (an IPv6 /56); a
+    // limiter outage there still answers 401 (a token cannot be guessed).
+    // A good token counts against its own budget, then the network's generous
+    // ceiling (an IPv6 /64); both fail closed.
     const ip = networkOf(clientIp(event));
-    const byIp = await limit(LIMITS.mcpIp, `ip:${ip}`, false);
-    if (byIp) return byIp;
     const token = bearerOf(headers);
     const who = token ? await checkAgentToken(token) : null;
-    if (who && who.expired) return unauthorized(EXPIRED);
-    if (!who) return unauthorized();
+    if (!who || who.expired) {
+      const tooMany = await limit(LIMITS.mcpBadIp, `ip:${coarseNetworkOf(ip)}`, true);
+      if (tooMany) return tooMany;
+      return who ? unauthorized(EXPIRED) : unauthorized();
+    }
     const byToken = await limit(LIMITS.mcpToken, `token:${who.tokenId}`, false);
     if (byToken) return byToken;
+    const byIp = await limit(LIMITS.mcpIp, `ip:${ip}`, false);
+    if (byIp) return byIp;
 
     let msg;
     try {

@@ -346,6 +346,8 @@ describe('sign-in (finding 4)', () => {
       const h = withApi(t);
       await h.signup({ email: 'weak@example.com', passcode: 'fake-pass-1' });
       h.backend.rate = (bucket) => (bucket.startsWith('learn:') ? failure : true);
+      // The store is down: rate_count fails with rate_take (sign-in reads it first).
+      h.backend.rateCount = () => failure;
       assert.equal((await h.call({ action: 'login', email: 'weak@example.com', passcode: 'fake-pass-1' })).status, 503);
       assert.equal((await h.call({ action: 'signup', name: 'A', email: 'n@example.com', passcode: 'fake-pass-1' })).status, 503);
       assert.equal((await h.call({ action: 'coach', password: 'fake-coach-password' })).status, 503);

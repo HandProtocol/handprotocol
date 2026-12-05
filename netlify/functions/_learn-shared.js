@@ -158,7 +158,16 @@ const LIMITS = {
   // per email from everywhere, 40 an hour, past which the email is under
   // attack and each network may make only LOGIN_STRICT_PER_NET wrong tries an
   // hour. See actionLogin for the guessing numbers.
+  // With migration 066: WRONG passcodes from one network (an IPv6 /56) over
+  // every email, the password-spraying bound. Past it, only an email that
+  // signed in or up from this network in the last day may still try
+  // (loginKnownNet), so a classmate's junk cannot keep the room out. Without
+  // 066: every try from the network, as before.
   loginIp: ['learn:login:ip', 10 * MINUTE, 60],
+  loginKnownNet: ['learn:login:known-net', 24 * 60 * MINUTE, 1],
+  // Right passcodes for one email: bounds the scrypt work a script signing
+  // into its own account can cause, now that right ones skip loginIp.
+  loginOkEmail: ['learn:login:ok-email', 10 * MINUTE, 20],
   loginWrongNet: ['learn:login:wrong-net', 15 * MINUTE, 8],
   loginWrongEmail: ['learn:login:wrong', 60 * MINUTE, 40],
   // Before migration 066 (no rate_count): the old rules, every try counted.
@@ -173,9 +182,14 @@ const LIMITS = {
   agentLink: ['learn:agent:link', 60 * MINUTE, 10],
   // The coding-agent endpoint (learn-mcp.js), per token and per IP.
   mcpToken: ['learn:mcp:token', 10 * MINUTE, 300],
-  // Per network only a generous ceiling (a classroom of 20 agents shares
-  // one): each token has its own budget, and tokens cannot be guessed.
+  // Per network (an IPv6 /64) only a generous ceiling over VALID calls (a
+  // classroom of 20 agents shares one): each token has its own budget, and
+  // tokens cannot be guessed. The token is checked first (one indexed read).
   mcpIp: ['learn:mcp:ip', 10 * MINUTE, 3000],
+  // Calls with a missing, unknown, revoked or expired token, per network
+  // (IPv6 /56): past it they get a 429 that tells a looping client to back
+  // off. They never take from mcpIp, so they cannot crowd out classmates.
+  mcpBadIp: ['learn:mcp:bad-ip', 10 * MINUTE, 200],
   // Telegram alerts a learner can cause. A stuck alert: one per learner per
   // module an hour and five per learner an hour; later ones are saved (the
   // row and the event) but not sent. An enroll or door ping: one per learner
@@ -355,6 +369,20 @@ async function rateCount(bucket, key, windowSeconds) {
 function wideNetworkOf(net) {
   const m = /^([0-9a-f]+):([0-9a-f]+):([0-9a-f]+):[0-9a-f]+::\/64$/.exec(String(net));
   return m ? `${m[1]}:${m[2]}:${m[3]}::/48` : String(net);
+}
+
+// The coarse network a per-network budget keys on: an IPv4 address as is, an
+// IPv6 /64 (networkOf) widened to its /56. A /56 is what most ISPs hand one
+// home or small office (and a tunnel broker's free /48 holds only 256 of
+// them, not 65,536 /64s), while a /48 often spans a whole campus or a
+// carrier's customers, strangers who should not share one budget. Used for
+// sign-ups, sign-in tries across many emails, coach password tries and
+// failed agent-token calls. A /64 stays the key where a finer one is the
+// point: the agent endpoint's ceiling for valid tokens.
+function coarseNetworkOf(net) {
+  const m = /^([0-9a-f]+):([0-9a-f]+):([0-9a-f]+):([0-9a-f]+)::\/64$/.exec(String(net));
+  if (!m) return String(net);
+  return `${m[1]}:${m[2]}:${m[3]}:${(parseInt(m[4], 16) & 0xff00).toString(16)}::/56`;
 }
 
 // ---------------------------------------------------------------- helpers --
@@ -953,7 +981,7 @@ async function actionSignup(body, ip, ctx) {
   // Only now, so a typo on the form costs the network nothing. Fail closed:
   // no counter, no sign-ups (each one can send email). The email lookup
   // below stays behind it, so it cannot be used to test addresses in bulk.
-  const limited = await limit(LIMITS.signupIp, `ip:${ip}`, false);
+  const limited = await limit(LIMITS.signupIp, `ip:${coarseNetworkOf(ip)}`, false);
   if (limited) return limited;
 
   const existing = await sb(
@@ -979,6 +1007,7 @@ async function actionSignup(body, ip, ctx) {
   const learner = rows && rows[0];
   if (!learner) return json(500, { error: 'Could not create your account. Try again.' });
   await upsertEnrollment(learner.id, course.key, door.door ? { door: door.door } : {});
+  await rememberNetwork(email, ip);
 
   const alertSent = await alertSlot('signup');
   await logEvent(learner.id, course.key, null, 'signup', withHeld(door.door ? { mode, door: door.door } : { mode }, alertSent));
@@ -1032,6 +1061,15 @@ async function actionSignup(body, ip, ctx) {
   });
 }
 
+// Notes that this email signed in or up from this network (an IPv6 /56), so
+// a later sign-in from it passes even while the network is over its
+// wrong-try budget (actionLogin). Best effort: a miss only means the strict
+// rule applies.
+async function rememberNetwork(email, ip) {
+  const [bucket, windowSeconds, max] = LIMITS.loginKnownNet;
+  await take(bucket, hashKey(`email:${email}|net:${coarseNetworkOf(ip)}`), windowSeconds, max);
+}
+
 async function actionLogin(body, ip, ctx) {
   const fail = () => json(401, { error: 'Email or passcode didn’t match.' });
   // Lengths first, before any other work (see PASSCODE_MAX_SIGNIN).
@@ -1041,40 +1079,57 @@ async function actionLogin(body, ip, ctx) {
   const email = clip(rawEmail, EMAIL_MAX).toLowerCase();
 
   if (!EMAIL_RE.test(email) || !passcode) return fail();
-  // Before the lookup and the scrypt work, so a flood costs us little. Fail
-  // closed: with no counter, guessing would have no bound at all.
-  const byNet = await limit(LIMITS.loginIp, `ip:${ip}`, false);
-  if (byNet) return byNet;
+  // Every check below comes before the lookup and the scrypt work, so a
+  // flood costs us little. Fail closed: with no counter, guessing would have
+  // no bound at all.
+  //
   // Wrong passcodes only (see LIMITS). Guessing one email, per hour: at most
   // 8 x 4 = 32 from one network until the email has 40 wrong in the hour,
   // then 3 an hour from each network, so 40 + 3 per extra network (an IPv4
-  // address or an IPv6 /48), never more than 60 in 10 minutes from one. A
-  // right passcode is held back only by wrong tries from its own network.
+  // address or an IPv6 /48). Spraying many emails: 60 wrong in 10 minutes
+  // from one network (an IPv6 /56), after which only emails known on that
+  // network may try. A right passcode is held back only by wrong tries on
+  // its own email from its own network, or, for an email never used on this
+  // network in the last day, by 60 wrong from the network.
+  const net = coarseNetworkOf(ip);
   const netKey = `email:${email}|net:${wideNetworkOf(ip)}`;
   const emailKey = `email:${email}`;
-  const tooMany = () => json(429, { error: 'Too many tries. Wait a few minutes and try again.' },
-    { 'Retry-After': String(LIMITS.loginWrongNet[1]) });
-  const wrongNet = await rateCount(LIMITS.loginWrongNet[0], netKey, LIMITS.loginWrongNet[1]);
+  const knownKey = `email:${email}|net:${net}`;
+  const tooMany = (seconds) => json(429, { error: 'Too many tries. Wait a few minutes and try again.' },
+    { 'Retry-After': String(seconds) });
+  const unreadable = () => json(503, { error: 'Please try again in a minute.' });
+  const sprayed = await rateCount(LIMITS.loginIp[0], `ip:${net}`, LIMITS.loginIp[1]);
   let legacyRules = false;
-  if (wrongNet.ok) {
-    if (wrongNet.n >= LIMITS.loginWrongNet[2]) return tooMany();
+  if (sprayed.ok) {
+    if (sprayed.n >= LIMITS.loginIp[2]) {
+      const known = await rateCount(LIMITS.loginKnownNet[0], knownKey, LIMITS.loginKnownNet[1]);
+      if (!known.ok) return unreadable();
+      if (known.n < 1) return tooMany(LIMITS.loginIp[1]);
+    }
+    const wrongNet = await rateCount(LIMITS.loginWrongNet[0], netKey, LIMITS.loginWrongNet[1]);
+    if (!wrongNet.ok) return unreadable();
+    if (wrongNet.n >= LIMITS.loginWrongNet[2]) return tooMany(LIMITS.loginWrongNet[1]);
     const wrongAll = await rateCount(LIMITS.loginWrongEmail[0], emailKey, LIMITS.loginWrongEmail[1]);
-    if (!wrongAll.ok) return json(503, { error: 'Please try again in a minute.' });
+    if (!wrongAll.ok) return unreadable();
     if (wrongAll.n >= LIMITS.loginWrongEmail[2]) {
       const netHour = await rateCount(LIMITS.loginWrongNet[0], netKey, LIMITS.loginWrongEmail[1]);
-      if (!netHour.ok) return json(503, { error: 'Please try again in a minute.' });
-      if (netHour.n >= LOGIN_STRICT_PER_NET) return tooMany();
+      if (!netHour.ok) return unreadable();
+      if (netHour.n >= LOGIN_STRICT_PER_NET) return tooMany(LIMITS.loginWrongNet[1]);
     }
-  } else if (wrongNet.missing) {
+    const okEmail = await rateCount(LIMITS.loginOkEmail[0], emailKey, LIMITS.loginOkEmail[1]);
+    if (!okEmail.ok) return unreadable();
+    if (okEmail.n >= LIMITS.loginOkEmail[2]) return tooMany(LIMITS.loginOkEmail[1]);
+  } else if (sprayed.missing) {
     // Migration 066 not applied yet: every try counts, as before.
     legacyRules = true;
     const limited =
+      (await limit(LIMITS.loginIp, `ip:${net}`, false)) ||
       (await limit(LIMITS.loginEmailNet, `email:${email}|net:${ip}`, false)) ||
       (await limit(LIMITS.loginEmail, emailKey, false));
     if (limited) return limited;
   } else {
     console.warn('learn-api limiter unreachable, refusing sign-in');
-    return json(503, { error: 'Please try again in a minute.' });
+    return unreadable();
   }
   const rows = await sb(`/course_learners?email=eq.${encodeURIComponent(email)}&select=*`);
   const learner = rows && rows[0];
@@ -1085,10 +1140,15 @@ async function actionLogin(body, ip, ctx) {
       // Recorded only now that it is known to be wrong. The limits are
       // generous here (rate_take records only under its limit); the checks
       // above are what refuse.
+      await take(LIMITS.loginIp[0], hashKey(`ip:${net}`), LIMITS.loginIp[1], LIMITS.loginIp[2] * 4);
       await take(LIMITS.loginWrongNet[0], hashKey(netKey), LIMITS.loginWrongEmail[1], LIMITS.loginWrongNet[2] * 4);
       await take(LIMITS.loginWrongEmail[0], hashKey(emailKey), LIMITS.loginWrongEmail[1], LIMITS.loginWrongEmail[2]);
     }
     return fail();
+  }
+  if (!legacyRules) {
+    await take(LIMITS.loginOkEmail[0], hashKey(emailKey), LIMITS.loginOkEmail[1], LIMITS.loginOkEmail[2]);
+    await rememberNetwork(email, ip);
   }
 
   await touchLastSeen(learner.id);
@@ -1574,7 +1634,7 @@ async function actionCoach(body, ip, ctx) {
   if (signedInAt === null) {
     // Fail closed: no counter, no password guessing. Per network; the
     // site-wide count of wrong ones raises an alert, never a lockout.
-    const limited = await limit(LIMITS.coachIp, `ip:${ip}`, false);
+    const limited = await limit(LIMITS.coachIp, `ip:${coarseNetworkOf(ip)}`, false);
     if (limited) return limited;
     if (!constantTimeEqual(String(body.password || ''), expected)) {
       await coachWrong();
@@ -1782,7 +1842,7 @@ async function actionAgentRevoke(learner, body, ctx) {
 
 module.exports = {
   registry, RETIRED, COURSES, LEGACY_COURSE, courseHomeUrl, resolveCourse, legacyTabOf, translateLegacy,
-  courseSummaries, LIMITS, PINS_MAX, STUCK_RESERVE_MIN_AGE_MIN, stuckReserveKey, writeBudget, json, clientIp, lowerHeaders, networkOf, wideNetworkOf, rateCount, allowedOrigins, originAllowed, crossSiteRefusal, limit, clip,
+  courseSummaries, LIMITS, PINS_MAX, STUCK_RESERVE_MIN_AGE_MIN, stuckReserveKey, writeBudget, json, clientIp, lowerHeaders, networkOf, wideNetworkOf, coarseNetworkOf, rateCount, allowedOrigins, originAllowed, crossSiteRefusal, limit, clip,
   cleanName, greetingName, weakPasscode, WEAK_PASSCODE_RULE, sendLearnEmail, env, signToken, verifyToken, verifySession, sessionCurrent, sessionFor, SESSION_DAYS, constantTimeEqual,
   sb, sbAll, publicLearner, loadState, loadProgressRow, loadEnrollment, upsertEnrollment, parseDoor, missingMigration,
   getLearner, logEvent, touchLastSeen, graduate,

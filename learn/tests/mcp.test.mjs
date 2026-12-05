@@ -228,14 +228,15 @@ describe('transport and protocol errors', () => {
     const missing = await legacyCall('learn_lesson', { course: 'claude-code' });
     assert.match(missing.json.result.content[0].text, /module is required/);
   });
-  test('rate limits: per IP before the token check and per token, both fail closed', async (t) => {
+  test('rate limits: the token is checked first; a good one counts per token and per network (both fail closed), a bad one only against the failure budget', async (t) => {
     const { post, h } = await start(t);
     const ping = { jsonrpc: '2.0', id: 1, method: 'ping' };
     h.backend.rate = (bucket) => bucket !== 'learn:mcp:ip';
     assert.equal((await post(ping)).status, 429);
-    const before = h.backend.restCalls.length;
-    assert.equal((await post(ping, { token: null })).status, 429, 'refused before any token lookup');
-    assert.equal(h.backend.restCalls.length, before);
+    assert.equal((await post(ping, { token: null })).status, 401, 'a bad token never takes from the shared ceiling');
+    h.backend.rate = (bucket) => bucket !== 'learn:mcp:bad-ip';
+    assert.equal((await post(ping, { token: null })).status, 429, 'past the failure budget');
+    assert.equal((await post(ping)).status, 200, 'a good token is not held by the failure budget');
     h.backend.rate = (bucket) => (bucket === 'learn:mcp:token' ? false : true);
     assert.equal((await post(ping)).status, 429);
     h.backend.rate = (bucket) => (bucket === 'learn:mcp:ip' ? 'error' : true);

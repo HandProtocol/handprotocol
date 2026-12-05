@@ -260,3 +260,113 @@ describe('item 3: the stuck reserve is for established learners', () => {
     assert.equal(stuckReserveKey({ id: 'a' }, now), 'learner:a');
   });
 });
+
+describe('item 4: IPv6 networks and classrooms', () => {
+  const v6 = (i) => `2001:db8:1:${i.toString(16)}::1`; // /64 number i inside one /48
+
+  test('coarse budgets key on a /56: the /64s of one /56 share them, the next /56 does not', () => {
+    const { networkOf, coarseNetworkOf } = shared();
+    assert.equal(coarseNetworkOf(networkOf('2001:db8:1:0::1')), '2001:db8:1:0::/56');
+    assert.equal(coarseNetworkOf(networkOf('2001:db8:1:ff::1')), '2001:db8:1:0::/56');
+    assert.equal(coarseNetworkOf(networkOf('2001:db8:1:1ab::1')), '2001:db8:1:100::/56');
+    assert.equal(coarseNetworkOf(networkOf('203.0.113.7')), '203.0.113.7');
+    assert.equal(coarseNetworkOf(networkOf('::ffff:198.51.100.4')), '198.51.100.4');
+  });
+
+  test('sign-up: 60 an hour from a whole /56, so stepping to the next /64 no longer helps', async (t) => {
+    const h = withApi(t, { env: { RESEND_API_KEY: undefined } });
+    useStore(h);
+    for (let i = 0; i < 60; i++) assert.equal((await signupAt(h, v6(i))).status, 200, `sign-up ${i + 1}`);
+    assert.equal((await signupAt(h, v6(60))).status, 429, 'another /64 of the same /56');
+    assert.equal((await signupAt(h, v6(0x100))).status, 200, 'the next /56');
+  });
+
+  test('coach password tries: 30 per 10 minutes from a whole /56', async (t) => {
+    const h = withApi(t);
+    useStore(h);
+    for (let i = 0; i < 30; i++) assert.equal((await h.call({ action: 'coach', password: `guess-${i}` }, { ip: v6(i) })).status, 401);
+    assert.equal((await h.call({ action: 'coach', password: 'guess-x' }, { ip: v6(31) })).status, 429);
+    assert.equal((await h.call({ action: 'coach', password: 'fake-coach-password' }, { ip: v6(0x200) })).status, 200);
+  });
+
+  test('sign-in spraying: 60 wrong over many emails from one /56, then that network may only try emails it knows', async (t) => {
+    const h = withApi(t, { env: { RESEND_API_KEY: undefined } });
+    const store = useStore(h);
+    // Two real learners: one signed up in this room, one at home.
+    const room = '2001:db8:1:7::5';
+    const inRoom = (await signupAt(h, room)).json;
+    const atHome = (await signupAt(h, '198.51.100.60')).json;
+    store.advance(1);
+    const codes = [];
+    for (let i = 0; i < 61; i++) {
+      codes.push((await h.call({ action: 'login', email: `spray${i}@example.com`, passcode: 'Austin2024' }, { ip: v6(i) })).status);
+    }
+    assert.deepEqual([...new Set(codes.slice(0, 60))], [401]);
+    assert.equal(codes[60], 429, 'the 61st wrong try from the /56 is refused before any lookup');
+    // A classmate signed up from this room still signs in with the right passcode.
+    const ok = await h.call({ action: 'login', email: inRoom.learner.email, passcode: 'river-otter-42' }, { ip: v6(3) });
+    assert.equal(ok.status, 200);
+    // One never seen on this network waits out the window.
+    const other = await h.call({ action: 'login', email: atHome.learner.email, passcode: 'river-otter-42' }, { ip: v6(4) });
+    assert.equal(other.status, 429);
+    store.advance(601);
+    assert.equal((await h.call({ action: 'login', email: atHome.learner.email, passcode: 'river-otter-42' }, { ip: v6(4) })).status, 200);
+  });
+
+  test('a classmate\'s junk sign-ins never block a learner who signed in from the room before', async (t) => {
+    const h = withApi(t, { env: { RESEND_API_KEY: undefined } });
+    useStore(h);
+    const ROUTER = '198.51.100.70';
+    const me = (await signupAt(h, '198.51.100.71')).json;
+    // Signs in once from the classroom.
+    assert.equal((await h.call({ action: 'login', email: me.learner.email, passcode: 'river-otter-42' }, { ip: ROUTER })).status, 200);
+    for (let i = 0; i < 200; i++) await h.call({ action: 'login', email: `junk${i}@example.com`, passcode: 'nope-nope-1' }, { ip: ROUTER });
+    const r = await h.call({ action: 'login', email: me.learner.email, passcode: 'river-otter-42' }, { ip: ROUTER });
+    assert.equal(r.status, 200);
+  });
+
+  test('right passcodes no longer spend the network budget; one email\'s right sign-ins are capped at 20 per 10 minutes', async (t) => {
+    const h = withApi(t, { env: { RESEND_API_KEY: undefined } });
+    useStore(h);
+    const me = (await signupAt(h, '198.51.100.72')).json;
+    for (let i = 0; i < 20; i++) {
+      assert.equal((await h.call({ action: 'login', email: me.learner.email, passcode: 'river-otter-42' }, { ip: '198.51.100.72' })).status, 200);
+    }
+    assert.equal((await h.call({ action: 'login', email: me.learner.email, passcode: 'river-otter-42' }, { ip: '198.51.100.72' })).status, 429);
+    assert.equal(h.backend.rateCalls.filter((c) => c.bucket === 'learn:login:ip').length, 0, 'no wrong try, nothing in the network bucket');
+  });
+
+  test('without migration 066 (no rate_count) sign-in keeps the old rules, keyed on the /56', async (t) => {
+    const h = withApi(t, { env: { RESEND_API_KEY: undefined } });
+    h.backend.rateCount = () => 'missing';
+    const r = await h.call({ action: 'login', email: 'nobody@example.com', passcode: 'river-otter-42' }, { ip: '2001:db8:1:5::9' });
+    assert.equal(r.status, 401);
+    const byNet = h.backend.rateCalls.find((c) => c.bucket === 'learn:login:ip');
+    assert.equal(byNet.key, crypto.createHash('sha256').update('ip:2001:db8:1:0::/56').digest('hex').slice(0, 40));
+  });
+
+  test('agent endpoint: 3000 bogus-token calls from the room never block a classmate with a valid token', async (t) => {
+    const h = withApi(t, { env: { RESEND_API_KEY: undefined } });
+    useStore(h);
+    const mcp = loadCjs(path.join(REPO, 'netlify/functions/learn-mcp.js'));
+    const s = await signupAt(h, '198.51.100.80');
+    const good = (await h.call({ action: 'agent_link', v: 2, course: 'claude-code', token: s.json.token })).json.token;
+    const post = (token, ip = '198.51.100.77') => mcp.handler({ httpMethod: 'POST', headers: { 'x-nf-client-connection-ip': ip, 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) });
+    const codes = {};
+    for (let i = 0; i < 3000; i++) {
+      const r = await post('hl_' + 'A'.repeat(43));
+      codes[r.statusCode] = (codes[r.statusCode] || 0) + 1;
+    }
+    assert.deepEqual(codes, { 401: 200, 429: 2800 }, 'the failure budget answers a looping client with 429');
+    assert.equal((await post(good)).statusCode, 200, 'a classmate with a valid token, same IP');
+    assert.equal(h.backend.rateCalls.filter((c) => c.bucket === 'learn:mcp:ip').length, 1, 'only the valid call took from the shared ceiling');
+  });
+
+  test('agent endpoint: a bad token with the limiter down is still a plain 401, never a 500', async (t) => {
+    const h = withApi(t);
+    const mcp = loadCjs(path.join(REPO, 'netlify/functions/learn-mcp.js'));
+    h.backend.rate = () => 'throw';
+    const r = await mcp.handler({ httpMethod: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer hl_x' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) });
+    assert.equal(r.statusCode, 401);
+  });
+});

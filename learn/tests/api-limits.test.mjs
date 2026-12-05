@@ -71,10 +71,14 @@ describe('login limits (8 wrong per email per network per 15 min, 40 wrong per e
     await h.call({ action: 'login', email: 'a@example.com', passcode: 'fake-pass-1' }, { ip: IP });
     const peekNet = h.backend.countCalls.find((c) => c.bucket === 'learn:login:wrong-net');
     const peekEmail = h.backend.countCalls.find((c) => c.bucket === 'learn:login:wrong');
+    // The network's wrong tries (spraying) are read first, and a wrong try is
+    // recorded after the check (security3, item 4).
+    const peekIp = h.backend.countCalls.find((c) => c.bucket === 'learn:login:ip');
     const byIp = h.backend.rateCalls.find((c) => c.bucket === 'learn:login:ip');
     assert.equal(peekNet.window, 900);
     assert.equal(peekEmail.window, 3600);
-    assert.deepEqual([byIp.window, byIp.limit], [600, 60]);
+    assert.equal(peekIp.window, 600);
+    assert.deepEqual([byIp.window, byIp.limit], [600, 240]);
     // A wrong passcode (no such account here) is then recorded against both.
     const wrongNet = h.backend.rateCalls.find((c) => c.bucket === 'learn:login:wrong-net');
     const wrongEmail = h.backend.rateCalls.find((c) => c.bucket === 'learn:login:wrong');
@@ -110,6 +114,7 @@ describe('login limits (8 wrong per email per network per 15 min, 40 wrong per e
     const h = withApi(t);
     await h.signup({ email: 'open@example.com', passcode: 'fake-pass-1' });
     h.backend.rate = (bucket) => (bucket.startsWith('learn:') ? 'throw' : true);
+    h.backend.rateCount = () => 'throw'; // the store is down: rate_count with rate_take
     const r = await h.call({ action: 'login', email: 'open@example.com', passcode: 'fake-pass-1' });
     assert.equal(r.status, 503);
   });
