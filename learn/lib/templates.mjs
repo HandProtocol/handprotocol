@@ -33,7 +33,7 @@ function wrap(text, indent) {
 
 const asset = (stamps, name) => `/learn/${name}?v=${stamps[name]}`;
 
-function head({ title, description, stamps }) {
+function head({ title, description, stamps, extra = '' }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -47,8 +47,64 @@ function head({ title, description, stamps }) {
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="${asset(stamps, 'style.css')}">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
-  <meta name="theme-color" content="#D97706">
+  <meta name="theme-color" content="#D97706">${extra}
 </head>`;
+}
+
+// Pages of a course with doors: before first paint, set html[data-door]
+// from the saved choice (the same rule as core.doorOf, which a test holds it
+// to), and hide every other door's blocks once a door is set.
+export function doorHeadScript(course) {
+  const keys = course.doors.map((d) => d.key);
+  const script = '(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;' +
+    'if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];' +
+    'if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}' +
+    'if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}' +
+    'if(!d&&s.local&&s.local[c])d=s.local[c].door;' +
+    'if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})(' +
+    `${JSON.stringify(course.key)},${JSON.stringify(keys)});`;
+  const hide = keys.map((k) => `html[data-door="${k}"] [data-door]:not([data-door="${k}"])`).join(',\n    ');
+  return `
+  <script>${script}</script>
+  <style>
+    ${hide} { display: none !important; }
+  </style>`;
+}
+
+const doorExtra = (course) => (course.doors && course.doors.length ? doorHeadScript(course) : '');
+
+// Two large buttons, one per door. learn.js shows the picker and saves the
+// choice; with JavaScript off both doors' blocks simply show.
+function doorOptions(course, indent) {
+  const pad = ' '.repeat(indent);
+  return `${pad}<div class="door-picker__options">
+${course.doors.map((d) => `${pad}  <button class="door-picker__option" type="button" data-door-choice="${esc(d.key)}" aria-pressed="false">${escText(d.label)}</button>`).join('\n')}
+${pad}</div>`;
+}
+
+function doorPicker(course, docWidth) {
+  return `
+    <section class="door-picker container${docWidth ? ' container--doc' : ''}" data-door-picker hidden aria-labelledby="door-picker-title">
+      <div class="door-picker__card">
+        <p class="eyebrow eyebrow--accent">Pick your door</p>
+        <h2 id="door-picker-title">How are you taking this course?</h2>
+        <p class="door-picker__lead">The lessons are the same for everyone. A few boxes change with your door, and you can switch any time.</p>
+${doorOptions(course, 8)}
+        <p class="door-picker__status" role="status" data-door-status></p>
+      </div>
+    </section>
+`;
+}
+
+// The switch on every lesson page, opened from the door chip in the header.
+function doorSwitch(course) {
+  return `
+    <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
+      <p class="door-switch__lead">Pick the door that fits you. A few boxes change; the lessons stay the same.</p>
+${doorOptions(course, 6)}
+      <p class="door-picker__status" role="status" data-door-status></p>
+    </div>
+`;
 }
 
 // HOME is replaced by the page's course home (/learn/ while only one course is live).
@@ -125,7 +181,8 @@ ${crumbs(label)}
       <div class="lesson-header__meta">
         <span>⏱ ${esc(mod.minutesLabel)}</span>
         <span>${esc(mod.tagline)}</span>
-        <span class="lesson-status" data-lesson-status></span>
+        <span class="lesson-status" data-lesson-status></span>${course.doors && course.doors.length ? `
+        <button class="door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch" hidden>Pick your door</button>` : ''}
       </div>
     </header>`;
 }
@@ -184,7 +241,7 @@ function lessonTools(mod, sections) {
     ? '\n          <a class="btn btn--small btn--ghost" href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</a>'
     : '';
   const items = [...sections, { id: 'checkpoint', title: 'Checkpoint' }].map((s) =>
-    `            <li><a href="#${esc(s.id)}" data-section-link="${esc(s.id)}">${escText(s.title)}</a></li>`).join('\n');
+    `            <li${s.door ? ` data-door="${esc(s.door)}"` : ''}><a href="#${esc(s.id)}" data-section-link="${esc(s.id)}">${escText(s.title)}</a></li>`).join('\n');
   return `
     <div class="lesson-tools container container--doc">
       <div class="skip-bar" data-skip-bar>
@@ -222,6 +279,8 @@ ${video.transcript.map((p) => `${wrap(p, 8).replace(/^ {8}/, '        <p>')}</p>
 `;
 }
 
+const hasDoors = (course) => !!(course.doors && course.doors.length);
+
 // homeUrl: the course home (registry.courseHomeUrl).
 // sections: the fragment's pinnable sections; video: see videoSlot.
 export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/', sections = [], video = null }) {
@@ -230,12 +289,13 @@ export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/
     title: `Module ${moduleNum(index)} · ${mod.title} · HAND Learn`,
     description: mod.summary,
     stamps,
+    extra: doorExtra(course),
   })}
 <body data-lesson="${esc(mod.key)}" data-course="${esc(course.key)}">
 ${nav('lesson', homeUrl)}
 
   <main id="main">
-${lessonHeader(course, index)}
+${lessonHeader(course, index)}${hasDoors(course) ? doorSwitch(course) : ''}${hasDoors(course) && index === 0 ? doorPicker(course, true) : ''}
 ${lessonTools(mod, sections)}${videoSlot(video)}
     <article class="lesson container container--doc">${fragment}${lessonNav(course, index, homeUrl)}
     </article>
@@ -347,7 +407,7 @@ function baselineCard(def) {
   const qs = def.questions.map((q, i) => {
     const opts = q.options.map((o) =>
       `            <label><input type="radio" name="${esc(q.id)}" value="${esc(o.value)}"> ${escText(o.label)}</label>`).join('\n');
-    return `          <fieldset class="baseline__q">
+    return `          <fieldset class="baseline__q"${q.door ? ` data-door="${esc(q.door)}"` : ''}>
             <legend>${i + 1} · ${escText(q.text)}</legend>
 ${opts}
           </fieldset>`;
@@ -378,6 +438,7 @@ export function renderHomePage({ course, home, stamps, baseline = null }) {
     title: `HAND Learn: ${course.title}`,
     description: course.summary,
     stamps,
+    extra: doorExtra(course),
   })}
 <body data-page="home" data-course="${esc(course.key)}">
 ${nav('home')}
@@ -388,7 +449,7 @@ ${home.hero}      <div class="hero__meta">
 ${chips.map((c) => `        <span>${esc(c)}</span>`).join('\n')}
       </div>
     </header>
-
+${hasDoors(course) ? doorPicker(course, false) : ''}
     <section class="container auth-wrap" id="join">
       <div>
 ${home.about}      </div>
@@ -520,7 +581,8 @@ ${footer('coach', stamps)}`;
 // pinnable sections of each module.
 // homeUrls: { <course key>: course home URL }.
 // baselines: { <course key>: baseline.json for the browser } (baseline: true only).
-export function renderRegistryJs(reg, sectionsByModule, homeUrls, baselines = {}) {
+// scorecards: { <course key>: scorecard.json for the browser } (a module with scorecard: true).
+export function renderRegistryJs(reg, sectionsByModule, homeUrls, baselines = {}, scorecards = {}) {
   const data = {
     defaultCourse: reg.defaultCourse,
     legacyDefaultCourse: reg.legacyDefaultCourse,
@@ -534,6 +596,7 @@ export function renderRegistryJs(reg, sectionsByModule, homeUrls, baselines = {}
       doors: c.doors || null,
       baseline: c.baseline,
       baselineDef: baselines[c.key] || null,
+      ...(scorecards[c.key] ? { scorecardDef: scorecards[c.key] } : {}),
       final: c.final,
       modules: c.modules.map((m, i) => ({
         key: m.key,
@@ -541,6 +604,7 @@ export function renderRegistryJs(reg, sectionsByModule, homeUrls, baselines = {}
         title: m.title,
         url: moduleUrl(c, m),
         testOut: m.testOut === true,
+        ...(m.scorecard ? { scorecard: true } : {}),
         video: m.video || null,
         sections: sectionsByModule[`${c.key}/${m.key}`] || [],
       })),

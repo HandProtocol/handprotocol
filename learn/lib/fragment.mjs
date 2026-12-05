@@ -30,7 +30,14 @@ function attr(attrs, name) {
 const hasAttr = (attrs, name) => new RegExp(`(?:^|\\s)${name}(?=[\\s=>/]|$)`).test(attrs);
 const hasClass = (attrs, cls) => (attr(attrs, 'class') || '').split(/\s+/).includes(cls);
 
-// Returns { sections: [{id, title}], checkpoint: {quizzes, checks}, errors }.
+// Elements a data-door may sit on: a pinnable section, a block (div,
+// including a .quiz-q) and a checklist label.
+export const DOOR_TAGS = ['section', 'div', 'label'];
+
+// Returns { sections: [{id, title, door?}], checkpoint: {quizzes, checks,
+// checkDoors}, doors: [{tag, value}], errors }. door is set only where the
+// fragment gives one (data-door="<key>"); the build checks the keys against
+// the course's doors.
 export function parseFragment(html) {
   const errors = [];
   const sections = [];
@@ -50,7 +57,22 @@ export function parseFragment(html) {
     const end = rest.search(/<\/section>/);
     const body = end === -1 ? rest : rest.slice(0, end);
     const h = /<(h2|h3)\b[^>]*>([\s\S]*?)<\/\1>/.exec(body);
-    sections.push({ id, title: h ? textOf(h[2]) : id });
+    const section = { id, title: h ? textOf(h[2]) : id };
+    const door = attr(attrs, 'data-door');
+    if (door !== null) section.door = door;
+    sections.push(section);
+  }
+
+  const doors = [];
+  const doorRe = /<([a-z][a-z0-9]*)\b([^>]*)>/gi;
+  while ((m = doorRe.exec(html))) {
+    if (!hasAttr(m[2], 'data-door')) continue;
+    const tag = m[1].toLowerCase();
+    const value = attr(m[2], 'data-door');
+    doors.push({ tag, value });
+    if (!DOOR_TAGS.includes(tag)) errors.push(`data-door sits on a <${tag}>; put it on a section, a div block, a .quiz-q or a checklist label`);
+    if (!value) errors.push(`a <${tag} data-door> has no door key`);
+    if (hasAttr(m[2], 'data-checkpoint')) errors.push('the checkpoint itself cannot be for one door; put data-door on its questions or boxes');
   }
 
   const cpTags = [];
@@ -98,11 +120,39 @@ export function parseFragment(html) {
     const name = [...qNames][0] || null;
     if (name && names.has(name)) errors.push(`${label}: radio name "${name}" is also used by question ${names.get(name)}`);
     if (name) names.set(name, i + 1);
-    quizzes.push({ name, correct, options });
+    const quiz = { name, correct, options };
+    const door = attr(q.attrs, 'data-door');
+    if (door !== null) quiz.door = door;
+    quizzes.push(quiz);
   });
 
-  const checks = (html.match(/<input\b[^>]*type="checkbox"/g) || []).length;
-  return { sections, checkpoint: { quizzes, checks }, errors };
+  // Each checkbox, with the door of the <label> it sits in (or null).
+  const checkDoors = [];
+  const checkRe = /(?:<label\b([^>]*)>\s*)?<input\b[^>]*type="checkbox"/g;
+  while ((m = checkRe.exec(html))) checkDoors.push(m[1] ? attr(m[1], 'data-door') : null);
+  return { sections, checkpoint: { quizzes, checks: checkDoors.length, checkDoors }, doors, errors };
+}
+
+// Quiz questions that show to each door: [{ door, count }], or one entry
+// with door null for a course without doors.
+export function quizCountsByDoor(quizzes, doorKeys) {
+  if (!doorKeys || !doorKeys.length) return [{ door: null, count: quizzes.length }];
+  return doorKeys.map((door) => ({ door, count: quizzes.filter((q) => !q.door || q.door === door).length }));
+}
+
+// A short eyebrow naming a door ("Rep door"), shown on its blocks while no
+// door is chosen.
+export const doorTagText = (key) => `${key.charAt(0).toUpperCase()}${key.slice(1).replace(/-/g, ' ')} door`;
+
+// The fragment with a door-tag label inside every door block: first in a
+// section or div, after the checkbox in a label. Call on a fragment
+// parseFragment found no errors in.
+export function tagDoors(html) {
+  return html
+    .replace(/(<(?:section|div)\b[^>]*\sdata-door="([a-z][a-z0-9-]*)"[^>]*>)/g,
+      (m, open, key) => `${open}<span class="door-tag">${doorTagText(key)}</span>`)
+    .replace(/(<label\b[^>]*\sdata-door="([a-z][a-z0-9-]*)"[^>]*>\s*<input\b[^>]*>)/g,
+      (m, open, key) => `${open} <span class="door-tag">${doorTagText(key)}</span>`);
 }
 
 // The fragment with id="checkpoint" on its checkpoint element, so the

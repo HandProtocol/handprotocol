@@ -4,7 +4,8 @@
 //
 //   { "intro": "...",
 //     "questions": [ { "id": "b1", "module": "<module key>", "text": "...",
-//                      "options": [ { "value": "a", "label": "..." } ], "knows": "a" } ] }
+//                      "options": [ { "value": "a", "label": "..." } ], "knows": "a",
+//                      "door": "<door key>" (optional: asked of that door only) } ] }
 
 // Same shape learn-api.js accepts for a baseline answer key (ANSWER_KEY_RE).
 export const QUESTION_ID_RE = /^[a-z0-9][a-z0-9_-]{0,40}$/i;
@@ -33,6 +34,11 @@ export function validateBaseline(def, course) {
     else if (ids.has(q.id)) errors.push(`${where}: id is used twice`);
     if (isText(q.id)) ids.add(q.id);
     if (!moduleKeys.has(q.module)) errors.push(`${where}: module "${q.module}" is not a module of ${course.key}`);
+    if (q.door !== undefined) {
+      const doorKeys = (course.doors || []).map((d) => d.key);
+      if (!doorKeys.length) errors.push(`${where}: has a door, but ${course.key} has no doors`);
+      else if (!doorKeys.includes(q.door)) errors.push(`${where}: door "${q.door}" is not one of ${course.key}'s doors (${doorKeys.join(', ')})`);
+    }
     if (!isText(q.text)) errors.push(`${where}: text is required`);
     if (!Array.isArray(q.options) || q.options.length < 2) {
       errors.push(`${where}: needs at least two options`);
@@ -53,12 +59,16 @@ export function validateBaseline(def, course) {
 export function baselineForBrowser(def) {
   return {
     intro: def.intro,
-    questions: def.questions.map((q) => ({
-      id: q.id,
-      module: q.module,
-      text: q.text,
-      options: q.options.map((o) => ({ value: o.value, label: o.label })),
-      knows: q.knows,
-    })),
+    questions: def.questions.map((q) => {
+      const out = {
+        id: q.id,
+        module: q.module,
+        text: q.text,
+        options: q.options.map((o) => ({ value: o.value, label: o.label })),
+        knows: q.knows,
+      };
+      if (q.door !== undefined) out.door = q.door;
+      return out;
+    }),
   };
 }

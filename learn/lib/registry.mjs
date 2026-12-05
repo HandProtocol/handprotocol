@@ -91,6 +91,7 @@ export function validateRegistry(reg) {
       }
       if (!Number.isInteger(m.minutes) || m.minutes <= 0) errors.push(`${mw}: minutes must be a positive whole number`);
       if (m.testOut !== undefined && typeof m.testOut !== 'boolean') errors.push(`${mw}: testOut must be true or false`);
+      if (m.scorecard !== undefined && typeof m.scorecard !== 'boolean') errors.push(`${mw}: scorecard must be true or false`);
       if (m.video !== undefined && m.video !== null) {
         if (typeof m.video !== 'string' || !VIDEO_ID_RE.test(m.video)) {
           errors.push(`${mw}: video must be null or an id of lowercase letters, digits and hyphens`);
@@ -110,6 +111,10 @@ export function validateRegistry(reg) {
       }
     });
     if (isText(c.final) && !keys.has(c.final)) errors.push(`${where}: final "${c.final}" is not one of its modules`);
+    // One saved scorecard per learner and course (learn/content/<course>/scorecard.json).
+    if (c.modules.filter((m) => m && m.scorecard === true).length > 1) {
+      errors.push(`${where}: only one module may have scorecard: true`);
+    }
   });
 
   for (const [key, owner] of flatKeys) {
@@ -190,6 +195,10 @@ export function fragmentPath(course, mod) {
 
 export function baselinePath(course) {
   return `learn/content/${course.key}/baseline.json`;
+}
+
+export function scorecardPath(course) {
+  return `learn/content/${course.key}/scorecard.json`;
 }
 
 // Captions are kept in git beside the fragment and served same-origin.

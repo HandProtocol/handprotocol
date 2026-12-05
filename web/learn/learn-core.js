@@ -118,10 +118,47 @@
     return { ok: true, checkpoint: out, bytes: bytes };
   }
 
+  // ----------------------------------------------------------------- doors --
+  // A course with doors (say rep and owner) has a few blocks, quiz questions
+  // and checklist boxes for one door only. With no door chosen every one
+  // shows and every one counts.
+
+  function doorVisible(itemDoor, activeDoor) {
+    return !activeDoor || !itemDoor || itemDoor === activeDoor;
+  }
+
+  // The door this device shows for a course, from the stored state (store v2):
+  // signed in, a queued enroll first, then the account's enrollment; then the
+  // door kept on this device. doorKeys are the course's doors; any other
+  // value is ignored. Returns a door key or null.
+  // The tiny script in the <head> of door pages repeats this rule before
+  // first paint (templates.mjs doorHeadScript; a test keeps them equal).
+  function doorOf(s, courseKey, doorKeys) {
+    if (!isPlainObject(s) || !courseKey || !Array.isArray(doorKeys)) return null;
+    var door = null;
+    var i;
+    if (s.token && isPlainObject(s.learner)) {
+      var outbox = Array.isArray(s.outbox) ? s.outbox : [];
+      for (i = 0; i < outbox.length; i++) {
+        var e = outbox[i];
+        if (e && e.action === 'enroll' && e.learner_id === s.learner.id && e.data &&
+            e.data.course === courseKey && e.data.door) door = e.data.door;
+      }
+      var enr = isPlainObject(s.enrollments) ? s.enrollments[courseKey] : null;
+      if (!door && isPlainObject(enr)) door = enr.door;
+    }
+    var local = isPlainObject(s.local) ? s.local[courseKey] : null;
+    if (!door && isPlainObject(local)) door = local.door;
+    return doorKeys.indexOf(door) !== -1 ? door : null;
+  }
+
   // Grades a lesson checkpoint from plain data (what initCheckpoint reads
   // off the page):
-  //   questions  [{ name, correct, chosen }]  chosen is null when unanswered
-  //   checks     [true, false, ...]           one per checklist box
+  //   questions  [{ name, correct, chosen, door }]  chosen is null when
+  //              unanswered; door is null or the one door it is for
+  //   checks     [true, false, ...] or [{ checked, door }]  one per box
+  //   door       the active door, or null (then every item counts)
+  // Items for another door are left out: not graded, not counted.
   // Returns per-question marks, the outcome, and the checkpoint to save:
   //   outcome 'pass'         every answer right and every box ticked
   //           'retry_tasks'  answers right, a box unticked
@@ -129,12 +166,17 @@
   function gradeCheckpoint(input) {
     var questions = (input && input.questions) || [];
     var checks = (input && input.checks) || [];
+    var door = (input && input.door) || null;
     var allRight = true;
     var marks = [];
     var answers = {};
 
     for (var i = 0; i < questions.length; i++) {
       var q = questions[i];
+      if (!doorVisible(q.door, door)) {
+        marks.push({ name: q.name, answered: false, right: false, hidden: true });
+        continue;
+      }
       var answered = q.chosen != null && q.chosen !== '';
       var right = answered && q.correct != null && String(q.chosen) === String(q.correct);
       if (!right) allRight = false;
@@ -143,8 +185,13 @@
     }
 
     var allChecked = true;
+    var counted = 0;
     for (var j = 0; j < checks.length; j++) {
-      if (!checks[j]) allChecked = false;
+      var c = checks[j];
+      var box = isPlainObject(c) ? c : { checked: c, door: null };
+      if (!doorVisible(box.door, door)) continue;
+      counted++;
+      if (!box.checked) allChecked = false;
     }
 
     var outcome = allRight && allChecked ? 'pass' : allRight ? 'retry_tasks' : 'retry_answers';
@@ -154,8 +201,114 @@
       allRight: allRight,
       allChecked: allChecked,
       questions: marks,
-      checkpoint: { quiz: answers, tasks_done: checks.length }
+      checkpoint: { quiz: answers, tasks_done: counted }
     };
+  }
+
+  // ------------------------------------------------------------- scorecard --
+  // The audit scorecard (learn/content/<course>/scorecard.json): yes / no /
+  // not sure questions in weighted areas. Saved compactly in the module's
+  // checkpoint as scorecard: { a: { <item id>: 'y' | 'n' | 'u' }, biz, date, at }.
+
+  var SCORECARD_VALUES = ['y', 'n', 'u'];
+  var SCORECARD_BIZ_MAX = 120;
+
+  // The areas in weight order, heaviest first (ties keep file order).
+  function areasByWeight(areas) {
+    return areas.map(function (a, i) { return { a: a, i: i }; })
+      .sort(function (x, y) { return (Number(y.a.weight) || 0) - (Number(x.a.weight) || 0) || x.i - y.i; })
+      .map(function (x) { return x.a; });
+  }
+
+  // def      { areas: [{ key, title, weight, items: [{ id, text, how, fix, module }] }] }
+  // answers  { <item id>: 'y' | 'n' | 'u' }  (anything else is unanswered)
+  // An area's score is its yes answers over all its items, 0 to 100 (no,
+  // not sure and unanswered all score zero). The total is the weighted mean
+  // of the areas, 0 to 100, rounded. "No" items become fixes, heaviest area
+  // first; "not sure" items are counted apart and listed as things to find out.
+  function scoreScorecard(def, answers) {
+    var areas = def && Array.isArray(def.areas) ? def.areas : [];
+    var given = isPlainObject(answers) ? answers : {};
+    var out = [];
+    var weightSum = 0;
+    var weighted = 0;
+    var unsure = 0;
+    var answered = 0;
+    var of = 0;
+    for (var i = 0; i < areas.length; i++) {
+      var area = areas[i];
+      var items = Array.isArray(area.items) ? area.items : [];
+      var yes = 0;
+      var no = 0;
+      var u = 0;
+      for (var j = 0; j < items.length; j++) {
+        var v = given[items[j].id];
+        if (v === 'y') yes++;
+        else if (v === 'n') no++;
+        else if (v === 'u') u++;
+      }
+      var weight = Number(area.weight) || 0;
+      var share = items.length ? yes / items.length : 0;
+      weightSum += weight;
+      weighted += weight * share;
+      unsure += u;
+      answered += yes + no + u;
+      of += items.length;
+      out.push({ key: area.key, score: Math.round(share * 100), yes: yes, no: no, unsure: u, of: items.length });
+    }
+    var fixes = [];
+    var toFindOut = [];
+    areasByWeight(areas).forEach(function (area) {
+      (Array.isArray(area.items) ? area.items : []).forEach(function (item) {
+        if (given[item.id] === 'n') fixes.push({ id: item.id, text: item.text, fix: item.fix, module: item.module });
+        else if (given[item.id] === 'u') toFindOut.push({ id: item.id, text: item.text, how: item.how, module: item.module });
+      });
+    });
+    return {
+      total: weightSum ? Math.round((weighted / weightSum) * 100) : 0,
+      areas: out,
+      unsure: unsure,
+      answered: answered,
+      of: of,
+      complete: of > 0 && answered === of,
+      fixes: fixes,
+      toFindOut: toFindOut
+    };
+  }
+
+  // A saved scorecard cleaned against the definition: only its item ids with
+  // y / n / u, a business name of at most SCORECARD_BIZ_MAX characters, a
+  // YYYY-MM-DD date and the time it was saved. Returns { a, biz, date, at }.
+  function normalizeScorecard(saved, def) {
+    var ids = {};
+    var areas = def && Array.isArray(def.areas) ? def.areas : [];
+    for (var i = 0; i < areas.length; i++) {
+      var items = Array.isArray(areas[i].items) ? areas[i].items : [];
+      for (var j = 0; j < items.length; j++) ids[items[j].id] = true;
+    }
+    var s = isPlainObject(saved) ? saved : {};
+    var given = isPlainObject(s.a) ? s.a : {};
+    var a = {};
+    for (var id in given) {
+      if (Object.prototype.hasOwnProperty.call(given, id) && ids[id] === true &&
+          SCORECARD_VALUES.indexOf(given[id]) !== -1) a[id] = given[id];
+    }
+    return {
+      a: a,
+      biz: typeof s.biz === 'string' ? s.biz.trim().slice(0, SCORECARD_BIZ_MAX) : '',
+      date: typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : '',
+      at: typeof s.at === 'string' ? s.at : null
+    };
+  }
+
+  // True when scorecard `a` was saved later than `b` (or `b` has none).
+  function scorecardNewer(a, b) {
+    if (!isPlainObject(a)) return false;
+    if (!isPlainObject(b)) return true;
+    var ta = Date.parse(a.at);
+    var tb = Date.parse(b.at);
+    if (isNaN(ta)) return false;
+    return isNaN(tb) || ta > tb;
   }
 
   // Adds a failed progress write to the on-device outbox (an array), one
@@ -410,11 +563,15 @@
       data.status = 'skipped';
     }
     var known = cp && cp.known ? mergeKnown(serverCp.known, cp.known) : null;
+    // A scorecard filled in on this device is sent unless the account holds
+    // a newer one.
+    var newerScorecard = !!(cp && cp.scorecard && scorecardNewer(cp.scorecard, serverCp.scorecard));
     if (data.status) {
       if (cp) {
         var patch = {};
         for (var k in cp) if (Object.prototype.hasOwnProperty.call(cp, k)) patch[k] = cp[k];
         if (known) patch.known = known;
+        if (!newerScorecard) delete patch.scorecard;
         data.checkpoint = patch;
       }
       return data;
@@ -423,6 +580,7 @@
     var any = false;
     if (known && known.length > anchorList(serverCp.known).length) { extra.known = known; any = true; }
     if (cp && cp.video && !serverCp.video) { extra.video = cp.video; any = true; }
+    if (newerScorecard) { extra.scorecard = cp.scorecard; any = true; }
     return any ? { checkpoint: extra } : null;
   }
 
@@ -523,7 +681,13 @@
     checkpointBytes: checkpointBytes,
     jsonbBytes: jsonbBytes,
     mergeCheckpoint: mergeCheckpoint,
+    doorVisible: doorVisible,
+    doorOf: doorOf,
     gradeCheckpoint: gradeCheckpoint,
+    SCORECARD_BIZ_MAX: SCORECARD_BIZ_MAX,
+    scoreScorecard: scoreScorecard,
+    normalizeScorecard: normalizeScorecard,
+    scorecardNewer: scorecardNewer,
     queueProgress: queueProgress,
     STORE_VERSION: STORE_VERSION,
     emptyStore: emptyStore,

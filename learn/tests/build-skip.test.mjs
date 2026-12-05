@@ -66,7 +66,7 @@ describe('test-out', () => {
   test('the build fails when testOut is on a module with fewer than two quiz questions', (t) => {
     const root = fixtureRoot(t);
     editRegistry(root, (r, fx) => { fx.modules[1].testOut = true; });
-    assert.throws(() => buildOutputs(root), /wrap-up\.html: testOut needs at least 2 quiz questions \(\.quiz-q\), found 0/);
+    assert.throws(() => buildOutputs(root), /wrap-up\.html: testOut needs at least 2 quiz questions \(\.quiz-q\) for the owner door, found 0/);
   });
   test('testOut must be a boolean', () => {
     const r = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8'));

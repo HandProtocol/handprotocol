@@ -10,11 +10,12 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
-  loadRegistry, modulePagePath, fragmentPath, liveCourses, hasPicker, courseHomeUrl, courseHomePath,
-  baselinePath, captionsPath, captionsUrl, TEST_OUT_MIN_QUESTIONS,
+  loadRegistry, moduleNum, modulePagePath, fragmentPath, liveCourses, hasPicker, courseHomeUrl, courseHomePath,
+  baselinePath, captionsPath, captionsUrl, scorecardPath, TEST_OUT_MIN_QUESTIONS,
 } from './lib/registry.mjs';
-import { parseFragment, markCheckpoint } from './lib/fragment.mjs';
+import { parseFragment, markCheckpoint, quizCountsByDoor, tagDoors } from './lib/fragment.mjs';
 import { validateBaseline, baselineForBrowser } from './lib/baseline.mjs';
+import { validateScorecard, scorecardForBrowser, fillScorecard, SCORECARD_SLOT } from './lib/scorecard.mjs';
 import { parseVtt, transcriptParagraphs } from './lib/vtt.mjs';
 import {
   renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderRegistryJs,
@@ -48,10 +49,33 @@ export function buildOutputs(root = ROOT) {
   const homes = {};
   const videos = {};
   const baselines = {};
+  const scorecards = {};
 
   for (const course of reg.courses) {
     const ids = new Map();
     const known = new Set(['home.html']);
+    const doorKeys = (course.doors || []).map((d) => d.key);
+    // The scorecard comes first: a module page needs it to be built.
+    const scRel = scorecardPath(course);
+    const hasScorecardFile = fs.existsSync(path.join(root, scRel));
+    let scorecardDef = null;
+    if (course.modules.some((m) => m.scorecard)) {
+      known.add('scorecard.json');
+      if (!hasScorecardFile) {
+        errors.push(`${scRel}: missing; a module of ${course.key} has scorecard: true`);
+      } else {
+        let def = null;
+        try { def = JSON.parse(read(root, scRel)); } catch (err) { errors.push(`${scRel}: could not be read: ${err.message}`); }
+        if (def) {
+          const problems = validateScorecard(def, course);
+          problems.forEach((e) => errors.push(`${scRel}: ${e}`));
+          if (!problems.length) { scorecardDef = def; scorecards[course.key] = scorecardForBrowser(def); }
+        }
+      }
+    } else if (hasScorecardFile) {
+      known.add('scorecard.json');
+      errors.push(`${scRel}: no module of ${course.key} has scorecard: true`);
+    }
     for (const mod of course.modules) {
       const rel = fragmentPath(course, mod);
       known.add(path.basename(rel));
@@ -67,10 +91,27 @@ export function buildOutputs(root = ROOT) {
         }
         ids.set(s.id, mod.key);
       }
-      const quizCount = parsed.checkpoint.quizzes.length;
-      if (mod.testOut && quizCount < TEST_OUT_MIN_QUESTIONS) {
-        errors.push(`${rel}: testOut needs at least ${TEST_OUT_MIN_QUESTIONS} quiz questions (.quiz-q), found ${quizCount}; a checklist alone is the learner's own word`);
+      for (const d of parsed.doors) {
+        if (!doorKeys.length) errors.push(`${rel}: data-door="${d.value}" on a <${d.tag}>, but ${course.key} has no doors`);
+        else if (d.value && !doorKeys.includes(d.value)) errors.push(`${rel}: data-door="${d.value}" is not one of ${course.key}'s doors (${doorKeys.join(', ')})`);
       }
+      // Test-out needs a real quiz for every door: questions for one door
+      // only count for that door.
+      if (mod.testOut) {
+        for (const { door, count } of quizCountsByDoor(parsed.checkpoint.quizzes, doorKeys)) {
+          if (count < TEST_OUT_MIN_QUESTIONS) {
+            errors.push(`${rel}: testOut needs at least ${TEST_OUT_MIN_QUESTIONS} quiz questions (.quiz-q)${door ? ` for the ${door} door` : ''}, found ${count}; a checklist alone is the learner's own word`);
+          }
+        }
+      }
+      const slots = html.split(SCORECARD_SLOT).length - 1;
+      if (mod.scorecard && slots !== 1) errors.push(`${rel}: scorecard: true needs exactly one ${SCORECARD_SLOT}, found ${slots}`);
+      // The checkpoint button names the module by its number in the course.
+      const num = moduleNum(course.modules.indexOf(mod));
+      for (const [, n] of html.matchAll(/>\s*Complete Module (\d+)\s*</g)) {
+        if (n !== num) errors.push(`${rel}: the button says "Complete Module ${n}", but ${mod.key} is Module ${num}`);
+      }
+      if (!mod.scorecard && (slots || /\sdata-scorecard[\s>=]/.test(html))) errors.push(`${rel}: has a scorecard slot, but module ${mod.key} has no scorecard: true`);
       if (mod.video) {
         if (!fs.existsSync(path.join(root, vttRel))) {
           errors.push(`${vttRel}: missing; module ${mod.key} has a video, and every video needs captions`);
@@ -88,7 +129,10 @@ export function buildOutputs(root = ROOT) {
           };
         }
       }
-      fragments[`${course.key}/${mod.key}`] = parsed.errors.length ? html : markCheckpoint(html);
+      let page = parsed.errors.length ? html : markCheckpoint(html);
+      if (doorKeys.length) page = tagDoors(page);
+      if (mod.scorecard && scorecardDef) page = fillScorecard(page, scorecardDef);
+      fragments[`${course.key}/${mod.key}`] = page;
       sections[`${course.key}/${mod.key}`] = parsed.sections;
     }
     const homeRel = `learn/content/${course.key}/home.html`;
@@ -124,7 +168,7 @@ export function buildOutputs(root = ROOT) {
   const outputs = new Map();
   const core = read(root, 'learn/lib/core.js');
   const homeUrls = Object.fromEntries(reg.courses.map((c) => [c.key, courseHomeUrl(reg, c)]));
-  const registryJs = renderRegistryJs(reg, sections, homeUrls, baselines);
+  const registryJs = renderRegistryJs(reg, sections, homeUrls, baselines, scorecards);
   const stamps = {
     'style.css': stamp(read(root, 'web/learn/style.css')),
     'learn.js': stamp(read(root, 'web/learn/learn.js')),
