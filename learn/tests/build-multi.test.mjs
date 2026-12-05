@@ -47,7 +47,8 @@ describe('a draft second course', () => {
   test('is not listed: /learn/ stays the live course home, identical to the real build', (t) => {
     const out = buildOutputs(fixtureRoot(t));
     for (const [rel, content] of real) {
-      if (rel === 'web/learn/registry.js') continue;
+      // Both list every built course, drafts too.
+      if (rel === 'web/learn/registry.js' || rel === 'netlify/functions/_learn-lessons.json') continue;
       const want = content.replace(/registry\.js\?v=[0-9a-f]{8}/, '');
       assert.equal(out.get(rel).replace(/registry\.js\?v=[0-9a-f]{8}/, ''), want, rel);
     }

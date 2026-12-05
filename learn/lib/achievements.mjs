@@ -1,8 +1,12 @@
 // learn/content/<course>/achievements.json (optional): small things a learner
 // has done in a module, each with a plain way to tell. Checked here and
-// merged into registry.js by the build; nothing shows them yet.
+// merged into registry.js and netlify/functions/_learn-lessons.json by the
+// build. A learner's coding agent checks them off (learn-mcp.js); the module
+// page lists them under "Do it for real".
 //
-//   { "<module key>": [ { "key": "made-first-page", "title": "...", "how": "..." } ] }
+//   { "<module key>": [ { "key": "made-first-page", "title": "...", "how": "...", "door"?: "rep" } ] }
+//
+// door (optional, courses with doors only): the achievement is for that door alone.
 
 // Same shape as a course key: an achievement key may be stored one day.
 export const ACHIEVEMENT_KEY_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
@@ -33,7 +37,12 @@ export function validateAchievements(def, course) {
       if (isText(a.key)) keys.add(a.key);
       if (!isText(a.title) || a.title.length > ACHIEVEMENT_TITLE_MAX) errors.push(`${where}: title is required, ${ACHIEVEMENT_TITLE_MAX} characters at most`);
       if (!isText(a.how) || a.how.length > ACHIEVEMENT_HOW_MAX) errors.push(`${where}: how is required, ${ACHIEVEMENT_HOW_MAX} characters at most`);
-      for (const k of Object.keys(a)) if (!['key', 'title', 'how'].includes(k)) errors.push(`${where}: unknown field "${k}"`);
+      if (a.door !== undefined) {
+        const doorKeys = (course.doors || []).map((d) => d.key);
+        if (!doorKeys.length) errors.push(`${where}: door "${a.door}", but ${course.key} has no doors`);
+        else if (!doorKeys.includes(a.door)) errors.push(`${where}: door "${a.door}" is not one of ${course.key}'s doors (${doorKeys.join(', ')})`);
+      }
+      for (const k of Object.keys(a)) if (!['key', 'title', 'how', 'door'].includes(k)) errors.push(`${where}: unknown field "${k}"`);
     });
   }
   return errors;
@@ -43,7 +52,7 @@ export function validateAchievements(def, course) {
 export function achievementsForBrowser(def, course) {
   const out = {};
   for (const m of course.modules) {
-    if (def[m.key]) out[m.key] = def[m.key].map(({ key, title, how }) => ({ key, title, how }));
+    if (def[m.key]) out[m.key] = def[m.key].map(({ key, title, how, door }) => ({ key, title, how, ...(door ? { door } : {}) }));
   }
   return out;
 }

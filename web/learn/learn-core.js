@@ -152,6 +152,28 @@
     return doorKeys.indexOf(door) !== -1 ? door : null;
   }
 
+  // Lesson text for a coding agent (learn/lib/lesson-text.mjs) shown to one
+  // door: a block fenced ":::door <key>" ... ":::" for another door is
+  // dropped and the learner's own loses its fence lines. With no door every
+  // block stays, under a bold "<Key> door" line (the site's door tag).
+  function lessonTextForDoor(text, door) {
+    var lines = String(text == null ? '' : text).split('\n');
+    var out = [];
+    var inDoor = null;
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (inDoor === null && line.indexOf(':::door ') === 0) {
+        inDoor = line.slice(8).trim();
+        if (!door) out.push('**' + inDoor.charAt(0).toUpperCase() + inDoor.slice(1).replace(/-/g, ' ') + ' door**');
+        continue;
+      }
+      if (inDoor !== null && line === ':::') { inDoor = null; continue; }
+      if (inDoor !== null && !doorVisible(inDoor, door)) continue;
+      out.push(line);
+    }
+    return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
   // Grades a lesson checkpoint from plain data (what initCheckpoint reads
   // off the page):
   //   questions  [{ name, correct, chosen, door }]  chosen is null when
@@ -863,6 +885,7 @@
     mergeCheckpoint: mergeCheckpoint,
     doorVisible: doorVisible,
     doorOf: doorOf,
+    lessonTextForDoor: lessonTextForDoor,
     gradeCheckpoint: gradeCheckpoint,
     SCORECARD_BIZ_MAX: SCORECARD_BIZ_MAX,
     scoreScorecard: scoreScorecard,

@@ -18,12 +18,16 @@ import { parseFragment, markCheckpoint, quizCountsByDoor, tagDoors } from './lib
 import { validateBaseline, baselineForBrowser } from './lib/baseline.mjs';
 import { validateScorecard, scorecardForBrowser, fillScorecard, SCORECARD_SLOT } from './lib/scorecard.mjs';
 import { parseVtt, transcriptParagraphs } from './lib/vtt.mjs';
+import { lessonsData } from './lib/lesson-text.mjs';
 import {
   renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderRegistryJs,
 } from './lib/templates.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT_DIR = 'web/learn';
+// What the coding-agent endpoint serves (netlify/functions/learn-mcp.js
+// requires it; esbuild inlines it). Generated and committed like web/learn.
+export const LESSONS_FILE = 'netlify/functions/_learn-lessons.json';
 // Hand-written files in web/learn: not generated, but stamped by content.
 export const STATIC_FILES = ['web/learn/learn.js', 'web/learn/style.css'];
 
@@ -63,6 +67,7 @@ export function buildOutputs(root = ROOT, registry = null) {
   const reg = registry ? checkedRegistry(registry) : loadRegistry(root);
   const errors = [];
   const fragments = {};
+  const rawFragments = {};
   const sections = {};
   const homes = {};
   const videos = {};
@@ -102,6 +107,7 @@ export function buildOutputs(root = ROOT, registry = null) {
       known.add(path.basename(vttRel));
       if (!fs.existsSync(path.join(root, rel))) { errors.push(`${rel}: missing`); continue; }
       const html = read(root, rel);
+      rawFragments[`${course.key}/${mod.key}`] = html;
       const parsed = parseFragment(html);
       parsed.errors.forEach((e) => errors.push(`${rel}: ${e}`));
       for (const s of parsed.sections) {
@@ -198,8 +204,16 @@ export function buildOutputs(root = ROOT, registry = null) {
     }
   }
   if (errors.length) throw new Error(`HAND Learn build failed:\n  - ${errors.join('\n  - ')}`);
+  // Markup the lesson text does not know fails the build (no words dropped).
+  let lessons;
+  try {
+    lessons = lessonsData(builtCourses(reg), rawFragments, achievements, scorecards);
+  } catch (err) {
+    throw new Error(`HAND Learn build failed:\n  - ${err.message}`);
+  }
 
   const outputs = new Map();
+  outputs.set(LESSONS_FILE, `${JSON.stringify(lessons)}\n`);
   const core = read(root, 'learn/lib/core.js');
   // A retired course is not built: no pages, nothing in registry.js but its
   // key (its old URLs are redirects, see learn/lib/switch.mjs).

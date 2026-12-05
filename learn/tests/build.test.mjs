@@ -195,7 +195,7 @@ describe('legacy pin anchors', () => {
 describe('build --check', () => {
   const tmpRoot = () => {
     const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'learn-build-'));
-    for (const rel of ['learn/courses.json', 'learn/content', 'learn/lib/core.js', 'web/learn']) {
+    for (const rel of ['learn/courses.json', 'learn/content', 'learn/lib/core.js', 'web/learn', 'netlify/functions/_learn-lessons.json']) {
       fs.cpSync(path.join(REPO, rel), path.join(dir, rel), { recursive: true });
     }
     // After the switch: the first course's tree as it was, built in place.
@@ -216,7 +216,8 @@ describe('build --check', () => {
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
     const f = path.join(root, 'learn/content/claude-code-101/03-first-conversation.html');
     fs.appendFileSync(f, '<p>One more line.</p>\n');
-    assert.deepEqual(problems(root), ['stale    web/learn/03-first-conversation/index.html']);
+    // The coding agent's lesson text is built from the same fragment.
+    assert.deepEqual(problems(root), ['stale    netlify/functions/_learn-lessons.json', 'stale    web/learn/03-first-conversation/index.html']);
   });
   test('a registry edit without a rebuild is stale, and the CLI exits 1 listing files', (t) => {
     const root = tmpRoot();

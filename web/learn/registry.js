@@ -736,6 +736,13 @@ window.HAND_LEARN = {
           "url": "/learn/local-audit/start-here/",
           "testOut": false,
           "video": null,
+          "achievements": [
+            {
+              "key": "picked-a-business",
+              "title": "Picked a real business",
+              "how": "You chose one real local business to audit through the course and wrote down its name and town."
+            }
+          ],
           "sections": [
             {
               "id": "what-this-is",
@@ -762,6 +769,13 @@ window.HAND_LEARN = {
           "url": "/learn/local-audit/how-people-find-you/",
           "testOut": true,
           "video": null,
+          "achievements": [
+            {
+              "key": "searched-like-a-customer",
+              "title": "Searched like a customer",
+              "how": "You searched for the business's kind of work plus its town, and noted whether it showed on the map and in the results."
+            }
+          ],
           "sections": [
             {
               "id": "find-two-ways",
@@ -792,6 +806,20 @@ window.HAND_LEARN = {
           "url": "/learn/local-audit/google-business-profile/",
           "testOut": true,
           "video": null,
+          "achievements": [
+            {
+              "key": "checked-business-profile",
+              "title": "Checked a Business Profile",
+              "how": "You found the business's Google Business Profile and checked its name, category, hours and phone against the truth.",
+              "door": "rep"
+            },
+            {
+              "key": "claimed-business-profile",
+              "title": "Claimed your Business Profile",
+              "how": "You signed in as the owner or a manager of your Business Profile and saw that it is verified.",
+              "door": "owner"
+            }
+          ],
           "sections": [
             {
               "id": "gbp-why",
@@ -830,6 +858,13 @@ window.HAND_LEARN = {
           "url": "/learn/local-audit/reviews/",
           "testOut": true,
           "video": null,
+          "achievements": [
+            {
+              "key": "copied-review-link",
+              "title": "Copied the real review link",
+              "how": "You have the link that opens the review box directly, saved where you can find it, and you opened it once to check."
+            }
+          ],
           "sections": [
             {
               "id": "reviews-why",
@@ -860,6 +895,13 @@ window.HAND_LEARN = {
           "url": "/learn/local-audit/website-basics/",
           "testOut": true,
           "video": null,
+          "achievements": [
+            {
+              "key": "checked-site-on-phone",
+              "title": "Checked the website on a phone",
+              "how": "You opened the business's site on a phone, tapped its phone number, and noted anything out of date or left over."
+            }
+          ],
           "sections": [
             {
               "id": "web-job",
@@ -898,6 +940,13 @@ window.HAND_LEARN = {
           "url": "/learn/local-audit/seo-basics/",
           "testOut": true,
           "video": null,
+          "achievements": [
+            {
+              "key": "read-title-and-description",
+              "title": "Read a real title and description",
+              "how": "You wrote down the home page's title and description as a search result shows them, and whether they name the town."
+            }
+          ],
           "sections": [
             {
               "id": "seo-how-search-reads",
@@ -936,6 +985,13 @@ window.HAND_LEARN = {
           "url": "/learn/local-audit/listings/",
           "testOut": true,
           "video": null,
+          "achievements": [
+            {
+              "key": "wrote-the-four-facts",
+              "title": "Wrote the four facts",
+              "how": "You wrote the business's exact name, address, phone and website, and checked one other listing against them."
+            }
+          ],
           "sections": [
             {
               "id": "listings-same-everywhere",
@@ -967,6 +1023,13 @@ window.HAND_LEARN = {
           "testOut": false,
           "scorecard": true,
           "video": null,
+          "achievements": [
+            {
+              "key": "scored-a-real-business",
+              "title": "Ran the scorecard on a real business",
+              "how": "You answered every scorecard question for a real business and saved the result with its name and date."
+            }
+          ],
           "sections": [
             {
               "id": "audit-pick",
@@ -1001,6 +1064,13 @@ window.HAND_LEARN = {
           "url": "/learn/local-audit/audit-to-action/",
           "testOut": true,
           "video": null,
+          "achievements": [
+            {
+              "key": "wrote-30-day-plan",
+              "title": "Wrote a 30-day plan",
+              "how": "You wrote the fix list in order, each item with a name and a date, and the first week's three items."
+            }
+          ],
           "sections": [
             {
               "id": "action-fix-order",
