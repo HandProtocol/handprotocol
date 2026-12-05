@@ -6,7 +6,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { api, mcp, sql, sqlJson, stack, signup, freshIp, email, lessonsJson, ENV, ROOT } from './lib.mjs';
+import http from 'node:http';
+import { api, mcp, sql, sqlJson, stack, signup, freshIp, email, lessonsJson, ENV, ROOT, BASE, forgeSession, forgeCoachToken, rest, resetLimits } from './lib.mjs';
+
+// Counters from an earlier run within the hour would refuse this one.
+resetLimits();
 
 const L = lessonsJson();
 const answersFor = (course, mod, door) => Object.fromEntries(
@@ -94,16 +98,35 @@ test('graduation: final module of claude-code once, with enrollment graduated_at
   assert.notEqual(sql(`select graduated_at from command.course_learners where email='${email('grad')}'`), '');
 });
 
-test('rate limits: 9th sign-in for one email in 15 minutes is refused; coach brute force limited', async () => {
+test('sign-in limits: 8 per email per network, 40 per email everywhere, 60 per network; coach 30 per network', async () => {
   await signup('limits');
-  let last;
-  for (let i = 1; i <= 9; i++) {
-    last = await api({ action: 'login', v: 2, email: email('limits'), passcode: i === 9 ? 'passcode-123' : 'wrong-one' }, { ip: freshIp() });
-    if (i <= 8) assert.equal(last.status, 401, `try ${i}`);
+  const net = freshIp();
+  for (let i = 1; i <= 8; i++) {
+    const r = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'wrong-one' }, { ip: net });
+    assert.equal(r.status, 401, `try ${i}`);
   }
-  assert.equal(last.status, 429, 'the 9th try is refused even with the right passcode');
-  assert.ok(last.headers.get('retry-after'));
-  // Coach: 30 per 10 minutes per IP, fail closed.
+  const ninth = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'passcode-123' }, { ip: net });
+  assert.equal(ninth.status, 429, 'the 9th try from that network is refused even with the right passcode');
+  assert.equal(ninth.headers.get('retry-after'), '900');
+  // The stranger ran out on their own network; the learner on theirs gets in.
+  const own = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'passcode-123' }, { ip: freshIp() });
+  assert.equal(own.status, 200, own.text);
+  // Per email from everywhere: 40 an hour (9 used: 8 wrong + 1 right; the refused one is not counted).
+  for (let i = 10; i <= 40; i++) {
+    const r = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'wrong-one' }, { ip: freshIp() });
+    assert.equal(r.status, 401, `try ${i}`);
+  }
+  const over = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'passcode-123' }, { ip: freshIp() });
+  assert.equal(over.status, 429, 'the 41st try in an hour, from a fresh network, is refused');
+  assert.equal(over.headers.get('retry-after'), '3600');
+  // Per network: 60 sign-ins in 10 minutes, whatever the email.
+  const busy = freshIp();
+  for (let i = 1; i <= 60; i++) {
+    const r = await api({ action: 'login', v: 2, email: email(`nobody-${i}`), passcode: 'wrong-one' }, { ip: busy });
+    assert.equal(r.status, 401, `network try ${i}`);
+  }
+  assert.equal((await api({ action: 'login', v: 2, email: email('nobody-61'), passcode: 'wrong-one' }, { ip: busy })).status, 429);
+  // Coach: 30 per 10 minutes per network, fail closed.
   const ip = freshIp();
   for (let i = 1; i <= 30; i++) {
     const r = await api({ action: 'coach', password: 'guess-' + i }, { ip });
@@ -173,7 +196,9 @@ test('agent link and the MCP endpoint over real HTTP', async () => {
   };
   let t = await call('learn_status', {}, 10);
   assert.equal(t.isError, false, t.content[0].text);
-  assert.equal(t.structuredContent.learner.first_name, 'E2E');
+  // Letters only in tool results (a name is the learner's own words): "E2E agent-a" reads "EE".
+  assert.equal(t.structuredContent.learner.first_name, 'EE');
+  assert.match(t.content[0].text, /^Learner: EE$/m);
   assert.equal(t.structuredContent.next.module, 'start-here');
   t = await call('learn_lesson', { course: 'claude-code', module: 'setup' }, 11);
   assert.equal(t.isError, false, t.content[0].text);
@@ -190,12 +215,38 @@ test('agent link and the MCP endpoint over real HTTP', async () => {
   assert.equal(t.structuredContent.completed, true, t.content[0].text);
   t = await call('learn_stuck', { course: 'claude-code', module: 'prompting', note: `Agent says the learner is stuck ${HOSTILE}` }, 17);
   assert.equal(t.isError, false, t.content[0].text);
+  assert.doesNotMatch(t.content[0].text, /Do not send it again/);
+  t = await call('learn_stuck', { course: 'claude-code', module: 'prompting', note: 'Again' }, 170);
+  assert.equal(t.isError, false, t.content[0].text);
+  assert.match(t.content[0].text, /Do not send it again/, 'a second flag within the hour is saved, not sent');
   t = await call('learn_submit_audit', {}, 18);
   assert.equal(t.isError, false);
   const all = Object.fromEntries(L.courses['local-audit'].scorecard.areas.flatMap((x) => x.items.map((i) => [i.id, 'y'])));
   t = await call('learn_submit_audit', { answers: all, business: HOSTILE, date: '2026-12-05' }, 19);
   assert.equal(t.structuredContent.complete, true, t.content[0].text);
   assert.equal(t.structuredContent.total, 100);
+  assert.match(t.content[0].text, /Score: 100 out of 100/);
+  // The scorecard's new rules, as the agent reads them.
+  const def = L.courses['local-audit'].scorecard;
+  const allY = Object.fromEntries(def.areas.flatMap((x) => x.items.map((i) => [i.id, 'y'])));
+  // A business with no website: the website areas do not apply, and the first fix is to get one.
+  t = await call('learn_submit_audit', { answers: { ...allY, 'site-exists': 'n' }, business: 'No Site Bakery', date: '2026-12-05' }, 190);
+  assert.equal(t.isError, false, t.content[0].text);
+  assert.match(t.content[0].text, /^- How search reads the site: does not apply$/m);
+  assert.match(t.content[0].text, /^- Works on a phone, quick and secure: does not apply$/m);
+  const na = t.structuredContent.areas.filter((x) => x.applies === false).map((x) => x.key).sort();
+  assert.deepEqual(na, ['page', 'speed']);
+  assert.equal(t.structuredContent.fixes[0].id, 'site-exists', t.content[0].text);
+  assert.equal(t.structuredContent.complete, true, 'the skipped website questions need no answer');
+  // Not on Google Maps: the profile and review items wait on it; the one fix is to get listed.
+  t = await call('learn_submit_audit', { answers: { ...allY, 'gbp-exists': 'n' }, business: 'Unlisted Garage', date: '2026-12-05' }, 191);
+  assert.equal(t.structuredContent.fixes[0].id, 'gbp-exists', t.content[0].text);
+  assert.ok(!t.structuredContent.fixes.some((f) => f.id === 'rev-count'), 'items waiting on the listing are not listed as fixes');
+  assert.match(t.content[0].text, /Fix first: these can lose a caller today:\n1\. /);
+  // The cap: everything yes but one fix of the first group: held at the cap.
+  t = await call('learn_submit_audit', { answers: { ...allY, 'list-social': 'n' }, business: 'Almost There Cafe', date: '2026-12-05' }, 192);
+  assert.equal(t.structuredContent.total, def.urgentCap, t.content[0].text);
+  assert.match(t.content[0].text, new RegExp(`held at ${def.urgentCap} while any fix in the first group`));
   t = await call('learn_status', { course: 'local-audit' }, 20);
   assert.equal(t.isError, false, t.content[0].text);
   t = await call('learn_status', { course: 'nope' }, 21);
@@ -254,14 +305,17 @@ test('PostgREST down: limits fail the way the code says', async () => {
   const link = await api({ action: 'agent_link', v: 2, course: 'claude-code', token: s.token });
   stack('rest-stop');
   try {
+    // Sign-in, sign-up and coach fail closed: no counter, no tries.
     const login = await api({ action: 'login', v: 2, email: email('down'), passcode: 'passcode-123' }, { ip: freshIp() });
-    assert.equal(login.status, 500, 'login limiter fails open, then the lookup fails: a plain 500');
+    assert.equal(login.status, 503, 'login limiter fails closed');
+    assert.equal(login.json.error, 'Please try again in a minute.');
     const coach = await api({ action: 'coach', v: 2, password: ENV.COACH_PASSWORD }, { ip: freshIp() });
     assert.equal(coach.status, 503, 'coach limiter fails closed');
     const signupDown = await api({ action: 'signup', v: 2, course: 'claude-code', name: 'X', email: email('down2'), passcode: 'passcode-123' }, { ip: freshIp() });
-    assert.equal(signupDown.status, 500);
+    assert.equal(signupDown.status, 503, 'sign-up limiter fails closed');
     const m = await mcp(link.json.token, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
     assert.equal(m.status, 503, 'mcp limiter fails closed');
+    // A signed-in save: the session lookup itself needs the database: a plain 500 the page queues on.
     const prog = await api({ action: 'progress', v: 2, course: 'claude-code', lesson: 'setup', status: 'in_progress', token: s.token });
     assert.equal(prog.status, 500);
     assert.equal(prog.json.error, 'Something went wrong on our side. Try again in a minute.');
@@ -279,16 +333,352 @@ test('two sign-ups for one email at once: one account and a 409', async () => {
   assert.equal(sql(`select count(*) from command.course_learners where email='${email('race')}'`), '1');
 });
 
-test('coach view past the 1000-row cap (PGRST_DB_MAX_ROWS=1000, as on Supabase)', async () => {
+test('coach view: pages of 100 learners, past the 1000-row cap (PGRST_DB_MAX_ROWS=1000, as on Supabase)', async () => {
   const tag = `bulk-${Date.now().toString(36)}`;
+  const mods = L.courses['claude-code'].modules.map((m) => m.key);
   sql(`insert into command.course_learners (name, email, passcode_hash, mode) select 'Bulk '||g, '${tag}-'||g||'@example.com', 's2$x$y', 'solo' from generate_series(1,150) g`);
   try {
-    sql(`insert into command.course_progress (learner_id, course_key, lesson_key, status) select l.id, 'claude-code', m, 'complete' from command.course_learners l, unnest(array['start-here','setup','prompting','context','connectors','skills','build-the-app','subagents','loop-engineering']) m where l.email like '${tag}-%'`);
-    const r = await api({ action: 'coach', v: 2, course: 'claude-code', password: ENV.COACH_PASSWORD }, { ip: freshIp() });
-    assert.equal(r.status, 200);
-    const mine = r.json.progress.filter((p) => r.json.learners.some((l) => l.id === p.learner_id && l.email.startsWith(tag)));
-    assert.equal(mine.length, 1350);
+    sql(`insert into command.course_enrollments (learner_id, course_key) select id, 'claude-code' from command.course_learners where email like '${tag}-%'`);
+    sql(`insert into command.course_progress (learner_id, course_key, lesson_key, status, checkpoint) select l.id, 'claude-code', m, 'complete', '{"quiz":{"q1":"a"},"via":"site"}' from command.course_learners l, unnest(array[${mods.map((m) => `'${m}'`).join(',')}]) m where l.email like '${tag}-%'`);
+    const total = Number(sql("select count(*) from command.course_enrollments where course_key='claude-code'"));
+    let token = null;
+    const learners = [];
+    const progress = [];
+    let page = 0;
+    for (;;) {
+      const r = await api({ action: 'coach', v: 2, course: 'claude-code', page, ...(token ? { coach_token: token } : { password: ENV.COACH_PASSWORD }) }, { ip: freshIp() });
+      assert.equal(r.status, 200, r.text);
+      assert.ok(r.json.enrollments.length <= 100);
+      assert.equal(r.json.page, page);
+      if (page > 0) assert.equal(r.json.events.length, 0, 'events on the first page only');
+      token = r.json.coach_token;
+      learners.push(...r.json.learners);
+      progress.push(...r.json.progress);
+      if (!r.json.more) break;
+      page++;
+    }
+    assert.ok(page >= 1, 'more than one page');
+    assert.equal(learners.length, total, 'every enrolled learner, once');
+    assert.equal(new Set(learners.map((l) => l.id)).size, total);
+    const mine = progress.filter((p) => learners.some((l) => l.id === p.learner_id && l.email.startsWith(tag)));
+    assert.equal(mine.length, 150 * mods.length);
+    assert.ok(mine.length > 1000);
+    assert.ok(mine.every((p) => p.checkpoint && p.checkpoint.via === 'site' && p.checkpoint.quiz === undefined), 'quiz answers stay in the database');
   } finally {
     sql(`delete from command.course_learners where email like '${tag}-%'`);
   }
+});
+
+const meOf = (tok) => api({ action: 'me', v: 2, token: tok });
+const learnerId = (tag) => sql(`select id from command.course_learners where email='${email(tag)}'`);
+
+test('the 5-token cap is held by the database: 10 parallel requests, exactly 5 live, clean refusals', async () => {
+  // Through the API: every request passes the app's own count at once; the trigger decides.
+  const a = await signup('cap-api');
+  const rs = await Promise.all(Array.from({ length: 10 }, (_, i) => api({ action: 'agent_link', v: 2, course: 'claude-code', label: `par ${i}`, token: a.token })));
+  const codes = rs.map((r) => r.status).sort();
+  assert.deepEqual(codes, [200, 200, 200, 200, 200, 409, 409, 409, 409, 409], rs.map((r) => r.text.slice(0, 120)).join(' | '));
+  for (const r of rs.filter((x) => x.status === 409)) assert.equal(r.json.error, 'You have 5 agents connected. Disconnect one first.');
+  assert.equal(sql(`select count(*) from command.course_agent_tokens where learner_id='${a.learner.id}' and revoked_at is null`), '5');
+  // Straight at PostgREST with the service role (no app check at all).
+  const b = await signup('cap-rest');
+  const direct = await Promise.all(Array.from({ length: 10 }, (_, i) => rest('/course_agent_tokens', {
+    method: 'POST', prefer: 'return=minimal',
+    body: { learner_id: b.learner.id, token_hash: `${'0'.repeat(56)}${String(1000 + i)}${Date.now().toString(16).slice(-4)}`.slice(-64), label: `direct ${i}` },
+  })));
+  const ok = direct.filter((r) => r.status === 201).length;
+  assert.equal(ok, 5, direct.map((r) => `${r.status} ${r.text.slice(0, 80)}`).join(' | '));
+  for (const r of direct.filter((x) => x.status !== 201)) {
+    assert.equal(r.status, 400, 'a refusal, not a 500');
+    assert.equal(r.json.code, 'P0001');
+    assert.match(r.json.message, /^course_agent_tokens_cap: at most 5 live tokens per learner$/);
+  }
+  assert.equal(sql(`select count(*) from command.course_agent_tokens where learner_id='${b.learner.id}' and revoked_at is null`), '5');
+  // Revoke one through the API: a new one is allowed again, and the cap holds after it.
+  const list = await api({ action: 'agent_tokens', v: 2, course: 'claude-code', token: b.token });
+  assert.equal(list.json.tokens.length, 5);
+  assert.equal((await api({ action: 'agent_link', v: 2, course: 'claude-code', token: b.token })).status, 409);
+  assert.equal((await api({ action: 'agent_revoke', v: 2, course: 'claude-code', id: list.json.tokens[0].id, token: b.token })).status, 200);
+  const again = await api({ action: 'agent_link', v: 2, course: 'claude-code', token: b.token });
+  assert.equal(again.status, 200, again.text);
+  assert.equal((await api({ action: 'agent_link', v: 2, course: 'claude-code', token: b.token })).status, 409);
+  assert.equal(sql(`select count(*) from command.course_agent_tokens where learner_id='${b.learner.id}' and revoked_at is null`), '5');
+});
+
+test('explicit revokes: anon and authenticated are refused on every course table; service_role works', async () => {
+  const tables = ['course_learners', 'course_progress', 'course_pins', 'course_events', 'course_enrollments', 'course_agent_tokens', 'course_achievements'];
+  const s = await signup('revokes');
+  for (const role of ['anon', 'authenticated']) {
+    for (const t of tables) {
+      const col = t === 'course_learners' ? 'id' : 'learner_id';
+      const tries = [
+        ['select', await rest(`/${t}?select=*&limit=1`, { role })],
+        ['insert', await rest(`/${t}`, { role, method: 'POST', body: t === 'course_learners' ? { name: 'x' } : { learner_id: s.learner.id }, prefer: 'return=minimal' })],
+        ['update', await rest(`/${t}?${col}=eq.${s.learner.id}`, { role, method: 'PATCH', body: { [col]: s.learner.id }, prefer: 'return=minimal' })],
+        ['delete', await rest(`/${t}?${col}=eq.${s.learner.id}`, { role, method: 'DELETE' })],
+      ];
+      // The table privileges themselves, not only the schema: none for either role.
+      const privs = sql(`select string_agg(p, ',') from unnest(array['SELECT','INSERT','UPDATE','DELETE']) p where has_table_privilege('${role}', 'command.${t}', p)`);
+      assert.equal(privs, '', `${role} holds no privilege on ${t}`);
+      for (const [op, r] of tries) {
+        assert.ok(r.status === 401 || r.status === 403, `${role} ${op} ${t}: ${r.status} ${r.text.slice(0, 120)}`);
+        assert.equal(r.json && r.json.code, '42501', `${role} ${op} ${t}: permission denied`);
+      }
+    }
+  }
+  for (const t of tables) assert.equal((await rest(`/${t}?select=*&limit=1`)).status, 200, `service_role select ${t}`);
+  const ins = await rest('/course_events', { method: 'POST', prefer: 'return=representation', body: { learner_id: s.learner.id, course_key: 'claude-code', kind: 'e2e' } });
+  assert.equal(ins.status, 201, ins.text);
+  const upd = await rest(`/course_events?id=eq.${ins.json[0].id}`, { method: 'PATCH', prefer: 'return=minimal', body: { kind: 'e2e-2' } });
+  assert.equal(upd.status, 204, upd.text);
+  const del = await rest(`/course_events?id=eq.${ins.json[0].id}`, { method: 'DELETE' });
+  assert.equal(del.status, 204, del.text);
+  // No password hash ever reaches anon, even through a view or RPC it could find.
+  assert.notEqual((await rest('/course_learners?select=passcode_hash', { role: null })).status, 200);
+});
+
+test('sessions: two devices, sign out everywhere, old token shapes, expiry', async () => {
+  const s = await signup('sess');
+  const dev1 = s.token;
+  const dev2 = (await api({ action: 'login', v: 2, email: email('sess'), passcode: 'passcode-123' }, { ip: freshIp() })).json.token;
+  const old = forgeSession(`${s.learner.id}.${Math.floor(Date.now() / 1000) + 3600}`); // before session versions
+  assert.equal((await meOf(dev1)).status, 200);
+  const renewed = await meOf(dev2);
+  assert.equal(renewed.status, 200);
+  assert.ok(renewed.json.token, 'me hands back a fresh token');
+  assert.equal((await meOf(old)).status, 200, 'a token from before session versions reads as version 0');
+  // A plain sign-out ends nothing on the server (tokens are not kept there).
+  assert.equal((await api({ action: 'signout', v: 2, token: dev1 })).status, 200);
+  assert.equal((await meOf(dev1)).status, 200);
+  // Sign out everywhere from device 2.
+  const all = await api({ action: 'signout', v: 2, everywhere: true, token: dev2 });
+  assert.equal(all.status, 200, all.text);
+  assert.equal(sql(`select session_version from command.course_learners where id='${s.learner.id}'`), '1');
+  for (const [name, tok] of [['device 1', dev1], ['device 2', dev2], ['renewed', renewed.json.token], ['old shape', old]]) {
+    const r = await meOf(tok);
+    assert.equal(r.status, 401, name);
+    assert.equal(r.json.error, 'Please sign in again.', name);
+  }
+  // Writes with a dead token are a clean 401 too.
+  assert.equal((await api({ action: 'progress', v: 2, course: 'claude-code', lesson: 'setup', status: 'in_progress', token: dev1 })).status, 401);
+  const back = await api({ action: 'login', v: 2, email: email('sess'), passcode: 'passcode-123' }, { ip: freshIp() });
+  assert.equal(back.status, 200);
+  assert.equal((await meOf(back.json.token)).status, 200, 'signing in again works');
+  // A forged future version, an expired token, a junk version: 401, never 500.
+  assert.equal((await meOf(forgeSession(`${s.learner.id}.${Math.floor(Date.now() / 1000) + 3600}.7`))).status, 401);
+  assert.equal((await meOf(forgeSession(`${s.learner.id}.${Math.floor(Date.now() / 1000) - 5}.1`))).status, 401);
+  assert.equal((await meOf(forgeSession(`${s.learner.id}.${Math.floor(Date.now() / 1000) + 3600}.x`))).status, 401);
+  assert.equal((await meOf(forgeSession(`not-a-uuid.${Math.floor(Date.now() / 1000) + 3600}.0`))).status, 401);
+});
+
+test('learner limits: stuck alerts, pin cap, write budget', async () => {
+  const s = await signup('stuckcap');
+  const stuck = (lesson, note) => api({ action: 'stuck', v: 2, course: 'claude-code', lesson, note, token: s.token });
+  let r = await stuck('setup', 'first');
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.alerted, true);
+  r = await stuck('setup', 'second');
+  assert.equal(r.json.alerted, false, 'one alert per module an hour');
+  const mods = L.courses['claude-code'].modules.map((m) => m.key).filter((k) => k !== 'setup');
+  const alerted = [];
+  for (const m of mods.slice(0, 5)) alerted.push((await stuck(m, 'more')).json.alerted);
+  assert.deepEqual(alerted, [true, true, true, true, false], 'five alerts per learner an hour');
+  const held = sqlJson(`select detail->>'alert' as alert, detail->>'note' as note from command.course_events where learner_id='${s.learner.id}' and kind='stuck' order by created_at`);
+  assert.equal(held.length, 7, 'every flag is saved as an event');
+  assert.deepEqual(held.map((x) => x.alert), [null, 'held', null, null, null, null, 'held']);
+  assert.equal(sql(`select count(*) from command.course_progress where learner_id='${s.learner.id}' and status='stuck'`), '6');
+  // Old tab shape: no `alerted` key.
+  const oldShape = await api({ action: 'stuck', lesson: '00-welcome', note: 'old tab', token: s.token });
+  assert.equal(oldShape.status, 200, oldShape.text);
+  assert.equal(oldShape.json.alerted, undefined);
+
+  // Pins: 200 rows a learner.
+  const p = await signup('pincap');
+  const pin = (anchor) => api({ action: 'pin', v: 2, course: 'claude-code', lesson: 'context', anchor, title: anchor, token: p.token });
+  for (let i = 1; i <= 200; i++) {
+    const x = await pin(`sec-${i}`);
+    assert.equal(x.status, 200, `pin ${i}: ${x.text.slice(0, 100)}`);
+  }
+  const full = await pin('sec-201');
+  assert.equal(full.status, 409);
+  assert.equal(full.json.error, 'You have 200 pinned sections. Unpin a few on the review page first.');
+  assert.equal((await pin('sec-5')).status, 200, 'pinning one already pinned is fine at the cap');
+  assert.equal((await api({ action: 'unpin', v: 2, course: 'claude-code', lesson: 'context', anchor: 'sec-7', token: p.token })).status, 200);
+  const reuse = await pin('sec-201');
+  assert.equal(reuse.status, 200, reuse.text.slice(0, 200));
+  assert.equal(sql(`select count(*) from command.course_pins where learner_id='${p.learner.id}'`), '200');
+  assert.equal(sql(`select count(*) from command.course_pins where learner_id='${p.learner.id}' and anchor='sec-7'`), '0', 'the unpinned row was taken over');
+  // Ten at once at the cap: still at most 200 rows.
+  await api({ action: 'unpin', v: 2, course: 'claude-code', lesson: 'context', anchor: 'sec-8', token: p.token });
+  const burst = await Promise.all(Array.from({ length: 10 }, (_, i) => pin(`burst-${i}`)));
+  const pinRows = Number(sql(`select count(*) from command.course_pins where learner_id='${p.learner.id}'`));
+  fs.writeFileSync(path.join(process.env.LEARN_E2E_DIR || '/tmp', 'pin-burst.txt'), `${burst.map((b) => b.status).join(',')} rows=${pinRows}\n`);
+  assert.ok(pinRows <= 200, `pin rows after a burst at the cap: ${pinRows} (${burst.map((b) => b.status).join(',')})`);
+
+  // Write budget: 400 writes an hour per learner (pins above used 214 of this learner's).
+  const used = 200 + 1 + 1 + 1 + 1 + 1 + 10;
+  let n = used;
+  let last;
+  while (n < 400) {
+    const batch = await Promise.all(Array.from({ length: Math.min(25, 400 - n) }, () => api({ action: 'view', v: 2, course: 'claude-code', lesson: 'setup', token: p.token })));
+    for (const b of batch) assert.equal(b.status, 200, `write ${++n}: ${b.text.slice(0, 80)}`);
+  }
+  last = await api({ action: 'view', v: 2, course: 'claude-code', lesson: 'setup', token: p.token });
+  assert.equal(last.status, 429, 'the 401st write in an hour');
+  assert.equal(last.headers.get('retry-after'), '3600');
+  assert.equal((await meOf(p.token)).status, 200, 'reading is never limited');
+});
+
+test('Learn email budget: with the senders unset, no count is kept (the code skips before the budget)', async () => {
+  for (let i = 0; i < 3; i++) await signup(`mail-${i}`);
+  assert.equal(sql("select count(*) from command.rate_hits where bucket in ('email:learn','email:day')"), '0');
+});
+
+// A raw request, so Host can be set (fetch will not).
+function rawPost(pathName, { headers = {}, body = '' } = {}) {
+  const u = new URL(BASE);
+  return new Promise((resolve, reject) => {
+    const req = http.request({ host: u.hostname, port: u.port, path: pathName, method: 'POST', headers: { 'x-e2e-client-ip': freshIp(), 'Content-Length': Buffer.byteLength(body), ...headers } }, (res) => {
+      let t = '';
+      res.on('data', (c) => { t += c; });
+      res.on('end', () => { let j = null; try { j = JSON.parse(t); } catch (_) { /* */ } resolve({ status: res.statusCode, json: j, text: t }); });
+    });
+    req.on('error', reject);
+    req.end(body);
+  });
+}
+
+test('JSON only and Origin checks over real HTTP (cross-site form, curl, our pages, a deploy preview, localhost)', async () => {
+  const P = '/.netlify/functions/learn-api';
+  const host = new URL(BASE).host;
+  const body = (tag) => JSON.stringify({ action: 'signup', v: 2, course: 'claude-code', name: 'Origin', email: email(tag), passcode: 'passcode-123' });
+  const count = (tag) => sql(`select count(*) from command.course_learners where email='${email(tag)}'`);
+  // A hostile page's plain form post (urlencoded) and its text/plain trick (a JSON body without a preflight).
+  let r = await rawPost(P, { headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://evil.example.com', Host: host }, body: `action=signup&email=${email('o-form')}` });
+  assert.ok(r.status === 400 || r.status === 415, `form post refused: ${r.status}`);
+  r = await rawPost(P, { headers: { 'Content-Type': 'text/plain;charset=UTF-8', Origin: 'https://evil.example.com', Host: host }, body: body('o-plain') });
+  assert.equal(r.status, 415);
+  r = await rawPost(P, { headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example.com', Host: host }, body: body('o-evil') });
+  assert.equal(r.status, 403);
+  r = await rawPost(P, { headers: { 'Content-Type': 'application/json', Origin: 'null', Host: host }, body: body('o-null') });
+  assert.equal(r.status, 403);
+  for (const t of ['o-form', 'o-plain', 'o-evil', 'o-null']) assert.equal(count(t), '0', t);
+  // curl: no Origin at all.
+  r = await rawPost(P, { headers: { 'Content-Type': 'application/json', Host: host }, body: body('o-curl') });
+  assert.equal(r.status, 200, r.text);
+  // Our own page on this server.
+  r = await rawPost(P, { headers: { 'Content-Type': 'application/json', Origin: BASE, Host: host }, body: body('o-own') });
+  assert.equal(r.status, 200, r.text);
+  r = await rawPost(P, { headers: { 'Content-Type': 'application/json', Origin: 'https://handprotocol.org', Host: host }, body: body('o-site') });
+  assert.equal(r.status, 200, r.text);
+  // A deploy preview: the page and the function share its host. No URL env names it here.
+  const preview = 'deploy-preview-12--handprotocol.netlify.app';
+  r = await rawPost(P, { headers: { 'Content-Type': 'application/json', Origin: `https://${preview}`, Host: preview }, body: body('o-preview') });
+  assert.equal(r.status, 200, r.text);
+  r = await rawPost(P, { headers: { 'Content-Type': 'application/json', Origin: 'https://deploy-preview-13--handprotocol.netlify.app', Host: preview }, body: body('o-preview-other') });
+  assert.equal(r.status, 403, 'another preview posting to this one');
+  // localhost: allowed on its own host, refused against another.
+  r = await rawPost(P, { headers: { 'Content-Type': 'application/json', Origin: `http://localhost:${new URL(BASE).port}`, Host: `localhost:${new URL(BASE).port}` }, body: body('o-localhost') });
+  assert.equal(r.status, 200, r.text);
+  r = await rawPost(P, { headers: { 'Content-Type': 'application/json', Origin: 'http://localhost:9', Host: host }, body: body('o-localhost-other') });
+  assert.equal(r.status, 403);
+  // Signed-in actions (the token is the proof) take what old tabs send.
+  const s = await signup('o-token');
+  r = await rawPost(P, { headers: { 'Content-Type': 'text/plain', Host: host }, body: JSON.stringify({ action: 'me', v: 2, token: s.token }) });
+  assert.equal(r.status, 200);
+  // The agent endpoint: same Origin rule.
+  const M = '/.netlify/functions/learn-mcp';
+  const rpc = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
+  r = await rawPost(M, { headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Origin: 'https://evil.example.com', Host: host }, body: rpc });
+  assert.equal(r.status, 403);
+  r = await rawPost(M, { headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Origin: `https://${preview}`, Host: preview }, body: rpc });
+  assert.equal(r.status, 401, 'past the Origin check, then no token');
+});
+
+test('equal timing: unknown email and wrong passcode (20 each, real scrypt)', async () => {
+  await signup('timing');
+  const unknown = [];
+  const wrong = [];
+  const time = async (b) => { const t0 = performance.now(); const r = await api(b, { ip: freshIp() }); assert.equal(r.status, 401); return performance.now() - t0; };
+  for (let i = 0; i < 20; i++) {
+    unknown.push(await time({ action: 'login', v: 2, email: email(`ghost-${i}`), passcode: 'passcode-123' }));
+    wrong.push(await time({ action: 'login', v: 2, email: email('timing'), passcode: `wrong-${i}-x` }));
+  }
+  const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+  const mu = med(unknown);
+  const mw = med(wrong);
+  fs.writeFileSync(path.join(process.env.LEARN_E2E_DIR || '/tmp', 'timing.txt'), `unknown median ${mu.toFixed(1)} ms, wrong passcode median ${mw.toFixed(1)} ms\nunknown ${unknown.map((x) => x.toFixed(0)).join(' ')}\nwrong ${wrong.map((x) => x.toFixed(0)).join(' ')}\n`);
+  assert.ok(Math.abs(mu - mw) < Math.max(15, 0.25 * Math.max(mu, mw)), `medians ${mu.toFixed(1)} vs ${mw.toFixed(1)} ms`);
+});
+
+test('weak passcodes are refused with a message a learner can act on', async () => {
+  const try1 = (pass, tag) => api({ action: 'signup', v: 2, course: 'claude-code', name: 'Weak', email: email(tag), passcode: pass }, { ip: freshIp() });
+  for (const [pass, tag] of [['123456', 'w1'], ['PASSWORD', 'w2'], ['zzzzzzz', 'w3'], ['qwerty123', 'w4']]) {
+    const r = await try1(pass, tag);
+    assert.equal(r.status, 400, pass);
+    assert.equal(r.json.error, 'That passcode is one of the first ones people guess. Pick another.', pass);
+  }
+  const short = await try1('abc12', 'w5');
+  assert.equal(short.json.error, 'Pick a passcode of at least 6 characters.');
+  assert.equal((await try1('river-stone-9', 'w6')).status, 200);
+});
+
+test('coach token: wrong and right password, token use, tampering, expiry, an old tab with a raw password', async () => {
+  const c = (body) => api({ action: 'coach', ...body }, { ip: freshIp() });
+  const only101 = await signup('coach-101', { course: 'claude-code-101' });
+  const onlyNew = await signup('coach-new');
+  let r = await c({ v: 2, course: 'claude-code', password: 'not-it' });
+  assert.equal(r.status, 401);
+  assert.equal(r.json.error, 'Wrong password.');
+  r = await c({ v: 2, course: 'claude-code', password: ENV.COACH_PASSWORD });
+  assert.equal(r.status, 200);
+  const tok = r.json.coach_token;
+  assert.match(tok, /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+  assert.ok(!tok.includes(ENV.COACH_PASSWORD));
+  const before = sql("select count(*) from command.rate_hits where bucket='learn:coach:all'");
+  r = await c({ v: 2, course: 'claude-code', coach_token: tok });
+  assert.equal(r.status, 200, 'the token alone signs the coach in');
+  assert.equal(sql("select count(*) from command.rate_hits where bucket='learn:coach:all'"), before, 'a token use is not a password try');
+  assert.ok(r.json.learners.some((l) => l.id === onlyNew.learner.id));
+  assert.ok(!r.json.learners.some((l) => l.id === only101.learner.id), 'one course only');
+  r = await c({ v: 2, course: 'claude-code', coach_token: tok.slice(0, -2) + (tok.endsWith('AA') ? 'BB' : 'AA') });
+  assert.equal(r.status, 401);
+  assert.equal(r.json.error, 'Please sign in again.');
+  const now = Math.floor(Date.now() / 1000);
+  r = await c({ v: 2, course: 'claude-code', coach_token: forgeCoachToken(now - 5) });
+  assert.equal(r.status, 401, 'expired five seconds ago');
+  assert.equal(r.json.error, 'Please sign in again.');
+  r = await c({ v: 2, course: 'claude-code', coach_token: forgeCoachToken(now + 30) });
+  assert.equal(r.status, 200, 'thirty seconds left');
+  r = await c({ v: 2, course: 'claude-code', coach_token: forgeCoachToken(now + 13 * 3600) });
+  assert.equal(r.status, 200, 'the server trusts its own signature on the expiry (a token is only ever made by the server)');
+  // An expired token with the password beside it (the page keeps neither, but an old tab might): the password wins.
+  r = await c({ v: 2, course: 'claude-code', coach_token: forgeCoachToken(now - 5), password: ENV.COACH_PASSWORD });
+  assert.equal(r.status, 200);
+  // An old coach tab: raw password, no course, no v.
+  r = await c({ password: ENV.COACH_PASSWORD });
+  assert.equal(r.status, 200);
+  assert.equal(r.json.course, 'claude-code-101');
+  assert.ok(r.json.learners.some((l) => l.id === only101.learner.id));
+  assert.ok(!r.json.learners.some((l) => l.id === onlyNew.learner.id));
+  assert.ok(r.json.lessons && r.json.lessons['00-welcome'], 'the old page still gets its lesson titles');
+});
+
+test('coach: 100 password tries an hour for the whole site, fail closed; a signed-in coach keeps working', async () => {
+  resetLimits();
+  const ok = await api({ action: 'coach', v: 2, course: 'claude-code', password: ENV.COACH_PASSWORD }, { ip: freshIp() });
+  const tok = ok.json.coach_token;
+  let n = 1;
+  for (let net = 0; net < 4 && n < 100; net++) {
+    const ip = freshIp();
+    for (let i = 0; i < 25 && n < 100; i++, n++) {
+      const r = await api({ action: 'coach', password: `guess-${n}` }, { ip });
+      assert.equal(r.status, 401, `try ${n + 1}`);
+    }
+  }
+  const over = await api({ action: 'coach', v: 2, course: 'claude-code', password: ENV.COACH_PASSWORD }, { ip: freshIp() });
+  assert.equal(over.status, 429, 'the 101st password try this hour, from a fresh network');
+  const still = await api({ action: 'coach', v: 2, course: 'claude-code', coach_token: tok }, { ip: freshIp() });
+  assert.equal(still.status, 200, 'a coach already signed in is not locked out by guessing');
+  resetLimits();
 });

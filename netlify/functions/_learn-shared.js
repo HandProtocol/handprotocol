@@ -373,7 +373,9 @@ function sessionFor(learner) {
 // session versions (payload <id>.<exp>) is version 0.
 function verifySession(token) {
   const learnerId = verifyToken(token);
-  if (!learnerId) return null;
+  // A learner id is a uuid; anything else would reach the database as a bad
+  // filter (a 500), so it is a bad token here.
+  if (!learnerId || !UUID_RE.test(learnerId)) return null;
   const payload = Buffer.from(token.slice(0, token.lastIndexOf('.')), 'base64url').toString('utf8');
   const parts = payload.split('.');
   if (parts.length > 3 || (parts.length === 3 && !/^\d{1,9}$/.test(parts[2]))) return null;

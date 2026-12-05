@@ -429,6 +429,15 @@ describe('sessions (finding 5)', () => {
     assert.equal((await h.call({ action: 'me', token: old })).status, 401);
   });
 
+  test('a signed token whose learner id is not a uuid is a bad token (401), never a bad filter (500)', async (t) => {
+    const h = withApi(t);
+    const crypto = await import('node:crypto');
+    const payload = `not-a-uuid.${Math.floor(Date.now() / 1000) + 86400}.0`;
+    const sig = crypto.createHmac('sha256', 'fake-session-secret').update(payload).digest('base64url');
+    const r = await h.call({ action: 'me', v: 2, token: `${Buffer.from(payload).toString('base64url')}.${sig}` });
+    assert.equal(r.status, 401);
+  });
+
   test('a database without session_version (064 not applied) keeps old and new tokens working', async (t) => {
     const h = withApi(t);
     const s = await h.signup({ v: 2 });
