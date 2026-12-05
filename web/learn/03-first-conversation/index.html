@@ -253,13 +253,14 @@
             <label><input type="checkbox"> I rejected a change on purpose and the file stayed untouched</label>
             <label><input type="checkbox"> I asked Claude to explain the file to me</label>
           </div>
-          <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">In a diff, what do the green and red lines mean?</p>
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">In a diff, what do the green and red lines mean?</legend>
             <label><input type="radio" name="q1" value="a"> Green is code that works, red is code with errors</label>
             <label><input type="radio" name="q1" value="b"> Green is Claude's code, red is my code</label>
             <label><input type="radio" name="q1" value="c"> Green is being added, red is being removed</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">A diff is a before/after: red = taken out, green = put in. Reading the shape of diffs gets comfortable fast.</p>
-          </div>
+          </fieldset>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 3</button>
             <span class="checkpoint__result"></span>
@@ -315,7 +316,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=7ec4e64d" defer></script>
+  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

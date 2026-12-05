@@ -340,34 +340,38 @@
             <label><input type="checkbox"> Claude used it, and I saw the labeled tool call</label>
             <label><input type="checkbox"> I know where to go to disconnect it</label>
           </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">1 · A service offers both a connector and a command-line tool you are comfortable installing. Which adds less to Claude's context desk before it is used, and why?</p>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">1 · A service offers both a connector and a command-line tool you are comfortable installing. Which adds less to Claude's context desk before it is used, and why?</legend>
             <label><input type="radio" name="q1" value="a"> The connector: nothing of it loads until Claude calls one of its tools</label>
             <label><input type="radio" name="q1" value="b"> The command-line tool: nothing of it loads until Claude runs it</label>
             <label><input type="radio" name="q1" value="c"> Neither: both put their full instructions into every session</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">A connector's tool names and instructions load at the start of every session: a little, but every time. A CLI costs nothing until Claude runs it. (For a beginner a connector can still be the easier thing to set up; this question is about context.)</p>
-          </div>
-          <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">2 · A tool you want has no command-line version. What do you do?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">2 · A tool you want has no command-line version. What do you do?</legend>
             <label><input type="radio" name="q2" value="a"> Copy its data into your project folder by hand every time</label>
             <label><input type="radio" name="q2" value="b"> Ask Claude to sign in for you with your password</label>
             <label><input type="radio" name="q2" value="c"> Use a connector for it, and sign in through your browser</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q2" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Connectors exist for exactly this. Sign-in happens in the browser, never in the chat.</p>
-          </div>
-          <div class="quiz-q" data-correct="a">
-            <p class="quiz-q__text">3 · How can you confirm an answer came from the connected tool?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="a">
+            <legend class="quiz-q__text">3 · How can you confirm an answer came from the connected tool?</legend>
             <label><input type="radio" name="q3" value="a"> The tool call in the conversation is labeled with the connector's name</label>
             <label><input type="radio" name="q3" value="b"> The answer is more detailed and up to date than Claude usually gives</label>
             <label><input type="radio" name="q3" value="c"> Claude says in its reply that it checked the tool first</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q3" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Look at the labeled call. A detailed answer, or Claude saying so, can both happen without the tool being used. Trust, then verify.</p>
-          </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">4 · A tool asks you to paste a secret access token into the chat. What is your first move?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">4 · A tool asks you to paste a secret access token into the chat. What is your first move?</legend>
             <label><input type="radio" name="q4" value="a"> Paste it: the tool is read-only, so the token can do no harm</label>
             <label><input type="radio" name="q4" value="b"> Don't paste it; ask your HAND contact how to sign in safely</label>
             <label><input type="radio" name="q4" value="c"> Paste it, then delete your message so nobody sees it later</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q4" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Secrets never go in the chat. Sign-in happens in your browser, and if a tool wants a token, ask for help first.</p>
-          </div>
+          </fieldset>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 4</button>
             <span class="checkpoint__result"></span>
@@ -422,7 +426,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=7ec4e64d" defer></script>
+  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

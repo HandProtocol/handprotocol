@@ -164,7 +164,7 @@ describe('learn/scripts/switch-to-rebuilt-course.mjs', () => {
     ]);
     assert.deepEqual(plan.rules, retiredRedirects(SWITCHED));
     assert.deepEqual(plan.files.add, []);
-    assert.deepEqual(plan.files.remove, [...OLD_KEYS.map((k) => `web/learn/${k}/index.html`), `web/learn/${NEW}/index.html`].sort());
+    assert.deepEqual(plan.files.remove, [...OLD_KEYS.map((k) => `web/learn/${k}/index.html`), `web/learn/${NEW}/index.html`, `web/learn/review/${OLD}.json`].sort());
     assert.ok(plan.files.change.includes('web/learn/index.html'));
     const text = formatPlan(plan);
     for (const s of ['Apply migration 064', 'Apply migration 065', 'Verify counts', '--apply', 'Run the tests', 'Commit', 'Deploy', 'Re-run migration 065']) {

@@ -275,7 +275,10 @@ function checkpointOf(node) {
           .map((l) => (l.tag === 'li' ? l.children.filter((x) => !isBlank(x)) : [l])).flat();
         for (const l of labels) {
           if (l.tag !== 'label') throw new Error(`<${l.tag || 'text'}> in a .check-list`);
-          checklist.push({ text: inlineText({ children: l.children.filter((x) => x.tag !== 'input') }), door: attrOf(l.attrs, 'data-door') });
+          const item = { text: inlineText({ children: l.children.filter((x) => x.tag !== 'input') }), door: attrOf(l.attrs, 'data-door') };
+          const verify = attrOf(l.attrs, 'data-verify');
+          if (verify !== null) item.verify = verify;
+          checklist.push(item);
         }
       } else if (hasClass(c, 'checkpoint__actions') || hasClass(c, 'lesson-done')) {
         // the button, the result line and the done note are page chrome
@@ -293,16 +296,26 @@ function quizOf(node, n) {
   const whyNode = childNamed(node, 'quiz-q__why');
   const options = [];
   let id = null;
+  const typed = attrOf(node.attrs, 'data-type') === 'text';
+  let prompt = null;
   for (const c of node.children) {
     if (isBlank(c) || c === textNode || c === whyNode) continue;
     if (c.tag !== 'label') throw new Error(`quiz question ${n}: <${c.tag || 'text'}> is not something the lesson text knows`);
     const input = c.children.find((x) => x.tag === 'input');
+    if (typed && input && attrOf(input.attrs, 'type') === 'text') {
+      id = attrOf(input.attrs, 'name');
+      prompt = inlineText({ children: c.children.filter((x) => x !== input) });
+      continue;
+    }
     if (!input || attrOf(input.attrs, 'type') !== 'radio') throw new Error(`quiz question ${n}: an option without a radio button`);
     id = attrOf(input.attrs, 'name');
-    options.push({ value: attrOf(input.attrs, 'value'), label: inlineText({ children: c.children.filter((x) => x !== input) }) });
+    const option = { value: attrOf(input.attrs, 'value'), label: inlineText({ children: c.children.filter((x) => x !== input) }) };
+    const optWhy = attrOf(c.attrs, 'data-why');
+    if (optWhy !== null) option.why = optWhy;
+    options.push(option);
   }
   if (!textNode) throw new Error(`quiz question ${n} has no .quiz-q__text`);
-  return {
+  const out = {
     id,
     // "1 · " or "1. ": the endpoint numbers questions itself.
     text: inlineText(textNode).replace(/^\d+\s*[·.)]\s*/, ''),
@@ -311,6 +324,11 @@ function quizOf(node, n) {
     why: whyNode ? inlineText(whyNode) : null,
     door: attrOf(node.attrs, 'data-door'),
   };
+  // Typed answers (graded by core.gradeAnswer with type and accept).
+  if (typed) Object.assign(out, { type: 'text', accept: core.parseAccept(attrOf(node.attrs, 'data-accept') || ''), prompt });
+  const section = attrOf(node.attrs, 'data-section');
+  if (section !== null) out.section = section;
+  return out;
 }
 
 // --------------------------------------------------------------- module --

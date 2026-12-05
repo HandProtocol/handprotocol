@@ -173,7 +173,8 @@ test('the nav logo is the same mark at the sizes it is drawn, a few KB, with its
   }
   const pages = fs.readdirSync(path.join(REPO, 'web/learn'), { recursive: true })
     .filter((f) => f.endsWith('index.html')).map((f) => `web/learn/${f}`);
-  assert.ok(pages.length >= 30, `${pages.length} pages`);
+  // At least every built course's modules and homes (fewer once the legacy course is retired).
+  assert.ok(pages.length >= 20, `${pages.length} pages`);
   for (const f of pages) {
     const html = read(f);
     assert.doesNotMatch(html, /\/assets\/logo\.png/, f);

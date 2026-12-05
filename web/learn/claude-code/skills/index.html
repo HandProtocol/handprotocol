@@ -327,34 +327,38 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
             <label><input type="checkbox"> I improved it once after a run</label>
             <label><input type="checkbox"> I know to read any skill from someone else before using it</label>
           </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">1 · What's the main benefit of a skill over repeating yourself?</p>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">1 · What's the main benefit of a skill over repeating yourself?</legend>
             <label><input type="radio" name="q1" value="a"> Claude remembers every conversation you have had about that job</label>
             <label><input type="radio" name="q1" value="b"> You write the process once and it's followed every time it applies</label>
             <label><input type="radio" name="q1" value="c"> It makes the finished app load faster</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">A skill is a process written down once, then reused. It does not give Claude memory of past chats, and it has no effect on how fast your app loads.</p>
-          </div>
-          <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">2 · You keep re-typing the same eight-step routine, and it only matters when you publish your newsletter. Where should it go?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">2 · You keep re-typing the same eight-step routine, and it only matters when you publish your newsletter. Where should it go?</legend>
             <label><input type="radio" name="q2" value="a"> CLAUDE.md, so it is always loaded and never forgotten</label>
             <label><input type="radio" name="q2" value="b"> The top of every message you send, so Claude sees it each time</label>
             <label><input type="radio" name="q2" value="c"> A skill, which loads only when that job comes up</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q2" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">A routine for one kind of job belongs in a skill. In CLAUDE.md it would sit on the desk for every task, relevant or not.</p>
-          </div>
-          <div class="quiz-q" data-correct="a">
-            <p class="quiz-q__text">3 · You find a skill online. What's the safe first step?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="a">
+            <legend class="quiz-q__text">3 · You find a skill online. What's the safe first step?</legend>
             <label><input type="radio" name="q3" value="a"> Read it, or have Claude explain it, and use it only if you trust the source</label>
             <label><input type="radio" name="q3" value="b"> Install it right away: a skill is only a text file, so it can do no harm</label>
             <label><input type="radio" name="q3" value="c"> Try it once in your practice folder to see what it does, then decide</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q3" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Skills can include commands and pre-approved tools, so trying one runs them. Read first, and only use skills from sources you trust.</p>
-          </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">4 · You want one skill available in every project on your computer. Where does it live?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">4 · You want one skill available in every project on your computer. Where does it live?</legend>
             <label><input type="radio" name="q4" value="a"> In a <code>.claude/skills</code> folder inside each project</label>
             <label><input type="radio" name="q4" value="b"> In <code>~/.claude/skills/</code> in your home folder</label>
             <label><input type="radio" name="q4" value="c"> Inside CLAUDE.md</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q4" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">A personal skill lives in your home folder and follows you everywhere. A project skill lives inside one project and stays there.</p>
-          </div>
+          </fieldset>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 6</button>
             <span class="checkpoint__result"></span>
@@ -409,7 +413,7 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
   </footer>
 
   <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=7ec4e64d" defer></script>
+  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

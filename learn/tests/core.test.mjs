@@ -71,7 +71,7 @@ describe('mergeCheckpoint', () => {
     for (const k of core.CHECKPOINT_KEYS) patch[k] = k === 'via' ? 'agent' : 1;
     assert.deepEqual(Object.keys(core.mergeCheckpoint(null, patch).checkpoint).sort(), [...core.CHECKPOINT_KEYS].sort());
     assert.deepEqual([...core.CHECKPOINT_KEYS].sort(), [
-      'known', 'manual', 'quiz', 'scorecard', 'skipped', 'stuck_at', 'stuck_note', 'tasks', 'tasks_done', 'via', 'video',
+      'known', 'manual', 'quiz', 'scorecard', 'skipped', 'skipped_sections', 'stuck_at', 'stuck_note', 'tasks', 'tasks_done', 'via', 'video',
     ]);
   });
   test('via keeps only agent, testout or site (it is shown to coding agents)', () => {

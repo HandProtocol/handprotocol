@@ -254,13 +254,14 @@
             <label><input type="checkbox"> Something broke and I got it fixed (or flagged it with I'm stuck)</label>
             <label><input type="checkbox"> One real human has seen it</label>
           </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">Your gallery images aren't showing. Which bug report gets it fixed fastest?</p>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">Your gallery images aren't showing. Which bug report gets it fixed fastest?</legend>
             <label><input type="radio" name="q1" value="a"> "The site is broken"</label>
             <label><input type="radio" name="q1" value="b"> "I added 3 photos to images/ and told you to use them. I expected them in the gallery — instead I see gray boxes with a broken-image icon. Screenshot attached."</label>
             <label><input type="radio" name="q1" value="c"> Silently giving up and never speaking of it again</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Did / expected / instead — plus a screenshot. That's a professional bug report; most people never learn it.</p>
-          </div>
+          </fieldset>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 6</button>
             <span class="checkpoint__result"></span>
@@ -316,7 +317,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=7ec4e64d" defer></script>
+  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

@@ -388,34 +388,38 @@
             <label><input type="checkbox"> The permission mode says <strong>Manual</strong> (in a terminal: <code>manual mode on</code>)</label>
             <label><input type="checkbox"> Claude answered my hello message</label>
           </div>
-          <div class="quiz-q" data-correct="a">
-            <p class="quiz-q__text">1 · What does <strong>Manual</strong> mode mean?</p>
+          <fieldset class="quiz-q" data-correct="a">
+            <legend class="quiz-q__text">1 · What does <strong>Manual</strong> mode mean?</legend>
             <label><input type="radio" name="q1" value="a"> Claude shows each file change or command and waits for my approval</label>
             <label><input type="radio" name="q1" value="b"> Claude only answers questions and never edits files</label>
             <label><input type="radio" name="q1" value="c"> Claude edits files without showing me, but asks before running commands</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Manual = maximum training wheels: see everything, approve everything. Exactly right for now. Claude can still edit files in Manual mode; it just asks first.</p>
-          </div>
-          <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">2 · Why do we give Claude <em>one</em> project folder?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">2 · Why do we give Claude <em>one</em> project folder?</legend>
             <label><input type="radio" name="q2" value="a"> The app can only open one folder at a time, so you have to choose one</label>
             <label><input type="radio" name="q2" value="b"> A smaller folder makes Claude answer faster and use less of your plan</label>
             <label><input type="radio" name="q2" value="c"> Claude works inside that folder, so a tidy one keeps its changes contained</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q2" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">One project, one folder. Claude reads and changes things there, so keep it small and named for the job. The app is not limited to one folder; you are choosing to limit it.</p>
-          </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">3 · You are happy in the desktop app. What should you do about the terminal install?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">3 · You are happy in the desktop app. What should you do about the terminal install?</legend>
             <label><input type="radio" name="q3" value="a"> Install it anyway, because the course will not work without it</label>
             <label><input type="radio" name="q3" value="b"> Nothing: it is optional, and the desktop app runs the same Claude Code</label>
             <label><input type="radio" name="q3" value="c"> Install it, because the desktop app is only a preview of Claude Code</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q3" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Same engine, different window. The terminal is only needed for the free example in the Connectors module, which also offers a desktop path.</p>
-          </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">4 · The Code tab shows two ways to start: your own computer or another place. Which do you pick for this course?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">4 · The Code tab shows two ways to start: your own computer or another place. Which do you pick for this course?</legend>
             <label><input type="radio" name="q4" value="a"> Cloud, because it needs no folder</label>
             <label><input type="radio" name="q4" value="b"> Local, which means on this computer</label>
             <label><input type="radio" name="q4" value="c"> SSH, because it is the most secure</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q4" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Local means Claude works in the folder on your own computer, which is what the whole course uses. Cloud and SSH are for later.</p>
-          </div>
+          </fieldset>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 1</button>
             <span class="checkpoint__result"></span>
@@ -470,7 +474,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=7ec4e64d" defer></script>
+  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

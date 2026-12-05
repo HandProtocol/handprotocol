@@ -21,7 +21,7 @@
   // Keys a checkpoint write may set. Anything else in a write is dropped.
   var CHECKPOINT_KEYS = [
     'quiz', 'tasks', 'tasks_done', 'known', 'video', 'scorecard', 'via',
-    'skipped', 'stuck_note', 'stuck_at', 'manual'
+    'skipped', 'stuck_note', 'stuck_at', 'manual', 'skipped_sections'
   ];
   var CHECKPOINT_MAX_BYTES = 8192;
   // How a module was passed, when it says: the agent endpoint, a test-out on
@@ -241,10 +241,13 @@
         continue;
       }
       var answered = q.chosen != null && q.chosen !== '';
-      var right = answered && q.correct != null && String(q.chosen) === String(q.correct);
+      var right = gradeAnswer(q, q.chosen);
       if (!right) allRight = false;
-      if (answered) answers[q.name] = q.chosen;
-      marks.push({ name: q.name, answered: answered, right: right });
+      // "I'm not sure" is a miss and is never saved as an answer.
+      if (answered && q.chosen !== UNSURE) answers[q.name] = q.type === 'text' ? String(q.chosen).slice(0, TYPED_MAX) : q.chosen;
+      var mark = { name: q.name, answered: answered, right: right };
+      if (q.chosen === UNSURE) mark.unsure = true;
+      marks.push(mark);
     }
 
     var allChecked = true;
@@ -266,6 +269,253 @@
       questions: marks,
       checkpoint: { quiz: answers, tasks_done: counted }
     };
+  }
+
+  // ------------------------------------------------- answers (every item) --
+  // One rule for a checkpoint, review or "Check me" item, used by the page,
+  // the server (graduation) and the agent endpoint alike.
+  //   radio item  { correct: 'b' }                    right when chosen === correct
+  //   typed item  { type: 'text', accept: [...] }     right when the typed words
+  //               match one accepted answer (case, spaces, quotes and a final
+  //               full stop ignored) or one /pattern/ (whole answer, any case)
+  // "I'm not sure" (UNSURE) is an answer that is always a miss, never more.
+
+  var UNSURE = 'unsure';
+  var TYPED_MAX = 200;
+
+  function normalizeTyped(s) {
+    return String(s == null ? '' : s)
+      .replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+      .toLowerCase().replace(/\s+/g, ' ')
+      .replace(/^[\s"'`]+/, '').replace(/[\s"'`.!]+$/, '');
+  }
+
+  // data-accept="claude.md; the claude.md file; /\/?init/": entries split on
+  // ";", one in slashes is a pattern. Returns the trimmed entries.
+  function parseAccept(spec) {
+    if (Array.isArray(spec)) return spec.filter(function (e) { return typeof e === 'string' && e.trim(); });
+    if (typeof spec !== 'string') return [];
+    return spec.split(';').map(function (e) { return e.trim(); }).filter(Boolean);
+  }
+
+  function isPattern(entry) { return entry.length > 2 && entry.charAt(0) === '/' && entry.charAt(entry.length - 1) === '/'; }
+
+  // A RegExp for a /pattern/ entry, or null when it does not compile.
+  function acceptPattern(entry) {
+    try { return new RegExp('^(?:' + entry.slice(1, -1) + ')$', 'i'); } catch (e) { return null; }
+  }
+
+  function acceptMatches(spec, given) {
+    if (typeof given !== 'string' || given.length > TYPED_MAX) return false;
+    var answer = normalizeTyped(given);
+    if (!answer) return false;
+    var list = parseAccept(spec);
+    for (var i = 0; i < list.length; i++) {
+      if (isPattern(list[i])) {
+        var re = acceptPattern(list[i]);
+        if (re && re.test(answer)) return true;
+      } else if (normalizeTyped(list[i]) === answer) return true;
+    }
+    return false;
+  }
+
+  function gradeAnswer(q, given) {
+    if (!q || given == null || given === '' || given === UNSURE) return false;
+    if (q.type === 'text') return acceptMatches(q.accept, given);
+    return q.correct != null && String(given) === String(q.correct);
+  }
+
+  // A copy of `list` in a new order. rand() is Math.random by default.
+  function shuffled(list, rand) {
+    var out = (list || []).slice();
+    var r = typeof rand === 'function' ? rand : Math.random;
+    for (var i = out.length - 1; i > 0; i--) {
+      var j = Math.floor(r() * (i + 1));
+      var t = out[i]; out[i] = out[j]; out[j] = t;
+    }
+    return out;
+  }
+
+  // "Check me" on a section: the items tagged to it, graded. Passed when
+  // every one is right; otherwise `step` is where the first miss points
+  // (its data-step, or null for the top of the section).
+  //   items  [{ step }]   marks  [{ right }] in the same order
+  function checkMeOutcome(items, marks) {
+    var list = items || [];
+    if (!list.length) return { passed: false, step: null, missed: 0 };
+    var missed = 0;
+    var step;
+    for (var i = 0; i < list.length; i++) {
+      if (marks && marks[i] && marks[i].right) continue;
+      missed++;
+      if (step === undefined) step = list[i].step || null;
+    }
+    return { passed: missed === 0, step: step === undefined ? null : step, missed: missed };
+  }
+
+  // ---------------------------------------------------------------- review --
+  // Spaced review, saved per course as { m: { <module>: { d, s, at, r, t } } }:
+  //   d   when the module was finished (complete or skipped) as this learner
+  //       first had it here; s  review rounds done (0..3); at  the last round;
+  //   r/t right and total in the last round.
+  // A round is due about 1 day, 1 week and 1 month after d. No streaks, no
+  // reminders: the course home shows a quiet card while one is due.
+
+  var REVIEW_DAYS = [1, 7, 30];
+  var DAY_MS = 24 * 60 * 60 * 1000;
+  var REVIEW_MAX_MODULES = 60;
+  var REVIEW_KEY_RE = /^[a-z0-9][a-z0-9-]{0,60}$/;
+
+  function isoOk(v) { return typeof v === 'string' && v.length <= 40 && !isNaN(Date.parse(v)); }
+  function smallInt(v, max) { return typeof v === 'number' && v >= 0 && v <= max && Math.floor(v) === v; }
+
+  // A saved review cleaned to its known shape (anything else dropped).
+  function normalizeReview(v) {
+    var out = { m: {} };
+    var m = isPlainObject(v) && isPlainObject(v.m) ? v.m : {};
+    var n = 0;
+    for (var k in m) {
+      if (!Object.prototype.hasOwnProperty.call(m, k) || !REVIEW_KEY_RE.test(k) || !isPlainObject(m[k])) continue;
+      if (n >= REVIEW_MAX_MODULES) break;
+      var e = m[k];
+      if (!isoOk(e.d)) continue;
+      var clean = { d: e.d, s: smallInt(e.s, REVIEW_DAYS.length) ? e.s : 0 };
+      if (isoOk(e.at)) clean.at = e.at;
+      if (smallInt(e.r, 50) && smallInt(e.t, 50) && e.r <= e.t) { clean.r = e.r; clean.t = e.t; }
+      out.m[k] = clean;
+      n++;
+    }
+    return out;
+  }
+
+  // Rounds whose time has come at `now` for a module finished at d.
+  function roundsElapsed(d, now) {
+    var since = now - Date.parse(d);
+    var n = 0;
+    for (var i = 0; i < REVIEW_DAYS.length; i++) if (since >= REVIEW_DAYS[i] * DAY_MS) n = i + 1;
+    return n;
+  }
+
+  // The review with an entry for each finished module that has none yet.
+  //   done  { <module>: iso when finished (or null: now) }
+  function reviewSeed(review, done, now) {
+    var out = normalizeReview(review);
+    var t = now == null ? Date.now() : now;
+    for (var k in done) {
+      if (!Object.prototype.hasOwnProperty.call(done, k) || out.m[k] || !REVIEW_KEY_RE.test(k)) continue;
+      out.m[k] = { d: isoOk(done[k]) && Date.parse(done[k]) <= t ? done[k] : new Date(t).toISOString(), s: 0 };
+    }
+    return out;
+  }
+
+  // Modules with a round due at `now`, oldest finish first.
+  function reviewDue(review, now) {
+    var r = normalizeReview(review);
+    var t = now == null ? Date.now() : now;
+    var due = [];
+    for (var k in r.m) {
+      var e = r.m[k];
+      if (e.s < REVIEW_DAYS.length && roundsElapsed(e.d, t) > e.s) due.push(k);
+    }
+    return due.sort(function (a, b) { return Date.parse(r.m[a].d) - Date.parse(r.m[b].d); });
+  }
+
+  // The review after a round over `modules`: each moves to the last round
+  // whose time has come (a learner back after two months does one round,
+  // not three), with the round's right and total.
+  function recordReview(review, modules, right, total, now) {
+    var r = normalizeReview(review);
+    var t = now == null ? Date.now() : now;
+    var at = new Date(t).toISOString();
+    for (var i = 0; i < (modules || []).length; i++) {
+      var e = r.m[modules[i]];
+      if (!e) continue;
+      e.s = Math.min(REVIEW_DAYS.length, Math.max(e.s + 1, roundsElapsed(e.d, t)));
+      e.at = at;
+      if (smallInt(right, 50) && smallInt(total, 50) && right <= total) { e.r = right; e.t = total; }
+    }
+    return r;
+  }
+
+  // The newer of two saved reviews, module by module (more rounds wins).
+  function mergeReview(a, b) {
+    var x = normalizeReview(a);
+    var y = normalizeReview(b);
+    for (var k in y.m) {
+      if (!x.m[k] || y.m[k].s > x.m[k].s) x.m[k] = y.m[k];
+    }
+    return normalizeReview(x);
+  }
+
+  // Review items for a round: items tagged data-review from `modules`, and
+  // any item tagged to a skipped section (`sections`). Spread over the
+  // modules (one from each in turn), at most `count`.
+  //   bank  [{ id, module, section, review }]
+  function reviewPool(bank, modules, sections) {
+    var mods = modules || [];
+    var secs = sections || [];
+    return (bank || []).filter(function (it) {
+      return it && ((it.review && mods.indexOf(it.module) !== -1) || (it.section && secs.indexOf(it.section) !== -1));
+    });
+  }
+
+  function pickSpread(pool, count, rand) {
+    var groups = {};
+    var order = [];
+    var list = shuffled(pool, rand);
+    for (var i = 0; i < list.length; i++) {
+      var m = list[i].module || '';
+      if (!groups[m]) { groups[m] = []; order.push(m); }
+      groups[m].push(list[i]);
+    }
+    var out = [];
+    while (out.length < count) {
+      var took = false;
+      for (var j = 0; j < order.length && out.length < count; j++) {
+        var g = groups[order[j]];
+        if (g.length) { out.push(g.shift()); took = true; }
+      }
+      if (!took) break;
+    }
+    return out;
+  }
+
+  // Items tagged to any of the pinned sections ("Quiz me on my pins").
+  function pinItems(bank, pins) {
+    var anchors = (pins || []).map(function (p) { return p && p.anchor; });
+    return (bank || []).filter(function (it) { return it && it.section && anchors.indexOf(it.section) !== -1; });
+  }
+
+  // ----------------------------------------------------- stuck and follow-up --
+
+  var STUCK_REASONS = ['setup', 'account', 'lesson', 'agent', 'other'];
+  var STUCK_TRIED_NOTHING = 'nothing';
+  var INTENTS = ['finish', 'looking', 'one_part'];
+  var PLAN_MAX = 80;
+  var QUIET_STUCK_DAYS = 2;
+  var QUIET_MID_DAYS = 5;
+
+  // Why a learner is on the coach's "Gone quiet" list, or null.
+  //   l  { stuckOpenAt, lastActivity, midModule, graduated }
+  // 'stuck'   asked for help, still open, no activity for 2 days
+  // 'paused'  part way through a module, no activity for 5 days
+  function quietReason(l, now) {
+    if (!l || l.graduated) return null;
+    var t = now == null ? Date.now() : now;
+    var last = isoOk(l.lastActivity) ? Date.parse(l.lastActivity) : null;
+    if (last === null) return null;
+    var idle = t - last;
+    if (isoOk(l.stuckOpenAt) && idle >= QUIET_STUCK_DAYS * DAY_MS) return 'stuck';
+    if (l.midModule && idle >= QUIET_MID_DAYS * DAY_MS) return 'paused';
+    return null;
+  }
+
+  // The middle value of a list of numbers (null for none).
+  function median(list) {
+    var xs = (list || []).filter(function (x) { return typeof x === 'number' && isFinite(x); }).sort(function (a, b) { return a - b; });
+    if (!xs.length) return null;
+    var mid = Math.floor(xs.length / 2);
+    return xs.length % 2 ? xs[mid] : (xs[mid - 1] + xs[mid]) / 2;
   }
 
   // ------------------------------------------------------------- scorecard --
@@ -1097,6 +1347,30 @@
     achievementTally: achievementTally,
     fillAgentStep: fillAgentStep,
     gradeCheckpoint: gradeCheckpoint,
+    UNSURE: UNSURE,
+    TYPED_MAX: TYPED_MAX,
+    normalizeTyped: normalizeTyped,
+    parseAccept: parseAccept,
+    acceptPattern: acceptPattern,
+    acceptMatches: acceptMatches,
+    gradeAnswer: gradeAnswer,
+    shuffled: shuffled,
+    checkMeOutcome: checkMeOutcome,
+    REVIEW_DAYS: REVIEW_DAYS,
+    normalizeReview: normalizeReview,
+    reviewSeed: reviewSeed,
+    reviewDue: reviewDue,
+    recordReview: recordReview,
+    mergeReview: mergeReview,
+    reviewPool: reviewPool,
+    pickSpread: pickSpread,
+    pinItems: pinItems,
+    STUCK_REASONS: STUCK_REASONS,
+    STUCK_TRIED_NOTHING: STUCK_TRIED_NOTHING,
+    INTENTS: INTENTS,
+    PLAN_MAX: PLAN_MAX,
+    quietReason: quietReason,
+    median: median,
     SCORECARD_BIZ_MAX: SCORECARD_BIZ_MAX,
     SCORECARD_URGENCY: SCORECARD_URGENCY,
     scorecardApplies: scorecardApplies,

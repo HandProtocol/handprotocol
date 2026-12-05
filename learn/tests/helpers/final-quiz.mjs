@@ -9,8 +9,11 @@ import { REPO } from './fake-backend.mjs';
 const LESSONS = JSON.parse(fs.readFileSync(path.join(REPO, 'netlify/functions/_learn-lessons.json'), 'utf8'));
 
 export function passingCheckpoint(course, module) {
-  const mod = LESSONS.courses[course].modules.find((m) => m.key === module);
+  // A retired course (a switched copy) has no lesson content: the server
+  // grades nothing for it (an old tab), so any quiz will do.
+  const mod = LESSONS.courses[course] && LESSONS.courses[course].modules.find((m) => m.key === module);
+  if (!mod) return { quiz: {}, tasks_done: 0 };
   const quiz = {};
-  for (const q of mod.checkpoint.quiz) quiz[q.id] = q.correct;
+  for (const q of mod.checkpoint.quiz) quiz[q.id] = q.type === 'text' ? q.accept.find((a) => !/^\/.*\/$/.test(a)) : q.correct;
   return { quiz, tasks_done: 0 };
 }

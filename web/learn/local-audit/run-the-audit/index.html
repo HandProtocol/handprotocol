@@ -748,34 +748,38 @@
           <h2>Audit done</h2>
         </div>
         <div class="checkpoint__body">
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">1 · You cannot tell whether the phone number on the website matches the one on the profile. What do you answer?</p>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">1 · You cannot tell whether the phone number on the website matches the one on the profile. What do you answer?</legend>
             <label><input type="radio" name="q1" value="a"> Yes, it probably does</label>
             <label><input type="radio" name="q1" value="b"> Not sure, so it goes on the list of things to find out</label>
             <label><input type="radio" name="q1" value="c"> No, to be on the safe side</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Answer Yes only when you looked. Not sure is not a fail: it becomes something to find out.</p>
-          </div>
-          <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">2 · The result shows a No for "tapping the phone number starts a call" and a No for the description under the title. Which comes first?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">2 · The result shows a No for "tapping the phone number starts a call" and a No for the description under the title. Which comes first?</legend>
             <label><input type="radio" name="q2" value="a"> The description: it is quicker to change</label>
             <label><input type="radio" name="q2" value="b"> Whichever sits in the area worth more points</label>
             <label><input type="radio" name="q2" value="c"> The phone number, because a caller who cannot tap it may be lost today</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q2" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">The fix list runs by urgency, not by points. Anything that can lose a caller today comes first.</p>
-          </div>
-          <div class="quiz-q" data-correct="a">
-            <p class="quiz-q__text">3 · A food truck has no website. How does the scorecard treat the website questions?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="a">
+            <legend class="quiz-q__text">3 · A food truck has no website. How does the scorecard treat the website questions?</legend>
             <label><input type="radio" name="q3" value="a"> Having no site costs some points, but the detail questions are skipped; getting a simple site is one item on the fix list</label>
             <label><input type="radio" name="q3" value="b"> Each detail question counts as a No and becomes its own fix</label>
             <label><input type="radio" name="q3" value="c"> Nothing about the website counts, so the truck loses no points</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q3" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">A website is one of the places people look, so having none costs points. The detail questions (title, phone link, speed) do not apply, so they are skipped. The profile and reviews still count the most.</p>
-          </div>
-          <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">4 · You answered Not sure to "Is the phone number on the profile the business's real number?" Everything else is Yes. What does the result do?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">4 · You answered Not sure to "Is the phone number on the profile the business's real number?" Everything else is Yes. What does the result do?</legend>
             <label><input type="radio" name="q4" value="a"> Counts it as Yes until you know, so the score shows 100</label>
             <label><input type="radio" name="q4" value="b"> Nothing: a Not sure never changes the score</label>
             <label><input type="radio" name="q4" value="c"> Holds the score at 79 and tells you to find this out first</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q4" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">A wrong number can lose a caller today. Until someone checks it, the business should not look nearly perfect.</p>
-          </div>
+          </fieldset>
           <div class="check-list">
             <label><input type="checkbox"> I audited one real business, not a made-up one</label>
             <label><input type="checkbox"> I answered every scorecard question by looking, and left "Not sure" where I could not tell</label>
@@ -839,7 +843,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=7ec4e64d" defer></script>
+  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

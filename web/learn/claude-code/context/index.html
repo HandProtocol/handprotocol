@@ -339,34 +339,38 @@
             <label><input type="checkbox"> I ran <code>/init</code> in a project and read the CLAUDE.md it wrote</label>
             <label><input type="checkbox"> I trimmed or added at least one line in CLAUDE.md using the "could Claude find this itself?" test</label>
           </div>
-          <div class="quiz-q" data-correct="a">
-            <p class="quiz-q__text">1 · You finished fixing the menu and now want to add a gallery. Best move?</p>
+          <fieldset class="quiz-q" data-correct="a">
+            <legend class="quiz-q__text">1 · You finished fixing the menu and now want to add a gallery. Best move?</legend>
             <label><input type="radio" name="q1" value="a"> <code>/clear</code>, then ask for the gallery in a fresh session</label>
             <label><input type="radio" name="q1" value="b"> Keep the same session going, so Claude remembers everything about the menu fix</label>
             <label><input type="radio" name="q1" value="c"> <code>/compact</code>, then ask for the gallery in the same session</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">New task, new session. Compact is for a thread you still need, and the menu thread is finished. Files stay on disk; only the chat memory resets, which keeps Claude sharp and your usage low.</p>
-          </div>
-          <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">2 · A friend's CLAUDE.md is 600 lines, including a description of the folder layout Claude sees the moment it opens the project. What is the best advice?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">2 · A friend's CLAUDE.md is 600 lines, including a description of the folder layout Claude sees the moment it opens the project. What is the best advice?</legend>
             <label><input type="radio" name="q2" value="a"> Keep all of it: more instructions always means better, more careful results</label>
             <label><input type="radio" name="q2" value="b"> Move it all into your first message of every session instead</label>
             <label><input type="radio" name="q2" value="c"> Cut what Claude can find by reading the project, and keep what it cannot see</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q2" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">CLAUDE.md loads into every session, so every line costs attention on every task. Keep preferences, decisions and how to check the work; drop what Claude would find itself.</p>
-          </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">3 · You are mid-task, the chat is getting long, and you still need the thread. Which fits best?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">3 · You are mid-task, the chat is getting long, and you still need the thread. Which fits best?</legend>
             <label><input type="radio" name="q3" value="a"> <code>/clear</code>, because it keeps a summary of the chat</label>
             <label><input type="radio" name="q3" value="b"> <code>/compact</code>, which summarizes the chat and keeps going</label>
             <label><input type="radio" name="q3" value="c"> Start a new session and hope it remembers</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q3" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Compact keeps the thread in short form. Clear wipes the conversation completely, so it is for when the task is done.</p>
-          </div>
-          <div class="quiz-q" data-correct="a">
-            <p class="quiz-q__text">4 · You ask Claude to research how a feature could work, and the reading is filling your session. What keeps your desk clean?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="a">
+            <legend class="quiz-q__text">4 · You ask Claude to research how a feature could work, and the reading is filling your session. What keeps your desk clean?</legend>
             <label><input type="radio" name="q4" value="a"> Have it write the findings to a short file, then clear and read only that file</label>
             <label><input type="radio" name="q4" value="b"> Ask it to keep all the research in the chat so nothing at all is lost</label>
             <label><input type="radio" name="q4" value="c"> Ask it to read the files again, more slowly and carefully this time</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q4" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">The findings are worth keeping; the reading is the clutter. A short RESEARCH.md keeps the first and drops the second.</p>
-          </div>
+          </fieldset>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 3</button>
             <span class="checkpoint__result"></span>
@@ -421,7 +425,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=7ec4e64d" defer></script>
+  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

@@ -403,34 +403,38 @@
           <h2>Search basics check</h2>
         </div>
         <div class="checkpoint__body">
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">1 · A site's home page title is just "Home". What is the problem?</p>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">1 · A site's home page title is just "Home". What is the problem?</legend>
             <label><input type="radio" name="q1" value="a"> Titles do not matter on small sites</label>
             <label><input type="radio" name="q1" value="b"> It tells a searcher and a crawler nothing about what the business does or where</label>
             <label><input type="radio" name="q1" value="c"> It is too long</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">A good title carries the service, the place and the name, in about 60 characters.</p>
-          </div>
-          <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">2 · The same page opens at both http:// and https:// and with and without www. What should happen?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">2 · The same page opens at both http:// and https:// and with and without www. What should happen?</legend>
             <label><input type="radio" name="q2" value="a"> Nothing, more addresses are better</label>
             <label><input type="radio" name="q2" value="b"> List every one of them in the sitemap, so Google sees them all</label>
             <label><input type="radio" name="q2" value="c"> Every extra address redirects to one true address</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q2" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">One copy of each page keeps search engines from splitting or doubting the site.</p>
-          </div>
-          <div class="quiz-q" data-correct="a">
-            <p class="quiz-q__text">3 · The page does not name a city. What do you do?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="a">
+            <legend class="quiz-q__text">3 · The page does not name a city. What do you do?</legend>
             <label><input type="radio" name="q3" value="a"> Ask the owner where they work, then put it in the title, copy and data</label>
             <label><input type="radio" name="q3" value="b"> Pick the biggest nearby city</label>
             <label><input type="radio" name="q3" value="c"> Use the town in the business's mailing address</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q3" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">A place word is a fact, and an unknown fact is a question for the owner. A mailing address can sit in a different town from where the work happens.</p>
-          </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">4 · What does Search Console give a business owner?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">4 · What does Search Console give a business owner?</legend>
             <label><input type="radio" name="q4" value="a"> A higher place in Google's results once it is set up</label>
             <label><input type="radio" name="q4" value="b"> What Google found, what is broken, and which searches brought people in</label>
             <label><input type="radio" name="q4" value="c"> A place to edit the Business Profile's hours and photos</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q4" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">It is a free dashboard. It reports, it does not promise.</p>
-          </div>
+          </fieldset>
           <div class="check-list">
             <label><input type="checkbox"> I read my chosen business's title and description in a search result</label>
             <label><input type="checkbox"> I opened its <code>/sitemap.xml</code> and noted what I saw</label>
@@ -492,7 +496,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=7ec4e64d" defer></script>
+  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

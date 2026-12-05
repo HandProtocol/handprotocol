@@ -795,6 +795,7 @@ export function renderRegistryJs(reg, sectionsByModule, homeUrls, baselines = {}
         title: m.title,
         url: moduleUrl(c, m),
         testOut: m.testOut === true,
+        ...(m.canNow ? { canNow: m.canNow } : {}),
         ...(m.scorecard ? { scorecard: true } : {}),
         video: m.video || null,
         ...(achievements[c.key] && achievements[c.key][m.key] ? { achievements: achievements[c.key][m.key] } : {}),

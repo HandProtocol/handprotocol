@@ -31,6 +31,7 @@ export const IN_ARTICLE = [
   /\n\s*<div class="section-tools" data-section-tools>[\s\S]*?\n\s*<\/div>/g,
   / data-label="[^"]*"/g,
   / class="term-table__head"/g,
+  /\s*<label class="quiz-q__unsure">[\s\S]*?<\/label>/g,
 ];
 const DESIGN_ROUND = [
   { what: 'head: boot script (no-js, signed-in), color-scheme, canonical, share tags',
@@ -88,6 +89,7 @@ export const DECLARED_DIFFERENCES = [
   ...DESIGN_ROUND,
   { what: 'renumbering: the welcome has no number, Module 1 to 8 have no leading zero, "eight modules"',
     transform: RENUMBER },
+  { what: 'round 4: each quiz item is a fieldset with a legend (undone by UNSHAPE) and has an "I\'m not sure" choice (stripped with the in-article controls)' },
   { what: 'second design round: fonts are self-hosted (the Google preconnects and stylesheet give way to one preload of Inter) and the logo loads at low priority',
     strip: /\n {2}<link rel="preconnect" href="https:\/\/fonts\.g[^\n]*|\n {2}<link href="https:\/\/fonts\.googleapis\.com[^\n]*|\n {2}<link rel="preload" href="\/learn\/fonts\/[^\n]*| fetchpriority="low"/g },
   { what: 'third design round: the skip bar, rail and lesson sit in one .lesson-body box, so the rail starts level with the first content under the title',
@@ -96,8 +98,14 @@ export const DECLARED_DIFFERENCES = [
     fix: [['<img src="/assets/logo.png" alt=""', '<img src="/learn/img/logo-60.webp" srcset="/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x" alt=""']] },
 ];
 
+// Round 4 (accessibility floor): every quiz item is a <fieldset> whose
+// <legend> is the question. Undone on the built side before comparing.
+export const UNSHAPE = (s) => s
+  .replace(/<fieldset class="quiz-q"/g, '<div class="quiz-q"').replace(/<\/fieldset>/g, '</div>')
+  .replace(/<legend class="quiz-q__text">([\s\S]*?)<\/legend>/g, '<p class="quiz-q__text">$1</p>');
+
 function comparable(html, applyFixes) {
-  let s = html;
+  let s = applyFixes ? html : UNSHAPE(html);
   for (const d of DECLARED_DIFFERENCES) if (d.strip) s = s.replace(d.strip, '');
   for (const d of DECLARED_DIFFERENCES) if (d.mask) s = s.replace(d.mask, '[masked]');
   s = norm(s).replace(/(\[masked\] ?)+/g, '[masked] ');
@@ -126,7 +134,7 @@ describe('round trip against the hand-written pages', () => {
     test(`${mod.key}: article body is unchanged`, () => {
       const before = legacy(rel);
       // Only the declared checkpoint id is added inside the article.
-      let built = sliceArticle(outputs.get(rel)).replace(CHECKPOINT_ID, '');
+      let built = UNSHAPE(sliceArticle(outputs.get(rel))).replace(CHECKPOINT_ID, '');
       for (const r of IN_ARTICLE) built = built.replace(r, '');
       assert.equal(norm(built), norm(RENUMBER(sliceArticle(before))));
       assert.equal((sliceArticle(outputs.get(rel)).match(CHECKPOINT_ID) || []).length, 1);

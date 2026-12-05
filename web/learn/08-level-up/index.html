@@ -217,13 +217,14 @@
             <label><input type="checkbox"> I reviewed my pinned sections (or confirmed my <a href="/learn/review/">review list</a> is empty)</label>
             <label><input type="checkbox"> I know my next project (even roughly)</label>
           </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">Last question. Six months from now, something you build breaks in a way you've never seen. What do you do?</p>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">Last question. Six months from now, something you build breaks in a way you've never seen. What do you do?</legend>
             <label><input type="radio" name="q1" value="a"> Accept that it was fun while it lasted</label>
             <label><input type="radio" name="q1" value="b"> Three-line bug report to Claude, screenshot attached, rewind to a checkpoint if needed — and ask a human if I'm still stuck</label>
             <label><input type="radio" name="q1" value="c"> Buy a new computer</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">That's a builder's answer. Congratulations, graduate. 🎓</p>
-          </div>
+          </fieldset>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Graduate 🎓</button>
             <span class="checkpoint__result"></span>
@@ -279,7 +280,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=7ec4e64d" defer></script>
+  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

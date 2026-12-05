@@ -15,7 +15,7 @@ import {
   baselinePath, captionsPath, captionsUrl, scorecardPath, achievementsPath, watchHref, TEST_OUT_MIN_QUESTIONS,
 } from './lib/registry.mjs';
 import { validateAchievements, achievementsForBrowser } from './lib/achievements.mjs';
-import { parseFragment, markCheckpoint, quizCountsByDoor, tagDoors } from './lib/fragment.mjs';
+import { parseFragment, markCheckpoint, quizCountsByDoor, tagDoors, shapeQuizzes, reviewItems } from './lib/fragment.mjs';
 import { validateBaseline, baselineForBrowser, withQuestionCount } from './lib/baseline.mjs';
 import { validateScorecard, scorecardForBrowser, fillScorecard, SCORECARD_SLOT } from './lib/scorecard.mjs';
 import { parseVtt, transcriptParagraphs } from './lib/vtt.mjs';
@@ -132,9 +132,15 @@ export function buildOutputs(root = ROOT, registry = null) {
   const baselines = {};
   const scorecards = {};
   const achievements = {};
+  const reviewBanks = {};
 
   for (const course of builtCourses(reg)) {
     const ids = new Map();
+    // data-verify keys (checked once the achievements are read) and the
+    // course's review bank (items tagged data-review or data-section).
+    const verifies = [];
+    const bank = [];
+    reviewBanks[course.key] = bank;
     const known = new Set(['home.html']);
     const doorKeys = (course.doors || []).map((d) => d.key);
     // The scorecard comes first: a module page needs it to be built.
@@ -223,7 +229,9 @@ export function buildOutputs(root = ROOT, registry = null) {
           };
         }
       }
-      let page = parsed.errors.length ? html : numberCompleteButton(markCheckpoint(html), course.modules.indexOf(mod));
+      verifies.push(...parsed.checkpoint.verifies.filter(Boolean).map((key) => ({ rel, key })));
+      if (!parsed.errors.length) bank.push(...reviewItems(html, mod.key));
+      let page = parsed.errors.length ? html : numberCompleteButton(markCheckpoint(shapeQuizzes(html)), course.modules.indexOf(mod));
       if (doorKeys.length) page = tagDoors(page);
       if (mod.scorecard && scorecardDef) page = fillScorecard(page, scorecardDef);
       // The scorecard form is in the page; only the scoring needs the script.
@@ -272,6 +280,11 @@ export function buildOutputs(root = ROOT, registry = null) {
         if (!problems.length) achievements[course.key] = achievementsForBrowser(resolved, course);
       }
     }
+    // A box ticked by the learner's agent names an achievement of this course.
+    const achKeys = new Set(Object.values(achievements[course.key] || {}).flat().map((a) => a.key));
+    for (const v of verifies) {
+      if (!achKeys.has(v.key)) errors.push(`${v.rel}: data-verify="${v.key}" is not an achievement of ${course.key} (${achRel})`);
+    }
     const dir = path.join(root, 'learn/content', course.key);
     if (fs.existsSync(dir)) {
       for (const f of fs.readdirSync(dir)) {
@@ -316,6 +329,11 @@ export function buildOutputs(root = ROOT, registry = null) {
     'registry.js': stamp(registryJs),
   };
   outputs.set(`${OUT_DIR}/learn-core.js`, core);
+  // The review bank each course page fetches for review rounds, review items
+  // in a checkpoint, and "Quiz me on my pins".
+  for (const course of builtCourses(reg)) {
+    outputs.set(`${OUT_DIR}/review/${course.key}.json`, `${JSON.stringify({ course: course.key, items: reviewBanks[course.key] || [] })}\n`);
+  }
   outputs.set(`${OUT_DIR}/registry.js`, registryJs);
 
   for (const course of builtCourses(reg)) {

@@ -310,34 +310,38 @@
             <label><input type="checkbox"> I found where to see running helpers (Background tasks pane or <code>/tasks</code>)</label>
             <label><input type="checkbox"> I told every helper to be read-only and how long its report may be</label>
           </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">1 · Why use a subagent for a big reading job?</p>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">1 · Why use a subagent for a big reading job?</legend>
             <label><input type="radio" name="q1" value="a"> It always gets the answer right, so you can skip checking its work</label>
             <label><input type="radio" name="q1" value="b"> Its reading happens on its own desk; only a summary reaches yours</label>
             <label><input type="radio" name="q1" value="c"> It can open files that your main session is not allowed to read</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">The main benefit is a clean session, not a perfect result or extra access. A helper can still be wrong, which is why you ask for a short report and check it.</p>
-          </div>
-          <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">2 · Which jobs fit "run side by side"?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">2 · Which jobs fit "run side by side"?</legend>
             <label><input type="radio" name="q2" value="a"> Step two needs the answer from step one before it can begin</label>
             <label><input type="radio" name="q2" value="b"> Two helpers editing the same file at once, to finish sooner</label>
             <label><input type="radio" name="q2" value="c"> Independent checks, like wording, phone layout, and links</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q2" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">If one job needs the other's result, run them in order. Two helpers editing one file can clash. Independent jobs can share the clock.</p>
-          </div>
-          <div class="quiz-q" data-correct="a">
-            <p class="quiz-q__text">3 · A friend says helpers are free because they have their own desk. What's the catch?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="a">
+            <legend class="quiz-q__text">3 · A friend says helpers are free because they have their own desk. What's the catch?</legend>
             <label><input type="radio" name="q3" value="a"> They still count toward your plan's usage limits</label>
             <label><input type="radio" name="q3" value="b"> They fill your own context desk faster than reading yourself would</label>
             <label><input type="radio" name="q3" value="c"> They can only run while you are in Plan mode</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q3" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Separate desks keep your session clean, but each helper still does real work that counts against your allowance.</p>
-          </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">4 · Which request is best to hand to a helper?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">4 · Which request is best to hand to a helper?</legend>
             <label><input type="radio" name="q4" value="a"> "What does the /compact command do?" (a tiny question you could just ask)</label>
             <label><input type="radio" name="q4" value="b"> "Check all my pages for matching contact details and report in under 10 lines"</label>
             <label><input type="radio" name="q4" value="c"> "Change one button's color while I watch every detail of the change"</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q4" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">A helper suits a read-heavy job with a short report. A tiny question is quicker in the chat (or with /btw), and a change you want to watch belongs in your main session.</p>
-          </div>
+          </fieldset>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 8</button>
             <span class="checkpoint__result"></span>
@@ -392,7 +396,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=7ec4e64d" defer></script>
+  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

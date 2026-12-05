@@ -612,48 +612,54 @@
             <label><input type="checkbox"> I answered the five questions for one tool, or wrote down which ones I need help with</label>
             <label><input type="checkbox"> I ran a model on my own computer with the internet off, or looked up my memory and know what size it could run</label>
           </div>
-          <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">1 · You turn off the setting that lets your chats be used for training. What is true now?</p>
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">1 · You turn off the setting that lets your chats be used for training. What is true now?</legend>
             <label><input type="radio" name="q1" value="a"> Nothing you type is stored anywhere any more</label>
             <label><input type="radio" name="q1" value="b"> Your old chats are removed from models that were already trained</label>
             <label><input type="radio" name="q1" value="c"> New chats are not used for training, but they are still kept for a while</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Turning training off stops future training use and shortens how long chats are kept (about 30 days). It does not stop storage, and it cannot take data back out of a model already trained.</p>
-          </div>
-          <div class="quiz-q" data-correct="a">
-            <p class="quiz-q__text">2 · Claude uses a connected document tool to read your files. Who now has your data?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="a">
+            <legend class="quiz-q__text">2 · Claude uses a connected document tool to read your files. Who now has your data?</legend>
             <label><input type="radio" name="q2" value="a"> Anthropic and the company that runs the document tool, each under its own terms</label>
             <label><input type="radio" name="q2" value="b"> Only Anthropic, because Claude made the request</label>
             <label><input type="radio" name="q2" value="c"> Nobody new: connectors only read, they never send</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q2" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">A connector brings a second company into the picture. It receives the data directly and handles it under its own privacy policy.</p>
-          </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">3 · A dental office on a personal plan wants Claude to tidy up patient notes. What is the right first step?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">3 · A dental office on a personal plan wants Claude to tidy up patient notes. What is the right first step?</legend>
             <label><input type="radio" name="q3" value="a"> Turn training off; then patient notes are fine to paste</label>
             <label><input type="radio" name="q3" value="b"> Keep patient notes out until they have a business associate agreement, on a service and plan that offers one</label>
             <label><input type="radio" name="q3" value="c"> Nothing: HIPAA only applies to hospitals</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q3" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Dentists are among the providers HIPAA covers. A cloud service that handles patient information for them needs a signed BAA first, and Anthropic offers one only on certain business services, not personal plans.</p>
-          </div>
-          <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">4 · A local model will not load: the app says there is not enough memory. What helps?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">4 · A local model will not load: the app says there is not enough memory. What helps?</legend>
             <label><input type="radio" name="q4" value="a"> A computer with more processor cores</label>
             <label><input type="radio" name="q4" value="b"> A faster internet connection</label>
             <label><input type="radio" name="q4" value="c"> A smaller model, or a more shortened (quantized) version of the same one</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q4" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">The whole model has to fit in memory. Cores and internet speed do not change that; a smaller or more quantized model needs less memory.</p>
-          </div>
-          <div class="quiz-q" data-correct="a">
-            <p class="quiz-q__text">5 · A model running on your own laptop drafts a reply to a customer. What is true about it?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="a">
+            <legend class="quiz-q__text">5 · A model running on your own laptop drafts a reply to a customer. What is true about it?</legend>
             <label><input type="radio" name="q5" value="a"> It stayed private, but it can still be wrong, so you check it</label>
             <label><input type="radio" name="q5" value="b"> It runs on your machine, so it makes no mistakes</label>
             <label><input type="radio" name="q5" value="c"> It is private only if you also turn off the training setting</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q5" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Local means private, not correct. Models small enough for a laptop make more mistakes than the leading cloud models, and there is no training setting because nothing is sent.</p>
-          </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">6 · Your usage was much higher than usual this week. You kept one Claude Code session open all week for every task. Why does that matter?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">6 · Your usage was much higher than usual this week. You kept one Claude Code session open all week for every task. Why does that matter?</legend>
             <label><input type="radio" name="q6" value="a"> It does not: you pay only for your newest message</label>
             <label><input type="radio" name="q6" value="b"> Each request carries the whole conversation, so a long session costs more every time</label>
             <label><input type="radio" name="q6" value="c"> Sessions left open are billed by the hour</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q6" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Claude sends the conversation so far with each request. Use /clear between unrelated tasks.</p>
-          </div>
+          </fieldset>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 5</button>
             <span class="checkpoint__result"></span>
@@ -708,7 +714,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=7ec4e64d" defer></script>
+  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

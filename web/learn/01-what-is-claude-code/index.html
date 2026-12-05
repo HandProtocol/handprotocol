@@ -236,27 +236,30 @@
           <p>Wrong answers just highlight what to reread. Retry as often as you like.</p>
         </div>
         <div class="checkpoint__body">
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">1 · What's the big difference between chatbot Claude and Claude Code?</p>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">1 · What's the big difference between chatbot Claude and Claude Code?</legend>
             <label><input type="radio" name="q1" value="a"> Claude Code is smarter</label>
             <label><input type="radio" name="q1" value="b"> Claude Code can actually create and change files and run programs on your computer</label>
             <label><input type="radio" name="q1" value="c"> Claude Code is free and the chatbot isn't</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Same brain, different hands: Claude Code acts on your computer instead of only chatting.</p>
-          </div>
-          <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">2 · Claude Code wants to edit one of your files. What happens by default?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">2 · Claude Code wants to edit one of your files. What happens by default?</legend>
             <label><input type="radio" name="q2" value="a"> It edits the file immediately — that's the point</label>
             <label><input type="radio" name="q2" value="b"> It refuses — AIs can't edit files</label>
             <label><input type="radio" name="q2" value="c"> It pauses and shows you the exact change; nothing happens until you accept</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q2" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Default (Manual) mode shows a diff and waits for your Accept. You stay in charge.</p>
-          </div>
-          <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">3 · Claude says "Done!" — what's the healthy habit?</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">3 · Claude says "Done!" — what's the healthy habit?</legend>
             <label><input type="radio" name="q3" value="a"> Trust it; checking would be rude</label>
             <label><input type="radio" name="q3" value="b"> Look at the actual result — it's fast, talented, and occasionally confidently wrong</label>
             <label><input type="radio" name="q3" value="c"> Delete everything and start over just in case</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q3" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Trust, then verify. Looking at results is the single habit that separates people who thrive with AI tools.</p>
-          </div>
+          </fieldset>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Check my answers</button>
             <span class="checkpoint__result"></span>
@@ -312,7 +315,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=7ec4e64d" defer></script>
+  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

@@ -270,13 +270,14 @@
             <label><input type="checkbox"> I made a <code>claude-practice</code> folder and selected it</label>
             <label><input type="checkbox"> Claude answered my hello message</label>
           </div>
-          <div class="quiz-q" data-correct="a">
-            <p class="quiz-q__text">Bonus check: what does <strong>Manual</strong> mode mean?</p>
+          <fieldset class="quiz-q" data-correct="a">
+            <legend class="quiz-q__text">Bonus check: what does <strong>Manual</strong> mode mean?</legend>
             <label><input type="radio" name="q1" value="a"> Claude asks my permission before every file change or command</label>
             <label><input type="radio" name="q1" value="b"> I have to write the code manually</label>
             <label><input type="radio" name="q1" value="c"> Claude is offline</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Manual = maximum training wheels: see everything, approve everything. Exactly right for now.</p>
-          </div>
+          </fieldset>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 2</button>
             <span class="checkpoint__result"></span>
@@ -332,7 +333,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=7ec4e64d" defer></script>
+  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

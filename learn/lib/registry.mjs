@@ -15,7 +15,7 @@ export const DOOR_KEY_RE = /^[a-z][a-z0-9-]{0,30}$/;
 export const COURSE_STATUSES = ['live', 'draft', 'retired'];
 const COURSE_TEXT = ['key', 'slug', 'title', 'short', 'summary', 'final', 'mapTagline'];
 const MODULE_TEXT = ['key', 'title', 'desc', 'summary', 'minutesLabel', 'tagline'];
-const MODULE_OPTIONAL_TEXT = ['stuckIntro', 'stuckDone'];
+const MODULE_OPTIONAL_TEXT = ['stuckIntro', 'stuckDone', 'canNow'];
 // A video id names <media.base><course>/<id>.mp4 (and .jpg for the poster).
 export const VIDEO_ID_RE = /^[a-z0-9][a-z0-9-]{0,60}$/;
 // Test-out ("Jump to the checkpoint") needs a real quiz: a checklist alone is

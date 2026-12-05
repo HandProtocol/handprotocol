@@ -1274,7 +1274,8 @@ function finalQuizPassed(course, lesson, checkpoint) {
   return questions.every((q) => {
     const given = Object.prototype.hasOwnProperty.call(quiz, q.id) ? quiz[q.id] : null;
     if (given == null || given === '') return !!q.door;
-    return String(given) === String(q.correct);
+    // One rule with the page and the agent endpoint (typed answers, "I'm not sure").
+    return core.gradeAnswer(q, given);
   });
 }
 
