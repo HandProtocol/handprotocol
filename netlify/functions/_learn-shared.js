@@ -184,6 +184,8 @@ const LIMITS = {
   // Telegram alert an hour (coachAlert, inside the site alert budget).
   coachWrongAll: ['learn:coach:wrong-all', 60 * MINUTE, 100],
   coachAlert: ['learn:coach:alert', 60 * MINUTE, 1],
+  // The "Gone quiet" digest line: one a day for the whole site.
+  quietDigest: ['learn:quiet:digest', 24 * 60 * MINUTE, 1],
   // A coach sign-out, keyed on the sign-in time every token from that
   // password sign-in carries: those tokens stop working on any device.
   coachSignedOut: ['learn:coach:signed-out', COACH_TOKEN_WINDOW_SECONDS, 1],
@@ -828,7 +830,7 @@ async function loadState(learnerId, ctx) {
     ]);
     return { progress: progress || [], pins: pins || [] };
   }
-  const [progress, pins, enrollments, achievements] = await Promise.all([
+  const [progress, pins, enrollments, achievements, stuckOpen] = await Promise.all([
     sb(
       `/course_progress?learner_id=eq.${learnerId}` +
         `&select=course_key,lesson_key,status,checkpoint,updated_at`
@@ -837,11 +839,15 @@ async function loadState(learnerId, ctx) {
       `/course_pins?learner_id=eq.${learnerId}` +
         `&select=course_key,lesson_key,anchor,title,note,created_at,resolved_at&order=created_at.asc`
     ),
-    sb(
-      `/course_enrollments?learner_id=eq.${learnerId}` +
-        `&select=course_key,door,baseline,baseline_at,started_at,graduated_at`
-    ),
+    without067('enrollment intent, plan and review',
+      () => sb(`/course_enrollments?learner_id=eq.${learnerId}&select=${ENROLL_FIELDS},${ENROLL_FIELDS_067}`),
+      null
+    ).then((rows) => rows || sb(`/course_enrollments?learner_id=eq.${learnerId}&select=${ENROLL_FIELDS}`)),
     loadAchievements(learnerId),
+    without067('open stuck requests', () => sb(
+      `/course_stuck?learner_id=eq.${learnerId}&resolved_at=is.null` +
+        '&select=id,course_key,lesson_key,section,reason,created_at,first_response_at&order=created_at.desc&limit=20'
+    ), []),
   ]);
   const byCourse = {};
   for (const e of enrollments || []) {
@@ -851,9 +857,25 @@ async function loadState(learnerId, ctx) {
       baseline_at: e.baseline_at,
       started_at: e.started_at,
       graduated_at: e.graduated_at,
+      intent: e.intent === undefined ? null : e.intent,
+      plan: e.plan === undefined ? null : e.plan,
+      review: e.review ? core.normalizeReview(e.review) : null,
     };
   }
-  return { progress: progress || [], pins: pins || [], enrollments: byCourse, achievements };
+  return {
+    progress: progress || [], pins: pins || [], enrollments: byCourse, achievements,
+    stuck: stuckOpen || [], stuck_response: stuckResponseText(),
+  };
+}
+
+const ENROLL_FIELDS = 'course_key,door,baseline,baseline_at,started_at,graduated_at';
+const ENROLL_FIELDS_067 = 'intent,plan,review';
+const STUCK_RESPONSE_DEFAULT = 'A person from HAND usually answers within one working day';
+
+// The one line every "I'm stuck" form shows about when a person answers.
+function stuckResponseText() {
+  const v = clip(env('LEARN_STUCK_RESPONSE_TEXT'), 200);
+  return v || STUCK_RESPONSE_DEFAULT;
 }
 
 // Things the learner did for real (migration 066), every course, oldest first.
@@ -906,14 +928,35 @@ function missingMigration(err) {
   return missingMigrationOf(err) === '064';
 }
 
-// Which migration a failure points at: '064', '066' or null.
+// Which migration a failure points at: '064', '066', '067' or null.
 function missingMigrationOf(err) {
   const msg = String((err && err.message) || '');
+  if (missing067(err)) return '067';
   if (/course_agent_tokens|course_achievements/.test(msg) &&
       (err.status === 404 || /PGRST205|42P01|does not exist|schema cache/.test(msg))) {
     return '066';
   }
   return missing064(msg, err) ? '064' : null;
+}
+
+// Migration 067 (round 4): the new enrollment columns or the stuck and
+// follow-up tables. Code that uses them catches this and goes on without.
+function missing067(err) {
+  const msg = String((err && err.message) || '');
+  if (/course_stuck|course_followups/.test(msg) && (err.status === 404 || /PGRST205|42P01|does not exist|schema cache/.test(msg))) return true;
+  return /course_enrollments/.test(msg) && /\b(intent|plan|review)\b/.test(msg) && /PGRST204|42703|does not exist|schema cache/.test(msg);
+}
+
+// Runs fn; when migration 067 is missing, warns once per call site and
+// returns `fallback` instead of failing the request.
+async function without067(what, fn, fallback) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (!missing067(err)) throw err;
+    console.warn(`learn-api: migration 067 is not applied; ${what} skipped. Apply command/supabase/migrations/067_course_round4.sql.`);
+    return fallback;
+  }
 }
 
 function missing064(msg, err) {
@@ -1169,6 +1212,7 @@ async function actionLogin(body, ip, ctx) {
 // active learner signed in.
 async function actionMe(learner, ctx) {
   await touchLastSeen(learner.id);
+  await quietDigest();
   const state = await loadState(learner.id, ctx);
   // v2 only: an old tab's answer keeps exactly its old keys.
   return json(200, ctx.v2
@@ -1362,7 +1406,12 @@ async function actionStuck(learner, body, ctx) {
   const course = ctx.course;
   const lesson = String(body.lesson || '');
   if (!course.lessons[lesson]) return json(400, { error: 'Unknown lesson.' });
-  const note = clip(body.note, 2000);
+  // Round 4 form: what they were doing, what happened (both asked for),
+  // what they tried ("nothing" for "Nothing yet"), a reason tag, and the
+  // section in view and last answer the page attaches. An old tab sends a
+  // note only; both are kept.
+  const form = stuckForm(body);
+  const note = clip(body.note, 2000) || form.text;
 
   // Merge the note into the saved checkpoint (answers stay) and leave a
   // complete module complete, so a later pass never re-sends "Completed".
@@ -1402,8 +1451,18 @@ async function actionStuck(learner, body, ctx) {
     (await alertAllowed(LIMITS.stuckLearner, `learner:${learner.id}`, true));
   const alerted = perLearner && (await alertSlot('stuck', { reserveKey: stuckReserveKey(learner) }));
   const detail = note ? { note } : {};
+  if (form.reason) detail.reason = form.reason;
   if (!alerted) detail.alert = 'held';
   await logEvent(learner.id, course.key, lesson, 'stuck', Object.keys(detail).length ? detail : null);
+  const stuckRow = await without067('the stuck request row', () => sb('/course_stuck', {
+    method: 'POST',
+    prefer: 'return=representation',
+    body: {
+      learner_id: learner.id, course_key: course.key, lesson_key: lesson,
+      section: form.section, reason: form.reason, doing: form.doing || null, happened: form.happened || null,
+      tried: form.tried || null, last_answer: form.lastAnswer || null,
+    },
+  }), null);
   // Held by the learner's own limits: a person already has it, no summary.
   if (perLearner) await deliverAlert(alerted, 'alerts', {
     title: '🆘 Course learner is stuck',
@@ -1411,8 +1470,11 @@ async function actionStuck(learner, body, ctx) {
       `${escapeHtml(learner.name)} · ${escapeHtml(learner.email)}`,
       `Course: ${escapeHtml(course.title)}`,
       `Lesson: ${escapeHtml(course.lessons[lesson])}`,
+      ...(form.reason ? [`Reason: ${escapeHtml(STUCK_REASON_TEXT[form.reason])}`] : []),
+      ...(form.section ? [`Section: ${escapeHtml(form.section)}`] : []),
       note ? `“${escapeHtml(note.slice(0, 400))}”` : '(no note left)',
-      'They were told a human will reach out.',
+      ...(form.tried ? [`Tried: ${escapeHtml(form.tried === core.STUCK_TRIED_NOTHING ? 'nothing yet' : form.tried.slice(0, 200))}`] : []),
+      'They were told a human will reach out. Reply with the next step to try.',
     ],
   });
 
@@ -1423,8 +1485,76 @@ async function actionStuck(learner, body, ctx) {
   // this learner within the hour, 'busy' when Learn's site-wide alert budget
   // is spent (the note waits on the coach view).
   return json(200, ctx.v2
-    ? { ok: true, alerted, ...(alerted ? {} : { held: perLearner ? 'busy' : 'recent' }), ...state }
+    ? {
+      ok: true, alerted, ...(alerted ? {} : { held: perLearner ? 'busy' : 'recent' }),
+      ...(stuckRow && stuckRow[0] ? { stuck_id: stuckRow[0].id } : {}), ...state,
+    }
     : { ok: true, ...state });
+}
+
+const STUCK_REASON_TEXT = { setup: 'Setup', account: 'Account', lesson: 'Lesson unclear', agent: 'Agent did something odd', other: 'Other' };
+
+// The round 4 stuck form, cleaned: unknown reasons and unsafe anchors dropped.
+function stuckForm(body) {
+  const reason = core.STUCK_REASONS.includes(body.reason) ? body.reason : null;
+  const section = typeof body.section === 'string' && ANCHOR_RE.test(body.section) ? body.section : null;
+  const doing = clip(body.doing, 1000);
+  const happened = clip(body.happened, 2000);
+  const tried = body.tried === core.STUCK_TRIED_NOTHING ? core.STUCK_TRIED_NOTHING : clip(body.tried, 1000);
+  const lastAnswer = clip(body.last_answer, 200);
+  const parts = [];
+  if (doing) parts.push(`Trying to: ${doing}`);
+  if (happened) parts.push(`What happened: ${happened}`);
+  return { reason, section, doing, happened, tried, lastAnswer, text: clip(parts.join('\n'), 2000) };
+}
+
+// "I figured it out": closes this learner's open stuck requests in the
+// course (all of them: one answer is enough), logs it for the coach view,
+// and moves a stuck module back to in progress. No alert goes out.
+async function actionFiguredOut(learner, body, ctx) {
+  const overBudget = await writeBudget(learner);
+  if (overBudget) return overBudget;
+  const course = ctx.course;
+  const lesson = String(body.lesson || '');
+  if (!course.lessons[lesson]) return json(400, { error: 'Unknown lesson.' });
+  const now = new Date().toISOString();
+  await without067('closing stuck requests', () => sb(
+    `/course_stuck?learner_id=eq.${learner.id}&course_key=eq.${course.key}&resolved_at=is.null`,
+    { method: 'PATCH', prefer: 'return=minimal', body: { resolved_at: now, resolved_by: 'learner' } }
+  ), null);
+  const prev = await loadProgressRow(learner.id, course.key, lesson);
+  if (prev && prev.status === 'stuck') {
+    await sb(`/course_progress?learner_id=eq.${learner.id}&course_key=eq.${course.key}&lesson_key=eq.${lesson}`, {
+      method: 'PATCH', prefer: 'return=minimal', body: { status: 'in_progress', updated_at: now },
+    });
+  }
+  await logEvent(learner.id, course.key, lesson, 'figured_out', null);
+  await touchLastSeen(learner.id);
+  const state = await loadState(learner.id, ctx);
+  return json(200, { ok: true, ...state });
+}
+
+// Spaced review rounds (core.js normalizeReview shape), merged with what the
+// account holds so two devices never undo each other. Without migration 067
+// the round stays on the device: { ok, saved: false }.
+async function actionReview(learner, body, ctx) {
+  const overBudget = await writeBudget(learner);
+  if (overBudget) return overBudget;
+  const course = ctx.course;
+  const given = core.normalizeReview(body.review);
+  if (core.jsonbBytes(given) > 8192) return json(400, { error: 'Review data is too large.' });
+  const saved = await without067('review rounds', async () => {
+    const rows = await sb(`/course_enrollments?learner_id=eq.${learner.id}&course_key=eq.${course.key}&select=review`);
+    const merged = core.mergeReview(rows && rows[0] ? rows[0].review : null, given);
+    if (core.jsonbBytes(merged) > 8192) return false;
+    await upsertEnrollment(learner.id, course.key, { review: merged, updated_at: new Date().toISOString() });
+    return true;
+  }, false);
+  if (saved && body.round && Number.isInteger(body.round.right) && Number.isInteger(body.round.total)) {
+    await logEvent(learner.id, course.key, null, 'review', { right: Math.max(0, Math.min(50, body.round.right)), total: Math.max(0, Math.min(50, body.round.total)) });
+  }
+  const state = await loadState(learner.id, ctx);
+  return json(200, { ok: true, saved, ...state });
 }
 
 async function actionPin(learner, body, ctx) {
@@ -1506,10 +1636,22 @@ async function actionEnroll(learner, body, ctx) {
   const door = parseDoor(body.door, course);
   if (!door.ok) return json(400, { error: 'Unknown door.' });
 
+  // Round 4: what they plan (intent) and "When will you do this?" (plan, in
+  // their words; "" clears it). Unknown intents are refused.
+  if (body.intent != null && !core.INTENTS.includes(body.intent)) return json(400, { error: 'Unknown intent.' });
+  const extra = {};
+  if (body.intent != null) extra.intent = body.intent;
+  if (body.plan != null) extra.plan = cleanName(clip(body.plan, core.PLAN_MAX)) || null;
+
   const prev = await loadEnrollment(learner.id, course.key);
   const fields = { updated_at: new Date().toISOString() };
   if (door.door) fields.door = door.door;
-  await upsertEnrollment(learner.id, course.key, fields);
+  if (Object.keys(extra).length) {
+    await without067('enrollment intent and plan', () => upsertEnrollment(learner.id, course.key, { ...fields, ...extra }), 'missing')
+      .then((r) => (r === 'missing' ? upsertEnrollment(learner.id, course.key, fields) : r));
+  } else {
+    await upsertEnrollment(learner.id, course.key, fields);
+  }
   await touchLastSeen(learner.id);
 
   const doorChanged = !!(prev && door.door && door.door !== prev.door);
@@ -1695,38 +1837,47 @@ function coachCheckpoint(cp) {
 // time, newest first; `more` says another page follows), their progress,
 // open pins and things done for real in that course, and on the first page
 // the latest events. { password } or { coach_token }, course, page.
-async function actionCoach(body, ip, ctx) {
+// The coach's password or coach token checked: { expected, signedInAt } or
+// { refused: <response> }.
+async function coachAuth(body, ip) {
   const expected = env('LEARN_COACH_PASSWORD');
   if (!expected) {
-    return json(503, {
+    return { refused: json(503, {
       error: 'Coach dashboard is not configured yet.',
       code: 'coach_not_configured',
-    });
+    }) };
   }
   warnShortCoachPassword(expected);
   let signedInAt = verifyCoachToken(body.coach_token, expected);
   if (signedInAt !== null && (await coachSignedOut(signedInAt))) {
-    return json(401, { error: 'Please sign in again.' });
+    return { refused: json(401, { error: 'Please sign in again.' }) };
   }
   if (signedInAt === null) {
     // Fail closed: no counter, no password guessing. Per network; the
     // site-wide count of wrong ones raises an alert, never a lockout.
     const limited = await limit(LIMITS.coachIp, `ip:${coarseNetworkOf(ip)}`, false);
-    if (limited) return limited;
+    if (limited) return { refused: limited };
     if (!constantTimeEqual(String(body.password || ''), expected)) {
       await coachWrong();
-      return json(401, { error: body.coach_token ? 'Please sign in again.' : 'Wrong password.' });
+      return { refused: json(401, { error: body.coach_token ? 'Please sign in again.' : 'Wrong password.' }) };
     }
     signedInAt = undefined;
   }
+  return { expected, signedInAt };
+}
+
+async function actionCoach(body, ip, ctx) {
+  const auth = await coachAuth(body, ip);
+  if (auth.refused) return auth.refused;
+  const { expected, signedInAt } = auth;
 
   const course = ctx.course;
   const page = Number.isInteger(body.page) && body.page >= 0 && body.page < 1000 ? body.page : 0;
-  const listed = (await sb(
-    `/course_enrollments?course_key=eq.${course.key}` +
-      '&select=learner_id,course_key,door,baseline,baseline_at,started_at,graduated_at' +
-      `&order=started_at.desc,learner_id.asc&limit=${COACH_PAGE + 1}&offset=${page * COACH_PAGE}`
-  )) || [];
+  const listPath = (extra) => `/course_enrollments?course_key=eq.${course.key}` +
+    `&select=learner_id,course_key,door,baseline,baseline_at,started_at,graduated_at${extra}` +
+    `&order=started_at.desc,learner_id.asc&limit=${COACH_PAGE + 1}&offset=${page * COACH_PAGE}`;
+  const listed = (await without067('intent and plan on the coach view', () => sb(listPath(',intent,plan')), null)
+    .then((rows) => rows || sb(listPath('')))) || [];
   const more = listed.length > COACH_PAGE;
   const enrollments = listed.slice(0, COACH_PAGE).map((e) => ({
     ...e,
@@ -1741,7 +1892,7 @@ async function actionCoach(body, ip, ctx) {
   // unfiltered event feed; a request naming a course gets that course's events.
   const eventFilter = body.course == null ? '' : `course_key=eq.${course.key}&`;
   const none = Promise.resolve([]);
-  const [learners, progress, pins, events, achievements] = await Promise.all([
+  const [learners, progress, pins, events, achievements, stuck, followups] = await Promise.all([
     ids.length ? sb(`/course_learners?id=${inIds}&select=id,name,email,mode,created_at,last_seen_at,graduated_at`) : none,
     ids.length ? sbAll(
       `/course_progress?course_key=eq.${course.key}&learner_id=${inIds}` +
@@ -1764,7 +1915,21 @@ async function actionCoach(body, ip, ctx) {
         '&order=created_at.desc,learner_id.asc,achievement_key.asc',
       COACH_PAGE * 50
     ) : none,
+    ids.length ? without067('stuck requests on the coach view', () => sbAll(
+      `/course_stuck?course_key=eq.${course.key}&learner_id=${inIds}` +
+        '&select=id,learner_id,lesson_key,section,reason,doing,happened,tried,last_answer,created_at,first_response_at,resolved_at,resolved_by' +
+        '&order=created_at.desc,id.asc',
+      COACH_PAGE * 20
+    ), []) : none,
+    ids.length ? without067('follow-up notes', () => sbAll(
+      `/course_followups?course_key=eq.${course.key}&learner_id=${inIds}` +
+        '&select=learner_id,kind,created_at&order=created_at.desc,learner_id.asc',
+      COACH_PAGE * 20
+    ), []) : none,
   ]);
+  const followRows = followups || [];
+  const stuckRows = stuck || [];
+  const insight = coachInsight({ enrollments, learners: learners || [], progress: progress || [], stuck: stuckRows, followups: followRows });
   return json(200, {
     // Kept for a coach tab still running the old client (lesson key -> title).
     lessons: course.lessons,
@@ -1776,10 +1941,131 @@ async function actionCoach(body, ip, ctx) {
     pins: pins || [],
     events: events || [],
     achievements: achievements || [],
+    stuck: stuckRows,
+    followups: followRows,
+    quiet: insight.quiet,
+    measure: insight.measure,
+    stuck_response: stuckResponseText(),
     page,
     more,
     coach_token: signCoachToken(expected, signedInAt),
   });
+}
+
+// "Gone quiet" and the round 4 measures, over one coach page of learners.
+//   quiet    [{ learner_id, reason: 'stuck' | 'paused', last_seen_at, reached_out_at }]
+//   measure  { intent: { finish, looking, one_part, finish_graduated },
+//              stuck: { open, resolved, first_response_min, figured_out_min },
+//              reasons: { <lesson>: { <reason>: n } } }
+function coachInsight({ enrollments, learners, progress, stuck, followups }, now = Date.now()) {
+  const lastFollow = {};
+  for (const f of followups) if (!lastFollow[f.learner_id] || f.created_at > lastFollow[f.learner_id]) lastFollow[f.learner_id] = f.created_at;
+  const quiet = [];
+  for (const l of learners) {
+    const mine = progress.filter((p) => p.learner_id === l.id);
+    const enr = enrollments.find((e) => e.learner_id === l.id) || {};
+    const openRow = stuck.find((x) => x.learner_id === l.id && !x.resolved_at);
+    const stuckProgress = mine.find((p) => p.status === 'stuck');
+    const stuckOpenAt = openRow ? openRow.created_at : stuckProgress ? stuckProgress.updated_at : null;
+    const reason = core.quietReason({
+      stuckOpenAt,
+      lastActivity: l.last_seen_at,
+      midModule: mine.some((p) => p.status === 'in_progress'),
+      graduated: !!enr.graduated_at,
+    }, now);
+    if (reason) quiet.push({ learner_id: l.id, reason, last_seen_at: l.last_seen_at, reached_out_at: lastFollow[l.id] || null });
+  }
+  const intent = { finish: 0, looking: 0, one_part: 0, finish_graduated: 0 };
+  for (const e of enrollments) {
+    if (intent[e.intent] === undefined) continue;
+    intent[e.intent]++;
+    if (e.intent === 'finish' && e.graduated_at) intent.finish_graduated++;
+  }
+  const minutes = (a, b) => (Date.parse(b) - Date.parse(a)) / 60000;
+  const reasons = {};
+  for (const x of stuck) {
+    const r = x.reason || 'untagged';
+    reasons[x.lesson_key] = reasons[x.lesson_key] || {};
+    reasons[x.lesson_key][r] = (reasons[x.lesson_key][r] || 0) + 1;
+  }
+  const measure = {
+    intent,
+    stuck: {
+      open: stuck.filter((x) => !x.resolved_at).length,
+      resolved: stuck.filter((x) => x.resolved_at).length,
+      first_response_min: core.median(stuck.filter((x) => x.first_response_at).map((x) => minutes(x.created_at, x.first_response_at))),
+      figured_out_min: core.median(stuck.filter((x) => x.resolved_by === 'learner').map((x) => minutes(x.created_at, x.resolved_at))),
+    },
+    reasons,
+  };
+  return { quiet, measure };
+}
+
+// "I reached out": a coach notes that they wrote to a learner, so a second
+// coach does not, and the learner's open stuck requests get their first
+// response time. { password } or { coach_token }, course, learner_id.
+async function actionCoachReachedOut(body, ip, ctx) {
+  const auth = await coachAuth(body, ip);
+  if (auth.refused) return auth.refused;
+  const learnerId = String(body.learner_id || '');
+  if (!UUID_RE.test(learnerId)) return json(400, { error: 'Unknown learner.' });
+  const course = ctx.course;
+  const now = new Date().toISOString();
+  const saved = await without067('the follow-up note', async () => {
+    await sb('/course_followups', { method: 'POST', prefer: 'return=minimal', body: { learner_id: learnerId, course_key: course.key } });
+    await sb(`/course_stuck?learner_id=eq.${learnerId}&course_key=eq.${course.key}&first_response_at=is.null`, {
+      method: 'PATCH', prefer: 'return=minimal', body: { first_response_at: now },
+    });
+    return true;
+  }, false);
+  if (saved) await logEvent(learnerId, course.key, null, 'reached_out', null);
+  return json(saved ? 200 : 503, saved
+    ? { ok: true, reached_out_at: now, coach_token: signCoachToken(auth.expected, auth.signedInAt) }
+    : { error: 'Notes need a database update first (migration 067).', code: 'needs_067' });
+}
+
+// Once a day at most, one Telegram line when anyone has gone quiet (counts
+// only, no names), inside the shared alert budget. Called from actionMe;
+// a running instance looks at most once an hour.
+let quietDigestCheckedAt = 0;
+async function quietDigest(now = Date.now()) {
+  if (now - quietDigestCheckedAt < 60 * 60 * 1000) return null;
+  quietDigestCheckedAt = now;
+  try {
+    const since = new Date(now - 2 * 24 * 60 * 60 * 1000).toISOString();
+    const recent = new Date(now - 60 * 24 * 60 * 60 * 1000).toISOString();
+    const learners = (await sb(`/course_learners?last_seen_at=lt.${since}&last_seen_at=gte.${recent}&select=id,last_seen_at,graduated_at&limit=1000`)) || [];
+    if (!learners.length) return null;
+    const inIds = `in.(${learners.map((l) => l.id).filter((id) => UUID_RE.test(String(id))).join(',')})`;
+    const [progress, stuck] = await Promise.all([
+      sbAll(`/course_progress?learner_id=${inIds}&status=in.(in_progress,stuck)&select=learner_id,status,updated_at&order=learner_id.asc,lesson_key.asc`, 5000),
+      without067('the quiet digest', () => sb(`/course_stuck?learner_id=${inIds}&resolved_at=is.null&select=learner_id,created_at,resolved_at&limit=1000`), []),
+    ]);
+    let quietStuck = 0;
+    let paused = 0;
+    for (const l of learners) {
+      const mine = progress.filter((p) => p.learner_id === l.id);
+      const openRow = (stuck || []).find((x) => x.learner_id === l.id);
+      const stuckP = mine.find((p) => p.status === 'stuck');
+      const r = core.quietReason({
+        stuckOpenAt: openRow ? openRow.created_at : stuckP ? stuckP.updated_at : null,
+        lastActivity: l.last_seen_at, midModule: mine.some((p) => p.status === 'in_progress'), graduated: !!l.graduated_at,
+      }, now);
+      if (r === 'stuck') quietStuck++;
+      if (r === 'paused') paused++;
+    }
+    if (!quietStuck && !paused) return null;
+    if (!(await alertAllowed(LIMITS.quietDigest, 'site', false))) return null;
+    const sent = await alertSlot('digest');
+    if (!sent) return null;
+    return notify('alerts', {
+      title: '🔕 HAND Learn: gone quiet',
+      lines: [`${quietStuck} stuck and quiet for 2+ days, ${paused} paused mid-module for 5+ days. See Gone quiet on the coach view: https://handprotocol.org/learn/coach/`],
+    });
+  } catch (err) {
+    console.warn('learn-api quiet digest skipped:', err.message);
+    return null;
+  }
 }
 
 // ---------------------------------------------------------- agent tokens --
@@ -1925,6 +2211,7 @@ module.exports = {
   getLearner, logEvent, touchLastSeen, graduate, finalQuizPassed,
   actionSignup, actionLogin, actionMe, actionSignout, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
   actionEnroll, actionBaseline, actionCoach, actionCoachSignout, COACH_TOKEN_MAX_DAYS,
+  actionFiguredOut, actionReview, actionCoachReachedOut, coachInsight, quietDigest, stuckForm, stuckResponseText, STUCK_RESPONSE_DEFAULT, missing067,
   missingMigrationOf, loadAchievements, AGENT_TOKEN_RE, AGENT_TOKENS_MAX_LIVE, AGENT_TOKEN_IDLE_DAYS, hashAgentToken, checkAgentToken,
   actionAgentLink, actionAgentTokens, actionAgentRevoke,
 };

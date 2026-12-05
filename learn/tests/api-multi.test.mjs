@@ -109,7 +109,7 @@ describe('state shape: v2 gets every course, an old caller gets today\'s', () =>
     assert.deepEqual(me.json.pins.map((p) => [p.course_key, p.anchor]).sort(), [[LEGACY, 'say-no'], [FX, 'first-idea']]);
     assert.deepEqual(Object.keys(me.json.enrollments).sort(), [LEGACY, FX].sort());
     for (const e of Object.values(me.json.enrollments)) {
-      assert.deepEqual(Object.keys(e), ['door', 'baseline', 'baseline_at', 'started_at', 'graduated_at']);
+      assert.deepEqual(Object.keys(e), ['door', 'baseline', 'baseline_at', 'started_at', 'graduated_at', 'intent', 'plan', 'review']);
     }
   });
   test('me and login without v: only the legacy course, exactly today\'s keys', async (t) => {

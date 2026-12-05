@@ -2,7 +2,7 @@
 # HAND Learn: a throwaway local backend for end-to-end tests, on 127.0.0.1 only.
 #
 #   learn/dev/stack.sh up      Postgres (every migration through 061, then 064,
-#                              065, 066) + PostgREST in one podman pod, then the
+#                              065, 066, 067) + PostgREST in one podman pod, then the
 #                              node server (web/ + the two learn functions).
 #   learn/dev/stack.sh down    stops the server, removes the pod and containers.
 #   learn/dev/stack.sh rest-stop | rest-start   take PostgREST away and back
@@ -74,7 +74,7 @@ SQL
   local n=0
   for file in $(ls "$MIGRATIONS"/0*.sql | sort); do
     local num; num=$(basename "$file" | cut -c1-3)
-    if [[ "10#$num" -gt 61 ]] && [[ "$num" != 064 && "$num" != 065 && "$num" != 066 ]]; then continue; fi
+    if [[ "10#$num" -gt 61 ]] && [[ "$num" != 064 && "$num" != 065 && "$num" != 066 && "$num" != 067 ]]; then continue; fi
     if ! out=$(psql_as postgres < "$file" 2>&1); then
       echo "FAIL $(basename "$file")"; echo "$out" | grep -v NOTICE | tail -8; exit 1
     fi

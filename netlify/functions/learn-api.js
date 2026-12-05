@@ -41,6 +41,7 @@ const {
   json, env, clientIp, networkOf, crossSiteRefusal, resolveCourse, legacyTabOf, translateLegacy, verifySession, sessionCurrent, getLearner, missingMigrationOf,
   actionSignup, actionLogin, actionMe, actionSignout, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
   actionEnroll, actionBaseline, actionCoach, actionCoachSignout, actionAgentLink, actionAgentTokens, actionAgentRevoke,
+  actionFiguredOut, actionReview, actionCoachReachedOut,
 } = require('./_learn-shared.js');
 
 // The largest body the endpoint reads (learn-mcp.js has its own, 64 KB).
@@ -79,7 +80,7 @@ exports.handler = async (event) => {
 
   // The three actions that take no session token are the ones a hostile
   // page could make its visitors post: JSON from our own pages only.
-  if (action === 'signup' || action === 'login' || action === 'coach') {
+  if (action === 'signup' || action === 'login' || action === 'coach' || action === 'coach_reached_out') {
     const refused = crossSiteRefusal(event);
     if (refused) return refused;
   }
@@ -89,6 +90,7 @@ exports.handler = async (event) => {
     if (action === 'login') return await actionLogin(body, ip, ctx);
     if (action === 'coach') return await actionCoach(body, ip, ctx);
     if (action === 'coach_signout') return await actionCoachSignout(body);
+    if (action === 'coach_reached_out') return await actionCoachReachedOut(body, ip, ctx);
 
     // Everything else needs a valid session token.
     // A token from before session versions reads as version 0; one made
@@ -108,6 +110,9 @@ exports.handler = async (event) => {
     if (action === 'unpin') return await actionUnpin(learner, body, ctx);
     if (action === 'enroll') return await actionEnroll(learner, body, ctx);
     if (action === 'baseline') return await actionBaseline(learner, body, ctx);
+    // Round 4: "I figured it out" and spaced review rounds.
+    if (action === 'figured_out') return await actionFiguredOut(learner, body, ctx);
+    if (action === 'review') return await actionReview(learner, body, ctx);
     // A coding agent's connection (learn-mcp.js reads the token).
     if (action === 'agent_link') return await actionAgentLink(learner, body, ctx);
     if (action === 'agent_tokens') return await actionAgentTokens(learner, ctx);
@@ -116,7 +121,9 @@ exports.handler = async (event) => {
     return json(400, { error: 'Unknown action.' });
   } catch (err) {
     const missing = missingMigrationOf(err);
-    if (missing === '066') {
+    if (missing === '067') {
+      console.error('learn-api: the database is missing migration 067. Apply command/supabase/migrations/067_course_round4.sql.', err.message);
+    } else if (missing === '066') {
       console.error(
         'learn-api: the database is missing migration 066 (command.course_agent_tokens or ' +
           'command.course_achievements). Apply command/supabase/migrations/066_course_agent.sql before this code.',

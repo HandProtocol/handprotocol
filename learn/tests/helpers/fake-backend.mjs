@@ -73,6 +73,13 @@ function defaultsFor(table, seq) {
       return { id: crypto.randomUUID(), label: null, created_at: now, last_used_at: null, revoked_at: null };
     case 'course_achievements':
       return { note: null, created_at: now };
+    case 'course_stuck':
+      return {
+        id: crypto.randomUUID(), section: null, reason: null, doing: null, happened: null, tried: null, last_answer: null,
+        created_at: now, first_response_at: null, resolved_at: null, resolved_by: null,
+      };
+    case 'course_followups':
+      return { id: crypto.randomUUID(), kind: 'reached_out', note: null, created_at: now };
     default:
       throw new Error(`fake supabase: unknown table ${table}`);
   }
@@ -138,7 +145,11 @@ export function createBackend() {
       course_learners: [], course_progress: [], course_pins: [], course_events: [], course_enrollments: [],
       // Migration 066; delete one to play a database without it.
       course_agent_tokens: [], course_achievements: [],
+      // Migration 067; delete one (and set no067Columns) to play a database without it.
+      course_stuck: [], course_followups: [],
     },
+    // Migration 067's course_enrollments columns, missing when true.
+    no067Columns: false,
     telegram: [],
     emails: [],
     rateCalls: [],
@@ -205,6 +216,18 @@ export function createBackend() {
     }
     const q = parseQuery(search);
     const prefer = String(headers.Prefer || '');
+    // A database without migration 067: its enrollment columns are unknown.
+    if (backend.no067Columns && table === 'course_enrollments') {
+      const cols = ['intent', 'plan', 'review'];
+      const asked = (q.select || '').split(',');
+      const written = rawBody ? Object.keys([].concat(JSON.parse(rawBody))[0] || {}) : [];
+      const bad = cols.find((c) => asked.includes(c) || written.includes(c));
+      if (bad) {
+        return method === 'GET'
+          ? respond(400, { code: '42703', message: `column course_enrollments.${bad} does not exist` })
+          : respond(400, { code: 'PGRST204', message: `Could not find the '${bad}' column of 'course_enrollments' in the schema cache` });
+      }
+    }
 
     if (method === 'GET') {
       let out = rows.filter((r) => matches(r, q.filters));
