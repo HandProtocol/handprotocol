@@ -10,7 +10,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
-  loadRegistry, moduleNum, modulePagePath, fragmentPath, liveCourses, hasPicker, courseHomeUrl, courseHomePath,
+  loadRegistry, validateRegistry, moduleNum, modulePagePath, fragmentPath, liveCourses, builtCourses, hasPicker, courseHomeUrl, courseHomePath,
   baselinePath, captionsPath, captionsUrl, scorecardPath, achievementsPath, watchHref, TEST_OUT_MIN_QUESTIONS,
 } from './lib/registry.mjs';
 import { validateAchievements, achievementsForBrowser } from './lib/achievements.mjs';
@@ -28,6 +28,12 @@ const OUT_DIR = 'web/learn';
 export const STATIC_FILES = ['web/learn/learn.js', 'web/learn/style.css'];
 
 export const stamp = (content) => crypto.createHash('sha256').update(content).digest('hex').slice(0, 8);
+
+function checkedRegistry(reg) {
+  const errors = validateRegistry(reg);
+  if (errors.length) throw new Error(`registry is invalid:\n  - ${errors.join('\n  - ')}`);
+  return reg;
+}
 
 const read = (root, rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 
@@ -51,8 +57,10 @@ export function parseHome(html) {
 }
 
 // Returns Map(relative path -> content) of every generated file.
-export function buildOutputs(root = ROOT) {
-  const reg = loadRegistry(root);
+// registry: build from this registry instead of the root's courses.json
+// (the switch script plans with it); it is checked the same way.
+export function buildOutputs(root = ROOT, registry = null) {
+  const reg = registry ? checkedRegistry(registry) : loadRegistry(root);
   const errors = [];
   const fragments = {};
   const sections = {};
@@ -62,7 +70,7 @@ export function buildOutputs(root = ROOT) {
   const scorecards = {};
   const achievements = {};
 
-  for (const course of reg.courses) {
+  for (const course of builtCourses(reg)) {
     const ids = new Map();
     const known = new Set(['home.html']);
     const doorKeys = (course.doors || []).map((d) => d.key);
@@ -193,7 +201,9 @@ export function buildOutputs(root = ROOT) {
 
   const outputs = new Map();
   const core = read(root, 'learn/lib/core.js');
-  const homeUrls = Object.fromEntries(reg.courses.map((c) => [c.key, courseHomeUrl(reg, c)]));
+  // A retired course is not built: no pages, nothing in registry.js but its
+  // key (its old URLs are redirects, see learn/lib/switch.mjs).
+  const homeUrls = Object.fromEntries(builtCourses(reg).map((c) => [c.key, courseHomeUrl(reg, c)]));
   const registryJs = renderRegistryJs(reg, sections, homeUrls, baselines, scorecards, achievements);
   const stamps = {
     'style.css': stamp(read(root, 'web/learn/style.css')),
@@ -204,7 +214,7 @@ export function buildOutputs(root = ROOT) {
   outputs.set(`${OUT_DIR}/learn-core.js`, core);
   outputs.set(`${OUT_DIR}/registry.js`, registryJs);
 
-  for (const course of reg.courses) {
+  for (const course of builtCourses(reg)) {
     course.modules.forEach((mod, index) => {
       const id = `${course.key}/${mod.key}`;
       outputs.set(modulePagePath(course, mod), renderModulePage({

@@ -2,6 +2,7 @@
 window.HAND_LEARN = {
   "defaultCourse": "claude-code-101",
   "legacyDefaultCourse": "claude-code-101",
+  "retired": [],
   "courses": [
     {
       "key": "claude-code-101",
@@ -1778,7 +1779,26 @@ window.HAND_LEARN = {
             }
           ]
         }
-      ]
+      ],
+      "legacy": {
+        "course": "claude-code-101",
+        "lessons": {
+          "00-welcome": "start-here",
+          "01-what-is-claude-code": "start-here",
+          "02-set-up": "setup",
+          "03-first-conversation": "prompting",
+          "04-core-skills": "prompting",
+          "05-plan-your-app": "build-the-app",
+          "06-build-and-iterate": "build-the-app",
+          "07-put-it-online": "build-the-app",
+          "08-level-up": "loop-engineering"
+        },
+        "anchors": {
+          "fresh-sessions": "context",
+          "slash-commands": "context",
+          "claude-md": "context"
+        }
+      }
     }
   ]
 };

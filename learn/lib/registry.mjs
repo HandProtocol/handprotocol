@@ -9,7 +9,9 @@ const KEY_RE = /^[a-z0-9][a-z0-9-]{0,60}$/;
 // Same shapes the course_enrollments checks allow (migration 064).
 export const COURSE_KEY_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
 export const DOOR_KEY_RE = /^[a-z][a-z0-9-]{0,30}$/;
-export const COURSE_STATUSES = ['live', 'draft'];
+// retired: replaced by another course (the one whose legacy.course names
+// it). Not built and not listed; its old URLs redirect to the new modules.
+export const COURSE_STATUSES = ['live', 'draft', 'retired'];
 const COURSE_TEXT = ['key', 'slug', 'title', 'short', 'summary', 'final', 'mapTagline'];
 const MODULE_TEXT = ['key', 'title', 'desc', 'summary', 'minutesLabel', 'tagline'];
 const MODULE_OPTIONAL_TEXT = ['stuckIntro', 'stuckDone'];
@@ -61,7 +63,7 @@ export function validateRegistry(reg) {
     if (c.homeChips !== undefined && (!Array.isArray(c.homeChips) || !c.homeChips.every(isText))) {
       errors.push(`${where}: homeChips must be a list of strings`);
     }
-    if (!COURSE_STATUSES.includes(c.status)) errors.push(`${where}: status must be "live" or "draft"`);
+    if (!COURSE_STATUSES.includes(c.status)) errors.push(`${where}: status must be "live" or "draft" (or "retired" once another course replaces it)`);
     if (typeof c.baseline !== 'boolean') errors.push(`${where}: baseline must be true or false`);
     if (c.doors !== undefined && c.doors !== null) {
       if (!Array.isArray(c.doors) || !c.doors.length) {
@@ -137,6 +139,12 @@ export function validateRegistry(reg) {
     if (!c || typeof c !== 'object' || c.legacy === undefined) return;
     errors.push(...validateLegacy(reg, c));
   });
+  reg.courses.forEach((c) => {
+    if (!c || c.status !== 'retired') return;
+    const by = replacementOf(reg, c.key);
+    if (!by) errors.push(`course ${c.key}: is retired, but no course has legacy.course "${c.key}" to send its learners to`);
+    else if (by.status === 'retired') errors.push(`course ${c.key}: is replaced by ${by.key}, which is retired too`);
+  });
 
   for (const [key, owner] of flatKeys) {
     if (slugs.has(key) && !reg.courses.some((c) => c.key === owner && c.slug === key)) {
@@ -158,6 +166,8 @@ export function validateRegistry(reg) {
   // the client from before there was more than one course).
   if (!isText(reg.legacyDefaultCourse) || !courseKeys.has(reg.legacyDefaultCourse)) {
     errors.push('registry: legacyDefaultCourse must name one of the courses');
+  } else if (reg.courses.find((c) => c && c.key === reg.legacyDefaultCourse).status === 'retired') {
+    errors.push('registry: legacyDefaultCourse is retired; name the course that replaced it');
   }
   return errors;
 }
@@ -222,6 +232,16 @@ export function defaultCourse(reg) {
 
 export function liveCourses(reg) {
   return reg.courses.filter((c) => c.status === 'live');
+}
+
+// Every course that has pages: live and draft ones.
+export function builtCourses(reg) {
+  return reg.courses.filter((c) => c.status !== 'retired');
+}
+
+// The course that took over `key` (its legacy.course is key), or null.
+export function replacementOf(reg, key) {
+  return reg.courses.find((c) => c && c.legacy && typeof c.legacy === 'object' && c.legacy.course === key) || null;
 }
 
 // /learn/ lists the courses only once two or more are live; until then it is
