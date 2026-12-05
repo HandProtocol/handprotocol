@@ -106,3 +106,10 @@ test('signed out, pins are kept on the device and listed on the review page', ()
   assert.match(LEARN_JS, /syncLocalChoices\)\.then\(syncLocalPins\)\.then\(flushOutbox\)/);
   assert.match(LEARN_JS, /var allPins = shownPins\(\);/);
 });
+
+test('phone details: roomy lesson bar, balanced door labels, taller inline links', () => {
+  assert.match(CSS, /@media \(max-width: 480px\) \{\s*body\[data-lesson\] \.nav__logo > span \{[^}]*clip: rect\(0 0 0 0\)/);
+  const door = rules(CSS).find(([s]) => s === '.door-picker__option')[1];
+  assert.match(door, /text-wrap: balance/);
+  assert.match(CSS, /\.door-picker__status a \{[^}]*padding-block: 0\.2em;/);
+});

@@ -167,16 +167,19 @@ a:hover { color: var(--color-accent-action-hover); }
 .empty-note a, .modal a:not(.btn), .skip-bar__status a, .door-picker__status a {
   text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px;
   border-radius: 2px; transition: color var(--transition-fast), box-shadow var(--transition-base);
+  /* Inline padding grows the tap area (to about 28px on a phone) without
+     moving a single line: inline padding never changes line height. */
+  padding-block: 0.2em;
 }
 /* Hover: a soft marker rises behind the words; press fills it. A shape, so
    the answer is more than a change of colour. */
 .lesson :where(p, li, td) a:not(.btn):not([data-section-link]):hover, .hero__lede a:hover, .about a:hover, .field__hint a:hover,
 .page-lede a:hover, .empty-note a:hover, .modal a:not(.btn):hover, .skip-bar__status a:hover, .door-picker__status a:hover {
-  box-shadow: inset 0 -0.45em 0 var(--color-accent-light);
+  box-shadow: inset 0 -0.65em 0 var(--color-accent-light);
 }
 .lesson :where(p, li, td) a:not(.btn):not([data-section-link]):active, .hero__lede a:active, .about a:active, .field__hint a:active,
 .page-lede a:active, .empty-note a:active, .modal a:not(.btn):active, .skip-bar__status a:active, .door-picker__status a:active {
-  box-shadow: inset 0 -1.4em 0 var(--color-accent-light);
+  box-shadow: inset 0 -1.6em 0 var(--color-accent-light);
 }
 /* Quiet links (logo, crumbs, lists, footer): an underline draws in under
    the words on hover and thickens on press. */
@@ -1171,8 +1174,16 @@ a:hover { color: var(--color-accent-action-hover); }
   .term-table td[data-label]::before { content: attr(data-label) ": "; font-weight: 600; color: var(--color-text); }
   .table-scroll { overflow-x: visible; }
 }
-/* The narrowest phones: a course whose home is not /learn/ keeps both nav
-   links, so the wordmark steps aside (still read out; the mark stays). */
+/* Phones: a lesson's bar carries Course home and My review list (and the
+   account chip once signed in), so the wordmark steps aside there (still
+   read out; the mark stays, and the crumbs under it say HAND Learn). The
+   narrowest phones do the same on every page. */
+@media (max-width: 480px) {
+  body[data-lesson] .nav__logo > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+}
 @media (max-width: 360px) {
   .nav__logo > span {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -1223,6 +1234,7 @@ html[data-door] .door-tag { display: none; }
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
   min-height: 56px; padding: var(--space-3) var(--space-4); text-align: left;
   font: inherit; font-size: var(--text-body); font-weight: 600; line-height: var(--leading-snug); color: var(--color-text);
+  text-wrap: balance;
   background: var(--color-bg); border: 1px solid var(--color-border-control); border-radius: var(--radius-md);
   cursor: pointer;
   transition: border-color var(--transition-fast), background-color var(--transition-fast),
