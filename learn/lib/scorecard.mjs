@@ -8,13 +8,16 @@
 //                                the first urgency level is answered No)
 //     "areas": [ { "key", "title", "weight",
 //                  "items": [ { "id", "text", "how", "fix", "module", "check",
-//                               "urgency", "scored", "if" } ] } ] }
+//                               "urgency", "scored", "unsureCaps", "if" } ] } ] }
 //
 // Weights sum to 100. Each item is a yes / no question where yes is good.
 // urgency names a level from the list (the fix list is ordered by it);
 // scored: false marks a fact that only decides which items apply (it needs
-// no fix); if: { id, is: "y" | "n", otherwise: "skip" | "zero" } (or a list)
-// ties an item to an earlier one (core.scorecardApplies).
+// no fix); unsureCaps: false means a "not sure" on an urgent item is listed
+// to find out but never holds the score at urgentCap (a check the owner may
+// have no way to make, like the Apple Maps phone without an iPhone); if:
+// { id, is: "y" | "n", otherwise: "skip" | "zero" } (or a list) ties an item
+// to an earlier one (core.scorecardApplies).
 
 import { esc } from './templates.mjs';
 
@@ -69,6 +72,7 @@ export function validateScorecard(def, course) {
       else if (ids.has(it.id)) errors.push(`${iw}: id is used twice`);
       for (const f of it.scored === false ? ['text', 'how'] : ['text', 'how', 'fix']) if (!isText(it[f])) errors.push(`${iw}: ${f} is required`);
       if (it.scored !== undefined && it.scored !== false) errors.push(`${iw}: scored may only be false`);
+      if (it.unsureCaps !== undefined && it.unsureCaps !== false) errors.push(`${iw}: unsureCaps may only be false`);
       if (it.urgency !== undefined && !levels.has(it.urgency)) errors.push(`${iw}: urgency "${it.urgency}" is not in the urgency list`);
       if (it.if !== undefined) {
         const conds = Array.isArray(it.if) ? it.if : [it.if];
@@ -106,6 +110,7 @@ export function scorecardForBrowser(def) {
         ...(it.fix !== undefined ? { fix: it.fix } : {}),
         ...(it.urgency ? { urgency: it.urgency } : {}),
         ...(it.scored === false ? { scored: false } : {}),
+        ...(it.unsureCaps === false ? { unsureCaps: false } : {}),
         ...(it.if !== undefined ? { if: it.if } : {}),
       })),
     })),

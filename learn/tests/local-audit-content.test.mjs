@@ -132,16 +132,19 @@ describe('second review: lessons and checkpoints', () => {
   test('the rep has words for the commonest gap: few or old reviews', () => {
     assert.match(doorText(mod('audit-to-action'), 'rep'), /You have 6 reviews, and the newest is from last spring/);
   });
-  test('baseline: one question each; the profile module needs a status and a knowledge answer to be skipped', () => {
+  test('baseline: one question each, every one about what the learner knows; the profile module needs both answers right to be skipped', () => {
     const b = JSON.parse(read('baseline.json'));
     for (const q of b.questions) assert.doesNotMatch(q.text, /, and (has|have|is|are|does|do) /i, q.id);
     for (const q of b.questions) assert.ok(!q.options.some((o) => /to both|one or both/i.test(o.label)), q.id);
+    // No question asks about the state of a business ("Has the business...?",
+    // "Do you have...?"): a yes there says nothing about what the learner knows.
+    for (const q of b.questions) assert.doesNotMatch(q.text, /^(Has|Have|Do|Does|Is|Are) (the|you)\b/, q.id);
+    for (const q of b.questions) assert.ok(!q.options.some((o) => /I have (checked|seen|opened)/.test(o.label)), q.id);
     const gbp = b.questions.filter((q) => q.module === 'google-business-profile');
     assert.equal(gbp.length, 2);
-    assert.ok(gbp.some((q) => !/^(Has|Have|Do|Does|Is) (the|you)/.test(q.text)), 'one checks what the learner knows');
-    const plan = core.scoreBaseline({ modules: COURSE.modules.map((m) => m.key), questions: b.questions }, { b2: 'a', b11: 'a' });
-    assert.ok(!plan.known.includes('google-business-profile'), 'a confident yes alone does not skip the module');
-    assert.ok(core.scoreBaseline({ modules: COURSE.modules.map((m) => m.key), questions: b.questions }, { b2: 'a', b11: 'b' }).known.includes('google-business-profile'));
+    const score = (a) => core.scoreBaseline({ modules: COURSE.modules.map((m) => m.key), questions: b.questions }, a);
+    assert.ok(!score({ b2: 'b', b11: 'a' }).known.includes('google-business-profile'), 'one right answer alone does not skip the module');
+    assert.ok(score({ b2: 'b', b11: 'b' }).known.includes('google-business-profile'));
   });
 });
 

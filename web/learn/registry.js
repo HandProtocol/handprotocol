@@ -348,22 +348,22 @@ window.HAND_LEARN = {
           {
             "id": "b2",
             "module": "google-business-profile",
-            "text": "Has the business verified its Google Business Profile?",
+            "text": "An owner is told Google wants proof that they run the business. Which is a real way Google may ask for it?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, and I have seen the profile's edit buttons"
+                "label": "Paying Google a fee to unlock the profile"
               },
               {
                 "value": "b",
-                "label": "No, or it is still waiting"
+                "label": "A short live video of the business, recorded on the phone"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b11",
@@ -388,15 +388,15 @@ window.HAND_LEARN = {
           {
             "id": "b3",
             "module": "reviews",
-            "text": "Do you have the business's real review link, the one that opens the review box directly?",
+            "text": "Which link should an owner send customers who want to leave a review?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, and I have opened it to check"
+                "label": "The link from the Business Profile that opens the review box directly"
               },
               {
                 "value": "b",
-                "label": "No"
+                "label": "The website address, so they can find the profile from there"
               },
               {
                 "value": "c",
@@ -488,15 +488,15 @@ window.HAND_LEARN = {
           {
             "id": "b8",
             "module": "listings",
-            "text": "Do the business's name, address (or service area) and phone number read exactly the same on Google, Bing, Apple Maps and social media?",
+            "text": "A business gets a new phone number. Besides Google, where does it need changing?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, I have checked"
+                "label": "Every listing, the social pages and the website, written the same way each time"
               },
               {
                 "value": "b",
-                "label": "No, or I have not looked"
+                "label": "Nowhere else: the other maps copy Google every day"
               },
               {
                 "value": "c",
@@ -653,7 +653,7 @@ window.HAND_LEARN = {
                 "text": "Does the map pin sit on the business's own building?",
                 "how": "Tap the address to open the map and zoom in. Yes if the pin sits on the business's own door, not the next building or the middle of the street.",
                 "module": "google-business-profile",
-                "fix": "Check the address in Edit profile first: the pin follows it. If the address is right and the pin is still off, edit the address again and look for the option to adjust the pin on the map.",
+                "fix": "Check the address in Edit profile first: the pin follows it. If the address is right and the pin is still off, sign in at business.google.com on a computer, choose Edit profile, then Location, and use Adjust to move the pin.",
                 "urgency": "now",
                 "if": [
                   {
@@ -1062,6 +1062,7 @@ window.HAND_LEARN = {
                 "module": "listings",
                 "fix": "Claim the entry at bing.com/forbusiness and correct the number. Never guess a number.",
                 "urgency": "now",
+                "unsureCaps": false,
                 "if": {
                   "id": "list-bing-apple",
                   "is": "y",
@@ -1083,6 +1084,7 @@ window.HAND_LEARN = {
                 "module": "listings",
                 "fix": "Claim the place at business.apple.com and correct the number. Never guess a number.",
                 "urgency": "now",
+                "unsureCaps": false,
                 "if": {
                   "id": "list-apple",
                   "is": "y",
@@ -1477,15 +1479,15 @@ window.HAND_LEARN = {
           {
             "id": "b1m",
             "module": "setup",
-            "text": "You open a new Claude Code session to make your first change. What do you check before your first message?",
+            "text": "You open a new Claude Code session to make your first change in this course. What do you look at first, before your first message?",
             "options": [
               {
                 "value": "a",
-                "label": "That the model picker is set to the biggest model available"
+                "label": "The model picker, set to the biggest one"
               },
               {
                 "value": "b",
-                "label": "The permission mode, since it can start in Auto and you want Manual"
+                "label": "The permission mode"
               },
               {
                 "value": "c",

@@ -23,8 +23,12 @@ const LEGACY = '2025-11-25';
 // script's runbook runs these tests on a switched checkout).
 const REAL_REGISTRY = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8'));
 const DEFAULT_COURSE = REAL_REGISTRY.defaultCourse;
-// A module with a checklist and no questions, in a course this checkout serves.
-const CHECKLIST_ONLY = LEGACY_RETIRED ? ['local-audit', 'start-here'] : ['claude-code-101', '00-welcome'];
+// A module with a checklist and no questions, in a course this checkout serves,
+// found in the lessons file. After the switch no course has one (every module
+// there asks questions), so that half of the test has nothing to run on.
+const CHECKLIST_ONLY = Object.entries(LESSONS.courses).flatMap(([k, c]) => c.modules
+  .filter((m) => !m.scorecard && !m.checkpoint.quiz.length && m.checkpoint.checklist.length)
+  .map((m) => [k, m.key]))[0] || null;
 const modOf = (course, key) => LESSONS.courses[course].modules.find((m) => m.key === key);
 const rightAnswers = (course, key, door = null) => Object.fromEntries(
   modOf(course, key).checkpoint.quiz.filter((q) => core.doorVisible(q.door, door)).map((q) => [q.id, q.correct])
@@ -363,14 +367,17 @@ describe('the tools', () => {
 
   test('learn_checkpoint: a checklist-only module needs tasks_done: true; the final module graduates', async (t) => {
     const { legacyCall, h, learnerId } = await start(t);
-    const [cCourse, cMod] = CHECKLIST_ONLY;
-    assert.equal(modOf(cCourse, cMod).checkpoint.quiz.length, 0);
-    const no = await legacyCall('learn_checkpoint', { course: cCourse, module: cMod, answers: {} });
-    assert.equal(no.json.result.structuredContent.outcome, 'retry_tasks');
-    const yes = await legacyCall('learn_checkpoint', { course: cCourse, module: cMod, answers: {}, tasks_done: true });
-    assert.equal(yes.json.result.structuredContent.passed, true);
-    const cRow = h.backend.tables.course_progress.find((r) => r.learner_id === learnerId && r.course_key === cCourse && r.lesson_key === cMod);
-    assert.equal(cRow.status, 'complete');
+    assert.equal(CHECKLIST_ONLY === null, LEGACY_RETIRED, 'only the retired first course has checklist-only modules');
+    if (CHECKLIST_ONLY) {
+      const [cCourse, cMod] = CHECKLIST_ONLY;
+      assert.equal(modOf(cCourse, cMod).checkpoint.quiz.length, 0);
+      const no = await legacyCall('learn_checkpoint', { course: cCourse, module: cMod, answers: {} });
+      assert.equal(no.json.result.structuredContent.outcome, 'retry_tasks');
+      const yes = await legacyCall('learn_checkpoint', { course: cCourse, module: cMod, answers: {}, tasks_done: true });
+      assert.equal(yes.json.result.structuredContent.passed, true);
+      const cRow = h.backend.tables.course_progress.find((r) => r.learner_id === learnerId && r.course_key === cCourse && r.lesson_key === cMod);
+      assert.equal(cRow.status, 'complete');
+    }
     const fin = await legacyCall('learn_checkpoint', { course: 'claude-code', module: 'loop-engineering', answers: rightAnswers('claude-code', 'loop-engineering'), tasks_done: true });
     assert.equal(fin.json.result.structuredContent.completed, true);
     assert.ok(h.backend.tables.course_enrollments.find((e) => e.learner_id === learnerId && e.course_key === 'claude-code').graduated_at);
