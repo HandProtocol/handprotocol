@@ -14,8 +14,9 @@ export const AGENT_STEPS = [1, 6];
 export const AGENT_TEXT_MAX = 240;
 export const AGENT_COPY_MAX = 800;
 export const AGENT_PLACEHOLDERS = ['endpoint', 'token'];
-// Where learn-mcp answers, on the site's own origin.
-export const AGENT_ENDPOINT_PATH = '/.netlify/functions/learn-mcp';
+// Where learn-mcp answers, on the site's own origin (a rewrite; the older
+// /.netlify/functions/learn-mcp is the same server).
+export const AGENT_ENDPOINT_PATH = '/api/learn-mcp';
 // The live endpoint the agent wrappers in learn/plugin/ point at (a test
 // holds every wrapper to it; the card above uses the page's own origin).
 export const AGENT_SITE = 'https://handprotocol.org';

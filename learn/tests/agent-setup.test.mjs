@@ -35,7 +35,7 @@ describe('agent-setup.json', () => {
     const win = {};
     new Function('window', buildOutputs(REPO).get('web/learn/registry.js'))(win);
     assert.deepEqual(win.HAND_LEARN.agent, { endpointPath: AGENT_ENDPOINT_PATH, setup: SETUP });
-    assert.equal(AGENT_ENDPOINT_PATH, '/.netlify/functions/learn-mcp');
+    assert.equal(AGENT_ENDPOINT_PATH, '/api/learn-mcp');
   });
   test('a missing or bad file fails the build', (t) => {
     const root = fixtureRoot(t);

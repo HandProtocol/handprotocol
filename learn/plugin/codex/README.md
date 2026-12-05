@@ -2,16 +2,27 @@
 
 Take your HAND Learn course inside Codex. Codex reaches the course through its tools, and the coach notes in `AGENTS.md` tell it how to teach: one part at a time, you do each step for real, it checks off only what really happened, and it runs your checkpoints with your own answers.
 
-Your code comes from the course site: open your course home, press **Connect your coding agent**, choose Codex and copy the code (it shows only once). The card on the site fills your code into these commands for you.
+## 1. Connect HAND Learn by signing in
 
-## 1. Save your code and connect HAND Learn
+Paste these two lines in a terminal (Terminal on a Mac, PowerShell on Windows). The second opens a HAND Learn page in your browser: sign in with your HAND Learn email and passcode and press **Sign in and allow**. Codex keeps the sign-in in its own store; there is no code to copy.
+
+```
+codex mcp add hand_learn --url https://handprotocol.org/api/learn-mcp
+codex mcp login hand_learn
+```
+
+On a computer with no browser, add `--no-browser` to the second line and open the address it prints on another device.
+
+## 1b. Or use a code instead
+
+If signing in does not work for you, make a code on the course site: open your course home, press **Connect your AI app**, choose Codex and press **Use a code instead** (the code shows only once). The card on the site fills your code into these commands for you.
 
 Codex reads your code from an environment variable named `HAND_LEARN_TOKEN`; its own settings name the variable, never the code. Each command below asks for your code instead of having it pasted into the command, so the code never lands in your shell history.
 
 On a Mac or Linux, paste this in a terminal, then paste your code when it asks (nothing shows as you paste):
 
 ```
-printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs t; echo; if printf '%s' "$t" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then d=~/.config/hand-learn; mkdir -p "$d"; chmod 700 "$d"; (umask 077; printf "export HAND_LEARN_TOKEN='%s'\n" "$t" > "$d/env"); chmod 600 "$d/env"; l='codex() { ( . ~/.config/hand-learn/env && command codex "$@" ); } # hand-learn codex'; eval "$l"; for f in ~/.zshrc ~/.bashrc; do grep -qsxF "$l" "$f" || echo "$l" >> "$f"; done; codex mcp add hand_learn --url https://handprotocol.org/.netlify/functions/learn-mcp --bearer-token-env-var HAND_LEARN_TOKEN; else echo 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi; unset t
+printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs t; echo; if printf '%s' "$t" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then d=~/.config/hand-learn; mkdir -p "$d"; chmod 700 "$d"; (umask 077; printf "export HAND_LEARN_TOKEN='%s'\n" "$t" > "$d/env"); chmod 600 "$d/env"; l='codex() { ( . ~/.config/hand-learn/env && command codex "$@" ); } # hand-learn codex'; eval "$l"; for f in ~/.zshrc ~/.bashrc; do grep -qsxF "$l" "$f" || echo "$l" >> "$f"; done; codex mcp add hand_learn --url https://handprotocol.org/api/learn-mcp --bearer-token-env-var HAND_LEARN_TOKEN; else echo 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi; unset t
 ```
 
 It keeps the code in `~/.config/hand-learn/env`, a file only you can read, and adds one line to `~/.zshrc` and `~/.bashrc` so that only `codex` loads it when it starts (the code is not put into every program your terminal runs). Running it again replaces the code and resets the file to only-you; the line is added only once.
@@ -19,7 +30,7 @@ It keeps the code in `~/.config/hand-learn/env`, a file only you can read, and a
 On Windows, paste this in PowerShell, then paste your code when it asks:
 
 ```
-$t = Read-Host 'Paste your HAND Learn code'; if ($t -cmatch '^hl_[A-Za-z0-9_-]{43}$') { [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; codex mcp add hand_learn --url https://handprotocol.org/.netlify/functions/learn-mcp --bearer-token-env-var HAND_LEARN_TOKEN } else { Write-Host 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.' }
+$t = Read-Host 'Paste your HAND Learn code'; if ($t -cmatch '^hl_[A-Za-z0-9_-]{43}$') { [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; codex mcp add hand_learn --url https://handprotocol.org/api/learn-mcp --bearer-token-env-var HAND_LEARN_TOKEN } else { Write-Host 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.' }
 ```
 
 It keeps the code in your Windows user environment variable `HAND_LEARN_TOKEN`.

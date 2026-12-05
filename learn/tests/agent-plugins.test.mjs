@@ -96,33 +96,22 @@ describe('Claude Code plugin', () => {
   const mcp = json('learn/plugin/claude/.mcp.json');
   const market = json(MARKETPLACE);
 
-  test('plugin.json: a name Claude Code accepts, and a protected setting for the code', () => {
+  test('plugin.json: a name Claude Code accepts, and no setting for a code (the learner signs in)', () => {
     assert.equal(manifest.name, 'hand-learn');
     assert.match(manifest.name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
     assert.doesNotMatch(manifest.name, /^(claude|anthropic|anthropics|cc-plugin)-|^(claude|anthropic|anthropics|claude-code|claude-mods)$/);
     for (const k of ['version', 'description', 'author']) assert.ok(manifest[k], k);
     assert.ok(manifest.author.name);
-    const opts = manifest.userConfig;
-    assert.deepEqual(Object.keys(opts), ['learn_token']);
-    const allowed = ['type', 'title', 'description', 'required', 'default', 'options', 'multiple', 'sensitive', 'min', 'max'];
-    for (const [key, o] of Object.entries(opts)) {
-      assert.match(key, /^[A-Za-z_][A-Za-z0-9_]*$/);
-      for (const f of Object.keys(o)) assert.ok(allowed.includes(f), `userConfig.${key}.${f}`);
-      for (const f of ['type', 'title', 'description']) assert.ok(o[f], `userConfig.${key}.${f} is required`);
-    }
-    assert.equal(opts.learn_token.type, 'string');
-    assert.equal(opts.learn_token.sensitive, true);
-    assert.equal(opts.learn_token.required, true);
+    assert.equal(manifest.userConfig, undefined);
   });
-  test('.mcp.json: one remote http server, the code only from the protected setting', () => {
+  test('.mcp.json: one remote http server and no header, so Claude Code signs in (OAuth) on its 401', () => {
     const servers = Object.entries(mcp.mcpServers);
     assert.equal(servers.length, 1);
     const [name, s] = servers[0];
     assert.equal(name, 'learn');
     assert.equal(s.type, 'http');
     assert.equal(s.url, AGENT_ENDPOINT);
-    assert.deepEqual(s.headers, { Authorization: 'Bearer ${user_config.learn_token}' });
-    for (const [, key] of JSON.stringify(mcp).matchAll(/\$\{user_config\.([^}]+)\}/g)) assert.ok(manifest.userConfig[key], key);
+    assert.equal(s.headers, undefined);
   });
   test('skills have a name and a description that fits', () => {
     const dirs = fs.readdirSync(path.join(REPO, 'learn/plugin/claude/skills'));
@@ -152,15 +141,16 @@ describe('Claude Code plugin', () => {
 });
 
 describe('Codex and Gemini CLI', () => {
-  test('Codex config.toml and the one command agree', () => {
+  test('Codex config.toml and the README agree: sign in first, the code as the fallback', () => {
     const toml = parseTomlSubset(read('learn/plugin/codex/config.toml'));
     assert.deepEqual(Object.keys(toml.mcp_servers), ['hand_learn']);
     const s = toml.mcp_servers.hand_learn;
     assert.equal(s.url, AGENT_ENDPOINT);
-    assert.equal(s.bearer_token_env_var, 'HAND_LEARN_TOKEN');
+    assert.equal(s.bearer_token_env_var, undefined);
     assert.equal(s.http_headers, undefined);
-    assert.ok(read('learn/plugin/codex/README.md').includes(
-      `codex mcp add hand_learn --url ${AGENT_ENDPOINT} --bearer-token-env-var HAND_LEARN_TOKEN`));
+    const readme = read('learn/plugin/codex/README.md');
+    assert.ok(readme.includes(`codex mcp add hand_learn --url ${AGENT_ENDPOINT}\ncodex mcp login hand_learn`));
+    assert.ok(readme.indexOf('codex mcp login hand_learn') < readme.indexOf('--bearer-token-env-var HAND_LEARN_TOKEN'));
   });
   test('Gemini extension: manifest fields, the server, a declared setting for the code, its context file', () => {
     const ext = json('learn/plugin/gemini/gemini-extension.json');
@@ -171,10 +161,10 @@ describe('Codex and Gemini CLI', () => {
     assert.equal(servers.length, 1);
     assert.equal(servers[0].httpUrl, AGENT_ENDPOINT);
     assert.equal(servers[0].trust, undefined);
-    const [, envVar] = /^Bearer \$\{([A-Z_]+)\}$/.exec(servers[0].headers.Authorization);
-    const setting = ext.settings.find((x) => x.envVar === envVar);
-    assert.ok(setting && setting.name && setting.description && setting.sensitive === true);
-    assert.equal(envVar, 'HAND_LEARN_TOKEN');
+    // No header and no setting: Gemini CLI signs in on the 401 (/mcp auth hand-learn).
+    assert.equal(servers[0].headers, undefined);
+    assert.equal(ext.settings, undefined);
+    assert.match(read('learn/plugin/gemini/README.md'), /\/mcp auth hand-learn/);
   });
 });
 
@@ -240,7 +230,8 @@ describe('coach instructions', () => {
       /Never invent course content/, /what is on their screen/, /in this session/, /Never check off/,
       /one at a time/, /never answer for the learner/, /unchanged/, /test out/, /two honest tries/,
       /Only if they say yes, call learn_stuck/, /door/, /"not sure"/, /explain in one plain sentence/,
-      /Never repeat, print or ask for the learner's HAND Learn token/, /Never ask for any password/, /Never send file contents/,
+      /Never repeat, print or ask for the learner's HAND Learn code or sign-in/, /Never ask for their passcode or any password/,
+      /"What changed\?"/, /"How did you check it\?"/, /what_changed and how_checked/, /Never send file contents/,
     ]) assert.match(t, must);
   });
 });
