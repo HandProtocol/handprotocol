@@ -915,7 +915,10 @@
       var btn = el('button', 'pin-btn');
       btn.type = 'button';
       btn.innerHTML = PIN_SVG;
+      // Its name is all words (the icon shows none) and says which section;
+      // pressed says pinned, for those who cannot see the fill.
       btn.setAttribute('aria-label', 'Pin “' + title + '” for review later');
+      btn.setAttribute('aria-pressed', 'false');
       btn.title = 'Pin for review later';
       // Right after the heading it sits beside, so Tab reaches it before
       // the section's own controls (the order you see).
@@ -927,6 +930,7 @@
       noteInput.type = 'text';
       noteInput.maxLength = 500;
       noteInput.placeholder = 'Optional: what feels fuzzy about this? (saves to your review list)';
+      noteInput.setAttribute('aria-label', 'Note on “' + title + '” for your review list');
       var noteSave = el('button', 'btn btn--small btn--ghost', 'Save note');
       noteSave.type = 'button';
       noteWrap.appendChild(noteInput);
@@ -936,6 +940,7 @@
 
       function setPinned(pinned) {
         btn.classList.toggle('is-pinned', pinned);
+        btn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
         btn.title = pinned ? 'Pinned. Click to mark reviewed' : 'Pin for review later';
       }
 
@@ -2437,6 +2442,23 @@
 
   // ----------------------------------------------------------- review page --
 
+  // The review list with nothing in it yet: what the page is for, what
+  // will land here, and the one next step, in the card the coach sign-in
+  // uses. title and lead are plain text; action is trusted markup.
+  function emptyReviewCard(title, lead, action) {
+    return '<div class="empty-card">' +
+      '<p class="eyebrow eyebrow--accent">Your review list</p>' +
+      '<h2 class="empty-card__title">' + esc(title) + '</h2>' +
+      '<p class="empty-card__lead">' + esc(lead) + '</p>' +
+      '<p class="eyebrow">What lands here</p>' +
+      '<ol class="empty-key">' +
+      '<li>Each section you pin, under its module, one tap from the lesson</li>' +
+      '<li>Your note on what felt fuzzy, if you wrote one</li>' +
+      '<li>“Reviewed it”, to clear a pin once it clicks</li>' +
+      '</ol>' +
+      '<div class="empty-card__actions">' + action + '</div></div>';
+  }
+
   function initReview() {
     var listNode = document.querySelector('[data-pin-list]');
     if (!listNode) return;
@@ -2447,9 +2469,9 @@
       var home = course ? course.home : '/learn/';
       var allPins = shownPins();
       if (!signedIn() && !allPins.length) {
-        listNode.innerHTML = '<div class="empty-note"><p class="empty-note__title">Sign in to see your pins</p>' +
-          '<p>Pins are saved with your account, so they are here on any device. Pins you make before signing in stay on this device and show here too.</p>' +
-          '<div class="empty-note__actions"><a class="btn btn--primary" href="' + esc(home) + '#join">Sign in or create an account</a></div></div>';
+        listNode.innerHTML = emptyReviewCard('Sign in to see your pins',
+          'Pins are saved with your account, so they are here on any device. Pins you make before signing in stay on this device and show here too.',
+          '<a class="btn btn--primary" href="' + esc(home) + '#join">Sign in or create an account</a>');
         return;
       }
       if (!signedIn()) {
@@ -2461,11 +2483,10 @@
       if (!allPins.length) {
         var first = firstOpenLesson();
         var lesson = first ? lessonFor(currentCourse, first) : null;
-        listNode.innerHTML = '<div class="empty-note"><div class="empty-note__picture">' + PIN_SVG + '</div>' +
-          '<p class="empty-note__title">No pins yet</p>' +
-          '<p>On any lesson, press the pin beside a section heading. That section lands here, ready to revisit alone or with your HAND guide.</p>' +
-          '<div class="empty-note__actions"><a class="btn btn--primary" href="' + esc(lesson ? lesson.url : home) + '">' +
-          esc(lesson ? 'Go to Module ' + lesson.num + ' · ' + lesson.title : 'Go to the course') + '</a></div></div>';
+        listNode.innerHTML = emptyReviewCard('No pins yet',
+          'On any lesson, press the pin beside a section heading. That section lands here, ready to revisit alone or with your HAND guide.',
+          '<a class="btn btn--primary" href="' + esc(lesson ? lesson.url : home) + '">' +
+          esc(lesson ? 'Go to Module ' + lesson.num + ' · ' + lesson.title : 'Go to the course') + '</a>');
         return;
       }
 

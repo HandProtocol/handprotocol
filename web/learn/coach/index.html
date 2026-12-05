@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://handprotocol.org/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/learn/style.css?v=eb6479b6">
+  <link rel="stylesheet" href="/learn/style.css?v=607f7d73">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
@@ -51,10 +51,16 @@
       <div class="coach-gate">
         <div class="about">
           <p class="about__p">
-            The dashboard shows every learner in a course: which module they are on, who
-            pressed "I'm stuck", what they pinned to come back to, and how their Start here
-            check and scorecard went. Start with anyone marked stuck.
+            The dashboard shows every learner in a course, so a HAND guide can see who
+            needs a hand first.
           </p>
+          <p class="eyebrow">What you will see</p>
+          <ol class="empty-key">
+            <li>Which module each learner is on</li>
+            <li>Who pressed "I'm stuck", at the top: start with them</li>
+            <li>What they pinned to come back to</li>
+            <li>How their Start here check and scorecard went</li>
+          </ol>
           <p class="about__p">
             Taking the course yourself? Your progress is on the <a href="/learn/">course home</a>.
           </p>
@@ -66,7 +72,7 @@
           <div class="form-error" role="alert"></div>
           <div class="field">
             <label for="coach-pass">Coach password</label>
-            <input id="coach-pass" name="password" type="password" autocomplete="current-password" required>
+            <input id="coach-pass" aria-label="Coach password" name="password" type="password" autocomplete="current-password" required>
           </div>
           <button class="btn btn--primary btn--block" type="submit">Open dashboard</button>
         </form>
@@ -93,6 +99,6 @@
 
   <script src="/learn/registry.js?v=33013433" defer></script>
   <script src="/learn/learn-core.js?v=6688f901" defer></script>
-  <script src="/learn/learn.js?v=8051fb2c" defer></script>
+  <script src="/learn/learn.js?v=a8c774c3" defer></script>
 </body>
 </html>

@@ -104,3 +104,53 @@ test('the checkpoint button has every state: rest, hover, pressed, disabled and 
   assert.match(fnBody('initCheckpoint'), /renderCheckButton\(true\);\n\s*showLessonDone/);
   assert.match(fnBody('renderCheckButton'), /'Module ' \+ m\[1\] \+ ' complete'/);
 });
+
+test('every field names itself with the words of its visible label, so no two read alike', () => {
+  const files = ['web/learn/index.html', 'web/learn/local-audit/index.html', 'web/learn/claude-code/index.html',
+    'web/learn/coach/index.html', 'web/learn/local-audit/reviews/index.html', 'web/learn/00-welcome/index.html']
+    .filter((f) => fs.existsSync(path.join(REPO, f)));
+  let seen = 0;
+  for (const f of files) {
+    const html = read(f);
+    for (const m of html.matchAll(/<label(?: class="sr-only")? for="([^"]+)">([^<]+)<\/label>\s*<(input|select|textarea) id="([^"]+)"([^>]*)>/g)) {
+      const [, forId, text, , id, rest] = m;
+      assert.equal(forId, id, f);
+      assert.match(rest, new RegExp(` aria-label="${text.replace(/[?.*+()]/g, '\\$&')}"`), `${f}: #${id} is named "${text}"`);
+      seen++;
+    }
+  }
+  assert.ok(seen >= 10, `checked ${seen} fields`);
+});
+
+test('a pin says which section and whether it is pinned; its note field has a name', () => {
+  const pins = fnBody('initPins');
+  assert.match(pins, /btn\.setAttribute\('aria-label', 'Pin “' \+ title \+ '” for review later'\);/);
+  assert.match(pins, /btn\.setAttribute\('aria-pressed', 'false'\);/);
+  assert.match(pins, /btn\.setAttribute\('aria-pressed', pinned \? 'true' : 'false'\);/);
+  assert.match(pins, /noteInput\.setAttribute\('aria-label', 'Note on “' \+ title \+ '” for your review list'\);/);
+  // Nothing but the icon inside it, so its name always holds what it shows.
+  assert.doesNotMatch(LEARN_JS, /btn\.appendChild\(n\)|pin\.appendChild/);
+});
+
+test('empty review list and signed-out coach page are composed: what it is for, what lands here, one next step', () => {
+  const card = fnBody('emptyReviewCard');
+  assert.match(card, /class="empty-card"/);
+  assert.match(card, /<ol class="empty-key">/);
+  assert.equal((card.match(/<li>/g) || []).length, 3);
+  assert.match(card, /'<div class="empty-card__actions">' \+ action \+ '<\/div><\/div>'/);
+  const review = fnBody('initReview');
+  assert.equal((review.match(/emptyReviewCard\(/g) || []).length, 2, 'signed out and signed in with no pins');
+  // Each has one action, and it is the primary.
+  for (const m of review.matchAll(/emptyReviewCard\([\s\S]*?\);\n/g)) {
+    assert.equal((m[0].match(/class="btn /g) || []).length, 1, m[0]);
+    assert.match(m[0], /class="btn btn--primary"/);
+  }
+  const coach = read('web/learn/coach/index.html');
+  const gate = coach.slice(coach.indexOf('<div class="coach-gate">'), coach.indexOf('</form>'));
+  assert.match(gate, /<p class="eyebrow">What you will see<\/p>\s*<ol class="empty-key">(\s*<li>[^<]+<\/li>){4}\s*<\/ol>/);
+  assert.equal((gate.match(/class="btn /g) || []).length, 1, 'one next step on the coach page');
+  // Card language: the coach sign-in card's border, radius and shadow; no image.
+  const css = noComments(CSS);
+  assert.match(css, /\.empty-card \{\s*background: var\(--color-bg\); border: 1px solid var\(--color-border\);\s*border-radius: var\(--radius-lg\); box-shadow: var\(--shadow-card\);/);
+  assert.doesNotMatch(card + gate, /<img|<svg/);
+});
