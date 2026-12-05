@@ -540,16 +540,24 @@ async function main() {
     }
   });
 
-  await journey('connect a coding agent: token, MCP check-off shows on module, map and coach', async (notes) => {
+  await journey('connect your AI app: sign-in link, code fallback, MCP check-off shows on module, map and coach', async (notes) => {
     const ctx = await newCtx(browser, 1280, ip());
     const page = await newPage(ctx, 'agent');
     await signInVia(page, '/learn/claude-code/', anonMail);
     await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem('hand_learn_v2') || '{}'); return !!s.token; }, null, { timeout: 15000 });
     await settle(page);
-    await page.click('[data-agent-link]');
-    await page.waitForSelector('.agent-copy code');
-    const token = (await page.locator('.agent-copy code').first().textContent()).trim();
+    // Sign-in first: the Claude tab is a button to claude.ai's own add box.
     await page.locator('[data-agent-connect]').scrollIntoViewIfNeeded();
+    await shot(page, 'connect-agent-sign-in', 1280);
+    const add = await page.locator('[data-agent-connect] a[href^="https://claude.ai/customize/connectors"]').getAttribute('href');
+    expect(notes, /connectorUrl=http%3A%2F%2F127\.0\.0\.1%3A\d+%2Fapi%2Flearn-mcp$/.test(add || ''), `Claude add link: ${add}`);
+    // The fallback: Claude Code's tab, Use a code instead, Make a code.
+    await page.click('[data-agent-tab="1"]');
+    await page.click('[data-agent-code] > summary');
+    await page.click('[data-agent-link]');
+    await page.waitForSelector('.agent-card__once + .agent-copy code');
+    const token = (await page.locator('.agent-card__once + .agent-copy code').textContent()).trim();
+    expect(notes, /^hl_[A-Za-z0-9_-]{43}$/.test(token), 'the code has its shape');
     await shot(page, 'connect-agent-token', 1280);
     const r = await mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'learn_check_off', arguments: { course: 'claude-code', achievement: 'installed-claude-code', what_changed: 'Claude Code is installed now.', how_checked: 'Ran claude --version in a terminal.' } } }, { headers: { 'MCP-Protocol-Version': '2025-06-18' } });
     expect(notes, r.status === 200 && r.json.result && !r.json.result.isError, `check-off: ${r.status} ${r.text.slice(0, 200)}`);
