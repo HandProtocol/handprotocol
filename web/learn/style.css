@@ -147,7 +147,27 @@ a:hover { color: var(--color-accent-action-hover); }
 .lesson :where(p, li, td) a:not(.btn):not([data-section-link]), .hero__lede a, .about a, .field__hint a, .page-lede a,
 .empty-note a, .modal a:not(.btn), .skip-bar__status a, .door-picker__status a {
   text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px;
+  border-radius: 2px; transition: color var(--transition-fast), box-shadow var(--transition-base);
 }
+/* Hover: a soft marker rises behind the words; press fills it. A shape, so
+   the answer is more than a change of colour. */
+.lesson :where(p, li, td) a:not(.btn):not([data-section-link]):hover, .hero__lede a:hover, .about a:hover, .field__hint a:hover,
+.page-lede a:hover, .empty-note a:hover, .modal a:not(.btn):hover, .skip-bar__status a:hover, .door-picker__status a:hover {
+  box-shadow: inset 0 -0.45em 0 var(--color-accent-light);
+}
+.lesson :where(p, li, td) a:not(.btn):not([data-section-link]):active, .hero__lede a:active, .about a:active, .field__hint a:active,
+.page-lede a:active, .empty-note a:active, .modal a:not(.btn):active, .skip-bar__status a:active, .door-picker__status a:active {
+  box-shadow: inset 0 -1.4em 0 var(--color-accent-light);
+}
+/* Quiet links (logo, crumbs, lists, footer): an underline draws in under
+   the words on hover and thickens on press. */
+.nav__logo > span, .lesson-header__crumbs a, .pin-item__title a, .baseline__list a, .footer a {
+  background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat;
+  background-origin: content-box; background-position: 0 100%; background-size: 0 1px;
+  transition: color var(--transition-fast), background-size var(--transition-base);
+}
+.nav__logo:hover > span, .lesson-header__crumbs a:hover, .pin-item__title a:hover, .baseline__list a:hover, .footer a:hover { background-size: 100% 1px; }
+.nav__logo:active > span, .lesson-header__crumbs a:active, .pin-item__title a:active, .baseline__list a:active, .footer a:active { background-size: 100% 2px; }
 
 :focus-visible { outline: var(--focus-ring); outline-offset: var(--focus-offset); }
 
@@ -212,6 +232,7 @@ a:hover { color: var(--color-accent-action-hover); }
   transition: color var(--transition-fast), background-size var(--transition-base);
 }
 .nav__link:hover { color: var(--color-text); background-size: calc(100% - 8px) 1px; }
+.nav__link:active { background-size: calc(100% - 8px) 2px; }
 .nav__account {
   display: none; overflow: hidden; text-overflow: ellipsis; max-width: 28ch; align-items: center; gap: var(--space-2);
   font-size: var(--text-sm); color: var(--color-text-secondary);
@@ -244,17 +265,16 @@ a:hover { color: var(--color-accent-action-hover); }
   background: var(--color-bg); color: var(--color-text);
   border-color: var(--color-border-control);
 }
-.btn--ghost:hover { border-color: var(--color-text); background: var(--color-bg-alt); color: var(--color-text); }
+.btn--ghost:hover { border-color: var(--color-text); background: var(--color-bg-alt); color: var(--color-text); box-shadow: var(--shadow-card); }
 .btn--small { min-height: 36px; font-size: var(--text-sm); padding: var(--space-2) var(--space-4); }
 .btn--quiet {
   background: transparent; color: var(--color-text-secondary);
   border-color: transparent; padding-left: var(--space-3); padding-right: var(--space-3);
 }
-.btn--quiet:hover { color: var(--color-text); background: var(--color-bg-alt); }
+.btn--quiet:hover { color: var(--color-text); background: var(--color-bg-alt); box-shadow: inset 0 0 0 1px var(--color-border); }
 .btn--block { width: 100%; }
 .btn[disabled], .btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: none; }
 .btn__arrow { display: inline-block; transition: transform var(--transition-base); }
-.btn:hover .btn__arrow { transform: translateX(3px); }
 .btn svg { width: 16px; height: 16px; flex: none; }
 
 /* ------------------------------------------------------------------ hero -- */
@@ -407,9 +427,10 @@ a:hover { color: var(--color-accent-action-hover); }
   flex: 1; min-height: var(--tap); text-align: center; font-size: var(--text-ui); font-weight: 600;
   color: var(--color-text-secondary); padding: var(--space-2) var(--space-1); border-radius: var(--radius-sm);
   border: 1px solid transparent; background: transparent; cursor: pointer; font-family: inherit;
-  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast),
+    box-shadow var(--transition-base), transform var(--transition-base);
 }
-.auth-card__tab:hover { color: var(--color-text); background: var(--color-bg); border-color: var(--color-border); }
+.auth-card__tab:hover { color: var(--color-text); background: var(--color-bg); border-color: var(--color-border); box-shadow: var(--shadow-card); }
 .auth-card__tab:active { transform: scale(0.98); }
 .auth-card__tab.is-active, .auth-card__tab[aria-selected="true"] {
   background: var(--color-bg); color: var(--color-text); border-color: var(--color-border-control);
@@ -564,7 +585,7 @@ a:hover { color: var(--color-accent-action-hover); }
   font-size: var(--text-sm); color: var(--color-text-muted);
 }
 .lesson-header__crumbs a { color: var(--color-text-secondary); padding: var(--space-3) var(--space-1); }
-.lesson-header__crumbs a:hover { color: var(--color-accent-hover); text-decoration: underline; text-underline-offset: 0.18em; }
+.lesson-header__crumbs a:hover { color: var(--color-accent-hover); }
 .lesson-header__crumbs [aria-hidden] { color: var(--color-text-muted); }
 .lesson-header h1 {
   font-size: var(--text-h1); letter-spacing: -0.028em; line-height: var(--leading-tight);
@@ -606,9 +627,10 @@ a:hover { color: var(--color-accent-action-hover); }
   display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3);
   padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm);
   font-size: var(--text-ui); color: var(--color-text-secondary);
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition: background-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
 }
-.section-list a:hover, .section-rail a:hover { background: var(--color-bg-alt); color: var(--color-text); }
+.section-list a:hover, .section-rail a:hover { background: var(--color-bg-alt); color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-border); }
+.section-list a:active, .section-rail a:active { background: var(--color-border-light); }
 .section-list a[aria-current], .section-rail a[aria-current] { background: var(--color-accent-light); color: var(--color-text); font-weight: 600; }
 .section-list__mark {
   font-size: var(--text-sm); font-weight: 600; white-space: nowrap; color: var(--color-teal-dark);
@@ -693,9 +715,9 @@ a:hover { color: var(--color-accent-action-hover); }
   cursor: pointer; display: flex; align-items: center; justify-content: center;
   color: var(--color-text-muted);
   transition: border-color var(--transition-fast), color var(--transition-fast),
-    background-color var(--transition-fast), transform var(--transition-base);
+    background-color var(--transition-fast), box-shadow var(--transition-base), transform var(--transition-base);
 }
-.pin-btn:hover { border-color: var(--color-accent-action); color: var(--color-accent-hover); background: var(--color-bg-warm); }
+.pin-btn:hover { border-color: var(--color-accent-action); color: var(--color-accent-hover); background: var(--color-bg-warm); box-shadow: var(--shadow-card); }
 .pin-btn:active { transform: scale(0.94); }
 .pin-btn svg { width: 18px; height: 18px; transition: transform var(--transition-base); }
 .pin-btn.is-pinned {
@@ -749,9 +771,9 @@ a:hover { color: var(--color-accent-action-hover); }
   min-height: 32px; min-width: 64px;
   background: var(--color-on-dark-fill); color: var(--color-text-on-dark);
   border: none; border-radius: var(--radius-sm); padding: var(--space-1) var(--space-3); cursor: pointer;
-  transition: background-color var(--transition-fast), transform var(--transition-base);
+  transition: background-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-base);
 }
-.prompt-card__copy:hover { background: var(--color-on-dark-fill-hover); }
+.prompt-card__copy:hover { background: var(--color-on-dark-fill-hover); box-shadow: inset 0 0 0 1px var(--color-text-on-dark-secondary); }
 .prompt-card__copy:active { transform: scale(0.96); }
 .prompt-card__copy:focus-visible { outline-color: var(--color-text-on-dark); }
 .prompt-card__copy.is-copied { background: var(--color-teal-dark); }
@@ -905,7 +927,7 @@ a:hover { color: var(--color-accent-action-hover); }
   border: 1px solid var(--color-border-control); border-radius: var(--radius-full);
   padding: var(--space-2) var(--space-4); font-family: inherit; font-size: var(--text-ui); font-weight: 600;
   cursor: pointer; box-shadow: var(--shadow-float);
-  transition: border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-base);
+  transition: border-color var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-base), transform var(--transition-base);
 }
 .stuck-fab:hover { border-color: var(--color-rose); color: var(--color-rose); }
 .stuck-fab:active { transform: scale(0.97); }
@@ -1070,7 +1092,7 @@ a:hover { color: var(--color-accent-action-hover); }
 }
 .footer__inner { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
 .footer a { color: var(--color-text-secondary); display: inline-block; padding: var(--space-3) 2px; }
-.footer a:hover { color: var(--color-accent-hover); text-decoration: underline; text-underline-offset: 0.18em; }
+.footer a:hover { color: var(--color-accent-hover); }
 
 /* ------------------------------------------------------------- utilities -- */
 
@@ -1373,9 +1395,9 @@ html[data-door] .door-tag { display: none; }
   min-height: var(--tap); padding: 0 var(--space-4); border-radius: var(--radius-md); cursor: pointer;
   font: inherit; font-size: var(--text-ui); font-weight: 600;
   background: var(--color-bg); border: 1px solid var(--color-border-control); color: var(--color-text);
-  transition: border-color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-base);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast), box-shadow var(--transition-base), transform var(--transition-base);
 }
-.agent-tab:hover { border-color: var(--color-text); background: var(--color-bg-alt); }
+.agent-tab:hover { border-color: var(--color-text); background: var(--color-bg-alt); box-shadow: var(--shadow-card); }
 .agent-tab:active { transform: scale(0.98); }
 .agent-tab.is-active { background: var(--color-accent-light); border-color: var(--color-accent-action); }
 .agent-steps { padding-left: var(--space-6); margin: 0; }
@@ -1403,7 +1425,13 @@ html[data-door] .door-tag { display: none; }
   ::view-transition-new(root) { animation: 260ms var(--ease) both vt-in; }
   @keyframes vt-out { to { opacity: 0; } }
   @keyframes vt-in { from { opacity: 0; transform: translateY(6px); } }
-  .btn--primary:hover, .door-picker__option:hover, .lesson-nav a:hover, .module-card:hover { transform: translateY(-1px); }
+  .btn--primary:hover, .btn--ghost:hover, .door-picker__option:hover, .lesson-nav a:hover, .module-card:hover,
+  .auth-card__tab:hover, .agent-tab:hover { transform: translateY(-1px); }
+  .pin-btn:hover svg { transform: rotate(-12deg); }
+  .btn:hover .btn__arrow { transform: translateX(3px); }
+  .pin-btn.is-pinned:hover svg { transform: rotate(-28deg); }
+  .btn--primary:active, .btn--ghost:active, .auth-card__tab:active, .agent-tab:active { transform: translateY(1px) scale(0.98); }
+  @media (min-width: 1080px) { .stuck-fab:hover { transform: translateY(-2px); } }
 }
 
 @media (prefers-reduced-motion: reduce) {
