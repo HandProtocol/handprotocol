@@ -184,7 +184,7 @@ describe('one endpoint, no secrets', () => {
     assert.match(read('netlify/functions/learn-mcp.js'), new RegExp(`const SITE = '${AGENT_SITE}';`));
     let seen = 0;
     for (const f of ALL_FILES) {
-      for (const [url] of read(f).matchAll(/https?:\/\/[^\s"'`<>)\]]*learn-mcp[^\s"'`<>)\]]*/g)) {
+      for (const [url] of read(f).matchAll(/https?:\/\/[^\s"'`<>);\]]*learn-mcp[^\s"'`<>);\]]*/g)) {
         assert.equal(url, AGENT_ENDPOINT, f);
         seen++;
       }
@@ -255,7 +255,7 @@ describe('the connect card', () => {
       for (const s of a.steps) {
         assert.ok(s.copy, `${a.key}: "${s.text}" has nothing to copy`);
         assert.doesNotMatch(s.text, /https?:\/\/|\{endpoint\}|\{token\}/, `${a.key}: ${s.text}`);
-        for (const [, ph] of `${s.text} ${s.copy}`.matchAll(/\{([^}]*)\}/g)) assert.ok(['endpoint', 'token'].includes(ph), ph);
+        for (const [, ph] of `${s.text} ${s.copy}`.matchAll(/\{([^{}\s]*)\}/g)) assert.ok(['endpoint', 'token'].includes(ph) || /^\d+$/.test(ph), ph);
       }
       assert.equal(a.steps[a.steps.length - 1].copy, 'Start my HAND Learn course', a.key);
       // Claude Code takes the code in its own secure box; Codex and Gemini CLI
@@ -285,14 +285,15 @@ describe('the connect card', () => {
     const adds = codex.filter((c) => c.includes('codex mcp add'));
     assert.equal(adds.length, 2);
     for (const c of adds) {
-      assert.ok(c.endsWith('codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN'), c);
+      // The add runs only once the pasted code has the token's shape (the line ends in the refusal).
+      assert.match(c, /codex mcp add hand_learn --url \{endpoint\} --bearer-token-env-var HAND_LEARN_TOKEN(;| \}) else /, c);
       assert.ok(!c.includes('{token}'));
     }
     const gemini = setup.find((a) => a.key === 'gemini-cli').steps.map((s) => s.copy);
     const gAdds = gemini.filter((c) => c.includes('gemini mcp add'));
     assert.equal(gAdds.length, 2);
     // Single quotes: the shell leaves $HAND_LEARN_TOKEN alone, Gemini CLI fills it in from the environment.
-    for (const c of gAdds) assert.ok(c.endsWith("gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn {endpoint}"), c);
+    for (const c of gAdds) assert.ok(/gemini mcp add --scope user --transport http --header 'Authorization: Bearer \$HAND_LEARN_TOKEN' hand-learn \{endpoint\}(;| \}) else /.test(c), c);
   });
   test('the Mac and Linux step keeps the code in a file only the learner can read, loaded once from each shell file', () => {
     for (const key of ['codex', 'gemini-cli']) {

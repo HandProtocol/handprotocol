@@ -13,7 +13,7 @@ These steps use only what the Gemini CLI docs describe. Start Gemini CLI from a 
    On a Mac or Linux, paste this in a terminal, then paste your code when it asks (nothing shows as you paste):
 
    ```
-   printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs HAND_LEARN_TOKEN; echo; mkdir -p ~/.config/hand-learn; (umask 077; printf "export HAND_LEARN_TOKEN='%s'\n" "$HAND_LEARN_TOKEN" > ~/.config/hand-learn/env); export HAND_LEARN_TOKEN; for f in ~/.zshrc ~/.bashrc; do grep -qs hand-learn/env "$f" || echo '[ -f ~/.config/hand-learn/env ] && . ~/.config/hand-learn/env' >> "$f"; done; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn https://handprotocol.org/.netlify/functions/learn-mcp
+   printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs HAND_LEARN_TOKEN; echo; if printf '%s' "$HAND_LEARN_TOKEN" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then mkdir -p ~/.config/hand-learn; (umask 077; printf "export HAND_LEARN_TOKEN='%s'\n" "$HAND_LEARN_TOKEN" > ~/.config/hand-learn/env); export HAND_LEARN_TOKEN; for f in ~/.zshrc ~/.bashrc; do grep -qs hand-learn/env "$f" || echo '[ -f ~/.config/hand-learn/env ] && . ~/.config/hand-learn/env' >> "$f"; done; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn https://handprotocol.org/.netlify/functions/learn-mcp; else unset HAND_LEARN_TOKEN; echo 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi
    ```
 
    It keeps the code in `~/.config/hand-learn/env`, a file only you can read, and adds one line to `~/.zshrc` and `~/.bashrc` that loads it in new terminal windows.
@@ -21,7 +21,7 @@ These steps use only what the Gemini CLI docs describe. Start Gemini CLI from a 
    On Windows, paste this in PowerShell, then paste your code when it asks:
 
    ```
-   $t = Read-Host 'Paste your HAND Learn code'; [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn https://handprotocol.org/.netlify/functions/learn-mcp
+   $t = Read-Host 'Paste your HAND Learn code'; if ($t -cmatch '^hl_[A-Za-z0-9_-]{43}$') { [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn https://handprotocol.org/.netlify/functions/learn-mcp } else { Write-Host 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.' }
    ```
 
    It keeps the code in your Windows user environment variable `HAND_LEARN_TOKEN`. The Gemini CLI docs say any text in `settings.json` may name an environment variable as `$NAME`, and Gemini CLI fills it in when it starts; that is how the saved header reaches your code.
@@ -39,6 +39,8 @@ These steps use only what the Gemini CLI docs describe. Start Gemini CLI from a 
    ```
 
    Both add to the end of `GEMINI.md` if you already have one. Run it once.
+
+   What you are trusting: these commands fetch the coach notes from the `main` branch of HAND's public repository, the file `learn/plugin/gemini/GEMINI.md`, and your agent then follows them in this project. Only HAND's maintainers can change that file, and every change to it is public in the repository's history. Read what was added to `GEMINI.md` before your first session; if you would rather not fetch anything, copy the file from this folder by hand.
 
 3. In the same folder, start Gemini CLI with `gemini` and say **Start my HAND Learn course**. Type `/mcp` to see that `hand-learn` is connected, and `/memory show` to see the coach notes.
 

@@ -12,7 +12,7 @@ export const AGENT_KEY_RE = /^[a-z][a-z0-9-]{0,30}$/;
 export const AGENT_NAME_MAX = 40;
 export const AGENT_STEPS = [1, 6];
 export const AGENT_TEXT_MAX = 240;
-export const AGENT_COPY_MAX = 600;
+export const AGENT_COPY_MAX = 800;
 export const AGENT_PLACEHOLDERS = ['endpoint', 'token'];
 // Where learn-mcp answers, on the site's own origin.
 export const AGENT_ENDPOINT_PATH = '/.netlify/functions/learn-mcp';
@@ -48,7 +48,9 @@ export function validateAgentSetup(def) {
       if (s.copy !== undefined && (!isText(s.copy) || s.copy.length > AGENT_COPY_MAX)) errors.push(`${at}: copy must be text, ${AGENT_COPY_MAX} characters at most`);
       for (const k of Object.keys(s)) if (!['text', 'copy'].includes(k)) errors.push(`${at}: unknown field "${k}"`);
       for (const field of ['text', 'copy']) {
-        for (const [, name] of String(s[field] || '').matchAll(/\{([^}]*)\}/g)) {
+        for (const [, name] of String(s[field] || '').matchAll(/\{([^{}\s]*)\}/g)) {
+          // {43}: a count in a pattern the step checks the code against, not a placeholder.
+          if (/^\d+(,\d*)?$/.test(name)) continue;
           if (!AGENT_PLACEHOLDERS.includes(name)) errors.push(`${at}: {${name}} is not a placeholder (use {endpoint} or {token})`);
         }
       }

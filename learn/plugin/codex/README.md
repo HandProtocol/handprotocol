@@ -11,7 +11,7 @@ Codex reads your code from an environment variable named `HAND_LEARN_TOKEN`; its
 On a Mac or Linux, paste this in a terminal, then paste your code when it asks (nothing shows as you paste):
 
 ```
-printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs HAND_LEARN_TOKEN; echo; mkdir -p ~/.config/hand-learn; (umask 077; printf "export HAND_LEARN_TOKEN='%s'\n" "$HAND_LEARN_TOKEN" > ~/.config/hand-learn/env); export HAND_LEARN_TOKEN; for f in ~/.zshrc ~/.bashrc; do grep -qs hand-learn/env "$f" || echo '[ -f ~/.config/hand-learn/env ] && . ~/.config/hand-learn/env' >> "$f"; done; codex mcp add hand_learn --url https://handprotocol.org/.netlify/functions/learn-mcp --bearer-token-env-var HAND_LEARN_TOKEN
+printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs HAND_LEARN_TOKEN; echo; if printf '%s' "$HAND_LEARN_TOKEN" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then mkdir -p ~/.config/hand-learn; (umask 077; printf "export HAND_LEARN_TOKEN='%s'\n" "$HAND_LEARN_TOKEN" > ~/.config/hand-learn/env); export HAND_LEARN_TOKEN; for f in ~/.zshrc ~/.bashrc; do grep -qs hand-learn/env "$f" || echo '[ -f ~/.config/hand-learn/env ] && . ~/.config/hand-learn/env' >> "$f"; done; codex mcp add hand_learn --url https://handprotocol.org/.netlify/functions/learn-mcp --bearer-token-env-var HAND_LEARN_TOKEN; else unset HAND_LEARN_TOKEN; echo 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi
 ```
 
 It keeps the code in `~/.config/hand-learn/env`, a file only you can read, and adds one line to `~/.zshrc` and `~/.bashrc` that loads it in new terminal windows. Running it again replaces the code; the line is added only once.
@@ -19,7 +19,7 @@ It keeps the code in `~/.config/hand-learn/env`, a file only you can read, and a
 On Windows, paste this in PowerShell, then paste your code when it asks:
 
 ```
-$t = Read-Host 'Paste your HAND Learn code'; [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; codex mcp add hand_learn --url https://handprotocol.org/.netlify/functions/learn-mcp --bearer-token-env-var HAND_LEARN_TOKEN
+$t = Read-Host 'Paste your HAND Learn code'; if ($t -cmatch '^hl_[A-Za-z0-9_-]{43}$') { [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; codex mcp add hand_learn --url https://handprotocol.org/.netlify/functions/learn-mcp --bearer-token-env-var HAND_LEARN_TOKEN } else { Write-Host 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.' }
 ```
 
 It keeps the code in your Windows user environment variable `HAND_LEARN_TOKEN`.
@@ -43,6 +43,8 @@ Invoke-RestMethod https://raw.githubusercontent.com/HandProtocol/handprotocol/ma
 ```
 
 Both add to the end of `AGENTS.md` if you already have one. Run it once.
+
+What you are trusting: these commands fetch the coach notes from the `main` branch of HAND's public repository, the file `learn/plugin/codex/AGENTS.md`, and your agent then follows them in this project. Only HAND's maintainers can change that file, and every change to it is public in the repository's history. Read what was added to `AGENTS.md` before your first session; if you would rather not fetch anything, copy the file from this folder by hand.
 
 ## 4. Start
 

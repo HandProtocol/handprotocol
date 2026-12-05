@@ -426,3 +426,46 @@ describe('item 5: agent tokens end with sign out everywhere, and after 90 days u
     assert.equal(fresh.json.tokens.length, 1);
   });
 });
+
+describe('item 6: the setup lines check the pasted code before writing anything', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const os = await import('node:os');
+  const SETUP = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/content/agent-setup.json'), 'utf8'));
+  const lines = SETUP.flatMap((a) => a.steps.map((s) => s.copy)).filter((c) => /HAND_LEARN_TOKEN/.test(c) && /read -rs|Read-Host/.test(c));
+
+  test('every Mac, Linux and Windows line checks the real token shape, whose length is what the server mints', async () => {
+    const { loadCjs } = await import('./helpers/load-cjs.mjs');
+    const shared = loadCjs(path.join(REPO, 'netlify/functions/_learn-shared.js'));
+    assert.equal(lines.length, 4);
+    for (const l of lines) assert.ok(l.includes('hl_[A-Za-z0-9_-]{43}'), l.slice(0, 60));
+    assert.equal(String(shared.AGENT_TOKEN_RE), '/^hl_[A-Za-z0-9_-]{43}$/');
+    // newAgentToken: hl_ + 32 random bytes in base64url = 43 characters.
+    assert.equal(Buffer.alloc(32).toString('base64url').length, 43);
+    for (const l of lines.filter((x) => /Read-Host/.test(x))) assert.match(l, /if \(\$t -cmatch '\^hl_\[A-Za-z0-9_-\]\{43\}\$'\) \{ \[Environment\]::SetEnvironmentVariable/);
+  });
+
+  test('a hostile paste writes nothing and runs nothing; a real code is saved quoted, mode 600', { skip: !fs.existsSync('/bin/bash') }, () => {
+    const home = fs.mkdtempSync(path.join(os.tmpdir(), 'hand-learn-setup-'));
+    try {
+      fs.mkdirSync(path.join(home, 'bin'));
+      fs.writeFileSync(path.join(home, 'bin/codex'), '#!/bin/sh\necho "codex $*" >> "$HOME/codex.log"\n', { mode: 0o755 });
+      const line = lines.find((l) => /read -rs/.test(l) && /codex mcp add/.test(l)).replace('{endpoint}', 'https://handprotocol.org/.netlify/functions/learn-mcp');
+      const run = (input) => execFileSync('/bin/bash', ['-c', line], { input: `${input}\n`, env: { HOME: home, PATH: `${home}/bin:/usr/bin:/bin` }, encoding: 'utf8' });
+      const out = run("hl_x'; touch $HOME/PWNED; '");
+      assert.match(out, /That is not a HAND Learn code, so nothing was saved/);
+      assert.ok(!fs.existsSync(path.join(home, '.config/hand-learn/env')));
+      assert.ok(!fs.existsSync(path.join(home, '.bashrc')));
+      assert.ok(!fs.existsSync(path.join(home, 'codex.log')));
+      assert.match(run('hl_' + 'A'.repeat(44)), /nothing was saved/, 'one character too many');
+      const good = `hl_${crypto.randomBytes(32).toString('base64url')}`;
+      run(good);
+      const env = path.join(home, '.config/hand-learn/env');
+      assert.equal(fs.readFileSync(env, 'utf8'), `export HAND_LEARN_TOKEN='${good}'\n`);
+      assert.equal(fs.statSync(env).mode & 0o777, 0o600);
+      execFileSync('/bin/bash', ['-c', '. "$HOME/.bashrc"'], { env: { HOME: home, PATH: '/usr/bin:/bin' } });
+      assert.ok(!fs.existsSync(path.join(home, 'PWNED')));
+    } finally {
+      fs.rmSync(home, { recursive: true, force: true });
+    }
+  });
+});
