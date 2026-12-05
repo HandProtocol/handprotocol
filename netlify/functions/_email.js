@@ -33,7 +33,18 @@ function escapeHtml(input) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// One line, no control characters: user-typed names end up in subjects, and a
+// CR/LF there is a header-injection attempt (or a send Resend rejects).
+function headerSafe(input, max = 200) {
+  return String(input == null ? '' : input)
+    .replace(/[\u0000-\u001f\u007f]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);
 }
 
 async function sendEmail({ to, subject, html, text, replyTo } = {}) {
@@ -63,7 +74,7 @@ async function sendEmail({ to, subject, html, text, replyTo } = {}) {
   const body = {
     from,
     to: recipient,
-    subject: subject == null ? '' : String(subject),
+    subject: headerSafe(subject),
   };
   if (html != null) body.html = String(html);
   if (text != null) body.text = String(text);
@@ -90,4 +101,4 @@ async function sendEmail({ to, subject, html, text, replyTo } = {}) {
   }
 }
 
-module.exports = { sendEmail, escapeHtml, dailyCap, DAY_SECONDS };
+module.exports = { sendEmail, escapeHtml, headerSafe, dailyCap, DAY_SECONDS };

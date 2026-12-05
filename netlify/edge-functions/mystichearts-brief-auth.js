@@ -77,7 +77,7 @@ export default async (request, context) => {
 };
 
 export const config = {
-  path: "/mystichearts/brief/*"
+  path: ["/mystichearts/brief", "/mystichearts/brief/*"]
 };
 
 // ---------- helpers ----------

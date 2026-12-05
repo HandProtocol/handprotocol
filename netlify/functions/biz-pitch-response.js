@@ -7,8 +7,38 @@
 // Env vars (Netlify dashboard → Site settings → Environment):
 //   SUPABASE_URL                — the project URL, e.g. https://xxxx.supabase.co
 //   SUPABASE_SERVICE_ROLE_KEY   — service role key (server-side only, bypasses RLS)
+//   DEMOS_PITCH_PASSWORD        — the pitch-page password; the demos-pitch-auth edge
+//                                 gate sets a cookie derived from it, and only
+//                                 requests carrying that cookie are accepted.
 
+const crypto = require('crypto');
 const { notify, escapeHtml } = require('./_telegram.js');
+const { take, hashKey } = require('./_ratelimit.js');
+
+const PITCH_COOKIE = 'hand_pitch';
+
+// Must match pitchToken() in netlify/edge-functions/demos-pitch-auth.js.
+function pitchToken(password) {
+  return crypto.createHash('sha256').update(`hand-pitch-response-v1:${password}`).digest('hex');
+}
+
+function readCookie(event, name) {
+  const headers = (event && event.headers) || {};
+  const raw = String(headers.cookie || headers.Cookie || '');
+  for (const part of raw.split(/;\s*/)) {
+    const i = part.indexOf('=');
+    if (i > 0 && part.slice(0, i) === name) return part.slice(i + 1);
+  }
+  return '';
+}
+
+function hasPitchCookie(event) {
+  const password = process.env.DEMOS_PITCH_PASSWORD;
+  if (!password) return false;
+  const given = Buffer.from(readCookie(event, PITCH_COOKIE));
+  const expected = Buffer.from(pitchToken(password));
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+}
 
 const OUTCOMES = ['reached', 'no_answer', 'voicemail', 'callback', 'other'];
 const INTERESTS = ['interested', 'not_now', 'not_interested', 'unknown'];
@@ -30,6 +60,16 @@ function clip(s, max) {
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return json(405, { error: 'Method not allowed' });
+  }
+
+  if (!hasPitchCookie(event)) {
+    return json(401, { error: 'Open the pitch page again (sign in), then save.' });
+  }
+
+  const ip = String((event.headers || {})['x-nf-client-connection-ip'] || 'unknown');
+  const limit = await take('pitch-response:ip', hashKey(`ip:${ip}`), 600, 30);
+  if (limit.ok && !limit.allowed) {
+    return json(429, { error: 'Too many saves in a row. Wait a few minutes.' });
   }
 
   let payload;

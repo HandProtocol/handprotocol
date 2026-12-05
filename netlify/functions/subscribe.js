@@ -8,6 +8,17 @@
 //   RESEND_AUDIENCE_ID  — UUID of the audience to add contacts to
 
 const { sendEmail } = require('./_email.js');
+const { take, hashKey } = require('./_ratelimit.js');
+
+// Per-IP signups per 10 minutes. Fails open if the counter is unreachable.
+const IP_LIMIT = 5;
+const IP_WINDOW_SECONDS = 600;
+
+function clientIp(event) {
+  const headers = (event && event.headers) || {};
+  // Netlify sets x-nf-client-connection-ip itself; callers can't spoof it.
+  return String(headers['x-nf-client-connection-ip'] || headers['client-ip'] || 'unknown').split(',')[0].trim();
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -49,13 +60,18 @@ exports.handler = async (event) => {
 
   // Honeypot — bots will fill this, real users won't see it.
   // Return a fake success so bots don't retry or learn the form failed.
-  if (payload.website && payload.website.trim().length > 0) {
+  if (payload.website && String(payload.website).trim().length > 0) {
     return json(200, { status: 'subscribed' });
   }
 
-  const email = (payload.email || '').trim().toLowerCase();
-  const name = (payload.name || '').trim();
-  const audience = (payload.audience || '').trim();
+  const limit = await take('subscribe:ip', hashKey(`ip:${clientIp(event)}`), IP_WINDOW_SECONDS, IP_LIMIT);
+  if (limit.ok && !limit.allowed) {
+    return json(429, { error: 'Too many signups from here. Try again in a few minutes.' });
+  }
+
+  const email = String(payload.email || '').trim().toLowerCase();
+  const name = String(payload.name || '').trim().replace(/\s+/g, ' ');
+  const audience = String(payload.audience || '').trim();
 
   if (!email || !EMAIL_RE.test(email)) {
     return json(422, { field: 'email', message: 'Please enter a valid email.' });
@@ -63,7 +79,7 @@ exports.handler = async (event) => {
   if (!name || name.length > 80) {
     return json(422, { field: 'name', message: 'Name is required (under 80 characters).' });
   }
-  if (!AUDIENCE_LABELS[audience]) {
+  if (!Object.prototype.hasOwnProperty.call(AUDIENCE_LABELS, audience)) {
     return json(422, { field: 'audience', message: 'Pick the one that fits best.' });
   }
 

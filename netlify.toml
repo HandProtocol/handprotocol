@@ -27,17 +27,37 @@
   function = "kitties-subdomain-auth"
   path = "/"
 
+# Bare path too: "/grants/*" does not match "/grants" itself.
+[[edge_functions]]
+  function = "grants-auth"
+  path = "/grants"
+
 [[edge_functions]]
   function = "grants-auth"
   path = "/grants/*"
+
+# Bare path too: "/fiscal/decision/*" does not match "/fiscal/decision" itself.
+[[edge_functions]]
+  function = "fiscal-auth"
+  path = "/fiscal/decision"
 
 [[edge_functions]]
   function = "fiscal-auth"
   path = "/fiscal/decision/*"
 
+# Bare path too: "/mystichearts/airstreamstudio/*" does not match "/mystichearts/airstreamstudio" itself.
+[[edge_functions]]
+  function = "airstreamstudio-auth"
+  path = "/mystichearts/airstreamstudio"
+
 [[edge_functions]]
   function = "airstreamstudio-auth"
   path = "/mystichearts/airstreamstudio/*"
+
+# Bare path too: "/mystichearts/brief/*" does not match "/mystichearts/brief" itself.
+[[edge_functions]]
+  function = "mystichearts-brief-auth"
+  path = "/mystichearts/brief"
 
 [[edge_functions]]
   function = "mystichearts-brief-auth"

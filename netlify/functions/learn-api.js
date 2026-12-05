@@ -10,7 +10,8 @@
 //   LEARN_SESSION_SECRET                           — optional; falls back to a
 //                                                    derivation of the service key
 //   LEARN_COACH_PASSWORD                           — coach dashboard password;
-//                                                    falls back to DEMOS_PITCH_PASSWORD
+//                                                    required (no fallback: the demos
+//                                                    login is written in this public repo)
 //   TELEGRAM_BOT_TOKEN, FORUM_GROUP_ID,
 //   ALERTS_TOPIC_ID, ACTIVITY_TOPIC_ID             — optional pings (best effort)
 //   RESEND_API_KEY, EMAIL_FROM                     — optional welcome email
@@ -453,7 +454,7 @@ async function actionUnpin(learner, body) {
 }
 
 async function actionCoach(body) {
-  const expected = env('LEARN_COACH_PASSWORD') || env('DEMOS_PITCH_PASSWORD');
+  const expected = env('LEARN_COACH_PASSWORD');
   if (!expected) return json(503, { error: 'Coach dashboard is not configured yet.' });
   if (!constantTimeEqual(String(body.password || ''), expected)) {
     return json(401, { error: 'Wrong password.' });
