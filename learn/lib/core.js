@@ -283,59 +283,161 @@
       .map(function (x) { return x.a; });
   }
 
-  // def      { areas: [{ key, title, weight, items: [{ id, text, how, fix, module }] }] }
+  // Urgency levels when a scorecard names none: what can lose a caller
+  // today, then trust, then reach, then polish.
+  var SCORECARD_URGENCY = ['now', 'trust', 'reach', 'polish'];
+
+  function scorecardUrgencyKeys(def) {
+    var list = def && Array.isArray(def.urgency) ? def.urgency : null;
+    if (!list || !list.length) return SCORECARD_URGENCY;
+    return list.map(function (u) { return isPlainObject(u) ? u.key : u; });
+  }
+
+  // Whether each item counts for this set of answers. An item may carry
+  //   if: { id, is: 'y' | 'n', otherwise: 'skip' | 'zero' }  (or a list of them)
+  // When the item named by `id` is answered the other way (a definite yes or
+  // no, never "not sure" or nothing), the item is
+  //   skip  not applicable: no score, no fix, no answer needed;
+  //   zero  waiting on that item: it counts as No in the score, but is not
+  //         listed as a fix (the item it waits on is) and needs no answer.
+  // A skip wins over a zero. Returns { <item id>: 'skip' | 'zero' } for the
+  // items that do not count normally; every other item applies.
+  function scorecardApplies(def, answers) {
+    var areas = def && Array.isArray(def.areas) ? def.areas : [];
+    var given = isPlainObject(answers) ? answers : {};
+    var out = {};
+    for (var i = 0; i < areas.length; i++) {
+      var items = Array.isArray(areas[i].items) ? areas[i].items : [];
+      for (var j = 0; j < items.length; j++) {
+        var conds = items[j]['if'];
+        if (!conds) continue;
+        if (!Array.isArray(conds)) conds = [conds];
+        var state = null;
+        for (var k = 0; k < conds.length; k++) {
+          var c = conds[k];
+          if (!isPlainObject(c) || typeof c.id !== 'string') continue;
+          var want = c.is === 'n' ? 'n' : 'y';
+          var got = given[c.id];
+          if ((got !== 'y' && got !== 'n') || got === want) continue;
+          if (c.otherwise === 'zero') { if (!state) state = 'zero'; } else state = 'skip';
+        }
+        if (state) out[items[j].id] = state;
+      }
+    }
+    return out;
+  }
+
+  // def      { urgency?: [{ key, title }], areas: [{ key, title, weight,
+  //            items: [{ id, text, how, fix, module, urgency?, scored?, if? }] }] }
   // answers  { <item id>: 'y' | 'n' | 'u' }  (anything else is unanswered)
-  // An area's score is its yes answers over all its items, 0 to 100 (no,
-  // not sure and unanswered all score zero). The total is the weighted mean
-  // of the areas, 0 to 100, rounded. "No" items become fixes, heaviest area
-  // first; "not sure" items are counted apart and listed as things to find out.
+  // An area's score is its yes answers over the items that count in it, 0 to
+  // 100 (no, not sure and unanswered score zero; an item waiting on another
+  // counts as no; a skipped item does not count at all). An area with nothing
+  // that counts (say, the website areas of a business with no website) is
+  // left out of the total, which is the weighted mean of the others, 0 to
+  // 100, rounded. An item with scored: false is a fact that decides which
+  // items apply: it needs an answer but never scores and is never a fix.
+  // "No" items become fixes, most urgent first (the urgency order, then the
+  // heavier area, then file order); "not sure" items are counted apart and
+  // listed, in the same order, as things to find out. `best` is the total if
+  // every "not sure" turned out yes; `urgent` counts the fixes of the first
+  // urgency level (the ones that can lose a caller today). With def.urgentCap
+  // set, the total (and best) stays at or below it while any urgent fix is
+  // open (`capped` says so): a business cannot look nearly perfect while a
+  // caller can be lost today.
   function scoreScorecard(def, answers) {
     var areas = def && Array.isArray(def.areas) ? def.areas : [];
     var given = isPlainObject(answers) ? answers : {};
+    var applies = scorecardApplies(def, given);
+    var levels = scorecardUrgencyKeys(def);
     var out = [];
     var weightSum = 0;
     var weighted = 0;
+    var weightedBest = 0;
     var unsure = 0;
     var answered = 0;
     var of = 0;
+    var skipped = [];
     for (var i = 0; i < areas.length; i++) {
       var area = areas[i];
       var items = Array.isArray(area.items) ? area.items : [];
       var yes = 0;
       var no = 0;
       var u = 0;
+      var counted = 0;
+      var skip = 0;
       for (var j = 0; j < items.length; j++) {
-        var v = given[items[j].id];
+        var item = items[j];
+        var state = applies[item.id];
+        if (state === 'skip') { skip++; skipped.push(item.id); continue; }
+        var v = state === 'zero' ? 'n' : given[item.id];
+        if (state !== 'zero') {
+          of++;
+          if (v === 'y' || v === 'n' || v === 'u') answered++;
+          if (v === 'u') unsure++;
+        }
+        if (item.scored === false) continue;
+        counted++;
         if (v === 'y') yes++;
         else if (v === 'n') no++;
         else if (v === 'u') u++;
       }
       var weight = Number(area.weight) || 0;
-      var share = items.length ? yes / items.length : 0;
-      weightSum += weight;
-      weighted += weight * share;
-      unsure += u;
-      answered += yes + no + u;
-      of += items.length;
-      out.push({ key: area.key, score: Math.round(share * 100), yes: yes, no: no, unsure: u, of: items.length });
+      var share = counted ? yes / counted : 0;
+      if (counted) {
+        weightSum += weight;
+        weighted += weight * share;
+        weightedBest += weight * ((yes + u) / counted);
+      }
+      out.push({ key: area.key, score: Math.round(share * 100), yes: yes, no: no, unsure: u, of: counted, skipped: skip, applies: counted > 0 });
     }
-    var fixes = [];
-    var toFindOut = [];
+    function rank(item) {
+      var r = levels.indexOf(item.urgency);
+      return r === -1 ? levels.length : r;
+    }
+    var ordered = [];
     areasByWeight(areas).forEach(function (area) {
       (Array.isArray(area.items) ? area.items : []).forEach(function (item) {
-        if (given[item.id] === 'n') fixes.push({ id: item.id, text: item.text, fix: item.fix, module: item.module });
-        else if (given[item.id] === 'u') toFindOut.push({ id: item.id, text: item.text, how: item.how, module: item.module });
+        if (!applies[item.id]) ordered.push(item);
       });
     });
+    // A stable sort by urgency: the heavier area, then file order, break ties.
+    ordered = ordered.map(function (item, n) { return { item: item, n: n }; })
+      .sort(function (x, y) { return rank(x.item) - rank(y.item) || x.n - y.n; })
+      .map(function (x) { return x.item; });
+    var fixes = [];
+    var toFindOut = [];
+    var urgent = 0;
+    ordered.forEach(function (item) {
+      if (given[item.id] === 'n' && item.scored !== false) {
+        var f = { id: item.id, text: item.text, fix: item.fix, module: item.module };
+        if (item.urgency) f.urgency = item.urgency;
+        if (levels.length && item.urgency === levels[0]) urgent++;
+        fixes.push(f);
+      } else if (given[item.id] === 'u') {
+        var t = { id: item.id, text: item.text, how: item.how, module: item.module };
+        if (item.urgency) t.urgency = item.urgency;
+        toFindOut.push(t);
+      }
+    });
+    var total = weightSum ? Math.round((weighted / weightSum) * 100) : 0;
+    var best = weightSum ? Math.round((weightedBest / weightSum) * 100) : 0;
+    var cap = def && typeof def.urgentCap === 'number' ? def.urgentCap : null;
+    var capped = cap !== null && urgent > 0 && best > cap;
+    if (cap !== null && urgent > 0) { total = Math.min(total, cap); best = Math.min(best, cap); }
     return {
-      total: weightSum ? Math.round((weighted / weightSum) * 100) : 0,
+      total: total,
+      best: best,
+      capped: capped,
       areas: out,
       unsure: unsure,
       answered: answered,
       of: of,
       complete: of > 0 && answered === of,
       fixes: fixes,
-      toFindOut: toFindOut
+      urgent: urgent,
+      toFindOut: toFindOut,
+      skipped: skipped
     };
   }
 
@@ -933,6 +1035,8 @@
     fillAgentStep: fillAgentStep,
     gradeCheckpoint: gradeCheckpoint,
     SCORECARD_BIZ_MAX: SCORECARD_BIZ_MAX,
+    SCORECARD_URGENCY: SCORECARD_URGENCY,
+    scorecardApplies: scorecardApplies,
     scoreScorecard: scoreScorecard,
     normalizeScorecard: normalizeScorecard,
     scorecardNewer: scorecardNewer,

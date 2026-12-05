@@ -72,8 +72,13 @@
     <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
         Claude Code has a short-term memory, and it's the single most important thing to
         manage. Learn to keep it tidy and Claude stays sharp, fast, and easy on your
-        plan's allowance.
+        plan's allowance. Plan on about 25 minutes.
       </p>
+
+      <div class="callout callout--teal">
+        <span class="callout__label">Already use a coding agent?</span>
+        <p>New here: the "could Claude find this itself?" test for what goes in CLAUDE.md, and writing research to a file instead of the chat. Jump to <a href="#claude-md">Habit 3</a> and <a href="#research-files">Habit 4</a>. Use <strong>I know this</strong> on any section you can skip, or try the checkpoint at the bottom to test out of the module.</p>
+      </div>
 
       <p>Prefer to watch first? This module follows the "Context" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=484s" rel="noopener" target="_blank">watch from 8:04</a>.</p>
 
@@ -146,6 +151,7 @@
           If you clear by accident, <code>/resume</code> brings an earlier conversation
           back.
         </p>
+        <p><strong>Done when</strong> you've cleared once (with <code>/clear</code> or the <strong>+</strong> button) and sent a message that starts from a blank conversation.</p>
       </section>
 
       <section data-pin id="compact-and-resume">
@@ -169,6 +175,7 @@
           Rule of thumb: <strong>compact</strong> when you're mid-task and need the
           thread; <strong>clear</strong> when the task is done.
         </p>
+        <p><strong>Done when</strong> you can say in one sentence when you would compact and when you would clear.</p>
       </section>
 
       <section data-pin id="claude-md">
@@ -187,8 +194,9 @@
           <pre>/init</pre>
         </div>
         <p>
-          Claude studies your project and writes a starter <code>CLAUDE.md</code>. Then
-          personalize it. Ask Claude to add lines like:
+          Claude studies your project and writes a starter <code>CLAUDE.md</code>. In your
+          practice folder there is almost nothing to study, so the file will be short, and
+          that is fine. Then personalize it. Ask Claude to add lines like:
         </p>
         <ul>
           <li><em>"I'm a beginner. Explain changes in plain language as you make them."</em></li>
@@ -216,6 +224,7 @@
           follows it, but it's not guaranteed.
         </p>
         <p>Open <code>/memory</code> any time to see and edit these files.</p>
+        <p><strong>Done when</strong> a file called <code>CLAUDE.md</code> is in your folder, you read it, and you added or cut one line using the test above.</p>
       </section>
 
       <section data-pin id="research-files">
@@ -253,6 +262,7 @@
           <tr><td><code>/compact</code></td><td>Squeeze a long conversation into a summary and keep going.</td></tr>
           <tr><td><code>/context</code></td><td>Show what is using your context space.</td></tr>
           <tr><td><code>/resume</code></td><td>Reopen a past conversation.</td></tr>
+          <tr><td><code>/rename</code></td><td>Give the session a name you'll recognise.</td></tr>
           <tr><td><code>/rewind</code></td><td>Go back to an earlier point in the session (code, chat, or both).</td></tr>
           <tr><td><code>/plan</code></td><td>Enter plan mode: propose before building.</td></tr>
           <tr><td><code>/init</code></td><td>Create a starter CLAUDE.md for the project.</td></tr>
@@ -271,7 +281,7 @@
         </div>
         <div class="checkpoint__body">
           <div class="check-list">
-            <label><input type="checkbox"> I ran <code>/context</code> and looked at what's using space</label>
+            <label><input type="checkbox"> I ran <code>/context</code> and named the biggest category</label>
             <label><input type="checkbox"> I cleared a session and started a task fresh</label>
             <label><input type="checkbox"> I ran <code>/init</code> in a project and read the CLAUDE.md it wrote</label>
             <label><input type="checkbox"> I trimmed or added at least one line in CLAUDE.md using the "could Claude find this itself?" test</label>
@@ -279,23 +289,30 @@
           <div class="quiz-q" data-correct="a">
             <p class="quiz-q__text">1 · You finished fixing the menu and now want to add a gallery. Best move?</p>
             <label><input type="radio" name="q1" value="a"> <code>/clear</code>, then ask for the gallery in a fresh session</label>
-            <label><input type="radio" name="q1" value="b"> Keep the same session going forever, because more memory is better</label>
-            <label><input type="radio" name="q1" value="c"> Reinstall the app between tasks</label>
-            <p class="quiz-q__why">New task, new session. Files stay; only the chat memory resets, keeping Claude sharp and your usage low.</p>
+            <label><input type="radio" name="q1" value="b"> Keep the same session going, so Claude remembers everything about the menu fix</label>
+            <label><input type="radio" name="q1" value="c"> Keep the same session and add a note about the gallery</label>
+            <p class="quiz-q__why">New task, new session. Files stay on disk; only the chat memory resets, which keeps Claude sharp and your usage low.</p>
           </div>
           <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">2 · Why keep CLAUDE.md short?</p>
-            <label><input type="radio" name="q2" value="a"> The app refuses files over a page</label>
-            <label><input type="radio" name="q2" value="b"> Short files are easier to print</label>
-            <label><input type="radio" name="q2" value="c"> It loads into every session, so each line costs a little attention on every task</label>
-            <p class="quiz-q__why">Only write down what Claude can't find by reading the project.</p>
+            <p class="quiz-q__text">2 · A friend's CLAUDE.md is 600 lines, including a description of the folder layout Claude sees the moment it opens the project. What is the best advice?</p>
+            <label><input type="radio" name="q2" value="a"> Keep all of it: more instructions always means better results</label>
+            <label><input type="radio" name="q2" value="b"> Move it all into your first message of every session instead</label>
+            <label><input type="radio" name="q2" value="c"> Cut what Claude can find by reading the project, and keep what it cannot see</label>
+            <p class="quiz-q__why">CLAUDE.md loads into every session, so every line costs attention on every task. Keep preferences, decisions and how to check the work; drop what Claude would find itself.</p>
           </div>
           <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">3 · You're mid-task but the chat is getting long and you still need the thread. Which fits best?</p>
-            <label><input type="radio" name="q3" value="a"><code> /clear</code>, because it keeps everything</label>
-            <label><input type="radio" name="q3" value="b"><code> /compact</code>, which summarizes the chat and keeps going</label>
-            <label><input type="radio" name="q3" value="c"> Close the app and hope</label>
-            <p class="quiz-q__why">Compact keeps the thread in short form. Clear is for when the task is done.</p>
+            <p class="quiz-q__text">3 · You are mid-task, the chat is getting long, and you still need the thread. Which fits best?</p>
+            <label><input type="radio" name="q3" value="a"> <code>/clear</code>, because it keeps a summary of the chat</label>
+            <label><input type="radio" name="q3" value="b"> <code>/compact</code>, which summarizes the chat and keeps going</label>
+            <label><input type="radio" name="q3" value="c"> Start a new session and hope it remembers</label>
+            <p class="quiz-q__why">Compact keeps the thread in short form. Clear wipes the conversation completely, so it is for when the task is done.</p>
+          </div>
+          <div class="quiz-q" data-correct="a">
+            <p class="quiz-q__text">4 · You ask Claude to research how a feature could work, and the reading is filling your session. What keeps your desk clean?</p>
+            <label><input type="radio" name="q4" value="a"> Have it write the findings to a short file, then clear and read only that file</label>
+            <label><input type="radio" name="q4" value="b"> Ask it to keep the research in the chat so nothing is lost</label>
+            <label><input type="radio" name="q4" value="c"> Ask it to read the files again, more slowly</label>
+            <p class="quiz-q__why">The findings are worth keeping; the reading is the clutter. A short RESEARCH.md keeps the first and drops the second.</p>
           </div>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 03</button>
@@ -350,8 +367,8 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=b63bd47d" defer></script>
-  <script src="/learn/learn-core.js?v=21e815b6" defer></script>
-  <script src="/learn/learn.js?v=b5951082" defer></script>
+  <script src="/learn/registry.js?v=9f1df8fc" defer></script>
+  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
+  <script src="/learn/learn.js?v=aab103fc" defer></script>
 </body>
 </html>

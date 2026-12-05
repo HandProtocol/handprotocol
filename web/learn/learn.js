@@ -1032,14 +1032,72 @@
     return out;
   }
 
+  // The urgency headings of the fix list, most urgent first (scorecard.json).
+  function scorecardLevels(def) {
+    var list = def && Array.isArray(def.urgency) ? def.urgency : [];
+    return list.length ? list : core().SCORECARD_URGENCY.map(function (k) { return { key: k, title: '' }; });
+  }
+
+  // Items that do not apply (no website, no shop) or wait on another (no
+  // profile yet) are hidden with a plain line saying why; an area with
+  // nothing left to ask is hidden whole.
+  function renderScorecardApplies(box) {
+    var def = scorecardDef();
+    var states = core().scorecardApplies(def, scorecard.a);
+    def.areas.forEach(function (area) {
+      var set = box.querySelector('[data-scorecard-area="' + area.key + '"]');
+      if (!set) return;
+      var skipped = 0;
+      var waiting = 0;
+      area.items.forEach(function (item) {
+        var node = set.querySelector('[data-scorecard-item="' + item.id + '"]');
+        var state = states[item.id];
+        if (node) node.hidden = !!state;
+        if (state === 'skip') skipped++;
+        else if (state === 'zero') waiting++;
+      });
+      var shown = area.items.length - skipped - waiting;
+      set.hidden = !shown && !waiting;
+      var note = set.querySelector('[data-scorecard-skipped]');
+      var text = '';
+      if (waiting) {
+        text = (waiting === 1 ? '1 question here waits' : waiting + ' questions here wait') +
+          ' until the business is on Google Maps. They count as No for now, and getting on the map is the fix.';
+      } else if (skipped && shown) {
+        text = skipped === 1 ? '1 question here does not apply to this business, so it is skipped and does not count.'
+          : skipped + ' questions here do not apply to this business, so they are skipped and do not count.';
+      }
+      if (!text) { if (note) note.remove(); return; }
+      if (!note) {
+        note = el('p', 'scorecard__note');
+        note.setAttribute('data-scorecard-skipped', '');
+        set.appendChild(note);
+      }
+      note.textContent = text;
+    });
+  }
+
   function renderScorecardResult(box) {
     var def = scorecardDef();
     var r = core().scoreScorecard(def, scorecard.a);
     var total = box.querySelector('[data-scorecard-total]');
     if (total) {
-      total.textContent = !r.answered ? 'Answer a question to see the score.'
-        : 'Score: ' + r.total + ' out of 100' +
+      var line = '';
+      if (!r.answered) line = 'Answer a question to see the score.';
+      else {
+        line = 'Score: ' + r.total + ' out of 100' +
           (r.complete ? '.' : ' so far, with ' + r.answered + ' of ' + r.of + ' questions answered.');
+        if (r.best > r.total) {
+          line += ' It could be up to ' + r.best + ' once you find out the ' +
+            (r.unsure === 1 ? 'one not-sure answer.' : r.unsure + ' not-sure answers.');
+        }
+        if (r.urgent) {
+          line += ' ' + (r.urgent === 1 ? 'One thing' : r.urgent + ' things') +
+            ' can lose a caller today: ' + (r.urgent === 1 ? 'it is' : 'they are') + ' at the top of the list.';
+          if (r.capped) line += ' Until ' + (r.urgent === 1 ? 'it is' : 'they are') + ' fixed, the score stops at ' + r.total + '.';
+        }
+      }
+      total.textContent = line;
     }
     var areas = box.querySelector('[data-scorecard-areas]');
     if (areas) {
@@ -1047,39 +1105,60 @@
       def.areas.forEach(function (area, i) {
         var a = r.areas[i];
         var li = el('li');
-        li.appendChild(el('strong', null, area.title + ': ' + a.score + ' of 100'));
-        li.appendChild(el('span', null, ' (' + a.yes + ' of ' + a.of + ' yes' +
-          (a.unsure ? ', ' + a.unsure + ' not sure' : '') + ')'));
+        if (a.applies === false) {
+          li.appendChild(el('strong', null, area.title + ': '));
+          li.appendChild(el('span', null, 'does not apply to this business, so it is left out of the score'));
+        } else {
+          li.appendChild(el('strong', null, area.title + ': ' + a.score + ' of 100'));
+          li.appendChild(el('span', null, ' (' + a.yes + ' of ' + a.of + ' yes' +
+            (a.unsure ? ', ' + a.unsure + ' not sure' : '') + ')'));
+        }
         areas.appendChild(li);
       });
     }
-    function fill(sel, items, line) {
-      var wrap = box.querySelector(sel);
-      if (!wrap) return;
-      var list = wrap.querySelector('ol, ul');
-      wrap.hidden = !items.length;
-      if (!list) return;
-      list.innerHTML = '';
-      items.forEach(function (item) { list.appendChild(line(item)); });
-    }
-    fill('[data-scorecard-fixes]', r.fixes, function (f) {
-      var li = el('li');
-      li.appendChild(el('strong', null, f.text));
-      li.appendChild(el('p', null, f.fix));
-      var lesson = lessonFor(currentCourse, f.module);
-      if (lesson) {
-        var a = el('a', null, 'Learn how: Module ' + lesson.num + ' · ' + lesson.title + ' →');
-        a.href = lesson.url;
-        li.appendChild(a);
+    // The fixes, most urgent first. The first fix of each urgency level
+    // carries the level's heading (scorecard.json urgency titles).
+    var fixWrap = box.querySelector('[data-scorecard-fixes]');
+    if (fixWrap) {
+      fixWrap.hidden = !r.fixes.length;
+      var fixList = fixWrap.querySelector('ol');
+      if (fixList) {
+        fixList.innerHTML = '';
+        var titles = {};
+        scorecardLevels(def).forEach(function (lv) { titles[lv.key] = lv.title; });
+        var lastLevel = null;
+        r.fixes.forEach(function (f) {
+          var li = el('li');
+          if (f.urgency && f.urgency !== lastLevel && titles[f.urgency]) {
+            li.appendChild(el('h5', 'scorecard__level', titles[f.urgency]));
+          }
+          lastLevel = f.urgency;
+          li.appendChild(el('strong', null, f.text));
+          li.appendChild(el('p', null, f.fix));
+          var lesson = lessonFor(currentCourse, f.module);
+          if (lesson) {
+            var a = el('a', null, 'Learn how: Module ' + lesson.num + ' · ' + lesson.title + ' →');
+            a.href = lesson.url;
+            li.appendChild(a);
+          }
+          fixList.appendChild(li);
+        });
       }
-      return li;
-    });
-    fill('[data-scorecard-unsure]', r.toFindOut, function (f) {
-      var li = el('li');
-      li.appendChild(el('strong', null, f.text));
-      li.appendChild(el('p', null, 'How to check: ' + f.how));
-      return li;
-    });
+    }
+    var unsureWrap = box.querySelector('[data-scorecard-unsure]');
+    if (unsureWrap) {
+      var list = unsureWrap.querySelector('ul');
+      unsureWrap.hidden = !r.toFindOut.length;
+      if (list) {
+        list.innerHTML = '';
+        r.toFindOut.forEach(function (f) {
+          var li = el('li');
+          li.appendChild(el('strong', null, f.text));
+          li.appendChild(el('p', null, 'How to find out: ' + f.how));
+          list.appendChild(li);
+        });
+      }
+    }
   }
 
   function initScorecard(lessonKey) {
@@ -1105,6 +1184,7 @@
     }
 
     function changed() {
+      renderScorecardApplies(box);
       renderScorecardResult(box);
       renderScorecardGate(lessonKey);
       if (timer) clearTimeout(timer);
@@ -1170,6 +1250,7 @@
 
     var result = box.querySelector('[data-scorecard-result]');
     if (result) result.hidden = false;
+    renderScorecardApplies(box);
     renderScorecardResult(box);
   }
 

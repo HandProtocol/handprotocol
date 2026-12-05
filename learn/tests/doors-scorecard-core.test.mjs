@@ -96,8 +96,8 @@ describe('scoreScorecard', () => {
     const r = core.scoreScorecard(DEF, { s1: 'y', b1: 'y', b2: 'y', b3: 'y', b4: 'y' });
     assert.equal(r.total, 100);
     assert.deepEqual(r.areas, [
-      { key: 'small', score: 100, yes: 1, no: 0, unsure: 0, of: 1 },
-      { key: 'big', score: 100, yes: 4, no: 0, unsure: 0, of: 4 },
+      { key: 'small', score: 100, yes: 1, no: 0, unsure: 0, of: 1, skipped: 0, applies: true },
+      { key: 'big', score: 100, yes: 4, no: 0, unsure: 0, of: 4, skipped: 0, applies: true },
     ]);
     assert.deepEqual(r.fixes, []);
     assert.equal(r.complete, true);
@@ -124,7 +124,8 @@ describe('scoreScorecard', () => {
     const r = core.scoreScorecard(DEF, { s1: 'u', b1: 'y', b2: 'y', b3: 'y', b4: 'u' });
     assert.equal(r.total, 56); // 75 * 3/4 = 56.25
     assert.equal(r.unsure, 2);
-    assert.deepEqual(r.areas[0], { key: 'small', score: 0, yes: 0, no: 0, unsure: 1, of: 1 });
+    assert.deepEqual(r.areas[0], { key: 'small', score: 0, yes: 0, no: 0, unsure: 1, of: 1, skipped: 0, applies: true });
+    assert.equal(r.best, 100, 'if both not-sure answers turn out yes');
     assert.deepEqual(r.toFindOut.map((f) => f.id), ['b4', 's1']);
     assert.deepEqual(r.fixes, []);
     assert.equal(r.complete, true);

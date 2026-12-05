@@ -37,7 +37,7 @@
       </div>
       <h1>Build the app and put it online</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 100 minutes</span>
+        <span>⏱ About 2 hours, in two or three sittings</span>
         <span>🚀 Ends with a link you can text a friend</span>
         <span class="lesson-status" data-lesson-status></span>
       </div>
@@ -62,7 +62,7 @@
             <li><a href="#scaffold" data-section-link="scaffold">Step 3 · A quick prototype, planned first</a></li>
             <li><a href="#first-look" data-section-link="first-look">First look</a></li>
             <li><a href="#acceptance-list" data-section-link="acceptance-list">Step 4 · Write your acceptance list</a></li>
-            <li><a href="#database-and-sign-in" data-section-link="database-and-sign-in">Optional · When your app needs to remember things</a></li>
+            <li><a href="#database-and-sign-in" data-section-link="database-and-sign-in">Optional, skip for Tracks A and B · When your app needs to remember things</a></li>
             <li><a href="#the-loop" data-section-link="the-loop">Step 5 · Build and improve: the loop</a></li>
             <li><a href="#content-pass" data-section-link="content-pass">Pass 1 · Real content</a></li>
             <li><a href="#style-pass" data-section-link="style-pass">Pass 2 · Make it feel right</a></li>
@@ -86,8 +86,16 @@
         <strong>your</strong> thing, something you'd want to exist even if this course
         didn't. That caring is fuel. The path: plan, a quick prototype you can look at, a
         list of checks you wrote, (only if the app needs it) a database and sign-in,
-        build and improve, then put it online.
+        build and improve, then put it online. Plan on about two hours in all, in two or
+        three sittings: Steps 1 to 4 (about 40 minutes), Step 5 and the passes (about 50),
+        and going online (about 30). You can stop at the end of any Step and pick it up
+        another day; good stopping places are marked.
       </p>
+
+      <div class="callout callout--teal">
+        <span class="callout__label">Already use a coding agent?</span>
+        <p>New here: an acceptance list with evidence (Step 4), a three-line bug report, and putting only the publishable files online (The drop). The plan-first prototype is the same plan-mode habit you know. Jump to <a href="#acceptance-list">Step 4</a> and <a href="#the-drop">The drop</a>. Use <strong>I know this</strong> on any section you can skip, or try the checkpoint at the bottom to test out of the module.</p>
+      </div>
 
       <p>Prefer to watch first? This module follows the "Building the app" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=852s" rel="noopener" target="_blank">watch from 14:12</a>. It builds a different app, but the order of steps is the same.</p>
 
@@ -128,6 +136,12 @@
           <strong>new session</strong> (the + in the sidebar) and open your new folder.
           Your practice folder retires with honor.
         </p>
+        <p>
+          Your <code>check-my-page</code> skill and any CLAUDE.md stayed in the practice
+          folder. If you want them here, ask Claude: <em>"Copy the check-my-page skill and
+          a short CLAUDE.md from my claude-practice folder into this project."</em>
+        </p>
+        <p><strong>Done when</strong> a session is open on your new folder and its name shows under the prompt box.</p>
       </section>
 
       <section data-pin id="write-brief">
@@ -153,6 +167,11 @@
           matters more than the gallery") and let it revise.
         </p>
         <p><strong>Done when</strong> <code>BRIEF.md</code> says what you want, in words you'd recognise as yours.</p>
+        <div class="callout callout--teal">
+          <span class="callout__label">A good place to stop for today</span>
+          <p>Your plan is saved in <code>BRIEF.md</code>. When you come back, open the project folder in a new session and say <em>"Read BRIEF.md and NOTES.md, then let's continue."</em></p>
+        </div>
+
       </section>
 
       <section data-pin id="scaffold">
@@ -169,7 +188,7 @@
           <pre>/plan Read BRIEF.md and propose how you'd build a quick prototype of this site. Requirements: plain HTML/CSS/JavaScript files only (no frameworks, no build tools), it must work by just opening index.html in a browser, it must look good on a phone, and use placeholder text and images anywhere I haven't given you real content. Tell me what files you'll create and what each section will contain.</pre>
         </div>
         <p>
-          Read the plan like a client, because you are one. Does it match your brief?
+          Read the plan like the person who ordered it, because you are. Does it match your brief?
           Anything missing or extra? Push back freely: "skip the testimonials section,
           add a map instead." When the plan looks right, approve it and review the changes
           as they come.
@@ -180,6 +199,7 @@
           host almost anywhere, and understand with Claude's help. When you outgrow them,
           that's a great problem for after graduation.</p>
         </div>
+        <p><strong>Done when</strong> you've approved the plan and Claude has created the files it listed.</p>
       </section>
 
       <section data-pin id="first-look">
@@ -191,6 +211,7 @@
           <strong>Perfect.</strong> Wrong-but-existing is infinitely ahead of
           perfect-but-imaginary, and the rest of this module closes the gap.
         </p>
+        <p><strong>Done when</strong> you can double-click <code>index.html</code> and see a page.</p>
         <p>One small ritual before moving on, the session note habit from the Context module:</p>
         <div class="prompt-card">
           <div class="prompt-card__bar">
@@ -199,6 +220,11 @@
           </div>
           <pre>Create NOTES.md: summarize what we built today, and list the top 5 things I said I wanted (from BRIEF.md) that aren't in the prototype yet. Under 20 lines.</pre>
         </div>
+        <div class="callout callout--teal">
+          <span class="callout__label">A good place to stop for today</span>
+          <p>You have a first look and a to-do list in <code>NOTES.md</code>. When you come back, open the project folder in a new session and say <em>"Read BRIEF.md and NOTES.md, then let's continue."</em></p>
+        </div>
+
       </section>
 
       <section data-pin id="acceptance-list">
@@ -237,10 +263,15 @@ My list:
           it looked at and what it saw. "All checks pass" on its own tells you very little.
         </p>
         <p><strong>Done when</strong> <code>ACCEPTANCE.md</code> exists and each line is something you could answer yes or no.</p>
+        <div class="callout callout--teal">
+          <span class="callout__label">A good place to stop for today</span>
+          <p>Steps 1 to 4 are the planning half, and the hardest thinking is done. When you come back, open the project folder in a new session and say <em>"Read BRIEF.md, ACCEPTANCE.md and NOTES.md, then let's continue."</em></p>
+        </div>
+
       </section>
 
       <section data-pin id="database-and-sign-in">
-        <h2>Optional · When your app needs to remember things</h2>
+        <h2>Optional, skip for Tracks A and B · When your app needs to remember things</h2>
         <p>
           <strong>Skip this section for Tracks A and B.</strong> A page that only shows
           information needs no database. But if your app has to <em>remember</em> things
@@ -291,7 +322,7 @@ My list:
           keep NOTES.md updated as you go).
         </p>
         <div class="callout callout--teal">
-          <span class="callout__label">Desktop superpower</span>
+          <span class="callout__label">Desktop tip</span>
           <p>The desktop app can show your running page inside a <strong>Browser
           pane</strong>, and Claude can look at it too. Ask Claude to open your site in the
           browser pane, or click the file's path in the chat. Try: "Open the site in the
@@ -299,6 +330,7 @@ My list:
           <code>index.html</code> in your folder instead. Now you're two sets of eyes on the
           same screen.</p>
         </div>
+        <p><strong>Done when</strong> you've made one change, approved it and seen it after a refresh.</p>
       </section>
 
       <section data-pin id="content-pass">
@@ -320,6 +352,7 @@ My list:
           images/truck.jpg. Use them in the gallery." You can also paste screenshots
           into the prompt box when you want Claude to <em>see</em> something.
         </p>
+        <p><strong>Done when</strong> the placeholder text is gone from the sections you filled in.</p>
       </section>
 
       <section data-pin id="style-pass">
@@ -338,13 +371,13 @@ My list:
           Ask for <strong>options</strong> when you're unsure: "show me this section two
           ways" costs nothing and teaches you your own taste fast.
         </p>
+        <p><strong>Done when</strong> you asked for at least one style change and kept or declined it after looking.</p>
       </section>
 
       <section data-pin id="phone-pass">
         <h2>Pass 3 · The phone check</h2>
         <p>
-          Most of your visitors will be on phones. Two ways to check without owning a
-          device lab:
+          Most of your visitors will be on phones. You can check without owning one:
         </p>
         <div class="prompt-card">
           <div class="prompt-card__bar">
@@ -354,13 +387,15 @@ My list:
           <pre>Check the whole site at phone size: is anything cut off, cramped, overlapping, or too small to tap? Fix what you find and give me a short list of what changed.</pre>
         </div>
         <p>
-          And the honest test: open the site on <em>your</em> phone. (Once it's online in
-          the last steps below, you can open the real link anywhere.)
+          The honest test comes after Step 6: once your site is online, open the real
+          link on <em>your</em> phone and look again. Until then, the prompt above is your
+          phone check.
         </p>
         <p>
-          If you wrote the <code>check-my-page</code> skill in the Skills module, now is
-          the moment to run it: <code>/check-my-page</code>.
+          If you copied the <code>check-my-page</code> skill into this project (see "Give
+          it a home"), now is the moment to run it: <code>/check-my-page</code>.
         </p>
+        <p><strong>Done when</strong> Claude has listed what it checked and you've approved or declined each fix.</p>
       </section>
 
       <section data-pin id="when-broken">
@@ -372,7 +407,7 @@ My list:
           script every time:
         </p>
         <div class="callout">
-          <span class="callout__label">The magic three lines</span>
+          <span class="callout__label">The three-line report</span>
           <p>
             1 · What I did: <em>"I clicked the Menu button on my phone-sized window."</em><br>
             2 · What I expected: <em>"The list of links should drop down."</em><br>
@@ -405,6 +440,12 @@ My list:
           HAND guide is an excellent victim.) Then ask Claude to run through
           <code>ACCEPTANCE.md</code> and show you its evidence for each line.
         </p>
+        <p><strong>Done when</strong> every line in <code>ACCEPTANCE.md</code> has evidence you've looked at, or a fix on your list.</p>
+        <div class="callout callout--teal">
+          <span class="callout__label">A good place to stop for today</span>
+          <p>Your site works on your own computer. Going online is a separate half-hour, so it is fine to stop here. When you come back, open the project folder in a new session and say <em>"Read BRIEF.md and NOTES.md, then let's continue."</em></p>
+        </div>
+
       </section>
 
       <section data-pin id="what-deploying-is">
@@ -429,41 +470,69 @@ My list:
         <ol>
           <li>Go to <a href="https://app.netlify.com/signup" target="_blank" rel="noopener">app.netlify.com/signup</a>.</li>
           <li>Sign up with your email.</li>
+          <li>If Netlify asks you to confirm your email address, open its message and follow
+            the link.</li>
           <li>If it asks onboarding questions, pick whatever's closest to "personal
             project." It doesn't matter.</li>
         </ol>
+        <p><strong>Done when</strong> you are signed in to Netlify.</p>
         <div class="callout">
           <span class="callout__label">Why account first?</span>
-          <p>You can technically drag-and-drop without an account, but anonymous sites
-          get locked behind a password until claimed. Making the account first skips
-          that headache entirely.</p>
+          <p>Netlify's own guide says you can drop a site without being logged in, but it
+          recommends being logged in to the account where you want the site to live. Making
+          the account first keeps the site yours, so you can update it later.</p>
         </div>
       </section>
 
       <section data-pin id="the-drop">
         <h2>The drop</h2>
-        <p>This is the part people don't believe until they do it:</p>
+        <p>
+          This is the part people don't believe until they do it. First one safety rule:
+          <strong>anything you put online is public</strong>, so only the website's own
+          files go up, not your working notes. Your project folder also holds
+          <code>BRIEF.md</code>, <code>NOTES.md</code>, <code>ACCEPTANCE.md</code> and
+          perhaps <code>CLAUDE.md</code>. Those stay home.
+        </p>
         <ol>
-          <li>Go to <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a> (signed in, so the site is yours from the start).</li>
-          <li>Open your Desktop so you can see your project folder.</li>
-          <li><strong>Drag the whole project folder onto the drop zone</strong> in the browser.
-            Your folder should have an <code>index.html</code> file at its top level.</li>
-          <li>Wait about fifteen seconds.</li>
+          <li><strong>Ask Claude to prepare a publishable folder.</strong> Copy this in:
+            <div class="prompt-card">
+              <div class="prompt-card__bar">
+                <span class="prompt-card__label">Copy into Claude Code</span>
+                <button class="prompt-card__copy" type="button">Copy</button>
+              </div>
+              <pre>Make a folder called site inside this project and copy into it only what the website needs: index.html, the images, and any style or script files. Leave out BRIEF.md, NOTES.md, ACCEPTANCE.md, CLAUDE.md and the .claude folder. Make sure the copy works on its own: every image and link must still work when I open site/index.html. From now on, whenever I say "prepare for publishing", copy my latest changes into site the same way. Then list what is in site.</pre>
+            </div></li>
+          <li><strong>Check the folder.</strong> Open <code>site</code>, double-click
+            <code>index.html</code> inside it, and look at the page.
+            <strong>Done when</strong> it looks the same as before, with its images, and
+            the list of files contains only website files.</li>
+          <li>Go to <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a>
+            (signed in, so the site is yours from the start).</li>
+          <li>Open your project folder in Finder or File Explorer so you can see the
+            <code>site</code> folder.</li>
+          <li><strong>Drag the <code>site</code> folder onto the drop area</strong> in the
+            browser. It should have an <code>index.html</code> file at its top level.</li>
+          <li>Wait until Netlify shows your site's link.</li>
         </ol>
         <p>
-          That's it. Netlify gives you a live address ending in
-          <code>netlify.app</code>. <strong>Your app is on the
-          internet.</strong> Open the link on your phone right now. Different device,
-          different network, same app. That's the real web, and you're on it.
+          That's it. Netlify gives you a live address. <strong>Your app is on the
+          internet.</strong> Different device, different network, same app. That's the
+          real web, and you're on it.
         </p>
+        <p><strong>Done when</strong> you can open the live link in a browser tab.</p>
         <p>
-          You can rename the ugly random address: in Netlify, open your site's overview page, choose
-          <strong>Customize</strong>, then <strong>Manage project name and cover image</strong>,
-          and pick a name like <code>rosas-tacos</code>, which gives you
-          <code>rosas-tacos.netlify.app</code> if that name is free. Netlify now calls
-          sites "projects", so the label may say either.
+          Now the phone check from Pass 3, for real: open the live link on
+          <em>your</em> phone and look again. If something is off, use the three-line
+          report with Claude, then update the site (next section).
         </p>
         <p><strong>Done when</strong> you've opened your live link on your phone.</p>
+        <p>
+          The address Netlify picked is random and ugly. In your site's settings you can
+          look for an option to change the site or project name, to something like
+          <code>rosas-tacos</code> (if that name is free). Netlify's labels change, and it
+          now calls sites "projects", so use whatever wording you find there. It's fine to
+          skip this.
+        </p>
       </section>
 
       <section data-pin id="updating">
@@ -474,15 +543,17 @@ My list:
         </p>
         <ol>
           <li>Make changes with Claude, check them locally (the loop you know).</li>
-          <li>In Netlify: open your site, go to <strong>Deploys</strong>, and drag
-            your updated project folder onto the drop area there (look for it under
-            <strong>Production deploys</strong>).</li>
+          <li>Tell Claude: <em>"prepare for publishing."</em> It copies your changes into
+            the <code>site</code> folder.</li>
+          <li>In Netlify: open your site, go to <strong>Deploys</strong>, and drag the
+            <code>site</code> folder onto the drop area at the bottom of that page.</li>
         </ol>
         <p>
           Yes, professionals automate this (Claude can help you set that up after
           graduation: ask it about "connecting a GitHub repo to Netlify"). Drag-and-drop
           is honest work and it's plenty for now.
         </p>
+        <p><strong>Done when</strong> the live link shows your latest change.</p>
       </section>
 
       <section data-pin id="domains">
@@ -505,7 +576,7 @@ My list:
           line of building, and because you've earned a little celebration.
         </p>
         <blockquote class="pullquote">
-          A month ago this was "I'm not technical." Today it's a URL.
+          At the start of this course this was "I'm not technical." Now it's a link you can text.
         </blockquote>
       </section>
 
@@ -518,31 +589,47 @@ My list:
           <div class="check-list">
             <label><input type="checkbox"> <code>BRIEF.md</code> reflects what I want, and I used plan mode before building</label>
             <label><input type="checkbox"> <code>ACCEPTANCE.md</code> has yes-or-no checks I wrote or approved</label>
-            <label><input type="checkbox"> I ran the improve loop at least five times and the placeholder text is gone</label>
-            <label><input type="checkbox"> I did the phone check and fixed what it found</label>
-            <label><input type="checkbox"> My app is live at a real URL, and I opened it on my phone</label>
+            <label><input type="checkbox"> I ran the improve loop at least five times</label>
+            <label><input type="checkbox"> No placeholder text is left on the site</label>
+            <label><input type="checkbox"> I asked Claude to check the site at phone size and fixed what it found</label>
+            <label><input type="checkbox"> I put only the website's own files in a <code>site</code> folder, and my app is live at a real URL</label>
+            <label><input type="checkbox"> I opened my live link on my phone</label>
             <label><input type="checkbox"> I sent the link to at least one human</label>
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">1 · Your gallery images aren't showing. Which bug report gets it fixed fastest?</p>
-            <label><input type="radio" name="q1" value="a"> "The site is broken"</label>
-            <label><input type="radio" name="q1" value="b"> "I added 3 photos to images/ and told you to use them. I expected them in the gallery. Instead I see gray boxes with a broken-image icon. Screenshot attached."</label>
-            <label><input type="radio" name="q1" value="c"> Silently giving up and never speaking of it again</label>
-            <p class="quiz-q__why">Did / expected / instead, plus a screenshot. That's a professional bug report; most people never learn it.</p>
+            <label><input type="radio" name="q1" value="a"> "The gallery is broken. Please fix it, and make the whole page look more professional too."</label>
+            <label><input type="radio" name="q1" value="b"> "I added 3 photos to images/ and asked for a gallery. I expected the photos; I see gray boxes with a broken-image icon. Screenshot attached."</label>
+            <label><input type="radio" name="q1" value="c"> "Nothing works since your last change. Undo everything you did today."</label>
+            <p class="quiz-q__why">Did / expected / instead, plus a screenshot. That's a professional bug report; most people never learn it. The others give Claude nothing to check.</p>
           </div>
           <div class="quiz-q" data-correct="a">
             <p class="quiz-q__text">2 · Why write an acceptance list before the full build?</p>
             <label><input type="radio" name="q2" value="a"> So "done" means something you can check, not just something that looks done</label>
-            <label><input type="radio" name="q2" value="b"> Because Claude refuses to start without one</label>
-            <label><input type="radio" name="q2" value="c"> To make the project longer</label>
-            <p class="quiz-q__why">With yes-or-no checks, Claude and you can both prove the work, with evidence.</p>
+            <label><input type="radio" name="q2" value="b"> So Claude cannot start building until the list exists</label>
+            <label><input type="radio" name="q2" value="c"> So the list can replace looking at the finished site yourself</label>
+            <p class="quiz-q__why">With yes-or-no checks, you and Claude can both prove the work, with evidence. The list does not replace looking: it gives your looking a target.</p>
           </div>
           <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">3 · You edited your site with Claude, but your live link still shows the old version. Why?</p>
-            <label><input type="radio" name="q3" value="a"> Netlify is broken</label>
-            <label><input type="radio" name="q3" value="b"> Claude didn't save the files</label>
-            <label><input type="radio" name="q3" value="c"> The live site is a copy of your files, so you need to deploy again</label>
-            <p class="quiz-q__why">Edit, check locally, then drag the folder onto the Deploys tab again.</p>
+            <label><input type="radio" name="q3" value="a"> Netlify keeps old versions for a day, so you just wait</label>
+            <label><input type="radio" name="q3" value="b"> Claude did not save the files</label>
+            <label><input type="radio" name="q3" value="c"> The live site is a copy of your files, so you copy the changes into <code>site</code> and drop it again</label>
+            <p class="quiz-q__why">Edit, check locally, then drag the <code>site</code> folder onto the Deploys page again. Nothing updates the live copy by itself.</p>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">4 · You are about to drop a folder on Netlify. Which folder?</p>
+            <label><input type="radio" name="q4" value="a"> The whole project folder, because Netlify needs everything</label>
+            <label><input type="radio" name="q4" value="b"> A folder with only the website's own files, because anyone with the link can see what you drop</label>
+            <label><input type="radio" name="q4" value="c"> The folder with BRIEF.md in it, so visitors can read your plan</label>
+            <p class="quiz-q__why">A site on the web is public. Leave your notes, plans and secrets out of the folder you drop.</p>
+          </div>
+          <div class="quiz-q" data-correct="c">
+            <p class="quiz-q__text">5 · Which line is a good acceptance check?</p>
+            <label><input type="radio" name="q5" value="a"> "It looks professional"</label>
+            <label><input type="radio" name="q5" value="b"> "It works well on phones"</label>
+            <label><input type="radio" name="q5" value="c"> "At phone width, nothing is cut off and every button is easy to tap"</label>
+            <p class="quiz-q__why">A good check can be answered yes or no by looking. "Professional" and "works well" are opinions; the third names what to look at and where.</p>
           </div>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 06</button>
@@ -597,8 +684,8 @@ My list:
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=b63bd47d" defer></script>
-  <script src="/learn/learn-core.js?v=21e815b6" defer></script>
-  <script src="/learn/learn.js?v=b5951082" defer></script>
+  <script src="/learn/registry.js?v=9f1df8fc" defer></script>
+  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
+  <script src="/learn/learn.js?v=aab103fc" defer></script>
 </body>
 </html>

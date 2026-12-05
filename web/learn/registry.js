@@ -348,15 +348,15 @@ window.HAND_LEARN = {
           {
             "id": "b2",
             "module": "google-business-profile",
-            "text": "Has the business claimed and verified its Google Business Profile?",
+            "text": "Has the business verified its Google Business Profile, and has someone checked its hours and phone number against the truth in the last three months?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, it says Verified"
+                "label": "Yes, to both"
               },
               {
                 "value": "b",
-                "label": "No, or not yet"
+                "label": "No, to one or both"
               },
               {
                 "value": "c",
@@ -368,15 +368,15 @@ window.HAND_LEARN = {
           {
             "id": "b3",
             "module": "reviews",
-            "text": "Do you have the business's real review link, the one that opens the review box directly, and do you send it to customers?",
+            "text": "Do you have the business's real review link, the one that opens the review box directly?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, and we send it to every customer"
+                "label": "Yes, and I have opened it to check"
               },
               {
                 "value": "b",
-                "label": "No, or only to some people"
+                "label": "No"
               },
               {
                 "value": "c",
@@ -396,7 +396,7 @@ window.HAND_LEARN = {
               },
               {
                 "value": "b",
-                "label": "Review gating, and Google bans it. Ask everyone with the same link."
+                "label": "Review gating. Ask everyone with the same link."
               },
               {
                 "value": "c",
@@ -408,35 +408,35 @@ window.HAND_LEARN = {
           {
             "id": "b5",
             "module": "website-basics",
-            "text": "On a phone, can a visitor tap the phone number on the business's website and reach the right number?",
+            "text": "A business website's address bar says \"Not secure\". What is missing?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, I have checked it myself"
+                "label": "A newer website builder"
               },
               {
                 "value": "b",
-                "label": "No, or there is no website"
+                "label": "https, set up so that http visitors are sent to it"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b6",
             "module": "seo-basics",
-            "text": "Does the home page title say what the business does, where, and its name, in about 60 characters?",
+            "text": "Why should a page not open at both http:// and https://, and both with and without www?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes"
+                "label": "Search engines can see several copies and split or doubt them"
               },
               {
                 "value": "b",
-                "label": "No, or there is no website"
+                "label": "Each extra address makes the page load more slowly"
               },
               {
                 "value": "c",
@@ -448,22 +448,22 @@ window.HAND_LEARN = {
           {
             "id": "b7",
             "module": "seo-basics",
-            "text": "Is the website set up in Google Search Console, with its sitemap submitted?",
+            "text": "What does Google Search Console show a business owner?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes"
+                "label": "Where the business will rank once it is set up"
               },
               {
                 "value": "b",
-                "label": "No, or there is no website"
+                "label": "What Google found on the site, what is broken, and which searches brought people in"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b8",
@@ -488,7 +488,7 @@ window.HAND_LEARN = {
           {
             "id": "b9",
             "module": "run-the-audit",
-            "text": "Have you ever audited a local business's online presence and ended with a written list of what to fix?",
+            "text": "Have you ever checked how your business, or someone else's, shows up online, and ended with a written list of what to fix?",
             "options": [
               {
                 "value": "a",
@@ -512,160 +512,424 @@ window.HAND_LEARN = {
             "options": [
               {
                 "value": "a",
-                "label": "Whatever keeps people from finding or reaching the business, like a wrong phone number"
+                "label": "The title and description in search results"
               },
               {
                 "value": "b",
-                "label": "The link preview image"
+                "label": "Whatever keeps people from finding or reaching the business, like a wrong phone number"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           }
         ]
       },
       "scorecardDef": {
+        "urgentCap": 79,
+        "urgency": [
+          {
+            "key": "now",
+            "title": "Fix first: these can lose a caller today"
+          },
+          {
+            "key": "trust",
+            "title": "Next: these help people trust and choose the business"
+          },
+          {
+            "key": "reach",
+            "title": "Then: these help more people find the business"
+          },
+          {
+            "key": "polish",
+            "title": "When there is time"
+          }
+        ],
         "areas": [
           {
             "key": "profile",
             "title": "Google Business Profile",
-            "weight": 25,
+            "weight": 30,
             "items": [
               {
+                "id": "gbp-exists",
+                "text": "Does the business show up on Google Maps when you search its name and town?",
+                "how": "Open Google Maps on your phone and search the exact name plus the town. Yes if the business's own entry appears.",
+                "module": "google-business-profile",
+                "fix": "Put it on the map: in your phone's browser go to business.google.com/add, tap Add your business to Google and follow the steps. Then verify it (Module 02).",
+                "urgency": "now"
+              },
+              {
+                "id": "biz-visit",
+                "text": "Do customers come to the business at a shop, office or stand?",
+                "how": "This one is a fact, not a score: it decides which address question below applies. Answer No if the business goes to its customers or works from home.",
+                "module": "google-business-profile",
+                "urgency": "reach",
+                "scored": false
+              },
+              {
                 "id": "gbp-verified",
-                "text": "Does the business have a Google Business Profile that says Verified, with no \"Claim this business\" link?",
-                "how": "Search the business name plus the city on your phone. Look at the panel or map entry. A verified profile has no claim link, and the owner can open it from their Google account.",
-                "fix": "Claim it or create it, then verify it. Google usually asks for a short video of the outside, the sign or tools, and something only the owner can open.",
-                "module": "google-business-profile"
+                "text": "Has the business claimed and verified that profile?",
+                "how": "Owner: search your business name while signed in to Google. Your own profile with its edit buttons means Yes; a request to finish verifying means No. Anyone else: open the entry; an offer to claim the business means No.",
+                "module": "google-business-profile",
+                "fix": "Claim it: in the Google Maps app open the entry, tap About, then Claim this business, then Manage now. Then tap Get verified and use the method Google offers you (often a short video taken on the phone, sometimes a call, text or email). Google can take up to five business days.",
+                "urgency": "now",
+                "if": {
+                  "id": "gbp-exists",
+                  "is": "y",
+                  "otherwise": "zero"
+                }
+              },
+              {
+                "id": "gbp-phone-right",
+                "text": "Is the phone number on the profile the business's real number?",
+                "how": "Read the number on the profile and check it digit by digit against the real one (owner: your own; rep: what the owner tells you).",
+                "module": "google-business-profile",
+                "fix": "Change it: in the Google Maps app tap Business, then Edit profile, change the number and tap Save. Google checks changes before they show. Never guess a number.",
+                "urgency": "now",
+                "if": {
+                  "id": "gbp-exists",
+                  "is": "y",
+                  "otherwise": "zero"
+                }
               },
               {
                 "id": "gbp-details-true",
-                "text": "Are the name, category, hours and phone number on the profile correct, and the same as on the website?",
-                "how": "Read the profile next to the website. Call the number once. Compare the hours to what the owner says is true.",
-                "fix": "Correct the profile. If the profile and website disagree, ask the owner which is right before changing either. Never guess hours or a number.",
-                "module": "google-business-profile"
-              },
-              {
-                "id": "gbp-photos-real",
-                "text": "Does the profile show several real photos of the place or the work, and no stock images?",
-                "how": "Open the profile and look at the Photos. Count the real ones. Check that the outside shows the door or sign.",
-                "fix": "Add a handful of real phone photos: outside, inside, the work, the people (with permission).",
-                "module": "google-business-profile"
+                "text": "Are the hours on the profile right for every day of the week?",
+                "how": "Open the profile and tap the hours to see each day. Compare them with the real hours (owner: your own; rep: ask the owner).",
+                "module": "google-business-profile",
+                "fix": "Correct them the same way: Business, Edit profile, the hours, Save. Add special hours before each holiday. Never guess an hour.",
+                "urgency": "now",
+                "if": {
+                  "id": "gbp-exists",
+                  "is": "y",
+                  "otherwise": "zero"
+                }
               },
               {
                 "id": "gbp-address-right",
-                "text": "Does the profile show either a real public address, or a service area with the home address hidden?",
-                "how": "On the profile, look at the address line. If customers do not visit the business, it should show the cities served and not a home address.",
-                "fix": "Ask the owner whether customers come to them, they go to customers, or both. For home or mobile businesses, hide the address and list the service area.",
-                "module": "google-business-profile"
+                "text": "Does the profile show the street address, with the map pin on the right building?",
+                "how": "Tap the address to open the map. The pin should sit on the business's own door.",
+                "module": "google-business-profile",
+                "fix": "Correct the address in Edit profile, then check the pin on the map again.",
+                "urgency": "now",
+                "if": [
+                  {
+                    "id": "biz-visit",
+                    "is": "y",
+                    "otherwise": "skip"
+                  },
+                  {
+                    "id": "gbp-exists",
+                    "is": "y",
+                    "otherwise": "zero"
+                  }
+                ]
+              },
+              {
+                "id": "gbp-service-area",
+                "text": "Is the home address hidden, with the towns the business serves listed instead?",
+                "how": "Open the profile. Yes if it shows no street address and names the area served.",
+                "module": "google-business-profile",
+                "fix": "In Edit profile, open Location: add the towns you serve, and turn off showing the business address. Google's help describes hiding the address on a computer, so you may need one for that step.",
+                "urgency": "reach",
+                "if": [
+                  {
+                    "id": "biz-visit",
+                    "is": "n",
+                    "otherwise": "skip"
+                  },
+                  {
+                    "id": "gbp-exists",
+                    "is": "y",
+                    "otherwise": "zero"
+                  }
+                ]
+              },
+              {
+                "id": "gbp-name",
+                "text": "Is the name on the profile the name on the sign, with no extra words added?",
+                "how": "Read the name at the top of the profile. \"Maria's Plumbing\" is right; \"Maria's Plumbing Best Cheap Plumber Austin\" is not.",
+                "module": "google-business-profile",
+                "fix": "Change it to the real name in Edit profile. Google says extra words in the name can get a profile suspended.",
+                "urgency": "reach",
+                "if": {
+                  "id": "gbp-exists",
+                  "is": "y",
+                  "otherwise": "zero"
+                }
+              },
+              {
+                "id": "gbp-category",
+                "text": "Does the category under the name match what the business mostly does?",
+                "how": "Read the short line under the name, such as \"Plumber\" or \"Hair salon\". Yes if that is the main thing the business does.",
+                "module": "google-business-profile",
+                "fix": "Pick the closest main category in Edit profile. Add more only if they are really true.",
+                "urgency": "reach",
+                "if": {
+                  "id": "gbp-exists",
+                  "is": "y",
+                  "otherwise": "zero"
+                }
+              },
+              {
+                "id": "gbp-photos-real",
+                "text": "Does the profile show at least three photos of the real business: the place, the work or the people?",
+                "how": "Tap Photos on the profile and count the ones that show this business, not stock pictures or only a logo.",
+                "module": "google-business-profile",
+                "fix": "Take three plain photos in good light and add them from the Business tab of the Google Maps app (look for the option to add a photo). Ask before showing a customer's face.",
+                "urgency": "trust",
+                "if": {
+                  "id": "gbp-exists",
+                  "is": "y",
+                  "otherwise": "zero"
+                }
               }
             ]
           },
           {
             "key": "reviews",
             "title": "Reviews",
-            "weight": 20,
+            "weight": 25,
             "items": [
               {
                 "id": "rev-link",
-                "text": "Does the owner have the real review link, and does it open the review box when tapped?",
-                "how": "Ask the owner to send it, or look in the profile under Ask for reviews, then Copy link. Open it on your phone.",
-                "fix": "In the Business Profile, tap Ask for reviews, then Copy link. Save it where it is easy to send.",
-                "module": "reviews"
+                "text": "Is there a review link that opens Google's review box in one tap?",
+                "how": "Owner: on your profile, open the reviews, find the option to get more reviews, copy the link and open it. Rep: ask the owner to text it to you. Yes if it opens the stars and the text box straight away.",
+                "module": "reviews",
+                "fix": "Copy it once and keep it in a note on the phone: on the profile, Read reviews, then Get more reviews, then Copy (the words can differ a little in the app). Send it to every customer.",
+                "urgency": "trust",
+                "if": {
+                  "id": "gbp-exists",
+                  "is": "y",
+                  "otherwise": "zero"
+                }
+              },
+              {
+                "id": "rev-count",
+                "text": "Does the profile have at least 20 reviews?",
+                "how": "Read the number next to the stars on the profile.",
+                "module": "reviews",
+                "fix": "Send the review link to every customer after each job, every week. Never pay for reviews, pick only happy customers, or write fake ones.",
+                "urgency": "trust",
+                "if": {
+                  "id": "gbp-exists",
+                  "is": "y",
+                  "otherwise": "zero"
+                }
               },
               {
                 "id": "rev-recent",
-                "text": "Does the profile have at least 20 reviews, and at least one from the last three months?",
-                "how": "Open the profile and read the review count and the date of the newest review.",
-                "fix": "Send the review link to every customer after each job, every week. Never pay for reviews, filter who is asked, or write fake ones.",
-                "module": "reviews"
+                "text": "Is the newest review from the last three months?",
+                "how": "Open the reviews, sort them by newest, and read the date on the top one.",
+                "module": "reviews",
+                "fix": "Ask a few customers a week, every week, so new reviews keep coming.",
+                "urgency": "trust",
+                "if": {
+                  "id": "gbp-exists",
+                  "is": "y",
+                  "otherwise": "zero"
+                }
               },
               {
                 "id": "rev-replies",
-                "text": "Has the owner replied to the most recent reviews, including any bad ones?",
-                "how": "Open the last five reviews and see whether the business answered.",
-                "fix": "Reply to each in a few short, warm sentences. For a bad review, apologize once, say what you will do, and offer a phone call.",
-                "module": "reviews"
-              },
-              {
-                "id": "rev-site-link",
-                "text": "Does the website link to the Business Profile or the review link, and avoid showing its own reviews as star ratings?",
-                "how": "Look for a \"Leave a review\" link near the contact details. Check that the site quotes reviews as plain text, not a row of stars marked up for search.",
-                "fix": "Add a plain \"Leave a review\" link and a link to the profile. Show real quotes as text. Remove any self-made star markup.",
-                "module": "reviews"
+                "text": "Does each of the five newest reviews have a reply from the business?",
+                "how": "Open the reviews, sort them by newest, and look under each of the top five for a reply from the owner.",
+                "module": "reviews",
+                "fix": "Reply to each in two or three warm sentences: on the profile, Read reviews, then the reply icon next to the review. For a bad one, apologize once, say what you will do, and offer a phone call.",
+                "urgency": "trust",
+                "if": {
+                  "id": "gbp-exists",
+                  "is": "y",
+                  "otherwise": "zero"
+                }
               }
             ]
           },
           {
             "key": "reach",
-            "title": "Reaching the business",
+            "title": "Reaching the business from its website",
             "weight": 20,
             "items": [
               {
+                "id": "site-exists",
+                "text": "Does the business have its own website?",
+                "how": "Tap Website on the profile, or search the name. A social page, a link list or a booking page alone counts as No. If No, the website questions are skipped.",
+                "module": "website-basics",
+                "fix": "Get a simple one-page site with the phone number, hours, area, a few real photos and a way to book or write. Until then, keep the profile strong: it brings most of the calls.",
+                "urgency": "reach"
+              },
+              {
                 "id": "reach-contact-path",
-                "text": "Is there at least one real way to contact or book on the website: a phone link, email link, form or booking link?",
-                "how": "Open the site on your phone and try the main button. A button that only scrolls the page does not count.",
-                "fix": "Ask the owner which route they want: a call, a text, an email or a booking link. Add one that really works.",
-                "module": "website-basics"
+                "text": "Does the website give a working way to get in touch: a call, a form, an email or a booking link?",
+                "how": "Open the site on your phone and tap the main button. A button that only scrolls the page counts as No.",
+                "module": "website-basics",
+                "fix": "Pick one way you want people to reach you (a call, a text, an email or a booking link) and add a button for it near the top of the home page.",
+                "urgency": "now",
+                "if": {
+                  "id": "site-exists",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
               },
               {
                 "id": "reach-phone-tap",
-                "text": "Is the phone number near the top of the site, and does tapping it start a call?",
-                "how": "On your phone, find the number in the header or first screen and tap it.",
-                "fix": "Show the number in the header or contact section as a tap-to-call link.",
-                "module": "website-basics"
+                "text": "Does tapping the phone number on the website start a call?",
+                "how": "Find the number on the first screen or in the menu and tap it. Yes if your phone offers to call it.",
+                "module": "website-basics",
+                "fix": "Make the number a call link. In most site builders you select the number, add a link, and pick a link type called Phone or Call.",
+                "urgency": "now",
+                "if": {
+                  "id": "site-exists",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
               },
               {
                 "id": "reach-phone-true",
-                "text": "Is the phone number the same on the website, the profile and what the owner says it is?",
-                "how": "Compare the digits on the site, the profile and the owner's answer. Call it once.",
-                "fix": "Confirm the number with the owner digit by digit, then fix whichever place is wrong. Never guess a number.",
-                "module": "website-basics"
+                "text": "Is the phone number on the website the same as the one on the profile?",
+                "how": "Read the two numbers side by side, digit by digit.",
+                "module": "website-basics",
+                "fix": "Settle the right number with the owner, then fix whichever place is wrong. Never guess a number.",
+                "urgency": "now",
+                "if": {
+                  "id": "site-exists",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
               },
               {
                 "id": "reach-no-leftovers",
-                "text": "Is the site free of placeholder text, \"coming soon\" lines, demo or preview banners, and builder badges?",
-                "how": "Scroll the whole site on your phone, top to bottom, and read every line and the footer.",
-                "fix": "Replace placeholder words with true ones from the owner, or remove the section. Delete demo banners and builder badges.",
-                "module": "website-basics"
+                "text": "Is the website free of placeholder words, \"coming soon\" lines and demo or preview banners?",
+                "how": "Scroll the home page on your phone from top to bottom, and read the footer too.",
+                "module": "website-basics",
+                "fix": "Replace placeholder words with true ones, or remove that section. Delete demo or preview banners.",
+                "urgency": "trust",
+                "if": {
+                  "id": "site-exists",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
+              },
+              {
+                "id": "rev-site-link",
+                "text": "Does the website link to the Google profile or the review link?",
+                "how": "Look near the contact details and in the footer for a link such as \"Leave a review\", and tap it.",
+                "module": "reviews",
+                "fix": "Add a plain \"Leave a review\" link near the contact details. Show a few real quotes as text, not as star ratings.",
+                "urgency": "reach",
+                "if": {
+                  "id": "site-exists",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
               }
             ]
           },
           {
             "key": "page",
             "title": "How search reads the site",
-            "weight": 15,
+            "weight": 8,
             "items": [
               {
                 "id": "page-title",
-                "text": "Does the home page title say what the business does, where, and its name?",
-                "how": "Search the business name plus the city and read the blue title line, or look at the browser tab. It should be about 60 characters or less.",
-                "fix": "Rewrite it as service, place and name, with the most important words first. Use only facts the owner confirmed.",
-                "module": "seo-basics"
+                "text": "In Google's results, does the website's blue title say what the business does and where?",
+                "how": "Search the business name and town. Read the blue line above the website. \"Home\" or the name alone counts as No.",
+                "module": "seo-basics",
+                "fix": "Change the home page title in your site builder's SEO settings (often called SEO title or Title tag) to service, town and name, for example \"Plumber in Austin | Maria's Plumbing\". Use only true facts.",
+                "urgency": "reach",
+                "if": {
+                  "id": "site-exists",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
               },
               {
                 "id": "page-description",
-                "text": "Is there a short description under the title in search results, about 150 characters, that says who it is for and where?",
-                "how": "Read the gray text under the site's blue title in the search results.",
-                "fix": "Write one or two sentences a searcher would want to click: who it is for, what they get, where.",
-                "module": "seo-basics"
+                "text": "Do the gray lines under that title say what the business offers?",
+                "how": "Read the gray text under the blue title. Google sometimes writes its own; judge what you see.",
+                "module": "seo-basics",
+                "fix": "Write one or two plain sentences in the same SEO settings (often called Meta description or SEO description): who it is for, what they get, where.",
+                "urgency": "polish",
+                "if": {
+                  "id": "site-exists",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
               },
               {
                 "id": "page-place",
-                "text": "Does the page say the city or service area in its visible words?",
-                "how": "Read the first screen and the main heading. Look for the city or neighborhoods.",
-                "fix": "Ask the owner where they work, then put it in the title, heading and first paragraph. Do not guess a city.",
-                "module": "seo-basics"
+                "text": "Does the website's first screen name the town or area the business serves?",
+                "how": "Open the home page and read the big heading and the first few lines.",
+                "module": "seo-basics",
+                "fix": "Put the town or area in the main heading and the first sentence. Use only places the owner really serves.",
+                "urgency": "reach",
+                "if": {
+                  "id": "site-exists",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
               },
               {
                 "id": "page-search-console",
-                "text": "Is the site set up in Google Search Console, with its sitemap submitted and showing Success?",
-                "how": "Ask the owner to open Search Console and check for \"Ownership verified\". Also open yoursite.com/sitemap.xml on your phone: it should list the real pages.",
-                "fix": "Add the site as a URL prefix property, verify it with the HTML tag, then submit sitemap.xml under Sitemaps.",
-                "module": "seo-basics"
+                "text": "Is the website set up in Google Search Console?",
+                "how": "Owner: open search.google.com/search-console in a browser, signed in with the business's Google account. Yes if the site is listed. Rep: ask the owner.",
+                "module": "seo-basics",
+                "fix": "Add the site in Search Console and verify it. Some site builders connect it for you (look for a Google Search Console or Site verification setting); otherwise paste Google's HTML tag where the builder asks for it. Then submit sitemap.xml under Sitemaps.",
+                "urgency": "polish",
+                "if": {
+                  "id": "site-exists",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
+              }
+            ]
+          },
+          {
+            "key": "speed",
+            "title": "Works on a phone, quick and secure",
+            "weight": 7,
+            "items": [
+              {
+                "id": "speed-phone-layout",
+                "text": "Can you read the website's first screen on a phone without zooming?",
+                "how": "Open the site on your phone and read the first screen without pinching.",
+                "module": "website-basics",
+                "fix": "The site needs a phone layout. Most site builders have a mobile view in their editor to fix it; otherwise ask whoever built the site.",
+                "urgency": "now",
+                "if": {
+                  "id": "site-exists",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
+              },
+              {
+                "id": "speed-https",
+                "text": "Does the site open with no \"Not secure\" warning, even when you type its address starting with http://?",
+                "how": "Type the address with http:// in front. Yes if the address bar switches to https or shows a padlock.",
+                "module": "website-basics",
+                "fix": "Turn on https (sometimes called SSL) in the site builder's domain settings, or ask whoever runs the site to turn it on and send http visitors to it.",
+                "urgency": "trust",
+                "if": {
+                  "id": "site-exists",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
+              },
+              {
+                "id": "speed-loads",
+                "text": "Does the first screen show up within about three seconds on mobile data?",
+                "how": "Turn off Wi-Fi, open the site and count.",
+                "module": "website-basics",
+                "fix": "Make the photos smaller (under about 400 KB each) and sized for the screen.",
+                "urgency": "trust",
+                "if": {
+                  "id": "site-exists",
+                  "is": "y",
+                  "otherwise": "skip"
+                }
               }
             ]
           },
@@ -676,52 +940,35 @@ window.HAND_LEARN = {
             "items": [
               {
                 "id": "list-match",
-                "text": "Do the name, address (or service area) and phone read exactly the same on the profile, the website and the social pages?",
-                "how": "Open each one and compare the three facts side by side. Look for old numbers, abbreviations and old names.",
-                "fix": "Settle the four listing facts with the owner (place, phone, email, how to book), write them down once, and copy from that note.",
-                "module": "listings"
-              },
-              {
-                "id": "list-bing-apple",
-                "text": "Does the business show up correctly in Bing and in Apple Maps?",
-                "how": "Search the business name in Bing, and in the Maps app on an iPhone. Check the name, phone and hours.",
-                "fix": "Claim Bing Places and Apple Business, importing from the Business Profile. Do not pay for a listing package.",
-                "module": "listings"
+                "text": "Is the business name spelled exactly the same everywhere: the profile, the website and its social pages?",
+                "how": "Open each one and read the name. \"Maria's Plumbing\" and \"Marias Plumbing LLC\" count as different.",
+                "module": "listings",
+                "fix": "Write the exact name and the four listing facts (place, phone, email, how to book) in one note, and copy from it every time.",
+                "urgency": "reach"
               },
               {
                 "id": "list-social",
-                "text": "Do the business's social profiles show the same phone and link to the real website?",
-                "how": "Open each social page. Check the phone, hours and website link.",
-                "fix": "Update each profile to the same facts and link it to the website, and link back from the site.",
-                "module": "listings"
-              }
-            ]
-          },
-          {
-            "key": "speed",
-            "title": "Speed and security",
-            "weight": 10,
-            "items": [
-              {
-                "id": "speed-https",
-                "text": "Does the site open with a padlock, even if you start the address with http://?",
-                "how": "Type the address with http:// on your phone. It should switch to https and show a padlock, with no \"Not secure\" warning.",
-                "fix": "Ask whoever runs the site to turn on https and redirect http visitors to it.",
-                "module": "website-basics"
+                "text": "Do the business's social pages show the same phone number as the profile?",
+                "how": "Open the About or contact part of each social page. If the business has no social pages, answer Yes.",
+                "module": "listings",
+                "fix": "Change the number on each social page to the right one.",
+                "urgency": "now"
               },
               {
-                "id": "speed-phone-layout",
-                "text": "Can you read the first screen on a phone without zooming, with nothing running off the side?",
-                "how": "Open the site on your phone and scroll the page. Look for tiny text or content cut off on the right.",
-                "fix": "The site needs to be set up for phones. Ask whoever built it to fix the layout.",
-                "module": "website-basics"
+                "id": "list-bing-apple",
+                "text": "Does the business show up in Bing with the right phone number?",
+                "how": "Search the business name on bing.com and open its map entry.",
+                "module": "listings",
+                "fix": "Claim it free at bing.com/forbusiness. Bing Places can import the details from the Google profile.",
+                "urgency": "reach"
               },
               {
-                "id": "speed-loads",
-                "text": "Does the first screen appear within about three seconds on mobile data?",
-                "how": "Turn off Wi-Fi, open the site, and count. Slow pages are usually caused by large photos.",
-                "fix": "Make the photos smaller (under about 400 KB each) and sized for the screen.",
-                "module": "website-basics"
+                "id": "list-apple",
+                "text": "Does the business show up in Apple Maps with the right phone number?",
+                "how": "On an iPhone, search the name in Maps. No iPhone nearby? Answer Not sure.",
+                "module": "listings",
+                "fix": "Claim the place at business.apple.com, then check the name, phone and hours.",
+                "urgency": "reach"
               }
             ]
           }
@@ -989,7 +1236,7 @@ window.HAND_LEARN = {
             {
               "key": "wrote-the-four-facts",
               "title": "Wrote the four facts",
-              "how": "You wrote the business's exact name, address, phone and website, and checked one other listing against them."
+              "how": "You wrote the business's exact name and the four listing facts (place, phone, email and how to book), and checked one other listing against them."
             }
           ],
           "sections": [
@@ -1106,7 +1353,7 @@ window.HAND_LEARN = {
       "doors": null,
       "baseline": true,
       "baselineDef": {
-        "intro": "Ten quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+        "intro": "A short set of questions, about three minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
         "questions": [
           {
             "id": "b1",
@@ -1129,17 +1376,57 @@ window.HAND_LEARN = {
             "knows": "a"
           },
           {
+            "id": "b1m",
+            "module": "setup",
+            "text": "When you start a new Claude Code session, what should you check before your first message?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Which permission mode it is in, because it can start in Auto and I may want Manual"
+              },
+              {
+                "value": "b",
+                "label": "Nothing: it always starts the same way"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
             "id": "b2",
             "module": "prompting",
             "text": "What does plan mode do?",
             "options": [
               {
                 "value": "a",
-                "label": "Claude researches and proposes a plan without changing your files"
+                "label": "Claude proposes a plan and changes no files until you approve"
               },
               {
                 "value": "b",
-                "label": "Claude builds everything at once, faster"
+                "label": "Claude plans the steps, then builds them without asking"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b2r",
+            "module": "prompting",
+            "text": "What does /rewind do?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Takes you back to an earlier point, restoring code, the conversation, or both"
+              },
+              {
+                "value": "b",
+                "label": "Undoes everything Claude did, including anything its commands changed"
               },
               {
                 "value": "c",
@@ -1151,22 +1438,22 @@ window.HAND_LEARN = {
           {
             "id": "b3",
             "module": "context",
-            "text": "Have you used /clear, /compact or /resume to manage a long session?",
+            "text": "You finish one task and start an unrelated one. What is the best move?",
             "options": [
               {
                 "value": "a",
-                "label": "Yes, I use them"
+                "label": "Keep going in the same chat, so Claude remembers everything"
               },
               {
                 "value": "b",
-                "label": "No, or I only know the names"
+                "label": "Run /clear or start a new session"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b4",
@@ -1175,23 +1462,23 @@ window.HAND_LEARN = {
             "options": [
               {
                 "value": "a",
-                "label": "Only what Claude can't work out by reading the project, kept short"
+                "label": "Every rule and detail about the project, so nothing is missed"
               },
               {
                 "value": "b",
-                "label": "Everything about the project, as long as possible"
+                "label": "Only what Claude can't work out from the project itself, kept short"
               },
               {
                 "value": "c",
                 "label": "Not sure"
               }
             ],
-            "knows": "a"
+            "knows": "b"
           },
           {
             "id": "b5",
             "module": "connectors",
-            "text": "Have you connected Claude Code to another tool (a connector, MCP server, or command-line tool)?",
+            "text": "Have you connected Claude Code to another tool through a connector or MCP server (not only a command-line tool)?",
             "options": [
               {
                 "value": "a",
@@ -1269,17 +1556,37 @@ window.HAND_LEARN = {
             "knows": "a"
           },
           {
+            "id": "b8c",
+            "module": "build-the-app",
+            "text": "You put a website online by dropping a folder on a host. What should be in that folder?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Only the files the website needs, because anyone with the link can see them"
+              },
+              {
+                "value": "b",
+                "label": "The whole project, including notes and plans, so nothing is missing"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
             "id": "b9",
             "module": "subagents",
             "text": "Why would you hand a big reading job to a subagent?",
             "options": [
               {
                 "value": "a",
-                "label": "It reads on its own context desk and returns only a short summary, keeping your session clear"
+                "label": "The reading stays on its own desk and only a short summary comes back to yours"
               },
               {
                 "value": "b",
-                "label": "Subagents are free and never wrong"
+                "label": "It checks Claude's work, so the answers are more accurate"
               },
               {
                 "value": "c",
@@ -1291,7 +1598,7 @@ window.HAND_LEARN = {
           {
             "id": "b10",
             "module": "loop-engineering",
-            "text": "Have you used /goal (or another way) to give Claude a finish line it can prove for a long job?",
+            "text": "Have you used /goal to give Claude a finish line it can prove for a long job?",
             "options": [
               {
                 "value": "a",
@@ -1299,7 +1606,7 @@ window.HAND_LEARN = {
               },
               {
                 "value": "b",
-                "label": "No, I just tell it to keep going"
+                "label": "No"
               },
               {
                 "value": "c",
@@ -1373,12 +1680,12 @@ window.HAND_LEARN = {
             {
               "key": "installed-claude-code",
               "title": "Installed Claude Code",
-              "how": "Claude Code (desktop app or terminal) is installed and you are signed in with a paid plan."
+              "how": "You tell the coach Claude Code (desktop app or terminal) is installed and you are signed in."
             },
             {
               "key": "first-prompt-ran",
               "title": "Ran your first prompt",
-              "how": "You opened a project folder and Claude answered your hello message."
+              "how": "You tell the coach you opened a project folder and Claude answered your hello message."
             }
           ],
           "sections": [
@@ -1432,12 +1739,12 @@ window.HAND_LEARN = {
             {
               "key": "declined-a-change",
               "title": "Declined a change on purpose",
-              "how": "You rejected a proposed edit and confirmed the file stayed untouched."
+              "how": "You tell the coach you rejected a proposed edit and that the file stayed untouched."
             },
             {
               "key": "used-plan-mode",
               "title": "Used plan mode",
-              "how": "You entered plan mode, read the plan, and approved or changed it before any building."
+              "how": "You switched to Plan (or used /plan), read the written plan before any file changed, approved it, and set the mode back to Manual."
             }
           ],
           "sections": [
@@ -1479,11 +1786,11 @@ window.HAND_LEARN = {
             },
             {
               "id": "steer-and-input",
-              "title": "Typing and steering tricks"
+              "title": "Later: typing and steering tricks"
             },
             {
               "id": "model-and-effort",
-              "title": "Skill 5 · Choose the model and the effort"
+              "title": "Later: choose the model and the effort"
             },
             {
               "id": "when-weird",
@@ -1502,12 +1809,12 @@ window.HAND_LEARN = {
             {
               "key": "cleared-a-session",
               "title": "Started a task fresh",
-              "how": "You ran /clear (or opened a new session) between two tasks."
+              "how": "You tell the coach you ran /clear (or opened a new session) between two tasks, and what the second task was. The coach checks again afterwards, because /clear wipes what it remembers."
             },
             {
               "key": "wrote-lean-claude-md",
               "title": "Wrote a lean CLAUDE.md",
-              "how": "Your project has a CLAUDE.md you reviewed and trimmed to what Claude cannot work out itself."
+              "how": "Your project has a CLAUDE.md and you tell the coach which line you added or cut and why."
             }
           ],
           "sections": [
@@ -1658,7 +1965,7 @@ window.HAND_LEARN = {
             {
               "key": "app-is-online",
               "title": "Put your app online",
-              "how": "Your app is live at a real link and you opened it on your phone."
+              "how": "You tell the coach your app is live at a real link, that only the website's own files were published, and that you opened it on your phone."
             }
           ],
           "sections": [
@@ -1688,7 +1995,7 @@ window.HAND_LEARN = {
             },
             {
               "id": "database-and-sign-in",
-              "title": "Optional · When your app needs to remember things"
+              "title": "Optional, skip for Tracks A and B · When your app needs to remember things"
             },
             {
               "id": "the-loop",
@@ -1806,12 +2113,12 @@ window.HAND_LEARN = {
             {
               "key": "set-save-point",
               "title": "Made a save point",
-              "how": "Git is set up in your project and you made a first checkpoint commit."
+              "how": "Git is set up in your project and you made a first commit (a save point)."
             },
             {
               "key": "set-provable-goal",
               "title": "Set a provable finish line",
-              "how": "You ran /goal with a measurable end, a way to prove it, and a limit, and the goal was met."
+              "how": "The conversation shows a /goal with a measurable end, a way to prove it and a limit, and the goal was reported met."
             }
           ],
           "sections": [
@@ -1828,12 +2135,12 @@ window.HAND_LEARN = {
               "title": "The /goal command"
             },
             {
-              "id": "goal-for-your-app",
-              "title": "Set a goal for your app"
-            },
-            {
               "id": "git",
               "title": "Save points (git)"
+            },
+            {
+              "id": "goal-for-your-app",
+              "title": "Set a goal for your app"
             },
             {
               "id": "watch-a-long-job",

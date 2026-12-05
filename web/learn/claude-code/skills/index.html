@@ -72,8 +72,14 @@
     <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
         Have you ever explained the same routine to Claude for the third time? A
         <strong>skill</strong> is how you write a process down once so it's followed
-        every time. In this module you write one for the app you'll build.
+        every time. In this module you write one you'll use on the app you build in the next module. Plan on about 25 minutes.
       </p>
+
+      <div class="callout callout--teal">
+        <span class="callout__label">Already use a coding agent?</span>
+        <p>New here: writing a skill that reports before it fixes, checking that a skill actually ran, and reading a skill from someone else before you trust it. Jump to <a href="#use-and-fix-a-skill">Use it, then improve it</a> and <a href="#skills-from-others">Skills other people made</a>. Use <strong>I know this</strong> on any section you can skip, or try the checkpoint at the bottom to test out of the module.</p>
+      </div>
+
 
       <p>Prefer to watch first? This module follows the "Skills" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=794s" rel="noopener" target="_blank">watch from 13:14</a>.</p>
 
@@ -154,6 +160,10 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
           </div>
           <pre>Create a project skill called check-my-page in this project's .claude/skills folder. Here are the steps I want it to follow: spelling and grammar, leftover placeholder text, links that go nowhere, and anything cut off at phone width. It should report first and not fix anything until I choose. Show me the file when you're done.</pre>
         </div>
+        <p>
+          This skill lives in your practice folder. In the build module you'll start a new
+          project folder, and that module shows how to bring the skill along.
+        </p>
         <p><strong>Done when</strong> the file exists and you've read it. Approve the file creation, then read what Claude wrote and correct anything that isn't how <em>you</em> want it done.</p>
       </section>
 
@@ -182,12 +192,14 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
         <p>
           One skill that does one job well beats a giant skill that does five.
         </p>
+        <p><strong>Done when</strong> you ran <code>/check-my-page</code> once, noticed one thing to improve, and asked Claude to add it.</p>
       </section>
 
       <section data-pin id="skill-worked-example">
         <h2>Worked example: a skill for a chore you repeat</h2>
         <p>
-          Say your taco-shop site needs its weekly special changed every Monday. You
+          Say a taco shop's site needs its weekly special changed every Monday (swap in any
+          chore you repeat on your own site). You
           would explain the same steps every time, which is exactly what a skill is for.
           Ask Claude:
         </p>
@@ -262,24 +274,31 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
           </div>
           <div class="quiz-q" data-correct="b">
             <p class="quiz-q__text">1 · What's the main benefit of a skill over repeating yourself?</p>
-            <label><input type="radio" name="q1" value="a"> Claude gets smarter</label>
-            <label><input type="radio" name="q1" value="b"> You write the process once and it's followed every time</label>
-            <label><input type="radio" name="q1" value="c"> It makes the app load faster</label>
-            <p class="quiz-q__why">A skill is a process written down once, then reused.</p>
+            <label><input type="radio" name="q1" value="a"> Claude remembers every conversation you have had about that job</label>
+            <label><input type="radio" name="q1" value="b"> You write the process once and it's followed every time it applies</label>
+            <label><input type="radio" name="q1" value="c"> It makes the finished app load faster</label>
+            <p class="quiz-q__why">A skill is a process written down once, then reused. It does not give Claude memory of past chats, and it has no effect on how fast your app loads.</p>
           </div>
           <div class="quiz-q" data-correct="c">
-            <p class="quiz-q__text">2 · A routine only matters for one kind of job. Where should it go?</p>
-            <label><input type="radio" name="q2" value="a"> At the top of every chat message</label>
-            <label><input type="radio" name="q2" value="b"> CLAUDE.md, so it's always loaded</label>
+            <p class="quiz-q__text">2 · You keep re-typing the same eight-step routine, and it only matters when you publish your newsletter. Where should it go?</p>
+            <label><input type="radio" name="q2" value="a"> CLAUDE.md, so it is always loaded</label>
+            <label><input type="radio" name="q2" value="b"> The top of every message you send</label>
             <label><input type="radio" name="q2" value="c"> A skill, which loads only when that job comes up</label>
-            <p class="quiz-q__why">Skills stay out of the way until needed, which keeps the context desk clear.</p>
+            <p class="quiz-q__why">A routine for one kind of job belongs in a skill. In CLAUDE.md it would sit on the desk for every task, relevant or not.</p>
           </div>
           <div class="quiz-q" data-correct="a">
             <p class="quiz-q__text">3 · You find a skill online. What's the safe first step?</p>
-            <label><input type="radio" name="q3" value="a"> Read it (or have Claude explain it) before using it, and install only from sources you trust</label>
-            <label><input type="radio" name="q3" value="b"> Install it right away; it's only text</label>
-            <label><input type="radio" name="q3" value="c"> Paste your passwords in so it can work</label>
-            <p class="quiz-q__why">Skills can include commands and pre-approved tools. Read first.</p>
+            <label><input type="radio" name="q3" value="a"> Read it, or have Claude explain it, before using it, and install only from sources you trust</label>
+            <label><input type="radio" name="q3" value="b"> Install it right away, because it is only text</label>
+            <label><input type="radio" name="q3" value="c"> Ask Claude to run it with every permission turned off, so it cannot do anything</label>
+            <p class="quiz-q__why">Skills can include commands and pre-approved tools. Read first. Turning permissions off is not a safe way to try one, because it removes the checks that protect you.</p>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">4 · You want one skill available in every project on your computer. Where does it live?</p>
+            <label><input type="radio" name="q4" value="a"> In a <code>.claude/skills</code> folder inside each project</label>
+            <label><input type="radio" name="q4" value="b"> In <code>~/.claude/skills/</code> in your home folder</label>
+            <label><input type="radio" name="q4" value="c"> Inside CLAUDE.md</label>
+            <p class="quiz-q__why">A personal skill lives in your home folder and follows you everywhere. A project skill lives inside one project and stays there.</p>
           </div>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 05</button>
@@ -334,8 +353,8 @@ Fix nothing yet. Report first, and ask which fixes I want.</pre>
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=b63bd47d" defer></script>
-  <script src="/learn/learn-core.js?v=21e815b6" defer></script>
-  <script src="/learn/learn.js?v=b5951082" defer></script>
+  <script src="/learn/registry.js?v=9f1df8fc" defer></script>
+  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
+  <script src="/learn/learn.js?v=aab103fc" defer></script>
 </body>
 </html>

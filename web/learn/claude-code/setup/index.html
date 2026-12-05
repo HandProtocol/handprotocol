@@ -37,7 +37,7 @@
       </div>
       <h1>Set up your workspace</h1>
       <div class="lesson-header__meta">
-        <span>⏱ About 30 minutes</span>
+        <span>⏱ About 35 minutes</span>
         <span>🛠 You'll install real software today</span>
         <span class="lesson-status" data-lesson-status></span>
       </div>
@@ -73,8 +73,13 @@
     <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
         This module gets Claude Code onto your computer and working in a project folder.
         Most people use the desktop app, which needs no terminal at all. If you want the
-        text-window way, it's here too.
+        text-window way, it's here too. Plan on about 35 minutes.
       </p>
+
+      <div class="callout callout--teal">
+        <span class="callout__label">Already use a coding agent?</span>
+        <p>New here: the Code tab's permission-mode selector, which can start in Auto, so you choose Manual before the first message; and the practice-folder habit (one project, one folder). Jump to <a href="#interface-tour">the interface tour</a> and <a href="#hello-claude">Say hello</a>. Use <strong>I know this</strong> on any section you can skip, or try the checkpoint at the bottom to test out of the module.</p>
+      </div>
 
       <p>Prefer to watch first? This module follows the "Setup" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=43s" rel="noopener" target="_blank">watch from 0:43</a>.</p>
 
@@ -102,20 +107,20 @@
       <section data-pin id="install">
         <h2>Install the Claude desktop app</h2>
         <p>The desktop app is one download. Claude Code lives inside it, so you don't need to install anything else for the Code tab.</p>
-        <h3>On a Mac (macOS 13 or newer)</h3>
+        <h3>On a Mac</h3>
         <ol>
-          <li>Download: <a href="https://claude.ai/api/desktop/darwin/universal/dmg/latest/redirect" rel="noopener">Claude for macOS</a>
+          <li>Download: <a href="https://claude.ai/claude-code/desktop-download?platform=mac" rel="noopener">Claude for macOS</a>
             (works on both Intel and Apple Silicon).</li>
           <li>Open the downloaded <code>.dmg</code> file and drag <strong>Claude</strong>
             into your <strong>Applications</strong> folder.</li>
           <li>Open Claude from Applications. If macOS asks "are you sure you want to open
             this?", click Open. It's the normal check for downloaded apps.</li>
         </ol>
-        <h3>On Windows (Windows 10 or 11)</h3>
+        <h3>On Windows</h3>
         <ol>
-          <li>Download: <a href="https://claude.ai/api/desktop/win32/x64/setup/latest/redirect" rel="noopener">Claude for Windows</a>
+          <li>Download: <a href="https://claude.ai/claude-code/desktop-download?platform=win-x64" rel="noopener">Claude for Windows</a>
             (most PCs. If you have a newer ARM laptop, use
-            <a href="https://claude.ai/api/desktop/win32/arm64/setup/latest/redirect" rel="noopener">this version</a> instead).</li>
+            <a href="https://claude.ai/claude-code/desktop-download?platform=win-arm64" rel="noopener">this version</a> instead).</li>
           <li>Run the installer and follow the prompts.</li>
           <li><strong>Recommended on Windows:</strong> install
             <a href="https://git-scm.com/downloads/win" target="_blank" rel="noopener">Git for Windows</a>
@@ -143,9 +148,11 @@
           <li><strong>Where Claude works.</strong> Click the first control (the
             environment selector) and choose the entry labeled <strong>Local</strong>.
             Local means "on this computer." The other options (such as Cloud and SSH) are
-            for later in your journey.</li>
+            for later in your journey. If you see no such control, your app may show an
+            older layout: choose your folder first (next step) and carry on.</li>
           <li><strong>Which folder.</strong> That's our next step.</li>
         </ul>
+        <p><strong>Done when</strong> the first control under the prompt box says <strong>Local</strong>.</p>
       </section>
 
       <section data-pin id="project-folder">
@@ -203,6 +210,7 @@
           <li><strong>Browser pane.</strong> The desktop app can show your app running
             <em>inside</em> the Claude window, and Claude can see it too.</li>
         </ul>
+        <p><strong>Done when</strong> the permission mode selector under the prompt box says <strong>Manual</strong>.</p>
       </section>
 
       <section data-pin id="hello-claude">
@@ -232,14 +240,14 @@
           Claude Code also runs in a <strong>terminal</strong>, a window where you type
           commands instead of clicking. It's what many developers use, and it gets new
           features first. You don't need it for this course, but it's worth trying once.
-          Everything later in the course says what to press in the terminal too.
+          Where a later step differs in the terminal, the lesson says so.
         </p>
         <h3>Open a terminal</h3>
         <ol>
           <li><strong>Mac:</strong> press <kbd>Cmd</kbd> + <kbd>Space</kbd>, type
             <code>Terminal</code>, press Enter.</li>
-          <li><strong>Windows:</strong> press <kbd>Win</kbd> + <kbd>X</kbd> and choose
-            <strong>Windows PowerShell</strong> (or <strong>Terminal</strong>). Your lines
+          <li><strong>Windows:</strong> open the Start menu, type <code>PowerShell</code>, and
+            open <strong>Windows PowerShell</strong>. Your lines
             should start with <code>PS</code>. If they don't, you're in a different
             program called CMD, and the install line below won't work.</li>
         </ol>
@@ -255,7 +263,8 @@
           <li>Move into your practice folder. Type <code>cd </code> (with a space), then the
             folder's location, and press Enter. If you made the practice folder on your
             Desktop, that is <code>cd ~/Desktop/claude-practice</code> on a Mac, or
-            <code>cd $HOME\Desktop\claude-practice</code> in Windows PowerShell.</li>
+            <code>cd $HOME\Desktop\claude-practice</code> in Windows PowerShell. If your Desktop is kept in OneDrive, use
+            <code>cd $HOME\OneDrive\Desktop\claude-practice</code> instead.</li>
           <li>Type <code>claude</code> and press Enter. Your browser opens so you can log in.</li>
         </ol>
         <p>
@@ -304,28 +313,36 @@
             <label><input type="checkbox"> I'm on a paid plan that includes Claude Code</label>
             <label><input type="checkbox"> I found the <strong>Code</strong> tab and chose <strong>Local</strong></label>
             <label><input type="checkbox"> I made a <code>claude-practice</code> folder and opened it</label>
+            <label><input type="checkbox"> The permission mode says <strong>Manual</strong></label>
             <label><input type="checkbox"> Claude answered my hello message</label>
           </div>
           <div class="quiz-q" data-correct="a">
             <p class="quiz-q__text">1 · What does <strong>Manual</strong> mode mean?</p>
-            <label><input type="radio" name="q1" value="a"> Claude asks my permission before every file change or command</label>
-            <label><input type="radio" name="q1" value="b"> I have to write the code manually</label>
-            <label><input type="radio" name="q1" value="c"> Claude is offline</label>
-            <p class="quiz-q__why">Manual = maximum training wheels: see everything, approve everything. Exactly right for now.</p>
+            <label><input type="radio" name="q1" value="a"> Claude shows each file change or command and waits for my approval</label>
+            <label><input type="radio" name="q1" value="b"> Claude only answers questions and never edits files</label>
+            <label><input type="radio" name="q1" value="c"> Claude edits files without showing me, but asks before running commands</label>
+            <p class="quiz-q__why">Manual = maximum training wheels: see everything, approve everything. Exactly right for now. Claude can still edit files in Manual mode; it just asks first.</p>
           </div>
           <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">2 · Why do we give Claude <em>one</em> project folder?</p>
-            <label><input type="radio" name="q2" value="a"> The app can only hold one folder at a time</label>
-            <label><input type="radio" name="q2" value="b"> It makes the download smaller</label>
-            <label><input type="radio" name="q2" value="c"> Claude works inside that folder, so a tidy, contained workshop keeps it from touching other things</label>
-            <p class="quiz-q__why">One project, one folder. Claude reads and changes things there, so keep it small and named for the job.</p>
+            <label><input type="radio" name="q2" value="a"> The app can only open one folder at a time</label>
+            <label><input type="radio" name="q2" value="b"> A smaller folder makes Claude answer faster</label>
+            <label><input type="radio" name="q2" value="c"> Claude works inside that folder, so a tidy one keeps its changes contained</label>
+            <p class="quiz-q__why">One project, one folder. Claude reads and changes things there, so keep it small and named for the job. The app is not limited to one folder; you are choosing to limit it.</p>
           </div>
           <div class="quiz-q" data-correct="b">
-            <p class="quiz-q__text">3 · Which is true about the terminal way of running Claude Code?</p>
-            <label><input type="radio" name="q3" value="a"> It's required for this course</label>
-            <label><input type="radio" name="q3" value="b"> It's optional: the desktop app runs the same Claude Code without a terminal</label>
-            <label><input type="radio" name="q3" value="c"> It only works on Windows</label>
-            <p class="quiz-q__why">Same engine, different window. Use whichever feels better.</p>
+            <p class="quiz-q__text">3 · You are happy in the desktop app. What should you do about the terminal install?</p>
+            <label><input type="radio" name="q3" value="a"> Install it anyway, because the course will not work without it</label>
+            <label><input type="radio" name="q3" value="b"> Nothing: it is optional, and the desktop app runs the same Claude Code</label>
+            <label><input type="radio" name="q3" value="c"> Skip the whole course, because the terminal is the only way to use Claude Code</label>
+            <p class="quiz-q__why">Same engine, different window. You only need the terminal for the Connectors example, and that module says so.</p>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">4 · The Code tab shows two ways to start: your own computer or another place. Which do you pick for this course?</p>
+            <label><input type="radio" name="q4" value="a"> Cloud, because it needs no folder</label>
+            <label><input type="radio" name="q4" value="b"> Local, which means on this computer</label>
+            <label><input type="radio" name="q4" value="c"> SSH, because it is the most secure</label>
+            <p class="quiz-q__why">Local means Claude works in the folder on your own computer, which is what the whole course uses. Cloud and SSH are for later.</p>
           </div>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 01</button>
@@ -380,8 +397,8 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=b63bd47d" defer></script>
-  <script src="/learn/learn-core.js?v=21e815b6" defer></script>
-  <script src="/learn/learn.js?v=b5951082" defer></script>
+  <script src="/learn/registry.js?v=9f1df8fc" defer></script>
+  <script src="/learn/learn-core.js?v=b77a6cbd" defer></script>
+  <script src="/learn/learn.js?v=aab103fc" defer></script>
 </body>
 </html>

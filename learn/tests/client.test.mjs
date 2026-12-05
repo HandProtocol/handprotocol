@@ -1215,7 +1215,9 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     assert.equal(radios[1].checked, true, 'the saved No is restored');
     assert.equal(nodes['[data-scorecard-biz]'].value, 'Taco Stand');
     assert.equal(nodes['[data-scorecard-result]'].hidden, false);
-    assert.match(nodes['[data-scorecard-total]'].textContent, /^Score: 0 out of 100 so far, with 1 of 22 questions answered\.$/);
+    // The first question is "on Google Maps?": a No there makes the profile and
+    // review questions wait, so fewer are open, and it can lose a caller today.
+    assert.match(nodes['[data-scorecard-total]'].textContent, /^Score: 0 out of 100 so far, with 1 of 19 questions answered\. One thing can lose a caller today: it is at the top of the list\.$/);
     assert.equal(fixes.hidden, false);
     assert.equal(fixList.children.length, 1);
     radios[5].checked = true; // second: Not sure
@@ -1230,6 +1232,65 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     assert.equal(saved.status, 'in_progress');
     assert.equal(nodes['[data-scorecard-saved]'].textContent, 'Saved on this device.');
     assert.equal(page.calls.length, 0);
+  });
+
+  test('no website: the website questions hide with a reason, those areas leave the score, and fixes carry urgency headings', async () => {
+    // One fieldset stub per area, each with one stub per item.
+    const itemNodes = {};
+    const areaNodes = {};
+    const notes = {};
+    for (const area of SC_DEF.areas) {
+      const set = stubEl({ hidden: false });
+      set.querySelector = (sel) => {
+        const m = /^\[data-scorecard-item="(.+)"\]$/.exec(sel);
+        if (m) return itemNodes[m[1]];
+        return sel === '[data-scorecard-skipped]' ? notes[area.key] || null : null;
+      };
+      set.appendChild = (n) => { notes[area.key] = n; };
+      areaNodes[area.key] = set;
+      for (const it of area.items) itemNodes[it.id] = stubEl({ hidden: false });
+    }
+    const fixList = stubEl({ innerHTML: '', children: [], appendChild(n) { this.children.push(n); } });
+    const fixes = stubEl({ hidden: true, querySelector: (sel) => (sel === 'ol' ? fixList : null) });
+    const areasList = stubEl({ innerHTML: '', children: [], appendChild(n) { this.children.push(n); } });
+    const nodes = {
+      '[data-scorecard-total]': stubEl(), '[data-scorecard-areas]': areasList, '[data-scorecard-fixes]': fixes,
+      '[data-scorecard-unsure]': stubEl({ hidden: true }), '[data-scorecard-result]': stubEl({ hidden: true }),
+    };
+    const box = stubEl({
+      querySelector: (sel) => {
+        const m = /^\[data-scorecard-area="(.+)"\]$/.exec(sel);
+        return m ? areaNodes[m[1]] : nodes[sel] || null;
+      },
+    });
+    // A taco stand with no website and a wrong number on its profile.
+    const a = Object.fromEntries(ALL_IDS.map((id) => [id, 'y']));
+    Object.assign(a, { 'site-exists': 'n', 'biz-visit': 'y', 'gbp-phone-right': 'n' });
+    const storage = signedOutStore({ [LA]: { door: 'owner', baseline: null, lessons: {
+      'run-the-audit': { status: 'in_progress', checkpoint: { scorecard: { a } }, at: 'a' },
+    } } });
+    const page = bootPage({
+      storage, bodyAttrs: { 'data-lesson': 'run-the-audit', 'data-course': LA },
+      selectors: { '[data-scorecard]': box }, respond: () => okState(),
+    });
+    await settle();
+    assert.equal(areaNodes.page.hidden, true, 'nothing left to ask about how search reads the site');
+    assert.equal(areaNodes.speed.hidden, true);
+    assert.equal(areaNodes.reach.hidden, false, 'the "own website?" question stays');
+    assert.equal(itemNodes['site-exists'].hidden, false);
+    assert.equal(itemNodes['reach-phone-tap'].hidden, true);
+    assert.equal(itemNodes['gbp-service-area'].hidden, true, 'a shop skips the service-area question');
+    assert.equal(itemNodes['gbp-address-right'].hidden, false);
+    assert.equal(notes.reach.textContent, '5 questions here do not apply to this business, so they are skipped and do not count.');
+    assert.match(nodes['[data-scorecard-total]'].textContent, /^Score: 7\d out of 100\. One thing can lose a caller today: it is at the top of the list\./);
+    // The areas list says which areas do not apply instead of scoring them 0.
+    assert.ok(page.created.some((n) => n.textContent === 'does not apply to this business, so it is left out of the score'));
+    // Fixes: the wrong profile number under "Fix first", then the site.
+    assert.equal(fixes.hidden, false);
+    assert.equal(fixList.children.length, 2);
+    const headings = page.created.filter((n) => n.className === 'scorecard__level').map((n) => n.textContent);
+    assert.deepEqual(headings, ['Fix first: these can lose a caller today', 'Then: these help more people find the business']);
+    assert.ok(page.created.some((n) => n.textContent === 'Is the phone number on the profile the business\'s real number?'));
   });
 
   test('Print the scorecard keeps the print marks until afterprint (a phone prints after print() returns)', async () => {
@@ -1295,9 +1356,9 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     const [bo, cy] = learnersOut.map((n) => n.innerHTML);
     assert.match(bo, /<span class="badge badge--door">Owner door<\/span>/);
     assert.match(cy, /<span class="badge badge--no-door">No door yet<\/span>/);
-    assert.match(bo, /<details class="learner-card__scorecard"><summary>📋 Audit scorecard: <strong>\d+ of 100<\/strong> · 22 of 22 answered<\/summary>/);
+    assert.match(bo, /<details class="learner-card__scorecard"><summary>📋 Audit scorecard: <strong>\d+ of 100<\/strong> · 30 of 30 answered<\/summary>/);
     assert.match(bo, /Business: Taco &lt;Stand&gt; · Date: 2026-12-05 · To find out: 1/);
-    assert.match(bo, /<li>Google Business Profile: 75 of 100 \(3 yes, 0 no, 1 not sure, of 4\)<\/li>/);
+    assert.match(bo, /<li>Google Business Profile: 88 of 100 \(7 yes, 0 no, 1 not sure, of 8\)<\/li>/);
     assert.doesNotMatch(cy, /learner-card__scorecard/);
   });
 });

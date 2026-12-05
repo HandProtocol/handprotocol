@@ -1,15 +1,19 @@
 {
-  "intro": "Ten quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+  "intro": "A short set of questions, about three minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
   "questions": [
     { "id": "b1", "module": "setup", "text": "Have you installed Claude Code (the desktop app or the terminal version) and run a prompt in a project folder?",
       "options": [ {"value":"a","label":"Yes, it's installed and I've used it"}, {"value":"b","label":"No, not yet"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b1m", "module": "setup", "text": "When you start a new Claude Code session, what should you check before your first message?",
+      "options": [ {"value":"a","label":"Which permission mode it is in, because it can start in Auto and I may want Manual"}, {"value":"b","label":"Nothing: it always starts the same way"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
     { "id": "b2", "module": "prompting", "text": "What does plan mode do?",
-      "options": [ {"value":"a","label":"Claude researches and proposes a plan without changing your files"}, {"value":"b","label":"Claude builds everything at once, faster"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
-    { "id": "b3", "module": "context", "text": "Have you used /clear, /compact or /resume to manage a long session?",
-      "options": [ {"value":"a","label":"Yes, I use them"}, {"value":"b","label":"No, or I only know the names"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+      "options": [ {"value":"a","label":"Claude proposes a plan and changes no files until you approve"}, {"value":"b","label":"Claude plans the steps, then builds them without asking"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b2r", "module": "prompting", "text": "What does /rewind do?",
+      "options": [ {"value":"a","label":"Takes you back to an earlier point, restoring code, the conversation, or both"}, {"value":"b","label":"Undoes everything Claude did, including anything its commands changed"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b3", "module": "context", "text": "You finish one task and start an unrelated one. What is the best move?",
+      "options": [ {"value":"a","label":"Keep going in the same chat, so Claude remembers everything"}, {"value":"b","label":"Run /clear or start a new session"}, {"value":"c","label":"Not sure"} ], "knows": "b" },
     { "id": "b4", "module": "context", "text": "What belongs in a CLAUDE.md file?",
-      "options": [ {"value":"a","label":"Only what Claude can't work out by reading the project, kept short"}, {"value":"b","label":"Everything about the project, as long as possible"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
-    { "id": "b5", "module": "connectors", "text": "Have you connected Claude Code to another tool (a connector, MCP server, or command-line tool)?",
+      "options": [ {"value":"a","label":"Every rule and detail about the project, so nothing is missed"}, {"value":"b","label":"Only what Claude can't work out from the project itself, kept short"}, {"value":"c","label":"Not sure"} ], "knows": "b" },
+    { "id": "b5", "module": "connectors", "text": "Have you connected Claude Code to another tool through a connector or MCP server (not only a command-line tool)?",
       "options": [ {"value":"a","label":"Yes, at least one"}, {"value":"b","label":"No, not yet"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
     { "id": "b6", "module": "skills", "text": "Have you written or installed a skill (a SKILL.md file)?",
       "options": [ {"value":"a","label":"Yes"}, {"value":"b","label":"No, or I don't know what that is"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
@@ -17,9 +21,11 @@
       "options": [ {"value":"a","label":"Yes, I write an acceptance list first"}, {"value":"b","label":"No, I go by how it looks"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
     { "id": "b8", "module": "build-the-app", "text": "Have you put something you built with Claude Code online, at a real link?",
       "options": [ {"value":"a","label":"Yes"}, {"value":"b","label":"No, not yet"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b8c", "module": "build-the-app", "text": "You put a website online by dropping a folder on a host. What should be in that folder?",
+      "options": [ {"value":"a","label":"Only the files the website needs, because anyone with the link can see them"}, {"value":"b","label":"The whole project, including notes and plans, so nothing is missing"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
     { "id": "b9", "module": "subagents", "text": "Why would you hand a big reading job to a subagent?",
-      "options": [ {"value":"a","label":"It reads on its own context desk and returns only a short summary, keeping your session clear"}, {"value":"b","label":"Subagents are free and never wrong"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
-    { "id": "b10", "module": "loop-engineering", "text": "Have you used /goal (or another way) to give Claude a finish line it can prove for a long job?",
-      "options": [ {"value":"a","label":"Yes"}, {"value":"b","label":"No, I just tell it to keep going"}, {"value":"c","label":"Not sure"} ], "knows": "a" }
+      "options": [ {"value":"a","label":"The reading stays on its own desk and only a short summary comes back to yours"}, {"value":"b","label":"It checks Claude's work, so the answers are more accurate"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b10", "module": "loop-engineering", "text": "Have you used /goal to give Claude a finish line it can prove for a long job?",
+      "options": [ {"value":"a","label":"Yes"}, {"value":"b","label":"No"}, {"value":"c","label":"Not sure"} ], "knows": "a" }
   ]
 }

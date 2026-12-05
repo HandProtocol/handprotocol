@@ -232,10 +232,7 @@ const MODEL = /\b(?:Opus|Sonnet|Haiku|Fable|GPT-?\d|Gemini|Llama|Mistral|claude-
 const PRICE = /[$€£¥]\s?\d/;
 // Exact phrases that quote someone else's price rather than state one. Each
 // must still be in its file, so a stale entry fails.
-const QUOTED_PRICES = {
-  // A quiz question about a "page one" sales call: the pitch is the warning sign.
-  'learn/content/local-audit/audit-to-action.html': ['for $300 a month'],
-};
+const QUOTED_PRICES = {};
 describe('no model names and no prices in new course content', () => {
   const nonLegacy = reg.courses.filter((c) => !c.legacyFlatUrls);
   test('every file of a non-legacy course', () => {
