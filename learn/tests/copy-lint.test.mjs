@@ -23,6 +23,7 @@ const ALLOWLIST = [
   'learn/content/claude-code-101/08-level-up.html',
 ];
 const BAD = /—|--/;
+const SECTION_LIST = /<nav class="section-list"[\s\S]*?<\/nav>/g;
 const outputs = buildOutputs(REPO);
 const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
 
@@ -76,7 +77,25 @@ describe('no em dash or "--" in copy', () => {
     for (const [rel, html] of outputs) {
       if (!rel.endsWith('.html')) continue;
       const body = /<article class="lesson/.test(html) ? sliceArticle(html) : '';
-      assert.deepEqual(offending(proseOf(html.replace(body, ''))), [], rel);
+      // The "On this page" list repeats the lesson's own headings: it is
+      // lesson text (fragment rules above), checked against the body below.
+      const chrome = html.replace(body, '').replace(SECTION_LIST, '');
+      assert.deepEqual(offending(proseOf(chrome)), [], rel);
+    }
+  });
+  test('the "On this page" list only repeats headings from the lesson body', () => {
+    for (const [rel, html] of outputs) {
+      const list = SECTION_LIST.exec(html);
+      SECTION_LIST.lastIndex = 0;
+      if (!list) continue;
+      const body = proseOf(sliceArticle(html)).replace(/\s+/g, ' ');
+      const titles = [...list[0].matchAll(/data-section-link="([^"]+)">([^<]*)</g)];
+      assert.ok(titles.length > 1, rel);
+      for (const [, id, title] of titles) {
+        if (id === 'checkpoint') { assert.equal(title, 'Checkpoint'); continue; }
+        const text = title.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+        assert.ok(body.includes(text), `${rel}: "${text}" is not a heading in the lesson`);
+      }
     }
   });
   test('fragments outside the allowlist', () => {
@@ -85,7 +104,9 @@ describe('no em dash or "--" in copy', () => {
       for (const f of fs.readdirSync(path.join(dir, course))) {
         const rel = `learn/content/${course}/${f}`;
         if (ALLOWLIST.includes(rel)) continue;
-        assert.deepEqual(offending(proseOf(read(rel))), [], rel);
+        // Captions: the cue timing line ("00:01.000 --> 00:04.000") is not copy.
+        const text = f.endsWith('.vtt') ? read(rel).replace(/^.*-->.*$/gm, '') : read(rel);
+        assert.deepEqual(offending(proseOf(text)), [], rel);
       }
     }
   });

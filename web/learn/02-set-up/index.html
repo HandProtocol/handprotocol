@@ -43,6 +43,30 @@
       </div>
     </header>
 
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#before-you-start" data-section-link="before-you-start">Before you start: the account</a></li>
+            <li><a href="#install" data-section-link="install">Install the Claude desktop app</a></li>
+            <li><a href="#find-code-tab" data-section-link="find-code-tab">Find the Code tab</a></li>
+            <li><a href="#project-folder" data-section-link="project-folder">Make your practice folder</a></li>
+            <li><a href="#interface-tour" data-section-link="interface-tour">The 90-second interface tour</a></li>
+            <li><a href="#hello-claude" data-section-link="hello-claude">Say hello</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
     <article class="lesson container container--doc">
 
       <section data-pin id="before-you-start">
@@ -185,7 +209,7 @@
         </p>
       </section>
 
-      <div class="checkpoint" data-checkpoint>
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
         <div class="checkpoint__head">
           <p class="eyebrow eyebrow--accent">Checkpoint</p>
           <h2>Workspace check</h2>
@@ -260,7 +284,7 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=385c103f" defer></script>
+  <script src="/learn/registry.js?v=e70260e8" defer></script>
   <script src="/learn/learn-core.js?v=9f35492e" defer></script>
   <script src="/learn/learn.js?v=93be8df4" defer></script>
 </body>

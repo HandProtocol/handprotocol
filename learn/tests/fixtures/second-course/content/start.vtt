@@ -1,0 +1,10 @@
+WEBVTT
+
+NOTE Fixture captions for the video slot tests.
+
+intro-1
+00:00:00.000 --> 00:00:03.000
+Welcome to the <b>fixture</b> course.
+
+00:00:03.000 --> 00:00:06.000
+Captions &amp; a transcript come from this file.

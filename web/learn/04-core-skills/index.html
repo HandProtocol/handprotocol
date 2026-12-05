@@ -43,6 +43,32 @@
       </div>
     </header>
 
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+          <a class="btn btn--small btn--ghost" href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</a>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#be-specific" data-section-link="be-specific">Skill 1 · Be specific about the outcome</a></li>
+            <li><a href="#small-steps" data-section-link="small-steps">Skill 2 · One thing at a time</a></li>
+            <li><a href="#fresh-sessions" data-section-link="fresh-sessions">Skill 3 · Keep sessions fresh</a></li>
+            <li><a href="#plan-mode" data-section-link="plan-mode">Skill 4 · Plan mode for anything big</a></li>
+            <li><a href="#permission-modes" data-section-link="permission-modes">Skill 5 · Know your permission modes</a></li>
+            <li><a href="#slash-commands" data-section-link="slash-commands">Your slash-command pocket reference</a></li>
+            <li><a href="#when-weird" data-section-link="when-weird">When things feel weird</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
     <article class="lesson container container--doc">
 
       <p style="font-size:1.0625rem">
@@ -202,7 +228,7 @@
         </ul>
       </section>
 
-      <div class="checkpoint" data-checkpoint>
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
         <div class="checkpoint__head">
           <p class="eyebrow eyebrow--accent">Checkpoint</p>
           <h2>Technique check</h2>
@@ -290,7 +316,7 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=385c103f" defer></script>
+  <script src="/learn/registry.js?v=e70260e8" defer></script>
   <script src="/learn/learn-core.js?v=9f35492e" defer></script>
   <script src="/learn/learn.js?v=93be8df4" defer></script>
 </body>

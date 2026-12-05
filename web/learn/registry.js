@@ -12,6 +12,7 @@ window.HAND_LEARN = {
       "home": "/learn/",
       "doors": null,
       "baseline": false,
+      "baselineDef": null,
       "final": "08-level-up",
       "modules": [
         {
@@ -19,6 +20,8 @@ window.HAND_LEARN = {
           "num": "00",
           "title": "Welcome & how this works",
           "url": "/learn/00-welcome/",
+          "testOut": false,
+          "video": null,
           "sections": [
             {
               "id": "who-this-is-for",
@@ -47,6 +50,8 @@ window.HAND_LEARN = {
           "num": "01",
           "title": "What is Claude Code?",
           "url": "/learn/01-what-is-claude-code/",
+          "testOut": true,
+          "video": null,
           "sections": [
             {
               "id": "chatbot-vs-claude-code",
@@ -75,6 +80,8 @@ window.HAND_LEARN = {
           "num": "02",
           "title": "Set up your workspace",
           "url": "/learn/02-set-up/",
+          "testOut": false,
+          "video": null,
           "sections": [
             {
               "id": "before-you-start",
@@ -107,6 +114,8 @@ window.HAND_LEARN = {
           "num": "03",
           "title": "Your first conversation",
           "url": "/learn/03-first-conversation/",
+          "testOut": false,
+          "video": null,
           "sections": [
             {
               "id": "first-file",
@@ -135,6 +144,8 @@ window.HAND_LEARN = {
           "num": "04",
           "title": "The skills that matter",
           "url": "/learn/04-core-skills/",
+          "testOut": true,
+          "video": null,
           "sections": [
             {
               "id": "be-specific",
@@ -171,6 +182,8 @@ window.HAND_LEARN = {
           "num": "05",
           "title": "Plan your app",
           "url": "/learn/05-plan-your-app/",
+          "testOut": false,
+          "video": null,
           "sections": [
             {
               "id": "pick-project",
@@ -199,6 +212,8 @@ window.HAND_LEARN = {
           "num": "06",
           "title": "Build and iterate",
           "url": "/learn/06-build-and-iterate/",
+          "testOut": false,
+          "video": null,
           "sections": [
             {
               "id": "the-loop",
@@ -231,6 +246,8 @@ window.HAND_LEARN = {
           "num": "07",
           "title": "Put it online",
           "url": "/learn/07-put-it-online/",
+          "testOut": false,
+          "video": null,
           "sections": [
             {
               "id": "what-deploying-is",
@@ -263,6 +280,8 @@ window.HAND_LEARN = {
           "num": "08",
           "title": "Level up & graduate",
           "url": "/learn/08-level-up/",
+          "testOut": false,
+          "video": null,
           "sections": [
             {
               "id": "git",

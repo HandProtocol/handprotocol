@@ -43,6 +43,29 @@
       </div>
     </header>
 
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#first-file" data-section-link="first-file">Job one: make a page</a></li>
+            <li><a href="#iterate" data-section-link="iterate">Job two: change it</a></li>
+            <li><a href="#say-no" data-section-link="say-no">Job three: say no (on purpose)</a></li>
+            <li><a href="#ask-questions" data-section-link="ask-questions">Job four: make it teach you</a></li>
+            <li><a href="#what-just-happened" data-section-link="what-just-happened">What just happened, zoomed out</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
     <article class="lesson container container--doc">
 
       <p style="font-size:1.0625rem">
@@ -176,7 +199,7 @@
         </p>
       </section>
 
-      <div class="checkpoint" data-checkpoint>
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
         <div class="checkpoint__head">
           <p class="eyebrow eyebrow--accent">Checkpoint</p>
           <h2>Did the reps</h2>
@@ -249,7 +272,7 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=385c103f" defer></script>
+  <script src="/learn/registry.js?v=e70260e8" defer></script>
   <script src="/learn/learn-core.js?v=9f35492e" defer></script>
   <script src="/learn/learn.js?v=93be8df4" defer></script>
 </body>

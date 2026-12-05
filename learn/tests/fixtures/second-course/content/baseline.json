@@ -1,0 +1,26 @@
+{
+  "intro": "Two quick questions, one for each module. Answer what you can; a guess is fine.",
+  "questions": [
+    {
+      "id": "b1",
+      "module": "start",
+      "text": "Which letter comes first?",
+      "options": [
+        { "value": "a", "label": "a" },
+        { "value": "b", "label": "b" },
+        { "value": "unsure", "label": "Not sure yet" }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b2",
+      "module": "wrap-up",
+      "text": "Have you finished a course before?",
+      "options": [
+        { "value": "yes", "label": "Yes" },
+        { "value": "no", "label": "Not yet" }
+      ],
+      "knows": "yes"
+    }
+  ]
+}

@@ -11,8 +11,11 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import {
   loadRegistry, modulePagePath, fragmentPath, liveCourses, hasPicker, courseHomeUrl, courseHomePath,
+  baselinePath, captionsPath, captionsUrl, TEST_OUT_MIN_QUESTIONS,
 } from './lib/registry.mjs';
-import { parseFragment } from './lib/fragment.mjs';
+import { parseFragment, markCheckpoint } from './lib/fragment.mjs';
+import { validateBaseline, baselineForBrowser } from './lib/baseline.mjs';
+import { parseVtt, transcriptParagraphs } from './lib/vtt.mjs';
 import {
   renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderRegistryJs,
 } from './lib/templates.mjs';
@@ -43,6 +46,8 @@ export function buildOutputs(root = ROOT) {
   const fragments = {};
   const sections = {};
   const homes = {};
+  const videos = {};
+  const baselines = {};
 
   for (const course of reg.courses) {
     const ids = new Map();
@@ -50,6 +55,8 @@ export function buildOutputs(root = ROOT) {
     for (const mod of course.modules) {
       const rel = fragmentPath(course, mod);
       known.add(path.basename(rel));
+      const vttRel = captionsPath(course, mod);
+      known.add(path.basename(vttRel));
       if (!fs.existsSync(path.join(root, rel))) { errors.push(`${rel}: missing`); continue; }
       const html = read(root, rel);
       const parsed = parseFragment(html);
@@ -60,11 +67,51 @@ export function buildOutputs(root = ROOT) {
         }
         ids.set(s.id, mod.key);
       }
-      fragments[`${course.key}/${mod.key}`] = html;
+      const quizCount = parsed.checkpoint.quizzes.length;
+      if (mod.testOut && quizCount < TEST_OUT_MIN_QUESTIONS) {
+        errors.push(`${rel}: testOut needs at least ${TEST_OUT_MIN_QUESTIONS} quiz questions (.quiz-q), found ${quizCount}; a checklist alone is the learner's own word`);
+      }
+      if (mod.video) {
+        if (!fs.existsSync(path.join(root, vttRel))) {
+          errors.push(`${vttRel}: missing; module ${mod.key} has a video, and every video needs captions`);
+        } else {
+          const vtt = read(root, vttRel);
+          const cues = parseVtt(vtt);
+          cues.errors.forEach((e) => errors.push(`${vttRel}: ${e}`));
+          const base = reg.media.base;
+          videos[`${course.key}/${mod.key}`] = {
+            src: `${base}${course.key}/${mod.video}.mp4`,
+            poster: `${base}${course.key}/${mod.video}.jpg`,
+            captions: captionsUrl(course, mod),
+            transcript: transcriptParagraphs(cues.cues),
+            vtt,
+          };
+        }
+      }
+      fragments[`${course.key}/${mod.key}`] = parsed.errors.length ? html : markCheckpoint(html);
       sections[`${course.key}/${mod.key}`] = parsed.sections;
     }
     const homeRel = `learn/content/${course.key}/home.html`;
     try { homes[course.key] = parseHome(read(root, homeRel)); } catch (err) { errors.push(`${homeRel}: ${err.message}`); }
+    const baseRel = baselinePath(course);
+    const hasBaselineFile = fs.existsSync(path.join(root, baseRel));
+    if (course.baseline) {
+      known.add('baseline.json');
+      if (!hasBaselineFile) {
+        errors.push(`${baseRel}: missing; course ${course.key} has baseline: true`);
+      } else {
+        let def = null;
+        try { def = JSON.parse(read(root, baseRel)); } catch (err) { errors.push(`${baseRel}: could not be read: ${err.message}`); }
+        if (def) {
+          const problems = validateBaseline(def, course);
+          problems.forEach((e) => errors.push(`${baseRel}: ${e}`));
+          if (!problems.length) baselines[course.key] = baselineForBrowser(def);
+        }
+      }
+    } else if (hasBaselineFile) {
+      known.add('baseline.json');
+      errors.push(`${baseRel}: course ${course.key} has baseline: false; set it to true to use this file`);
+    }
     const dir = path.join(root, 'learn/content', course.key);
     if (fs.existsSync(dir)) {
       for (const f of fs.readdirSync(dir)) {
@@ -77,7 +124,7 @@ export function buildOutputs(root = ROOT) {
   const outputs = new Map();
   const core = read(root, 'learn/lib/core.js');
   const homeUrls = Object.fromEntries(reg.courses.map((c) => [c.key, courseHomeUrl(reg, c)]));
-  const registryJs = renderRegistryJs(reg, sections, homeUrls);
+  const registryJs = renderRegistryJs(reg, sections, homeUrls, baselines);
   const stamps = {
     'style.css': stamp(read(root, 'web/learn/style.css')),
     'learn.js': stamp(read(root, 'web/learn/learn.js')),
@@ -89,12 +136,18 @@ export function buildOutputs(root = ROOT) {
 
   for (const course of reg.courses) {
     course.modules.forEach((mod, index) => {
+      const id = `${course.key}/${mod.key}`;
       outputs.set(modulePagePath(course, mod), renderModulePage({
-        course, index, fragment: fragments[`${course.key}/${mod.key}`], stamps, homeUrl: homeUrls[course.key],
+        course, index, fragment: fragments[id], stamps, homeUrl: homeUrls[course.key],
+        sections: sections[id], video: videos[id] || null,
       }));
+      // Captions are served from our own origin, beside the pages.
+      if (videos[id]) outputs.set(`web${captionsUrl(course, mod)}`, videos[id].vtt);
     });
     // Draft courses build and are reachable by URL; only live ones are listed.
-    outputs.set(courseHomePath(reg, course), renderHomePage({ course, home: homes[course.key], stamps }));
+    outputs.set(courseHomePath(reg, course), renderHomePage({
+      course, home: homes[course.key], stamps, baseline: baselines[course.key] || null,
+    }));
   }
   if (hasPicker(reg)) {
     outputs.set(`${OUT_DIR}/index.html`, renderPickerPage({

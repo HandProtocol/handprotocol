@@ -176,8 +176,55 @@ ${wrap(mod.stuckDone || DEFAULT_STUCK_DONE, 8)}
   </div>`;
 }
 
+// Skip ahead, above the lesson body: skip for now, jump to the checkpoint
+// (modules with testOut only), then the "On this page" list of sections.
+// sections: [{ id, title }] from the fragment.
+function lessonTools(mod, sections) {
+  const jump = mod.testOut
+    ? '\n          <a class="btn btn--small btn--ghost" href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</a>'
+    : '';
+  const items = [...sections, { id: 'checkpoint', title: 'Checkpoint' }].map((s) =>
+    `            <li><a href="#${esc(s.id)}" data-section-link="${esc(s.id)}">${escText(s.title)}</a></li>`).join('\n');
+  return `
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>${jump}
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+${items}
+          </ol>
+        </details>
+      </nav>
+    </div>
+`;
+}
+
+// video: null, or { src, poster, captions, transcript: [paragraph html] }.
+function videoSlot(video) {
+  if (!video) return '';
+  return `
+    <div class="lesson-video container container--doc" data-video>
+      <video controls preload="none" playsinline poster="${esc(video.poster)}" src="${esc(video.src)}" data-video-player>
+        <track kind="captions" src="${esc(video.captions)}" srclang="en" label="English" default>
+      </video>
+      <details class="lesson-video__transcript">
+        <summary>Read the transcript</summary>
+${video.transcript.map((p) => `${wrap(p, 8).replace(/^ {8}/, '        <p>')}</p>`).join('\n')}
+      </details>
+    </div>
+`;
+}
+
 // homeUrl: the course home (registry.courseHomeUrl).
-export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/' }) {
+// sections: the fragment's pinnable sections; video: see videoSlot.
+export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/', sections = [], video = null }) {
   const mod = course.modules[index];
   return `${head({
     title: `Module ${moduleNum(index)} · ${mod.title} · HAND Learn`,
@@ -189,7 +236,7 @@ ${nav('lesson', homeUrl)}
 
   <main id="main">
 ${lessonHeader(course, index)}
-
+${lessonTools(mod, sections)}${videoSlot(video)}
     <article class="lesson container container--doc">${fragment}${lessonNav(course, index, homeUrl)}
     </article>
   </main>
@@ -293,8 +340,39 @@ ${cards}
     </section>`;
 }
 
+// The "Start here" check on a course home (courses with baseline: true).
+// One short form; learn.js scores it, shows the result and saves it.
+// def: the course's baseline.json.
+function baselineCard(def) {
+  const qs = def.questions.map((q, i) => {
+    const opts = q.options.map((o) =>
+      `            <label><input type="radio" name="${esc(q.id)}" value="${esc(o.value)}"> ${escText(o.label)}</label>`).join('\n');
+    return `          <fieldset class="baseline__q">
+            <legend>${i + 1} · ${escText(q.text)}</legend>
+${opts}
+          </fieldset>`;
+  }).join('\n');
+  return `
+    <section class="baseline container" id="start-here" data-baseline>
+      <div class="baseline__card">
+        <p class="eyebrow eyebrow--accent">Start here · About 3 minutes</p>
+        <h2>What do you already know?</h2>
+${wrap(def.intro, 8).replace(/^ {8}/, '        <p class="baseline__intro">')}</p>
+        <p class="baseline__privacy">Your answers are visible to the HAND coach who supports you.</p>
+        <button class="btn btn--primary" type="button" data-baseline-start aria-expanded="false" aria-controls="baseline-form">Take the Start here check</button>
+        <form class="baseline__form" id="baseline-form" data-baseline-form hidden novalidate>
+${qs}
+          <button class="btn btn--primary" type="submit">See where to start</button>
+        </form>
+        <div class="baseline__result" data-baseline-result tabindex="-1" hidden></div>
+      </div>
+    </section>
+`;
+}
+
 // home: { hero, about } slots from learn/content/<course>/home.html.
-export function renderHomePage({ course, home, stamps }) {
+// baseline: the course's baseline.json when it has baseline: true, else null.
+export function renderHomePage({ course, home, stamps, baseline = null }) {
   const chips = [`📚 ${course.modules.length} modules`, ...(course.homeChips || [])];
   return `${head({
     title: `HAND Learn: ${course.title}`,
@@ -317,7 +395,7 @@ ${home.about}      </div>
 
 ${authCard(course)}
     </section>
-
+${baseline ? baselineCard(baseline) : ''}
 ${moduleMap(course)}
   </main>
 
@@ -441,7 +519,8 @@ ${footer('coach', stamps)}`;
 // window.HAND_LEARN for the browser: courses, module order, URLs and the
 // pinnable sections of each module.
 // homeUrls: { <course key>: course home URL }.
-export function renderRegistryJs(reg, sectionsByModule, homeUrls) {
+// baselines: { <course key>: baseline.json for the browser } (baseline: true only).
+export function renderRegistryJs(reg, sectionsByModule, homeUrls, baselines = {}) {
   const data = {
     defaultCourse: reg.defaultCourse,
     legacyDefaultCourse: reg.legacyDefaultCourse,
@@ -454,12 +533,15 @@ export function renderRegistryJs(reg, sectionsByModule, homeUrls) {
       home: homeUrls[c.key],
       doors: c.doors || null,
       baseline: c.baseline,
+      baselineDef: baselines[c.key] || null,
       final: c.final,
       modules: c.modules.map((m, i) => ({
         key: m.key,
         num: moduleNum(i),
         title: m.title,
         url: moduleUrl(c, m),
+        testOut: m.testOut === true,
+        video: m.video || null,
         sections: sectionsByModule[`${c.key}/${m.key}`] || [],
       })),
     })),

@@ -62,7 +62,10 @@ export function parseFragment(html) {
     errors.push(`expected exactly one .checkpoint[data-checkpoint], found ${cpTags.length}`);
   } else if (!hasClass(cpTags[0][2], 'checkpoint')) {
     errors.push('the [data-checkpoint] element must have class "checkpoint"');
+  } else if (attr(cpTags[0][2], 'id') !== null) {
+    errors.push('the [data-checkpoint] element must not have an id: the build gives it id="checkpoint"');
   }
+  if (/\sid="checkpoint"/.test(html)) errors.push('id "checkpoint" is kept for the checkpoint (the build adds it)');
 
   const quizzes = [];
   const quizRe = /<div\b([^>]*)>/g;
@@ -100,4 +103,12 @@ export function parseFragment(html) {
 
   const checks = (html.match(/<input\b[^>]*type="checkbox"/g) || []).length;
   return { sections, checkpoint: { quizzes, checks }, errors };
+}
+
+// The fragment with id="checkpoint" on its checkpoint element, so the
+// section list and "Jump to the checkpoint" can link to #checkpoint.
+// Call on a fragment parseFragment found no errors in.
+export function markCheckpoint(html) {
+  return html.replace(/<([a-z][a-z0-9]*)\b([^>]*\sdata-checkpoint(?=[\s>=/])[^>]*)>/i,
+    (m, tag, attrs) => `<${tag} id="checkpoint"${attrs}>`);
 }

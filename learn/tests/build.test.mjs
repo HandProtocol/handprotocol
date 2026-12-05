@@ -19,6 +19,8 @@ const course = defaultCourse(reg);
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
 const legacy = (rel) => gitShow(REPO, LEGACY_REF, rel);
 
+const CHECKPOINT_ID = / id="checkpoint"(?= class="checkpoint" data-checkpoint>)/g;
+
 // Every way a built page may differ from the hand-written page at LEGACY_REF.
 // Each entry: what it is, and how the comparison neutralises it.
 export const DECLARED_DIFFERENCES = [
@@ -44,6 +46,10 @@ export const DECLARED_DIFFERENCES = [
     fix: [['<div class="coach-summary" data-coach-summary></div>', '<dl class="key-value" data-coach-summary></dl>']] },
   { what: 'lesson and course-home pages name their course on <body> (data-course, Phase 2)',
     strip: / data-course="[a-z0-9-]+"(?=[^<]*>)/g },
+  { what: 'skip bar and "On this page" section list between the lesson header and the lesson body (Phase 3)',
+    strip: /\n    <div class="lesson-tools container container--doc">[\s\S]*?\n    <\/div>\n/g },
+  { what: 'the checkpoint element carries id="checkpoint" for the section list and test-out (Phase 3)',
+    strip: CHECKPOINT_ID },
 ];
 
 function comparable(html, applyFixes) {
@@ -74,7 +80,9 @@ describe('round trip against the hand-written pages', () => {
     const rel = modulePagePath(course, mod);
     test(`${mod.key}: article body is unchanged`, () => {
       const before = legacy(rel);
-      assert.equal(norm(sliceArticle(outputs.get(rel))), norm(sliceArticle(before)));
+      // Only the declared checkpoint id is added inside the article.
+      assert.equal(norm(sliceArticle(outputs.get(rel)).replace(CHECKPOINT_ID, '')), norm(sliceArticle(before)));
+      assert.equal((sliceArticle(outputs.get(rel)).match(CHECKPOINT_ID) || []).length, 1);
     });
     test(`${mod.key}: the rest of the page differs only as declared`, () => {
       const a = comparable(legacy(rel), true);

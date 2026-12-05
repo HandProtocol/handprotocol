@@ -13,6 +13,11 @@ export const COURSE_STATUSES = ['live', 'draft'];
 const COURSE_TEXT = ['key', 'slug', 'title', 'short', 'summary', 'final', 'mapTagline'];
 const MODULE_TEXT = ['key', 'title', 'desc', 'summary', 'minutesLabel', 'tagline'];
 const MODULE_OPTIONAL_TEXT = ['stuckIntro', 'stuckDone'];
+// A video id names <media.base><course>/<id>.mp4 (and .jpg for the poster).
+export const VIDEO_ID_RE = /^[a-z0-9][a-z0-9-]{0,60}$/;
+// Test-out ("Jump to the checkpoint") needs a real quiz: a checklist alone is
+// the learner's own word.
+export const TEST_OUT_MIN_QUESTIONS = 2;
 
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 
@@ -85,6 +90,14 @@ export function validateRegistry(reg) {
         if (m[f] !== undefined && !isText(m[f])) errors.push(`${mw}: ${f} must be text when set`);
       }
       if (!Number.isInteger(m.minutes) || m.minutes <= 0) errors.push(`${mw}: minutes must be a positive whole number`);
+      if (m.testOut !== undefined && typeof m.testOut !== 'boolean') errors.push(`${mw}: testOut must be true or false`);
+      if (m.video !== undefined && m.video !== null) {
+        if (typeof m.video !== 'string' || !VIDEO_ID_RE.test(m.video)) {
+          errors.push(`${mw}: video must be null or an id of lowercase letters, digits and hyphens`);
+        } else if (!(reg.media && isText(reg.media.base))) {
+          errors.push(`${mw}: has a video, so the registry needs media.base`);
+        }
+      }
       if (!isText(m.key)) return;
       if (!KEY_RE.test(m.key)) errors.push(`${mw}: key must be lowercase letters, digits and hyphens`);
       if (keys.has(m.key)) errors.push(`${mw}: module key "${m.key}" is used twice in this course`);
@@ -108,6 +121,12 @@ export function validateRegistry(reg) {
     errors.push('registry: defaultCourse must name one of the courses');
   } else if (reg.courses.find((c) => c && c.key === reg.defaultCourse).status !== 'live') {
     errors.push('registry: defaultCourse must be a live course');
+  }
+  if (reg.media !== undefined) {
+    if (!reg.media || typeof reg.media !== 'object' || !isText(reg.media.base) ||
+        !/^https:\/\/[^\s"'<>]+\/$/.test(reg.media.base)) {
+      errors.push('registry: media.base must be an https URL ending in "/"');
+    }
   }
   // The course a request without a `course` field means (a tab left open on
   // the client from before there was more than one course).
@@ -167,4 +186,17 @@ export function modulePagePath(course, mod) {
 
 export function fragmentPath(course, mod) {
   return `learn/content/${course.key}/${mod.key}.html`;
+}
+
+export function baselinePath(course) {
+  return `learn/content/${course.key}/baseline.json`;
+}
+
+// Captions are kept in git beside the fragment and served same-origin.
+export function captionsPath(course, mod) {
+  return `learn/content/${course.key}/${mod.key}.vtt`;
+}
+
+export function captionsUrl(course, mod) {
+  return `/learn/media/${course.key}/${mod.key}.vtt`;
 }

@@ -6,6 +6,9 @@
   ],
   "defaultCourse": "claude-code-101",
   "legacyDefaultCourse": "claude-code-101",
+  "media": {
+    "base": "https://vconmgerblqbworcqkvr.supabase.co/storage/v1/object/public/learn-media/"
+  },
   "courses": [
     {
       "key": "claude-code-101",
@@ -34,7 +37,9 @@
           "minutesLabel": "About 15 minutes",
           "tagline": "🛠 Nothing to install yet",
           "stuckIntro": "Tell us what's happening in your own words: what you tried, what you expected, what you saw instead. A real person at HAND gets this immediately and will reach out. Meanwhile: take a breath, maybe a walk. You're doing fine.",
-          "stuckDone": "💛 Got it. A real person has been pinged with your note and where you are in the course. They'll reach out soon. This lesson is now marked \"stuck\" so nobody forgets about you."
+          "stuckDone": "💛 Got it. A real person has been pinged with your note and where you are in the course. They'll reach out soon. This lesson is now marked \"stuck\" so nobody forgets about you.",
+          "testOut": false,
+          "video": null
         },
         {
           "key": "01-what-is-claude-code",
@@ -43,7 +48,9 @@
           "summary": "Plain-language answers: what Claude Code is, what it can and can't do, and why it's safe to let it work.",
           "minutes": 25,
           "minutesLabel": "About 25 minutes",
-          "tagline": "🛠 Reading only. The install comes next module"
+          "tagline": "🛠 Reading only. The install comes next module",
+          "testOut": true,
+          "video": null
         },
         {
           "key": "02-set-up",
@@ -53,7 +60,9 @@
           "minutes": 45,
           "minutesLabel": "About 45 minutes",
           "tagline": "🛠 You'll install real software today",
-          "stuckIntro": "Installs are the #1 place people get stuck, so you're in good company. Tell us what's happening (which step, what you see on screen) and a real person at HAND will reach out."
+          "stuckIntro": "Installs are the #1 place people get stuck, so you're in good company. Tell us what's happening (which step, what you see on screen) and a real person at HAND will reach out.",
+          "testOut": false,
+          "video": null
         },
         {
           "key": "03-first-conversation",
@@ -62,7 +71,9 @@
           "summary": "Give Claude its first real jobs, understand permission prompts and diffs, and make your first web page.",
           "minutes": 45,
           "minutesLabel": "About 45 minutes",
-          "tagline": "🛠 Hands on keyboard: you'll make a real web page"
+          "tagline": "🛠 Hands on keyboard: you'll make a real web page",
+          "testOut": false,
+          "video": null
         },
         {
           "key": "04-core-skills",
@@ -71,7 +82,9 @@
           "summary": "How to ask well, when to start fresh, plan mode, permission modes, and the handful of slash commands worth knowing.",
           "minutes": 40,
           "minutesLabel": "About 40 minutes",
-          "tagline": "🛠 The module people pin the most, and that's fine"
+          "tagline": "🛠 The module people pin the most, and that's fine",
+          "testOut": true,
+          "video": null
         },
         {
           "key": "05-plan-your-app",
@@ -80,7 +93,9 @@
           "summary": "Pick a project you care about, write a one-page brief with Claude, and scaffold version one.",
           "minutes": 60,
           "minutesLabel": "About 60 minutes",
-          "tagline": "🛠 By the end, version one of YOUR app exists"
+          "tagline": "🛠 By the end, version one of YOUR app exists",
+          "testOut": false,
+          "video": null
         },
         {
           "key": "06-build-and-iterate",
@@ -90,7 +105,9 @@
           "minutes": 60,
           "minutesLabel": "60+ minutes, the fun kind that disappears",
           "tagline": "🛠 Your app gets good today",
-          "stuckIntro": "Debugging is where everyone earns their stripes, and where help matters most. Use the three-line script if you can: what you did, what you expected, what happened instead. A real person at HAND will reach out."
+          "stuckIntro": "Debugging is where everyone earns their stripes, and where help matters most. Use the three-line script if you can: what you did, what you expected, what happened instead. A real person at HAND will reach out.",
+          "testOut": false,
+          "video": null
         },
         {
           "key": "07-put-it-online",
@@ -100,7 +117,9 @@
           "minutes": 30,
           "minutesLabel": "About 30 minutes",
           "tagline": "🛠 Ends with a URL you can text to your mom",
-          "stuckIntro": "So close to launch: don't stall here. Tell us which step and what you're seeing, and a real person at HAND will get you over the line."
+          "stuckIntro": "So close to launch: don't stall here. Tell us which step and what you're seeing, and a real person at HAND will get you over the line.",
+          "testOut": false,
+          "video": null
         },
         {
           "key": "08-level-up",
@@ -109,7 +128,9 @@
           "summary": "Habits that make you dangerous: git, CLAUDE.md, memory, and where to go from here with HAND.",
           "minutes": 40,
           "minutesLabel": "About 40 minutes",
-          "tagline": "🎓 Ends with a diploma-shaped feeling"
+          "tagline": "🎓 Ends with a diploma-shaped feeling",
+          "testOut": false,
+          "video": null
         }
       ]
     }

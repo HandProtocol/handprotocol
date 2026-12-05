@@ -3,8 +3,14 @@
   "slug": "fixture-course",
   "status": "draft",
   "doors": [
-    { "key": "owner", "label": "I run the business" },
-    { "key": "helper", "label": "I'm helping a business" }
+    {
+      "key": "owner",
+      "label": "I run the business"
+    },
+    {
+      "key": "helper",
+      "label": "I'm helping a business"
+    }
   ],
   "baseline": true,
   "title": "Fixture course for the multi-course tests",
@@ -12,7 +18,9 @@
   "summary": "A two-module draft course that exists only in the tests, so the engine is tested with more than one course.",
   "final": "wrap-up",
   "mapTagline": "a test fixture",
-  "homeChips": ["🧪 Test fixture only"],
+  "homeChips": [
+    "🧪 Test fixture only"
+  ],
   "modules": [
     {
       "key": "start",
@@ -21,7 +29,9 @@
       "summary": "The first fixture module, with one quiz question.",
       "minutes": 5,
       "minutesLabel": "About 5 minutes",
-      "tagline": "🧪 Fixture"
+      "tagline": "🧪 Fixture",
+      "testOut": true,
+      "video": "fixture-intro"
     },
     {
       "key": "wrap-up",
@@ -30,7 +40,9 @@
       "summary": "The last fixture module, with one task.",
       "minutes": 5,
       "minutesLabel": "About 5 minutes",
-      "tagline": "🧪 Fixture"
+      "tagline": "🧪 Fixture",
+      "testOut": false,
+      "video": null
     }
   ]
 }
