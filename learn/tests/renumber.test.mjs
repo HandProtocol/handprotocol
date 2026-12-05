@@ -11,7 +11,7 @@ import path from 'node:path';
 import { REPO } from './helpers/fake-backend.mjs';
 import { fixtureRoot, FIXTURE_COURSE } from './helpers/fixture-registry.mjs';
 import { buildOutputs, LESSONS_FILE } from '../build.mjs';
-import { loadRegistry, builtCourses, modulePagePath, HARD_MODULE_NUMBER_RE } from '../lib/registry.mjs';
+import { loadRegistry, builtCourses, modulePagePath, courseHomePath, HARD_MODULE_NUMBER_RE } from '../lib/registry.mjs';
 import { validateBaseline } from '../lib/baseline.mjs';
 import { coachOutputs } from '../scripts/build-coach.mjs';
 
@@ -151,7 +151,8 @@ describe('the Sovereign module in the claude-code course', () => {
     const idx = def.questions.map((q) => order.indexOf(q.module));
     assert.deepEqual(idx, [...idx].sort((a, b) => a - b), 'questions follow the module order');
     assert.ok(def.questions.some((q) => q.module === 'sovereign'));
-    assert.match(outputs.get('web/learn/claude-code/index.html'), /class="baseline__intro">Ten quick questions/);
+    // Its home is /learn/claude-code/ now and /learn/ once the switch makes it the one live course.
+    assert.match(outputs.get(courseHomePath(reg, cc)), /class="baseline__intro">Ten quick questions/);
   });
   test('the page: Module 5 of 9, its own checkpoint button, no watch link, and the next module renumbered', () => {
     const page = outputs.get('web/learn/claude-code/sovereign/index.html');
@@ -160,5 +161,18 @@ describe('the Sovereign module in the claude-code course', () => {
     assert.doesNotMatch(page, /youtube\.com/);
     assert.ok(outputs.get('web/learn/claude-code/skills/index.html').includes('<span>Module 6 of 9</span>'));
     assert.ok(outputs.get('web/learn/claude-code/loop-engineering/index.html').includes('<span>Module 9 of 9 · Final module</span>'));
+  });
+});
+
+describe('page titles keep the module name', () => {
+  test('every module page title starts with "Welcome" or "Module N", under 60 characters', () => {
+    for (const course of builtCourses(reg)) {
+      course.modules.forEach((m, i) => {
+        const title = /<title>([^<]*)<\/title>/.exec(outputs.get(modulePagePath(course, m)))[1].replace(/&amp;/g, '&');
+        assert.ok(title.length < 60, `${course.key}/${m.key}: ${title}`);
+        if (i === 0) assert.match(title, /^Welcome/, `${course.key}/${m.key}: ${title}`);
+        else assert.match(title, new RegExp(`^Module ${i} · `), `${course.key}/${m.key}: ${title}`);
+      });
+    }
   });
 });

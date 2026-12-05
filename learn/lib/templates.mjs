@@ -61,10 +61,14 @@ export function fitDescription(text, fallback = 'A free HAND Learn course, with 
   return t;
 }
 
+// The page's own name comes first and is the last thing dropped: the middle
+// parts go first, then the site name, and only then is the name cut at a word.
 export function fitTitle(parts) {
   const list = parts.filter(Boolean);
-  while (list.length > 1 && list.join(' · ').length >= 60) list.splice(list.length - 2, 1);
-  return list.join(' · ');
+  while (list.length > 2 && list.join(' · ').length >= 60) list.splice(list.length - 2, 1);
+  if (list.length > 1 && list.join(' · ').length >= 60) list.pop();
+  const t = list.join(' · ');
+  return t.length < 60 ? t : `${t.slice(0, 56).replace(/\s+\S*$/, '').replace(/[\s·:,;]+$/, '')}...`;
 }
 
 // The no-js class comes off before first paint, and html.signed-in goes on
