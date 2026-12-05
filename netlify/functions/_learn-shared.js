@@ -467,7 +467,10 @@ async function sb(path, { method = 'GET', body, prefer } = {}) {
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => '');
-    const err = new Error(`supabase ${method} ${path} → ${res.status}: ${detail.slice(0, 300)}`);
+    // The path and the detail can hold a learner's email (email=eq.<address>
+    // on sign-up and sign-in, or a key in a conflict message): never logged.
+    const redact = (t) => String(t).replace(/email=eq\.[^&\s]*/g, 'email=eq.<email>').replace(/[^\s"'@=(),]+(?:@|%40)[^\s"'@&,)]+/gi, '<email>');
+    const err = new Error(`supabase ${method} ${redact(path)} → ${res.status}: ${redact(detail.slice(0, 300))}`);
     err.status = res.status;
     throw err;
   }

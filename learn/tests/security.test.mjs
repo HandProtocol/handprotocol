@@ -539,3 +539,15 @@ describe('agent endpoint (findings 9 and 10)', () => {
     }
   });
 });
+
+describe('logs (stack test)', () => {
+  test('a database error on sign-in logs no learner email', async (t) => {
+    const h = withApi(t);
+    h.backend.failRest = (method, table) => (table === 'course_learners' && method === 'GET' ? 500 : null);
+    const r = await h.call({ action: 'login', email: 'private.person@example.com', passcode: 'fake-pass-1' });
+    assert.equal(r.status, 500);
+    const all = h.logs.map(([, l]) => l).join('\n');
+    assert.match(all, /course_learners\?email=eq\.<email>/);
+    assert.ok(!/private\.person|private%2Eperson|example\.com/.test(all), all);
+  });
+});
