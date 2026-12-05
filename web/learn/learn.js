@@ -1976,7 +1976,7 @@
     var doors = doorKeysOf(currentCourse).length > 0;
     box.innerHTML =
       '<h2 id="do-real-title">Do it for real</h2>' +
-      '<p class="do-real__lead">Things to do on your own computer. If you take the course in your coding agent, ' +
+      '<p class="do-real__lead">Things to do for real, on your phone or computer. If you take the course in your coding agent, ' +
       'it checks each one off once it sees it done.</p>' +
       '<ul class="do-real__list">' + list.map(function (a) {
         var isDone = !!(done && done[a.key]);
