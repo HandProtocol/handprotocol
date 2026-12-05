@@ -188,13 +188,19 @@ const NAV_LINKS = {
   coach: ['<a class="nav__link" href="HOME">Course home</a>'],
 };
 
+// The mark is drawn at 30px: copies of /assets/logo.png (512px, 221 KB)
+// resized to 60 and 90px (2x and 3x screens), a few KB each, so it never
+// competes with the stylesheet for a slow phone's first bytes.
+export const LOGO_SRC = '/learn/img/logo-60.webp';
+const LOGO_SRCSET = '/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x';
+
 function nav(kind, homeUrl = '/learn/') {
   return `  <a class="skip-link" href="#main">Skip to content</a>
 
   <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
-        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async" fetchpriority="low">
+        <img src="${LOGO_SRC}" srcset="${LOGO_SRCSET}" alt="" width="30" height="30" decoding="async" fetchpriority="low">
         <span>HAND<span class="nav__logo-suffix">·learn</span></span>
       </a>
       <div class="nav__right">

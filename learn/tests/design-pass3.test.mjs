@@ -154,3 +154,29 @@ test('empty review list and signed-out coach page are composed: what it is for, 
   assert.match(css, /\.empty-card \{\s*background: var\(--color-bg\); border: 1px solid var\(--color-border\);\s*border-radius: var\(--radius-lg\); box-shadow: var\(--shadow-card\);/);
   assert.doesNotMatch(card + gate, /<img|<svg/);
 });
+
+// Canvas size of a WebP (VP8X, VP8L or VP8 chunk first).
+function webpSize(buf) {
+  assert.equal(buf.toString('ascii', 0, 4), 'RIFF');
+  assert.equal(buf.toString('ascii', 8, 12), 'WEBP');
+  const chunk = buf.toString('ascii', 12, 16);
+  if (chunk === 'VP8X') return [1 + buf.readUIntLE(24, 3), 1 + buf.readUIntLE(27, 3)];
+  if (chunk === 'VP8L') { const b = buf.readUInt32LE(21); return [1 + (b & 0x3fff), 1 + ((b >> 14) & 0x3fff)]; }
+  return [buf.readUInt16LE(26) & 0x3fff, buf.readUInt16LE(28) & 0x3fff];
+}
+
+test('the nav logo is the same mark at the sizes it is drawn, a few KB, with its size set', () => {
+  for (const [name, px] of [['logo-60.webp', 60], ['logo-90.webp', 90]]) {
+    const buf = fs.readFileSync(path.join(REPO, 'web/learn/img', name));
+    assert.deepEqual(webpSize(buf), [px, px], name);
+    assert.ok(buf.length < 8 * 1024, `${name} is ${buf.length} bytes`);
+  }
+  const pages = fs.readdirSync(path.join(REPO, 'web/learn'), { recursive: true })
+    .filter((f) => f.endsWith('index.html')).map((f) => `web/learn/${f}`);
+  assert.ok(pages.length >= 30, `${pages.length} pages`);
+  for (const f of pages) {
+    const html = read(f);
+    assert.doesNotMatch(html, /\/assets\/logo\.png/, f);
+    assert.match(html, /<img src="\/learn\/img\/logo-60\.webp" srcset="\/learn\/img\/logo-60\.webp 2x, \/learn\/img\/logo-90\.webp 3x" alt="" width="30" height="30"/, f);
+  }
+});
