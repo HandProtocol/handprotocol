@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import { BASE, ENV, STATE, ROOT, sql, sqlJson, stack, email, mcp, lessonsJson } from './lib.mjs';
 
 const require = createRequire(import.meta.url);
@@ -578,6 +579,282 @@ async function main() {
     await page.locator('[data-agent-connect]').scrollIntoViewIfNeeded();
     await shot(page, 'connect-agent-token', 390);
     notes.push(...(await finish(page, { checkLayout: true })).map((n) => `agent card: ${n}`));
+    await ctx.close();
+  });
+
+  await journey('pins and I\'m stuck made while PostgREST is stopped arrive exactly once', async (notes) => {
+    const mail = email('browser-offline-pins');
+    const ctx = await newCtx(browser, 1280, ip());
+    const page = await newPage(ctx, 'offline-pins', [/50[03] POST .*learn-api/, /status of 50[03]/, /syncing saved progress failed/]);
+    await signUpVia(page, '/learn/claude-code/', 'Offline Pins', mail);
+    await go(page, '/learn/claude-code/context/');
+    stack('rest-stop');
+    try {
+      const btns = page.locator('section[id] > .pin-btn');
+      await btns.nth(0).click();
+      await page.waitForTimeout(700);
+      await btns.nth(1).click();
+      await page.waitForTimeout(700);
+      await page.click('[data-stuck-fab]');
+      await page.fill('[data-stuck-modal] textarea', 'Stuck while offline');
+      await page.click('[data-stuck-send]');
+      await page.waitForSelector('[data-stuck-done]:not([hidden])', { timeout: 5000 });
+      const done = await page.locator('[data-stuck-done]').innerText();
+      expect(notes, /Kept on this device/.test(done), `stuck message while down: ${done}`);
+      await page.click('[data-stuck-cancel]');
+      const s = await store(page);
+      const kinds = s.outbox.map((e) => e.action).sort().join(',');
+      expect(notes, kinds === 'pin,pin,stuck', `outbox while down: ${kinds}`);
+      notes.push(...(await finish(page)).map((n) => `while down: ${n}`));
+    } finally {
+      stack('rest-start');
+    }
+    const counts = () => sqlJson(`select (select count(*) from command.course_pins p join command.course_learners l on l.id=p.learner_id where l.email='${mail}' and p.resolved_at is null) as pins,
+      (select count(*) from command.course_events e join command.course_learners l on l.id=e.learner_id where l.email='${mail}' and e.kind='stuck') as stuck_events,
+      (select count(*) from command.course_events e join command.course_learners l on l.id=e.learner_id where l.email='${mail}' and e.kind='pin') as pin_events,
+      (select p.checkpoint->>'stuck_note' from command.course_progress p join command.course_learners l on l.id=p.learner_id where l.email='${mail}' and p.lesson_key='context') as note`)[0];
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForTimeout(1500);
+    const first = counts();
+    expect(notes, (await store(page)).outbox.length === 0, 'outbox empty after recovery');
+    expect(notes, first.pins === 2 && first.stuck_events === 1 && first.pin_events === 2 && first.note === 'Stuck while offline', `after recovery: ${JSON.stringify(first)}`);
+    const shownPinned = await page.locator('section[id] > .pin-btn.is-pinned').count();
+    expect(notes, shownPinned === 2, `pins shown on the page after recovery: ${shownPinned}`);
+    await page.reload({ waitUntil: 'networkidle' });
+    await page.waitForTimeout(1200);
+    const second = counts();
+    expect(notes, JSON.stringify(second) === JSON.stringify(first), `second reload changed the database: ${JSON.stringify(second)}`);
+    notes.push(...(await finish(page)).map((n) => `after: ${n}`));
+    await ctx.close();
+  });
+
+  await journey('sign out on every device', async (notes) => {
+    const mail = email('browser-signout-all');
+    const ctxA = await newCtx(browser, 1280, ip());
+    const a = await newPage(ctxA, 'signout-a');
+    await signUpVia(a, '/learn/claude-code/', 'Two Devices', mail);
+    const ctxB = await newCtx(browser, 390, ip());
+    const b = await newPage(ctxB, 'signout-b', [/401 POST .*learn-api/, /status of 401/]);
+    await signInVia(b, '/learn/claude-code/', mail);
+    await b.waitForFunction(() => !!(JSON.parse(localStorage.getItem('hand_learn_v2') || '{}').token), null, { timeout: 10000 });
+    await go(a, '/learn/claude-code/');
+    await a.click('[data-signout-all]');
+    await a.waitForFunction(() => !(JSON.parse(localStorage.getItem('hand_learn_v2') || '{}').token), null, { timeout: 10000 });
+    const toastA = await a.locator('.toast').innerText().catch(() => '');
+    expect(notes, /every device/.test(toastA), `device A message: ${toastA}`);
+    expect(notes, sql(`select session_version from command.course_learners where email='${mail}'`) === '1', 'session_version moved on');
+    await b.reload({ waitUntil: 'networkidle' });
+    await b.waitForTimeout(800);
+    const bStore = await store(b);
+    expect(notes, !bStore.token, 'device B is signed out after its next load');
+    expect(notes, !(await b.locator('[data-auth-card]').evaluate((n) => n.classList.contains('is-signed-in'))), 'device B shows the sign-in card');
+    await signInVia(b, '/learn/claude-code/', mail);
+    await b.waitForFunction(() => !!(JSON.parse(localStorage.getItem('hand_learn_v2') || '{}').token), null, { timeout: 10000 });
+    notes.push(...(await finish(a)).map((n) => `A: ${n}`), ...(await finish(b, { checkLayout: true })).map((n) => `B: ${n}`));
+    await ctxA.close();
+    await ctxB.close();
+  });
+
+  const SC = L.courses['local-audit'].scorecard;
+  const allIds = SC.areas.flatMap((a) => a.items.map((i) => i.id));
+  async function fillScorecard(page, answers) {
+    for (const id of allIds) {
+      const v = answers[id];
+      if (!v) continue;
+      const input = page.locator(`[data-scorecard] input[name="sc-${id}"][value="${v}"]`);
+      if (await input.count() && await input.isVisible()) await input.check({ force: true });
+    }
+  }
+  async function pdfPages(page) {
+    const buf = await page.pdf({ format: 'Letter', printBackground: true, preferCSSPageSize: true });
+    return (buf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+  }
+
+  for (const [label, override, firstFix, naAreas] of [
+    ['no website', { 'site-exists': 'n' }, 'site-exists', ['page', 'speed']],
+    ['not on Google Maps', { 'gbp-exists': 'n' }, 'gbp-exists', []],
+  ]) {
+    await journey(`scorecard: a business with ${label}`, async (notes) => {
+      for (const width of [1280, 390]) {
+        const ctx = await newCtx(browser, width, ip());
+        const page = await newPage(ctx, `scorecard-${label}`);
+        await go(page, '/learn/local-audit/');
+        await page.click('[data-door-choice="rep"]');
+        await go(page, '/learn/local-audit/run-the-audit/');
+        const answers = Object.fromEntries(allIds.map((id) => [id, 'y']));
+        Object.assign(answers, override);
+        // The gate first, then the rest (a gate hides the questions it skips).
+        await fillScorecard(page, override);
+        await fillScorecard(page, answers);
+        await page.fill('[data-scorecard-biz]', `Test ${label}`);
+        await page.locator('[data-scorecard-biz]').blur();
+        await page.waitForTimeout(300);
+        const res = await page.evaluate(() => {
+          const box = document.querySelector('[data-scorecard]');
+          const fixes = [...box.querySelectorAll('[data-scorecard-fixes] li')].map((li) => li.innerText.trim());
+          return {
+            total: (box.querySelector('[data-scorecard-total]') || {}).innerText,
+            areas: [...box.querySelectorAll('[data-scorecard-areas] li')].map((li) => li.innerText.trim()),
+            fixes,
+            skippedNotes: [...box.querySelectorAll('[data-scorecard-skipped]')].filter((n) => !n.hidden).map((n) => n.innerText.trim()),
+          };
+        });
+        const firstItem = SC.areas.flatMap((a) => a.items).find((i) => i.id === firstFix);
+        expect(notes, res.fixes.length && res.fixes[0].includes(firstItem.fix.slice(0, 40)), `${width}: first fix is not ${firstFix}: ${JSON.stringify(res.fixes.slice(0, 2))}`);
+        for (const k of naAreas) {
+          const t = SC.areas.find((a) => a.key === k).title;
+          expect(notes, res.areas.some((x) => x.startsWith(t) && /does not apply/.test(x)), `${width}: ${k} area does not say it does not apply: ${JSON.stringify(res.areas)}`);
+        }
+        if (naAreas.length) expect(notes, res.skippedNotes.some((x) => /does not apply/.test(x)), `${width}: no skipped note in the questions`);
+        await shot(page, `scorecard-${label.replace(/\W+/g, '-')}`, width);
+        notes.push(...(await finish(page, { checkLayout: true })).map((n) => `${width}: ${n}`));
+        if (width === 1280) {
+          await page.click('[data-scorecard-print]');
+          const printing = await page.evaluate(() => document.documentElement.className);
+          await page.emulateMedia({ media: 'print' });
+          const pages = await pdfPages(page);
+          expect(notes, pages >= 1 && pages <= 2, `printed scorecard takes ${pages} sheets (${printing})`);
+          await page.emulateMedia({ media: 'screen' });
+        }
+        await ctx.close();
+      }
+    });
+  }
+
+  await journey('a scorecard saved before the change (22 old question ids) still loads', async (notes) => {
+    const NEW = ['gbp-phone-right', 'gbp-name', 'gbp-category', 'rev-count', 'gbp-service-area', 'list-apple', 'gbp-exists', 'biz-visit', 'site-exists'];
+    const oldIds = allIds.filter((id) => !NEW.includes(id));
+    expect(notes, oldIds.length === 22, `old ids: ${oldIds.length}`);
+    const mail = email('browser-old-scorecard');
+    const ctx = await newCtx(browser, 1280, ip());
+    const page = await newPage(ctx, 'old-scorecard');
+    await signUpVia(page, '/learn/local-audit/', 'Old Card', mail);
+    const a = Object.fromEntries(oldIds.map((id, i) => [id, i % 3 === 0 ? 'n' : 'y']));
+    const cp = JSON.stringify({ scorecard: { a, biz: 'Before Change Diner', at: '2026-11-20T10:00:00.000Z' } }).replace(/'/g, "''");
+    sql(`insert into command.course_enrollments (learner_id, course_key, door) select id, 'local-audit', 'rep' from command.course_learners where email='${mail}' on conflict (learner_id, course_key) do update set door='rep'`);
+    sql(`insert into command.course_progress (learner_id, course_key, lesson_key, status, checkpoint) select id, 'local-audit', 'run-the-audit', 'in_progress', '${cp}'::jsonb from command.course_learners where email='${mail}' on conflict (learner_id, course_key, lesson_key) do update set checkpoint=excluded.checkpoint`);
+    await go(page, '/learn/local-audit/run-the-audit/');
+    await page.waitForTimeout(800);
+    const got = await page.evaluate((ids) => ids.map((id) => { const c = document.querySelector(`[data-scorecard] input[name="sc-${id}"]:checked`); return c ? c.value : null; }), oldIds);
+    const want = oldIds.map((id) => a[id]);
+    expect(notes, JSON.stringify(got) === JSON.stringify(want), `old answers on the page: ${JSON.stringify(got)} vs ${JSON.stringify(want)}`);
+    const biz = await page.inputValue('[data-scorecard-biz]');
+    expect(notes, biz === 'Before Change Diner', `business name: ${biz}`);
+    const total = await page.locator('[data-scorecard-total]').innerText();
+    expect(notes, /\d/.test(total), `a total shows: ${total}`);
+    // The new questions wait for an answer; answering them saves without losing the old ones.
+    await fillScorecard(page, { 'gbp-exists': 'y', 'biz-visit': 'y', 'site-exists': 'y' });
+    await page.waitForTimeout(1500);
+    const saved = sqlJson(`select p.checkpoint->'scorecard'->'a' as a from command.course_progress p join command.course_learners l on l.id=p.learner_id where l.email='${mail}' and p.lesson_key='run-the-audit'`)[0];
+    expect(notes, saved && oldIds.every((id) => saved.a[id] === a[id]) && saved.a['site-exists'] === 'y', `saved after an edit: ${JSON.stringify(saved).slice(0, 300)}`);
+    notes.push(...(await finish(page, { checkLayout: true })));
+    await ctx.close();
+  });
+
+  await journey('view transitions: back and forward and pin anchors', async (notes) => {
+    const mail = email('browser-vt');
+    const ctx = await newCtx(browser, 1280, ip());
+    const page = await newPage(ctx, 'vt');
+    if (process.env.VT_DEBUG) page.on('pageerror', (e) => console.log('PE', page.url(), e.name, String(e.stack).slice(0, 300)));
+    await signUpVia(page, '/learn/claude-code/', 'View Transitions', mail);
+    await go(page, '/learn/claude-code/');
+    await page.click('a[href="/learn/claude-code/setup/"] >> nth=0');
+    await page.waitForURL(/\/setup\/$/);
+    await page.click('a[href="/learn/claude-code/prompting/"] >> nth=0');
+    await page.waitForURL(/\/prompting\/$/);
+    await page.goBack({ waitUntil: 'networkidle' });
+    expect(notes, /\/setup\/$/.test(page.url()), `back went to ${page.url()}`);
+    await page.goBack({ waitUntil: 'networkidle' });
+    expect(notes, /\/claude-code\/$/.test(page.url()), `back again went to ${page.url()}`);
+    await page.goForward({ waitUntil: 'networkidle' });
+    expect(notes, /\/setup\/$/.test(page.url()), `forward went to ${page.url()}`);
+    notes.push(...(await finish(page)).map((n) => `history: ${n}`));
+    const h1 = await page.locator('h1').first().isVisible();
+    expect(notes, h1, 'the page after forward shows its title');
+    // A pin, then the review list link lands on the section.
+    await go(page, '/learn/claude-code/context/');
+    await page.locator('section#claude-md > .pin-btn').click();
+    await page.waitForTimeout(800);
+    notes.push(...(await finish(page)).map((n) => `back/forward: ${n}`));
+    await go(page, '/learn/review/');
+    const link = page.locator('a[href*="#claude-md"]').first();
+    if (!(await link.count())) {
+      notes.push(`no review link to #claude-md on the review page`);
+    } else {
+      await link.click();
+      await page.waitForURL(/#claude-md$/);
+      // The page scrolls smoothly to the section: wait for it to arrive (up to 5 s).
+      const landed = () => page.waitForFunction(() => { const t = document.getElementById('claude-md').getBoundingClientRect().top; return t >= -2 && t < innerHeight / 2; }, null, { timeout: 5000 }).catch(() => {});
+      await landed();
+      const pos = await page.evaluate(() => { const r = document.getElementById('claude-md').getBoundingClientRect(); return { top: Math.round(r.top), vh: innerHeight }; });
+      expect(notes, pos.top >= -2 && pos.top < pos.vh / 2, `#claude-md lands at ${pos.top} of ${pos.vh}`);
+      await page.goBack({ waitUntil: 'networkidle' });
+      expect(notes, /\/review\/$/.test(page.url()), `back from the anchor went to ${page.url()}`);
+      await page.goForward({ waitUntil: 'networkidle' });
+      await landed();
+      const pos2 = await page.evaluate(() => Math.round(document.getElementById('claude-md').getBoundingClientRect().top));
+      expect(notes, pos2 >= -2 && pos2 < 450, `#claude-md after forward at ${pos2}`);
+    }
+    notes.push(...(await finish(page)));
+    await ctx.close();
+  });
+
+  await journey('an old tab (learn.js and pages from e71ce496b) against the new server', async (notes) => {
+    const REV = 'e71ce496b';
+    const fromGit = (rel) => { try { return execFileSync('git', ['-C', ROOT, 'show', `${REV}:web/learn/${rel}`]); } catch (_) { return null; } };
+    const types = { html: 'text/html; charset=utf-8', js: 'application/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', svg: 'image/svg+xml' };
+    const mail = email('browser-old-tab');
+    const ctx = await newCtx(browser, 1280, ip());
+    // The old tab already holds its old pages and script; only its API calls reach the new server.
+    await ctx.route(`${BASE}/learn/**`, async (route) => {
+      const u = new URL(route.request().url());
+      let rel = u.pathname.replace(/^\/learn\/?/, '');
+      if (rel === '' || rel.endsWith('/')) rel += 'index.html';
+      const body = fromGit(rel);
+      if (!body) return route.continue();
+      const ext = rel.split('.').pop();
+      return route.fulfill({ status: 200, body, headers: { 'Content-Type': types[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' } });
+    });
+    const page = await newPage(ctx, 'old-tab');
+    await signUpVia(page, '/learn/claude-code/', 'Old Tab', mail);
+    const s0 = await store(page);
+    expect(notes, s0 && s0.v === 2 && s0.token, `old client store: ${JSON.stringify(s0).slice(0, 120)}`);
+    await go(page, '/learn/claude-code/setup/');
+    await answerCheckpoint(page, 'claude-code', 'setup');
+    await page.waitForTimeout(1200);
+    await go(page, '/learn/claude-code/context/');
+    await page.locator('section[id] > .pin-btn').first().click();
+    await page.waitForTimeout(800);
+    await page.click('[data-stuck-fab]');
+    await page.fill('[data-stuck-modal] textarea', 'Old tab stuck');
+    await page.click('[data-stuck-send]');
+    await page.waitForSelector('[data-stuck-done]:not([hidden])', { timeout: 5000 });
+    await page.waitForTimeout(500);
+    const db = dbProgress(mail);
+    expect(notes, db['claude-code/setup'] && db['claude-code/setup'].status === 'complete', `old tab progress: ${JSON.stringify(db['claude-code/setup']).slice(0, 200)}`);
+    expect(notes, db['claude-code/context'] && db['claude-code/context'].status === 'stuck', `old tab stuck: ${JSON.stringify(db['claude-code/context']).slice(0, 200)}`);
+    const pins = sql(`select count(*) from command.course_pins p join command.course_learners l on l.id=p.learner_id where l.email='${mail}'`);
+    expect(notes, pins === '1', `old tab pins: ${pins}`);
+    notes.push(...(await finish(page)).map((n) => `learner: ${n}`));
+    // The old coach page: raw password.
+    const coach = await newPage(ctx, 'old-coach');
+    await go(coach, '/learn/coach/');
+    await coach.fill('input[type=password]', ENV.COACH_PASSWORD);
+    await coach.locator('form button[type=submit], [data-coach-form] button').first().click();
+    await coach.waitForTimeout(2000);
+    const seen = await coach.evaluate((m) => document.body.innerText.includes('Old Tab'), mail);
+    expect(notes, seen, 'the old coach page lists the learner');
+    notes.push(...(await finish(coach)).map((n) => `coach: ${n}`));
+    // The same browser opens the new pages: the old store carries over.
+    await ctx.unroute(`${BASE}/learn/**`);
+    const fresh = await newPage(ctx, 'old-tab-new-code');
+    await go(fresh, '/learn/claude-code/');
+    await fresh.waitForTimeout(800);
+    const s1 = await store(fresh);
+    expect(notes, s1 && s1.token && s1.learner && s1.learner.email === mail, 'new code keeps the old tab\'s session');
+    const setupDone = await fresh.locator('.module-card[data-lesson="setup"]').evaluate((n) => /complete|done/.test(n.className)).catch(() => false);
+    expect(notes, setupDone, 'new code shows the module the old tab finished');
+    notes.push(...(await finish(fresh)).map((n) => `new code: ${n}`));
     await ctx.close();
   });
 

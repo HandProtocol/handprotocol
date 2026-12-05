@@ -67,8 +67,19 @@ export function fitTitle(parts) {
 // The no-js class comes off before first paint, and html.signed-in goes on
 // when this browser holds a session, so neither the script-only controls
 // nor the signed-in card arrive late and push the page about.
-const BOOT_SCRIPT = '(function(d){d.className=d.className.replace(/\\bno-js\\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));' +
-  'if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}})(document.documentElement);';
+// It also quiets the page-to-page view transition (style.css @view-transition):
+// a transition the browser skips (a quick back or forward, a slow page)
+// rejects its promises, which shows as an uncaught error in the console.
+// The browser can reject them before either event hands them over (a back
+// or forward into the page cache), so that one rejection is also marked
+// handled. Nothing else is. The listeners must be in place before the first
+// paint, so they live here.
+const BOOT_SCRIPT = '(function(d,w){d.className=d.className.replace(/\\bno-js\\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));' +
+  'if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}' +
+  'function q(e){var v=e&&e.viewTransition;if(v)[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){if(p&&p.catch)p.catch(function(){})})}' +
+  'if(w.addEventListener){w.addEventListener("pagereveal",q);w.addEventListener("pageswap",q);' +
+  'w.addEventListener("unhandledrejection",function(e){var r=e.reason;if(r&&r.name==="AbortError"&&/Transition was skipped/.test(r.message))e.preventDefault()})}' +
+  '})(document.documentElement,window);';
 
 // path: the page's URL path (canonical and og:url).
 function head({ title, description, stamps, path = '/learn/', extra = '' }) {
