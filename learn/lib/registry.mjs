@@ -109,6 +109,12 @@ export function validateRegistry(reg) {
           if (!Number.isInteger(w.seconds) || w.seconds < 0) errors.push(`${mw}: watch.seconds must be a whole number, 0 or more`);
         }
       }
+      // A module the outside video has no chapter for says why, so the
+      // missing link is a decision, not an oversight.
+      if (m.watchNone !== undefined) {
+        if (!isText(m.watchNone)) errors.push(`${mw}: watchNone must be the reason the video has no chapter for this module`);
+        if (m.watch !== undefined) errors.push(`${mw}: has both watch and watchNone; keep one`);
+      }
       if (m.video !== undefined && m.video !== null) {
         if (typeof m.video !== 'string' || !VIDEO_ID_RE.test(m.video)) {
           errors.push(`${mw}: video must be null or an id of lowercase letters, digits and hyphens`);
@@ -128,6 +134,15 @@ export function validateRegistry(reg) {
       }
     });
     if (isText(c.final) && !keys.has(c.final)) errors.push(`${where}: final "${c.final}" is not one of its modules`);
+    // In a course that follows a video, every numbered module has a chapter
+    // (watch) or the reason it has none (watchNone). The welcome is exempt.
+    if (c.modules.some((m) => m && m.watch !== undefined)) {
+      c.modules.slice(1).forEach((m, mi) => {
+        if (m && typeof m === 'object' && m.watch === undefined && m.watchNone === undefined) {
+          errors.push(`${where} module ${isText(m.key) ? m.key : '#' + (mi + 1)}: the other modules link a chapter of the video; give this one watch, or watchNone with the reason it has none`);
+        }
+      });
+    }
     // One saved scorecard per learner and course (learn/content/<course>/scorecard.json).
     if (c.modules.filter((m) => m && m.scorecard === true).length > 1) {
       errors.push(`${where}: only one module may have scorecard: true`);

@@ -98,9 +98,12 @@ describe('two live courses', () => {
     assert.equal(data.courses[0].home, '/learn/claude-code-101/');
   });
 
-  test('pages: nine + home for each real course, two + home for the fixture, picker, review, coach', (t) => {
-    const out = buildOutputs(fixtureRoot(t, { live: true }));
+  test('pages: every module + home for each real course, two + home for the fixture, picker, review, coach', (t) => {
+    const root = fixtureRoot(t, { live: true });
+    const out = buildOutputs(root);
     const pages = [...out.keys()].filter((k) => k.endsWith('.html'));
-    assert.equal(pages.length, 9 + 1 + 9 + 1 + 9 + 1 + 2 + 1 + 3);
+    const built = JSON.parse(fs.readFileSync(path.join(root, 'learn/courses.json'), 'utf8')).courses.filter((c) => c.status !== 'retired');
+    assert.deepEqual(built.map((c) => c.modules.length), [9, 9, 10, 2], 'claude-code-101, local-audit, claude-code (with sovereign), fixture');
+    assert.equal(pages.length, built.reduce((n, c) => n + c.modules.length + 1, 0) + 3);
   });
 });

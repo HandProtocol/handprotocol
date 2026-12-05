@@ -1510,7 +1510,7 @@ window.HAND_LEARN = {
       "doors": null,
       "baseline": true,
       "baselineDef": {
-        "intro": "Nine quick questions, about three minutes. Nothing is graded. Each one checks what a module teaches, and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+        "intro": "Ten quick questions, about three minutes. Nothing is graded. Each one checks what a module teaches, and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
         "questions": [
           {
             "id": "b1m",
@@ -1591,6 +1591,26 @@ window.HAND_LEARN = {
               }
             ],
             "knows": "a"
+          },
+          {
+            "id": "b5s",
+            "module": "sovereign",
+            "text": "You switch off the setting that lets a cloud AI provider train on your chats. What changes?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Nothing you type is stored by the provider any more"
+              },
+              {
+                "value": "b",
+                "label": "New chats are not used for training, but they are still kept for a while"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
           },
           {
             "id": "b6",
@@ -1982,10 +2002,59 @@ window.HAND_LEARN = {
           ]
         },
         {
-          "key": "skills",
+          "key": "sovereign",
           "num": 5,
           "label": "Module 5",
-          "name": "Module 5 · Skills: write a process once",
+          "name": "Module 5 · Sovereign: your data, your costs, your machine",
+          "title": "Sovereign: your data, your costs, your machine",
+          "url": "/learn/claude-code/sovereign/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "checked-data-setting",
+              "title": "Checked what your account does with data",
+              "how": "You tell the coach where your account's training setting is, how you set it and why, or that you are on a business plan that does not train by default."
+            },
+            {
+              "key": "decided-spend-limit",
+              "title": "Set a spending limit, or chose not to",
+              "how": "You ran /usage, and you tell the coach the limit you set and where, or the reason you do not need one."
+            },
+            {
+              "key": "ran-local-model",
+              "title": "Ran a model on your own computer",
+              "how": "You tell the coach a local model answered you with the internet off, or you name your computer's memory and the model size it could run."
+            }
+          ],
+          "sections": [
+            {
+              "id": "where-your-words-go",
+              "title": "Where your words go"
+            },
+            {
+              "id": "what-it-costs",
+              "title": "What it costs a business"
+            },
+            {
+              "id": "legal-exposure",
+              "title": "Before customer data goes in"
+            },
+            {
+              "id": "local-path",
+              "title": "The local path"
+            },
+            {
+              "id": "understand-the-machine",
+              "title": "Understanding the machine"
+            }
+          ]
+        },
+        {
+          "key": "skills",
+          "num": 6,
+          "label": "Module 6",
+          "name": "Module 6 · Skills: write a process once",
           "title": "Skills: write a process once",
           "url": "/learn/claude-code/skills/",
           "testOut": true,
@@ -2035,9 +2104,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "build-the-app",
-          "num": 6,
-          "label": "Module 6",
-          "name": "Module 6 · Build the app and put it online",
+          "num": 7,
+          "label": "Module 7",
+          "name": "Module 7 · Build the app and put it online",
           "title": "Build the app and put it online",
           "url": "/learn/claude-code/build-the-app/",
           "testOut": true,
@@ -2140,9 +2209,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "subagents",
-          "num": 7,
-          "label": "Module 7",
-          "name": "Module 7 · Subagents: helpers for big jobs",
+          "num": 8,
+          "label": "Module 8",
+          "name": "Module 8 · Subagents: helpers for big jobs",
           "title": "Subagents: helpers for big jobs",
           "url": "/learn/claude-code/subagents/",
           "testOut": true,
@@ -2197,9 +2266,9 @@ window.HAND_LEARN = {
         },
         {
           "key": "loop-engineering",
-          "num": 8,
-          "label": "Module 8",
-          "name": "Module 8 · Loop engineering and graduation",
+          "num": 9,
+          "label": "Module 9",
+          "name": "Module 9 · Loop engineering and graduation",
           "title": "Loop engineering and graduation",
           "url": "/learn/claude-code/loop-engineering/",
           "testOut": true,

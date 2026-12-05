@@ -274,7 +274,7 @@
       "final": "loop-engineering",
       "mapTagline": "one real app at the end",
       "homeChips": [
-        "⏱ About 7 hours in all, at your own pace",
+        "⏱ About 8 hours in all, at your own pace",
         "🧑‍🤝‍🧑 A real human has your back",
         "📌 Pin anything to review later"
       ],
@@ -355,6 +355,18 @@
             "url": "https://www.youtube.com/watch?v=Cm-aOd5qSyY",
             "seconds": 686
           },
+          "video": null
+        },
+        {
+          "key": "sovereign",
+          "title": "Sovereign: your data, your costs, your machine",
+          "desc": "Know where your words go and what they cost, check five things before customer data goes in, and run a model on your own computer.",
+          "summary": "Where your prompts and files go and how long they are kept, the training setting, spending limits, five questions before customer data goes into any tool, and running a model on your own computer.",
+          "minutes": 45,
+          "minutesLabel": "About 40 to 45 minutes",
+          "tagline": "🔐 Stay in charge of your data",
+          "testOut": true,
+          "watchNone": "The AI LABS tutorial has no chapter on data, costs or running a model on your own computer.",
           "video": null
         },
         {

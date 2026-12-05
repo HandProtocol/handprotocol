@@ -121,3 +121,44 @@ describe('the coach notes', () => {
     }
   });
 });
+
+describe('the Sovereign module in the claude-code course', () => {
+  const cc = reg.courses.find((c) => c.key === 'claude-code');
+  test('comes right after connectors as a numbered module; Loops is still the final one', () => {
+    const keys = cc.modules.map((m) => m.key);
+    assert.equal(keys.indexOf('sovereign'), keys.indexOf('connectors') + 1);
+    assert.equal(cc.final, 'loop-engineering');
+    assert.equal(keys.at(-1), 'loop-engineering');
+    const mod = cc.modules.find((m) => m.key === 'sovereign');
+    assert.ok(mod.minutes >= 40 && mod.minutes <= 45, `${mod.minutes}`);
+    assert.equal(mod.testOut, true);
+  });
+  test('its research notes sit beside the fragment, are never built, and the drafts copy is gone', () => {
+    for (const f of ['sovereign.sources.md', 'sovereign.notes.md']) {
+      assert.ok(fs.existsSync(path.join(REPO, 'learn/content/claude-code', f)), f);
+      assert.ok(![...outputs.keys()].some((rel) => rel.includes('sovereign.sources') || rel.includes('sovereign.notes')), f);
+    }
+    assert.equal(fs.existsSync(path.join(REPO, 'learn/drafts/claude-code/sovereign')), false);
+  });
+  test('a stray file beside the fragments still fails the build', (t) => {
+    const root = fixtureRoot(t);
+    fs.writeFileSync(path.join(root, 'learn/content/claude-code/nope.sources.md'), 'x');
+    assert.throws(() => buildOutputs(root), /learn\/content\/claude-code\/nope\.sources\.md: not a module in the registry/);
+  });
+  test('the baseline asks about it in course order, and the intro counts ten', () => {
+    const def = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/content/claude-code/baseline.json'), 'utf8'));
+    const order = cc.modules.map((m) => m.key);
+    const idx = def.questions.map((q) => order.indexOf(q.module));
+    assert.deepEqual(idx, [...idx].sort((a, b) => a - b), 'questions follow the module order');
+    assert.ok(def.questions.some((q) => q.module === 'sovereign'));
+    assert.match(outputs.get('web/learn/claude-code/index.html'), /class="baseline__intro">Ten quick questions/);
+  });
+  test('the page: Module 5 of 9, its own checkpoint button, no watch link, and the next module renumbered', () => {
+    const page = outputs.get('web/learn/claude-code/sovereign/index.html');
+    assert.ok(page.includes('<span>Module 5 of 9</span>'));
+    assert.match(page, /data-check type="button">Complete Module 5</);
+    assert.doesNotMatch(page, /youtube\.com/);
+    assert.ok(outputs.get('web/learn/claude-code/skills/index.html').includes('<span>Module 6 of 9</span>'));
+    assert.ok(outputs.get('web/learn/claude-code/loop-engineering/index.html').includes('<span>Module 9 of 9 · Final module</span>'));
+  });
+});

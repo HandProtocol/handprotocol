@@ -868,7 +868,7 @@ describe('the Start here check on the fixture course home, end to end on the dev
 describe('the Start here result agrees with itself (real claude-code course)', () => {
   const CC = 'claude-code';
   const realRegistryJs = buildOutputs(REPO).get('web/learn/registry.js');
-  const keys = ['start-here', 'setup', 'prompting', 'context', 'connectors', 'skills', 'build-the-app', 'subagents', 'loop-engineering'];
+  const keys = (() => { const w = {}; new Function('window', realRegistryJs)(w); return w.HAND_LEARN.courses.find((c) => c.key === CC).modules.map((m) => m.key); })();
   function showSaved(known) {
     const result = stubEl();
     const box = stubEl({
@@ -900,7 +900,7 @@ describe('the Start here result agrees with itself (real claude-code course)', (
     assert.ok(texts.includes('Quick read'));
     assert.ok(!texts.includes('Learn this'));
     assert.ok(!texts.some((x) => /^You likely know every module\. /.test(x)));
-    assert.equal(texts.filter((x) => x === 'You likely know this').length, 8);
+    assert.equal(texts.filter((x) => x === 'You likely know this').length, keys.length - 1);
   });
   test('none known: start with Module 1, start-here a quick read, the rest to learn', async () => {
     const page = showSaved([]);
@@ -909,7 +909,7 @@ describe('the Start here result agrees with itself (real claude-code course)', (
     assert.ok(texts.includes('Start with Module 1 · Set up your workspace →'));
     assert.equal(texts.filter((x) => x === 'Quick read').length, 1);
     assert.equal(texts.filter((x) => x === 'Start here').length, 1);
-    assert.equal(texts.filter((x) => x === 'Learn this').length, 7);
+    assert.equal(texts.filter((x) => x === 'Learn this').length, keys.length - 2);
   });
 });
 
@@ -1727,9 +1727,13 @@ describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
     nodes['[data-coach-form]'].handlers.submit({ preventDefault() {} });
     await settle();
     const [bo, cy] = learnersOut.map((n) => n.innerHTML);
-    assert.match(bo, /<details class="learner-card__real"><summary>Done for real: <strong>1 of 19<\/strong>, reported by the learner’s coding agent<\/summary>/);
+    // Out of every achievement the course has (learn/content/claude-code/achievements.json).
+    const total = Object.values(JSON.parse(fs.readFileSync(path.join(REPO, 'learn/content/claude-code/achievements.json'), 'utf8'))).flat().length;
+    assert.ok(total >= 19, `${total}`);
+    assert.ok(bo.includes(`Done for real: <strong>1 of ${total}</strong>`), bo);
+    assert.match(bo, /<details class="learner-card__real"><summary>Done for real: <strong>1 of \d+<\/strong>, reported by the learner’s coding agent<\/summary>/);
     assert.match(bo, /<li><strong>Made your first web page<\/strong> \([^)]*\): “Opened &lt;hello\.html&gt;”<\/li>/);
-    assert.match(cy, /Done for real: 0 of 19/);
+    assert.ok(cy.includes(`Done for real: 0 of ${total}`), cy);
     assert.doesNotMatch(cy, /<details class="learner-card__real"/);
   });
 });

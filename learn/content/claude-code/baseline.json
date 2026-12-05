@@ -9,6 +9,8 @@
       "options": [ {"value":"a","label":"Keep going in the same chat, so Claude remembers everything"}, {"value":"b","label":"Run /clear or start a new session"}, {"value":"c","label":"Not sure"} ], "knows": "b" },
     { "id": "b5", "module": "connectors", "text": "A service offers both a connector and a command-line tool. Which one adds less to Claude's context before you ask for anything?",
       "options": [ {"value":"a","label":"The command-line tool"}, {"value":"b","label":"The connector"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b5s", "module": "sovereign", "text": "You switch off the setting that lets a cloud AI provider train on your chats. What changes?",
+      "options": [ {"value":"a","label":"Nothing you type is stored by the provider any more"}, {"value":"b","label":"New chats are not used for training, but they are still kept for a while"}, {"value":"c","label":"Not sure"} ], "knows": "b" },
     { "id": "b6", "module": "skills", "text": "Claude has a skill called check-my-page. When do the skill's full instructions take up room in Claude's context?",
       "options": [ {"value":"a","label":"Only when the skill is used; until then, only its short description"}, {"value":"b","label":"In every session from the start, the same as CLAUDE.md"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
     { "id": "b7", "module": "build-the-app", "text": "Claude says your site is done. What lets you check that claim?",

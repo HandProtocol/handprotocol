@@ -50,8 +50,8 @@
         handing it longer jobs.
       </p>
       <ul class="hero__meta">
-        <li>A welcome and 8 modules</li>
-        <li>About 7 hours in all, at your own pace</li>
+        <li>A welcome and 9 modules</li>
+        <li>About 8 hours in all, at your own pace</li>
         <li>A real human has your back</li>
         <li>Pin anything to review later</li>
       </ul>
@@ -183,7 +183,7 @@
       <div class="baseline__card">
         <p class="eyebrow eyebrow--accent">Start here · About three minutes</p>
         <h2>What do you already know?</h2>
-        <p class="baseline__intro">Nine quick questions, about three minutes. Nothing is graded. Each one checks
+        <p class="baseline__intro">Ten quick questions, about three minutes. Nothing is graded. Each one checks
         what a module teaches, and we will point out the modules you can skim or skip.
         "Not sure" is a good answer: it tells us where to start.</p>
         <p class="baseline__privacy">Your answers are visible to the HAND coach who supports you.</p>
@@ -214,31 +214,37 @@
             <label><input type="radio" name="b5" value="c"> Not sure</label>
           </fieldset>
           <fieldset class="baseline__q">
-            <legend>5 · Claude has a skill called check-my-page. When do the skill's full instructions take up room in Claude's context?</legend>
+            <legend>5 · You switch off the setting that lets a cloud AI provider train on your chats. What changes?</legend>
+            <label><input type="radio" name="b5s" value="a"> Nothing you type is stored by the provider any more</label>
+            <label><input type="radio" name="b5s" value="b"> New chats are not used for training, but they are still kept for a while</label>
+            <label><input type="radio" name="b5s" value="c"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q">
+            <legend>6 · Claude has a skill called check-my-page. When do the skill's full instructions take up room in Claude's context?</legend>
             <label><input type="radio" name="b6" value="a"> Only when the skill is used; until then, only its short description</label>
             <label><input type="radio" name="b6" value="b"> In every session from the start, the same as CLAUDE.md</label>
             <label><input type="radio" name="b6" value="c"> Not sure</label>
           </fieldset>
           <fieldset class="baseline__q">
-            <legend>6 · Claude says your site is done. What lets you check that claim?</legend>
+            <legend>7 · Claude says your site is done. What lets you check that claim?</legend>
             <label><input type="radio" name="b7" value="a"> Yes-or-no checks you wrote first, and Claude's evidence for each</label>
             <label><input type="radio" name="b7" value="b"> Asking Claude to confirm it tested everything carefully</label>
             <label><input type="radio" name="b7" value="c"> Not sure</label>
           </fieldset>
           <fieldset class="baseline__q">
-            <legend>7 · You put a website online by dropping a folder on a host. What should be in that folder?</legend>
+            <legend>8 · You put a website online by dropping a folder on a host. What should be in that folder?</legend>
             <label><input type="radio" name="b8c" value="a"> The whole project, including notes and plans, so nothing is missing</label>
             <label><input type="radio" name="b8c" value="b"> Only the files the website needs, because anyone with the link can see them</label>
             <label><input type="radio" name="b8c" value="c"> Not sure</label>
           </fieldset>
           <fieldset class="baseline__q">
-            <legend>8 · Why would you hand a big reading job to a subagent?</legend>
+            <legend>9 · Why would you hand a big reading job to a subagent?</legend>
             <label><input type="radio" name="b9" value="a"> It double-checks Claude's work, so its answers are more accurate</label>
             <label><input type="radio" name="b9" value="b"> The reading stays on its own desk and only a summary comes back</label>
             <label><input type="radio" name="b9" value="c"> Not sure</label>
           </fieldset>
           <fieldset class="baseline__q">
-            <legend>9 · Which /goal finish line works best for a long job?</legend>
+            <legend>10 · Which /goal finish line works best for a long job?</legend>
             <label><input type="radio" name="b10" value="a"> Make the site as good as you can, and stop when it feels finished</label>
             <label><input type="radio" name="b10" value="b"> Every check in ACCEPTANCE.md passes, with evidence, or stop after 20 turns</label>
             <label><input type="radio" name="b10" value="c"> Not sure</label>
@@ -251,10 +257,10 @@
 
     <section class="modules container" id="modules">
       <div class="modules__head">
-        <h2>A welcome and eight modules, one real app at the end</h2>
+        <h2>A welcome and nine modules, one real app at the end</h2>
         <div class="course-progress" data-course-progress aria-hidden="true">
           <div class="course-progress__bar"><div class="course-progress__fill"></div></div>
-          <span data-progress-label>0 of 8 modules complete</span>
+          <span data-progress-label>0 of 9 modules complete</span>
         </div>
       </div>
 
@@ -299,8 +305,16 @@
           </span>
           <span class="module-card__state"></span>
         </a>
-        <a class="module-card" data-lesson="skills" href="/learn/claude-code/skills/">
+        <a class="module-card" data-lesson="sovereign" href="/learn/claude-code/sovereign/">
           <span class="module-card__num">5</span>
+          <span>
+            <span class="module-card__title">Sovereign: your data, your costs, your machine</span>
+            <span class="module-card__desc">Know where your words go and what they cost, check five things before customer data goes in, and run a model on your own computer.</span>
+          </span>
+          <span class="module-card__state"></span>
+        </a>
+        <a class="module-card" data-lesson="skills" href="/learn/claude-code/skills/">
+          <span class="module-card__num">6</span>
           <span>
             <span class="module-card__title">Skills: write a process once</span>
             <span class="module-card__desc">Write a skill so a routine is followed every time, and learn how to use skills other people made safely.</span>
@@ -308,7 +322,7 @@
           <span class="module-card__state"></span>
         </a>
         <a class="module-card" data-lesson="build-the-app" href="/learn/claude-code/build-the-app/">
-          <span class="module-card__num">6</span>
+          <span class="module-card__num">7</span>
           <span>
             <span class="module-card__title">Build the app and put it online</span>
             <span class="module-card__desc">Plan, prototype, write an acceptance list, build and improve your app, then put it online with a real link.</span>
@@ -316,7 +330,7 @@
           <span class="module-card__state"></span>
         </a>
         <a class="module-card" data-lesson="subagents" href="/learn/claude-code/subagents/">
-          <span class="module-card__num">7</span>
+          <span class="module-card__num">8</span>
           <span>
             <span class="module-card__title">Subagents: helpers for big jobs</span>
             <span class="module-card__desc">Hand reading and checking jobs to helpers so your own session stays clear, and run several side by side.</span>
@@ -324,7 +338,7 @@
           <span class="module-card__state"></span>
         </a>
         <a class="module-card" data-lesson="loop-engineering" href="/learn/claude-code/loop-engineering/">
-          <span class="module-card__num">8</span>
+          <span class="module-card__num">9</span>
           <span>
             <span class="module-card__title">Loop engineering and graduation</span>
             <span class="module-card__desc">Give Claude a finish line it can prove, run a long job with /goal, set up save points, and graduate.</span>
@@ -342,7 +356,7 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=bed8b9ef" defer></script>
+  <script src="/learn/registry.js?v=c46add63" defer></script>
   <script src="/learn/learn-core.js?v=7ec4e64d" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
