@@ -1,0 +1,25 @@
+{
+  "intro": "Ten quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+  "questions": [
+    { "id": "b1", "module": "setup", "text": "Have you installed Claude Code (the desktop app or the terminal version) and run a prompt in a project folder?",
+      "options": [ {"value":"a","label":"Yes, it's installed and I've used it"}, {"value":"b","label":"No, not yet"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b2", "module": "prompting", "text": "What does plan mode do?",
+      "options": [ {"value":"a","label":"Claude researches and proposes a plan without changing your files"}, {"value":"b","label":"Claude builds everything at once, faster"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b3", "module": "context", "text": "Have you used /clear, /compact or /resume to manage a long session?",
+      "options": [ {"value":"a","label":"Yes, I use them"}, {"value":"b","label":"No, or I only know the names"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b4", "module": "context", "text": "What belongs in a CLAUDE.md file?",
+      "options": [ {"value":"a","label":"Only what Claude can't work out by reading the project, kept short"}, {"value":"b","label":"Everything about the project, as long as possible"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b5", "module": "connectors", "text": "Have you connected Claude Code to another tool (a connector, MCP server, or command-line tool)?",
+      "options": [ {"value":"a","label":"Yes, at least one"}, {"value":"b","label":"No, not yet"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b6", "module": "skills", "text": "Have you written or installed a skill (a SKILL.md file)?",
+      "options": [ {"value":"a","label":"Yes"}, {"value":"b","label":"No, or I don't know what that is"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b7", "module": "build-the-app", "text": "Before building something with Claude, do you write down yes-or-no checks for what \"done\" means?",
+      "options": [ {"value":"a","label":"Yes, I write an acceptance list first"}, {"value":"b","label":"No, I go by how it looks"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b8", "module": "build-the-app", "text": "Have you put something you built with Claude Code online, at a real link?",
+      "options": [ {"value":"a","label":"Yes"}, {"value":"b","label":"No, not yet"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b9", "module": "subagents", "text": "Why would you hand a big reading job to a subagent?",
+      "options": [ {"value":"a","label":"It reads on its own context desk and returns only a short summary, keeping your session clear"}, {"value":"b","label":"Subagents are free and never wrong"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b10", "module": "loop-engineering", "text": "Have you used /goal (or another way) to give Claude a finish line it can prove for a long job?",
+      "options": [ {"value":"a","label":"Yes"}, {"value":"b","label":"No, I just tell it to keep going"}, {"value":"c","label":"Not sure"} ], "knows": "a" }
+  ]
+}

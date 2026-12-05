@@ -1,0 +1,65 @@
+{
+  "start-here": {
+    "title": "Start here: what you'll build and how this works",
+    "desc": "What you'll build, how pins and the I'm stuck button work, and what Claude Code actually is.",
+    "summary": "What you will build in this course, how progress, pins and human help work, and what Claude Code is and is not.",
+    "minutes": 12,
+    "videoChapterSeconds": null
+  },
+  "setup": {
+    "title": "Set up your workspace",
+    "desc": "Install Claude Code on a Mac or Windows computer, sign in, open your first project folder, and say hello.",
+    "summary": "Install the Claude desktop app (or the terminal version) on macOS or Windows, sign in, open a project folder and run a first prompt.",
+    "minutes": 30,
+    "videoChapterSeconds": 43
+  },
+  "prompting": {
+    "title": "Prompting: your first conversation",
+    "desc": "Make a first page, use permission prompts, plan mode and rewind, and learn to ask in ways that get good results.",
+    "summary": "Make your first web page, learn permission modes, plan mode, stopping, queuing and rewinding, and choose a model and effort level.",
+    "minutes": 40,
+    "videoChapterSeconds": 237
+  },
+  "context": {
+    "title": "Context: keeping Claude sharp",
+    "desc": "Understand Claude's short-term memory, and use clear, compact, resume and a lean CLAUDE.md to keep it clean.",
+    "summary": "What the context window is, why long sessions get worse, and how clearing, compacting, resuming and a short CLAUDE.md keep sessions sharp.",
+    "minutes": 25,
+    "videoChapterSeconds": 484
+  },
+  "connectors": {
+    "title": "Connectors: reach your other tools",
+    "desc": "Connect Claude Code to one of your work tools, and learn when a command-line tool beats a connector.",
+    "summary": "Connect Claude Code to another tool through a connector (MCP), see how Claude uses it, and learn when a CLI is the better choice.",
+    "minutes": 20,
+    "videoChapterSeconds": 686
+  },
+  "skills": {
+    "title": "Skills: write a process once",
+    "desc": "Write a skill so a routine is followed every time, and learn how to use skills other people made safely.",
+    "summary": "Write a SKILL.md file, run it by name, improve it, and install skills from others with care.",
+    "minutes": 25,
+    "videoChapterSeconds": 794
+  },
+  "build-the-app": {
+    "title": "Build the app and put it online",
+    "desc": "Plan, prototype, write an acceptance list, build and improve your app, then put it online with a real link.",
+    "summary": "Pick a project, write a plan file, prototype it, write an acceptance list, optionally add a database and sign-in, iterate, and deploy to Netlify.",
+    "minutes": 100,
+    "videoChapterSeconds": 852
+  },
+  "subagents": {
+    "title": "Subagents: helpers for big jobs",
+    "desc": "Hand reading and checking jobs to helpers so your own session stays clear, and run several side by side.",
+    "summary": "What subagents are, when to use them, how to run one or several in parallel, how to watch and stop them, and what they cost.",
+    "minutes": 25,
+    "videoChapterSeconds": 1478
+  },
+  "loop-engineering": {
+    "title": "Loop engineering and graduation",
+    "desc": "Give Claude a finish line it can prove, run a long job with /goal, set up save points, and graduate.",
+    "summary": "Write a provable finish line, use /goal for long jobs, protect your work with git save points, and finish the course.",
+    "minutes": 30,
+    "videoChapterSeconds": 1543
+  }
+}
