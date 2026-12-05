@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from './helpers/fake-backend.mjs';
-import { loadRegistry } from '../lib/registry.mjs';
+import { loadRegistry, builtCourses, courseHomePath, modulePagePath } from '../lib/registry.mjs';
 import { headerBlocks, directives, inlineScripts, scriptHash, cspProblems } from '../lib/csp.mjs';
 
 export { headerBlocks };
@@ -66,7 +66,13 @@ describe('/learn/* CSP', () => {
 
   test('every inline script in the built pages is allowed by its hash, and no hash is left over', () => {
     const all = pages();
-    assert.ok(all.length >= 32, `pages: ${all.length}`);
+    // Every page the registry builds is checked (before or after the switch).
+    const reg = loadRegistry(REPO);
+    const have = new Set(all.map(([p]) => p));
+    for (const c of builtCourses(reg)) {
+      assert.ok(have.has(courseHomePath(reg, c)), courseHomePath(reg, c));
+      for (const m of c.modules) assert.ok(have.has(modulePagePath(c, m)), modulePagePath(c, m));
+    }
     assert.ok(all.some(([, html]) => inlineScripts(html).length), 'the pages do have inline scripts');
     assert.deepEqual(cspProblems(TOML, all), []);
   });

@@ -3,7 +3,7 @@
 // course (in step in both files, from the old URLs and nothing else, never
 // shadowed by a leftover page), one home per course, and
 // learn/scripts/switch-to-rebuilt-course.mjs planned on this checkout and
-// applied to a copy of it.
+// applied to a copy of it, with the whole unit suite run on that copy.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -180,6 +180,38 @@ describe('learn/scripts/switch-to-rebuilt-course.mjs', () => {
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /Dry run: nothing written/);
     assert.deepEqual(['learn/courses.json', 'web/_redirects', 'netlify.toml', 'web/learn/registry.js'].map(read), before);
+  });
+
+  // The runbook runs the unit tests right after --apply, so every test has to
+  // hold on a switched tree too. This copies what the tests read, applies the
+  // switch there with the real script, rebuilds and runs the whole suite in
+  // the copy. The run inside the copy skips this test (no recursion), and a
+  // checkout that is already switched has nothing to prove here.
+  test('the whole unit suite passes on a switched copy of this checkout', { skip: LEGACY_RETIRED || process.env.LEARN_SWITCHED_COPY === '1' }, (t) => {
+    const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'learn-switched-suite-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+    for (const rel of ['learn', 'web/learn', 'web/_redirects', 'netlify', 'netlify.toml', 'command/supabase', '.claude-plugin']) {
+      fs.cpSync(path.join(REPO, rel), path.join(dir, rel), { recursive: true });
+    }
+    // The round-trip tests read the legacy pages from git: give the copy an
+    // empty repository that borrows this checkout's objects (read-only).
+    const common = spawnSync('git', ['-C', REPO, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' });
+    assert.equal(common.status, 0, common.stderr);
+    assert.equal(spawnSync('git', ['init', '-q', dir]).status, 0);
+    fs.writeFileSync(path.join(dir, '.git/objects/info/alternates'), path.join(common.stdout.trim(), 'objects') + '\n');
+    const env = { ...process.env, LEARN_SWITCHED_COPY: '1' };
+    // NODE_TEST_CONTEXT would make the inner runner report to this one instead of printing.
+    for (const k of Object.keys(env)) if (/^(TELEGRAM|RESEND|EMAIL|NODE_TEST_CONTEXT)/.test(k)) delete env[k];
+    const run = (args) => spawnSync(process.execPath, args, { cwd: dir, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    const apply = run([path.join(dir, 'learn/scripts/switch-to-rebuilt-course.mjs'), '--apply']);
+    assert.equal(apply.status, 0, apply.stderr);
+    const build = run([path.join(dir, 'learn/build.mjs')]);
+    assert.equal(build.status, 0, build.stderr);
+    const files = fs.readdirSync(path.join(dir, 'learn/tests')).filter((f) => f.endsWith('.test.mjs')).map((f) => path.join(dir, 'learn/tests', f));
+    const suite = run(['--test', '--test-reporter=tap', ...files]);
+    const failed = suite.stdout.split('\n').filter((l) => /^\s*not ok /.test(l));
+    assert.equal(suite.status, 0, `failing on the switched copy:\n${failed.join('\n')}\n${suite.stderr.slice(0, 2000)}`);
+    assert.match(suite.stdout, /^# fail 0$/m);
   });
 
   for (const withAudit of [false, true]) {
