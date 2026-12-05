@@ -551,7 +551,7 @@ async function main() {
     const token = (await page.locator('.agent-copy code').first().textContent()).trim();
     await page.locator('[data-agent-connect]').scrollIntoViewIfNeeded();
     await shot(page, 'connect-agent-token', 1280);
-    const r = await mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'learn_check_off', arguments: { course: 'claude-code', achievement: 'installed-claude-code', note: 'Ran claude --version in a terminal.' } } }, { headers: { 'MCP-Protocol-Version': '2025-06-18' } });
+    const r = await mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'learn_check_off', arguments: { course: 'claude-code', achievement: 'installed-claude-code', what_changed: 'Claude Code is installed now.', how_checked: 'Ran claude --version in a terminal.' } } }, { headers: { 'MCP-Protocol-Version': '2025-06-18' } });
     expect(notes, r.status === 200 && r.json.result && !r.json.result.isError, `check-off: ${r.status} ${r.text.slice(0, 200)}`);
     await go(page, '/learn/claude-code/setup/');
     const real = await page.locator('[data-do-real]').innerText().catch(() => '');

@@ -219,9 +219,9 @@ test('agent link and the MCP endpoint over real HTTP', async () => {
   assert.equal(t.structuredContent.next.module, 'start-here');
   t = await call('learn_lesson', { course: 'claude-code', module: 'setup' }, 11);
   assert.equal(t.isError, false, t.content[0].text);
-  t = await call('learn_check_off', { course: 'claude-code', achievement: 'installed-claude-code', note: `Ran claude --version ${HOSTILE}` }, 12);
+  t = await call('learn_check_off', { course: 'claude-code', achievement: 'installed-claude-code', what_changed: `Claude Code is installed ${HOSTILE}`, how_checked: 'Ran claude --version in a terminal.' }, 12);
   assert.equal(t.isError, false, t.content[0].text);
-  t = await call('learn_check_off', { course: 'claude-code', achievement: 'installed-claude-code', note: 'Second time, harmless.' }, 13);
+  t = await call('learn_check_off', { course: 'claude-code', achievement: 'installed-claude-code', what_changed: 'Second time, harmless.', how_checked: 'Ran claude --version again.' }, 13);
   assert.equal(t.structuredContent.already, true);
   t = await call('learn_checkpoint', { course: 'claude-code', module: 'setup' }, 14);
   assert.equal(t.isError, false);
