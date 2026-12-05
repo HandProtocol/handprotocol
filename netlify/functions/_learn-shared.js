@@ -128,7 +128,9 @@ const BASELINE_MAX_BYTES = 8192;
 // shares an IP, so the per-IP numbers leave plenty of room for a class.
 const MINUTE = 60;
 const LIMITS = {
-  signupIp: ['learn:signup:ip', 60 * MINUTE, 20],
+  // A classroom behind one router signs up within minutes; mistakes on the
+  // form (a 400) never take from it, only real tries do.
+  signupIp: ['learn:signup:ip', 60 * MINUTE, 60],
   // Sign-in, three ways, all fail closed. Per network; per email from one
   // network (so one stranger runs out on their own network, not the
   // learner's); per email from everywhere, set above what one network can
@@ -383,7 +385,7 @@ function greetingName(value) {
 // _email.js, so sign-ups can never spend the budget the rest of
 // handprotocol.org mails from. Fail closed: no counter, no email (the
 // sign-up itself still succeeds).
-const LEARN_EMAIL_DEFAULT_CAP = 20;
+const LEARN_EMAIL_DEFAULT_CAP = 60;
 function learnEmailCap() {
   const n = Number.parseInt(env('LEARN_EMAIL_DAILY_CAP'), 10);
   return Number.isFinite(n) && n >= 0 ? n : LEARN_EMAIL_DEFAULT_CAP;
@@ -748,10 +750,6 @@ async function actionSignup(body, ip, ctx) {
   // Honeypot: real form leaves "website" empty.
   if (clip(body.website, 10)) return json(200, { ok: true });
 
-  // Fail closed: no counter, no sign-ups (each one can send email).
-  const limited = await limit(LIMITS.signupIp, `ip:${ip}`, false);
-  if (limited) return limited;
-
   const course = ctx.course;
   const name = cleanName(body.name);
   const email = clip(body.email, 160).toLowerCase();
@@ -768,6 +766,12 @@ async function actionSignup(body, ip, ctx) {
     return json(400, { error: 'That passcode is one of the first ones people guess. Pick another.' });
   }
   if (!door.ok) return json(400, { error: 'Unknown door.' });
+
+  // Only now, so a typo on the form costs the network nothing. Fail closed:
+  // no counter, no sign-ups (each one can send email). The email lookup
+  // below stays behind it, so it cannot be used to test addresses in bulk.
+  const limited = await limit(LIMITS.signupIp, `ip:${ip}`, false);
+  if (limited) return limited;
 
   const existing = await sb(
     `/course_learners?email=eq.${encodeURIComponent(email)}&select=id`
@@ -804,8 +808,10 @@ async function actionSignup(body, ip, ctx) {
       ...(door.door ? [`Door: ${escapeHtml(course.doors[door.door])}`] : []),
     ],
   });
-  // Both emails come out of Learn's own small daily budget (sendLearnEmail).
-  await sendLearnEmail({
+  // The team already has the Telegram alert, so the ops copy of this email
+  // is off unless LEARN_SIGNUP_OPS_EMAIL is set: Learn's daily email budget
+  // goes to learners. Both come out of that budget (sendLearnEmail).
+  if (env('LEARN_SIGNUP_OPS_EMAIL')) await sendLearnEmail({
     to: process.env.EMAIL_TO_OPS || 'hand@handprotocol.org',
     replyTo: email,
     subject: `New HAND Learn signup: ${name}`,
@@ -817,7 +823,7 @@ async function actionSignup(body, ip, ctx) {
   });
   // Nobody has proved they own this address, so the email carries no text
   // the sign-up chose beyond a first name cut down to letters.
-  await sendLearnEmail({
+  const welcome = await sendLearnEmail({
     to: email,
     subject: `Welcome to HAND Learn: your ${course.short} course`,
     text:
@@ -835,6 +841,10 @@ async function actionSignup(body, ip, ctx) {
   return json(200, {
     token: sessionFor(learner),
     learner: publicLearner(learner),
+    // v2 only: 'sent', or 'none' when no welcome email is coming (Learn's
+    // email budget for the day is spent, or email is not set up). The
+    // learner is signed in either way; the page says so.
+    ...(ctx.v2 ? { welcome_email: welcome && welcome.ok ? 'sent' : 'none' } : {}),
     ...state,
   });
 }

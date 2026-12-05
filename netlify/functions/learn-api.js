@@ -26,8 +26,11 @@
 //   ALERTS_TOPIC_ID, ACTIVITY_TOPIC_ID             — optional pings (best effort)
 //   RESEND_API_KEY, EMAIL_FROM                     — optional welcome email
 //   LEARN_EMAIL_DAILY_CAP                          — optional; Learn's own daily email
-//                                                    budget (default 20), taken before
+//                                                    budget (default 60), taken before
 //                                                    the site-wide EMAIL_DAILY_CAP
+//   LEARN_SIGNUP_OPS_EMAIL                         — optional; any value turns on the ops
+//                                                    copy of each sign-up email (default
+//                                                    off: the Telegram alert says it)
 
 //
 // The work is in _learn-shared.js (shared with learn-mcp.js, the coding-agent

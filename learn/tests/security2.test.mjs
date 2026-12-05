@@ -173,3 +173,54 @@ describe('item 1: one site-wide budget over every Learn alert', () => {
     assert.equal(h.backend.telegram.length, 0);
   });
 });
+
+describe('item 2: workshop day', () => {
+  test('20 people behind one router in ten minutes, three with a typo first: all 20 in, every one welcomed, no ops copy', async (t) => {
+    const h = withApi(t, { env: { LEARN_EMAIL_DAILY_CAP: undefined } });
+    const store = useStore(h);
+    const ROUTER = '198.51.100.77';
+    const typos = [{ passcode: '123456' }, { email: 'no-at-sign.example.com' }, { name: '' }];
+    let ok = 0;
+    for (let i = 0; i < 20; i++) {
+      if (i >= 17) {
+        const bad = await signupAt(h, ROUTER, typos[i - 17]);
+        assert.equal(bad.status, 400, 'the typo is a 400');
+        store.advance(10);
+      }
+      const r = await signupAt(h, ROUTER);
+      assert.equal(r.status, 200, `person ${i + 1}`);
+      assert.equal(r.json.welcome_email, 'sent');
+      ok++;
+      store.advance(20);
+    }
+    assert.equal(ok, 20);
+    assert.equal(h.backend.emails.length, 20, 'one welcome each, no ops copies');
+    assert.ok(h.backend.emails.every((e) => !/signup/i.test(e.subject)));
+    assert.equal(h.backend.rateCalls.filter((c) => c.bucket === 'learn:signup:ip').length, 20, 'typos took nothing');
+  });
+
+  test('a form mistake never touches the limiter, even with the limiter down', async (t) => {
+    const h = withApi(t);
+    h.backend.rate = (bucket) => (bucket.startsWith('learn:signup') ? 'throw' : true);
+    const r = await signupAt(h, '198.51.100.78', { passcode: 'abc' });
+    assert.equal(r.status, 400);
+    assert.match(r.json.error, /at least/);
+  });
+
+  test('LEARN_SIGNUP_OPS_EMAIL turns the ops copy back on', async (t) => {
+    const h = withApi(t, { env: { LEARN_SIGNUP_OPS_EMAIL: '1' } });
+    await signupAt(h, '198.51.100.79');
+    assert.equal(h.backend.emails.length, 2);
+    assert.ok(h.backend.emails.some((e) => /New HAND Learn signup/.test(e.subject)));
+  });
+
+  test('email spent or not set up: the sign-up works and says no welcome email is coming; old tabs keep their keys', async (t) => {
+    const h = withApi(t, { env: { RESEND_API_KEY: undefined } });
+    const r = await signupAt(h, '198.51.100.80');
+    assert.equal(r.status, 200);
+    assert.ok(r.json.token);
+    assert.equal(r.json.welcome_email, 'none');
+    const old = await h.call({ action: 'signup', name: 'Old Tab', email: 'oldtab@example.com', passcode: 'river-otter-42', website: '' }, { ip: '198.51.100.81' });
+    assert.deepEqual(Object.keys(old.json), ['token', 'learner', 'progress', 'pins']);
+  });
+});
