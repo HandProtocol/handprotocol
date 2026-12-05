@@ -272,7 +272,9 @@ export function createBackend() {
 
     if (method === 'PATCH') {
       const patch = JSON.parse(rawBody);
-      for (const r of rows.filter((row) => matches(row, q.filters))) Object.assign(r, patch);
+      const hit = rows.filter((row) => matches(row, q.filters));
+      for (const r of hit) Object.assign(r, patch);
+      if (prefer.includes('return=representation')) return respond(200, hit.map((r) => ({ ...r })));
       return respond(204);
     }
 

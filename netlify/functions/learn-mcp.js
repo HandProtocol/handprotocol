@@ -667,11 +667,14 @@ function bearerOf(headers) {
   return m ? m[1] : null;
 }
 
-const unauthorized = () => httpJson(
+const unauthorized = (error) => httpJson(
   401,
-  { error: 'A valid HAND Learn token is needed. Make one on your course home: Connect your coding agent.' },
+  { error: error || 'A valid HAND Learn token is needed. Make one on your course home: Connect your coding agent.' },
   { 'WWW-Authenticate': 'Bearer realm="hand-learn"' }
 );
+// A code left unused for 90 days (AGENT_TOKEN_IDLE_DAYS) stops working.
+const EXPIRED = 'This HAND Learn code has ended: it was not used for 90 days. Ask the learner for a new code: ' +
+  'they make one on their course home with Connect your coding agent, then save it as they did the first time.';
 
 // Which revision a request speaks. Returns { version, modern } or an HTTP answer.
 function eraOf(msg, headers) {
@@ -788,6 +791,7 @@ exports.handler = async (event) => {
     if (byIp) return byIp;
     const token = bearerOf(headers);
     const who = token ? await checkAgentToken(token) : null;
+    if (who && who.expired) return unauthorized(EXPIRED);
     if (!who) return unauthorized();
     const byToken = await limit(LIMITS.mcpToken, `token:${who.tokenId}`, false);
     if (byToken) return byToken;

@@ -978,8 +978,9 @@ async function actionMe(learner, ctx) {
 // Signing out. Plain: the page forgets its token; tokens are not kept on the
 // server, so there is nothing to undo here beyond noting it. everywhere:
 // true moves the learner's session version on, so every session token made
-// before (on any device) stops working at once. Agent tokens are separate
-// and stay until disconnected.
+// before (on any device) stops working at once, and disconnects every coding
+// agent too (agents_disconnected says how many, so the page can tell the
+// learner to connect them again).
 async function actionSignout(learner, body, ctx) {
   if (body.everywhere === true) {
     await sb(`/course_learners?id=eq.${learner.id}`, {
@@ -987,7 +988,15 @@ async function actionSignout(learner, body, ctx) {
       prefer: 'return=minimal',
       body: { session_version: (Number(learner.session_version) || 0) + 1 },
     });
-    await logEvent(learner.id, ctx.course.key, null, 'signout_all', null);
+    let disconnected = 0;
+    try {
+      disconnected = await revokeAgentTokens(`learner_id=eq.${learner.id}`);
+    } catch (err) {
+      // Migration 066 not applied: no agent tokens exist to end.
+      if (missingMigrationOf(err) !== '066') throw err;
+    }
+    await logEvent(learner.id, ctx.course.key, null, 'signout_all', disconnected ? { agents: disconnected } : null);
+    return json(200, { ok: true, agents_disconnected: disconnected });
   }
   return json(200, { ok: true });
 }
@@ -1508,6 +1517,9 @@ const AGENT_TOKENS_MAX_LIVE = 5;
 const AGENT_LABEL_MAX = 60;
 // last_used_at is written at most this often per token.
 const AGENT_TOUCH_MS = 60 * 1000;
+// A token unused this long stops working (last_used_at, or created_at for
+// one never used); the agent is told to ask the learner for a new code.
+const AGENT_TOKEN_IDLE_DAYS = 90;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function newAgentToken() {
@@ -1522,25 +1534,49 @@ function publicAgentToken(row) {
   return { id: row.id, label: row.label, created_at: row.created_at, last_used_at: row.last_used_at };
 }
 
-// The learner's tokens that still work, oldest first.
+// The learner's tokens that still work, oldest first (a token idle past
+// AGENT_TOKEN_IDLE_DAYS no longer works, so it is not listed or counted).
 async function liveAgentTokens(learnerId) {
   const rows = await sb(
     `/course_agent_tokens?learner_id=eq.${learnerId}` +
       '&select=id,label,created_at,last_used_at,revoked_at&order=created_at.asc'
   );
-  return (rows || []).filter((r) => !r.revoked_at);
+  const idleBefore = Date.now() - AGENT_TOKEN_IDLE_DAYS * 86400 * 1000;
+  const idle = (r) => Date.parse(r.last_used_at || r.created_at || '') < idleBefore;
+  const open = (rows || []).filter((r) => !r.revoked_at);
+  // An idle token is ended for good here, so the database's 5-token cap
+  // (which counts tokens not revoked) agrees with this list.
+  const ended = open.filter(idle).map((r) => r.id).filter((id) => UUID_RE.test(String(id)));
+  if (ended.length) await revokeAgentTokens(`learner_id=eq.${learnerId}&id=in.(${ended.join(',')})`);
+  return open.filter((r) => !idle(r));
+}
+
+// Sets revoked_at on the tokens a filter names; returns how many it ended.
+async function revokeAgentTokens(filter) {
+  const rows = await sb(`/course_agent_tokens?${filter}&revoked_at=is.null`, {
+    method: 'PATCH',
+    prefer: 'return=representation',
+    body: { revoked_at: new Date().toISOString() },
+  });
+  return Array.isArray(rows) ? rows.length : 0;
 }
 
 // The learner behind a bearer token, or null (malformed, unknown or
-// revoked). Returns { learner, tokenId }.
+// revoked). Returns { learner, tokenId }, or { expired: true } for a token
+// left unused for AGENT_TOKEN_IDLE_DAYS.
 async function checkAgentToken(token) {
   if (typeof token !== 'string' || !AGENT_TOKEN_RE.test(token)) return null;
   const hash = hashAgentToken(token);
   const rows = await sb(
-    `/course_agent_tokens?token_hash=eq.${hash}&select=id,learner_id,token_hash,last_used_at,revoked_at`
+    `/course_agent_tokens?token_hash=eq.${hash}&select=id,learner_id,token_hash,created_at,last_used_at,revoked_at`
   );
   const row = rows && rows[0];
   if (!row || !constantTimeEqual(row.token_hash, hash) || row.revoked_at) return null;
+  const used = Date.parse(row.last_used_at || row.created_at || '');
+  if (Number.isFinite(used) && used < Date.now() - AGENT_TOKEN_IDLE_DAYS * 86400 * 1000) {
+    await revokeAgentTokens(`id=eq.${row.id}`).catch((err) => console.warn('learn agent token end failed:', err.message));
+    return { expired: true };
+  }
   const learner = await getLearner(row.learner_id);
   if (!learner) return null;
   const last = Date.parse(row.last_used_at || '');
@@ -1613,6 +1649,6 @@ module.exports = {
   getLearner, logEvent, touchLastSeen, graduate,
   actionSignup, actionLogin, actionMe, actionSignout, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
   actionEnroll, actionBaseline, actionCoach,
-  missingMigrationOf, loadAchievements, AGENT_TOKEN_RE, AGENT_TOKENS_MAX_LIVE, hashAgentToken, checkAgentToken,
+  missingMigrationOf, loadAchievements, AGENT_TOKEN_RE, AGENT_TOKENS_MAX_LIVE, AGENT_TOKEN_IDLE_DAYS, hashAgentToken, checkAgentToken,
   actionAgentLink, actionAgentTokens, actionAgentRevoke,
 };

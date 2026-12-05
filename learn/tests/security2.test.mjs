@@ -357,3 +357,72 @@ describe('item 4: the coach is never locked out', () => {
     assert.equal(h.logs.filter(([, m]) => /LEARN_COACH_PASSWORD is shorter than 20/.test(m)).length, 1);
   });
 });
+
+describe('item 5: agent tokens end with sign out everywhere, and after 90 days unused', () => {
+  const mcpCall = async (token) => {
+    const { loadCjs } = await import('./helpers/load-cjs.mjs');
+    const mcp = loadCjs(path.join(REPO, 'netlify/functions/learn-mcp.js'));
+    const res = await mcp.handler({
+      httpMethod: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'x-nf-client-connection-ip': '198.51.100.40', 'mcp-protocol-version': '2025-06-18' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'learn_status', arguments: {} } }),
+    });
+    return { status: res.statusCode, body: res.body };
+  };
+
+  test('sign out on every device disconnects every agent and says how many', async (t) => {
+    const h = withApi(t);
+    const s = await h.signup({ v: 2, course: 'claude-code' });
+    const a = await h.call({ action: 'agent_link', v: 2, token: s.token, label: 'laptop' });
+    await h.call({ action: 'agent_link', v: 2, token: s.token, label: 'desktop' });
+    assert.equal((await mcpCall(a.json.token)).status, 200);
+    const out = await h.call({ action: 'signout', v: 2, token: s.token, everywhere: true });
+    assert.equal(out.status, 200);
+    assert.equal(out.json.agents_disconnected, 2);
+    assert.equal((await mcpCall(a.json.token)).status, 401);
+    assert.ok(h.backend.tables.course_agent_tokens.every((r) => r.revoked_at));
+    const plain = await h.call({ action: 'signout', v: 2, token: (await h.call({ action: 'login', v: 2, email: s.learner.email, passcode: 'fake-passcode-123' })).json.token });
+    assert.deepEqual(plain.json, { ok: true }, 'a plain sign-out leaves agents alone');
+  });
+
+  test('without migration 066, sign out everywhere still works', async (t) => {
+    const h = withApi(t);
+    const s = await h.signup({ v: 2, course: 'claude-code' });
+    delete h.backend.tables.course_agent_tokens;
+    const out = await h.call({ action: 'signout', v: 2, token: s.token, everywhere: true });
+    assert.equal(out.status, 200);
+    assert.equal(out.json.agents_disconnected, 0);
+  });
+
+  test('a token unused for 90 days is refused with a message telling the agent to ask for a new code, and frees its slot', async (t) => {
+    const h = withApi(t);
+    const s = await h.signup({ v: 2, course: 'claude-code' });
+    const a = await h.call({ action: 'agent_link', v: 2, token: s.token });
+    const row = h.backend.tables.course_agent_tokens[0];
+    row.last_used_at = new Date(Date.now() - 91 * 86400 * 1000).toISOString();
+    const r = await mcpCall(a.json.token);
+    assert.equal(r.status, 401);
+    assert.match(JSON.parse(r.body).error, /not used for 90 days\. Ask the learner for a new code/);
+    assert.ok(row.revoked_at, 'ended for good');
+    // Never used, made 91 days ago: the same.
+    const b = await h.call({ action: 'agent_link', v: 2, token: s.token });
+    h.backend.tables.course_agent_tokens[1].created_at = new Date(Date.now() - 91 * 86400 * 1000).toISOString();
+    assert.equal((await mcpCall(b.json.token)).status, 401);
+    // 89 days: still fine.
+    const c = await h.call({ action: 'agent_link', v: 2, token: s.token });
+    h.backend.tables.course_agent_tokens[2].last_used_at = new Date(Date.now() - 89 * 86400 * 1000).toISOString();
+    assert.equal((await mcpCall(c.json.token)).status, 200);
+    const list = await h.call({ action: 'agent_tokens', v: 2, token: s.token });
+    assert.equal(list.json.tokens.length, 1);
+  });
+
+  test('idle tokens in the list are ended, so five new ones fit under the database cap', async (t) => {
+    const h = withApi(t);
+    const s = await h.signup({ v: 2, course: 'claude-code' });
+    for (let i = 0; i < 5; i++) await h.call({ action: 'agent_link', v: 2, token: s.token });
+    for (const r of h.backend.tables.course_agent_tokens) r.created_at = new Date(Date.now() - 100 * 86400 * 1000).toISOString();
+    const fresh = await h.call({ action: 'agent_link', v: 2, token: s.token });
+    assert.equal(fresh.status, 200);
+    assert.equal(fresh.json.tokens.length, 1);
+  });
+});
