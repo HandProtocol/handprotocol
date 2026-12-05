@@ -11,6 +11,7 @@ import { REPO } from './helpers/fake-backend.mjs';
 import { fixtureRoot, FIXTURE_COURSE } from './helpers/fixture-registry.mjs';
 import { buildOutputs } from '../build.mjs';
 import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
+import { switchedRegistry } from '../lib/switch.mjs';
 
 const LEARN_JS = fs.readFileSync(path.join(REPO, 'web/learn/learn.js'), 'utf8');
 const CORE_JS = fs.readFileSync(path.join(REPO, 'web/learn/learn-core.js'), 'utf8');
@@ -1270,5 +1271,90 @@ describe('doors and the audit scorecard (Phase 4)', () => {
     assert.match(bo, /Business: Taco &lt;Stand&gt; · Date: 2026-12-05 · To find out: 1/);
     assert.match(bo, /<li>Google Business Profile: 75 of 100 \(3 yes, 0 no, 1 not sure, of 4\)<\/li>/);
     assert.doesNotMatch(cy, /learner-card__scorecard/);
+  });
+});
+
+describe('after the switch (claude-code-101 retired)', () => {
+  const SWITCHED_JS = buildOutputs(REPO, switchedRegistry(preSwitchRegistry())).get('web/learn/registry.js');
+  const NEW = 'claude-code';
+  const loc = (hash) => {
+    const replaced = [];
+    return { replaced, location: { hash, replace: (u) => replaced.push(u) } };
+  };
+
+  test('registry.js lists the retired course and carries the legacy block', () => {
+    const win = {};
+    new Function('window', SWITCHED_JS)(win);
+    assert.deepEqual(win.HAND_LEARN.retired, [LEGACY]);
+    assert.ok(!win.HAND_LEARN.courses.some((c) => c.key === LEGACY));
+    assert.equal(win.HAND_LEARN.courses.find((c) => c.key === NEW).legacy.course, LEGACY);
+    const today = {};
+    new Function('window', REGISTRY_JS)(today);
+    assert.deepEqual(today.HAND_LEARN.retired, []);
+  });
+
+  test('a moved section on the wrong module hops to its module before anything else runs', () => {
+    const l = loc('#fresh-sessions');
+    const page = bootPage({
+      storage: signedInStore(), registryJs: SWITCHED_JS, windowExtra: { location: l.location },
+      bodyAttrs: { 'data-lesson': 'prompting', 'data-course': NEW }, respond: () => okState(),
+    });
+    assert.deepEqual(l.replaced, ['/learn/claude-code/context/#fresh-sessions']);
+    assert.deepEqual(page.calls, [], 'no request from the page it left');
+  });
+
+  test('a cached page of the retired course hops to the mapped module', () => {
+    const l = loc('#claude-md');
+    bootPage({
+      storage: {}, registryJs: SWITCHED_JS, windowExtra: { location: l.location },
+      bodyAttrs: { 'data-lesson': '08-level-up', 'data-course': LEGACY }, respond: () => okState(),
+    });
+    assert.deepEqual(l.replaced, ['/learn/claude-code/context/#claude-md']);
+  });
+
+  test('before the switch nothing hops', () => {
+    const l = loc('#fresh-sessions');
+    bootPage({
+      storage: {}, windowExtra: { location: l.location }, selectors: { '#fresh-sessions': stubEl() },
+      bodyAttrs: { 'data-lesson': '04-core-skills', 'data-course': LEGACY }, respond: () => okState(),
+    });
+    assert.deepEqual(l.replaced, []);
+  });
+
+  test('on-device progress folds into the new course once, and the old entry stays', () => {
+    const old = { door: null, baseline: null, lessons: {
+      '02-set-up': { status: 'complete', checkpoint: null, at: '2026-11-01T00:00:00.000Z' },
+      '00-welcome': { status: 'complete', checkpoint: null, at: '2026-11-02T00:00:00.000Z' },
+    } };
+    const storage = { [STORE_KEY]: JSON.stringify({
+      v: 2, token: null, learner: null, enrollments: {}, progress: [], pins: [], local: { [LEGACY]: old }, outbox: [], lastCourse: LEGACY,
+    }) };
+    const boot = () => bootPage({ storage, registryJs: SWITCHED_JS, bodyAttrs: { 'data-page': 'home', 'data-course': NEW }, respond: () => okState() });
+    let s = boot().store();
+    assert.deepEqual(s.remapped, { [LEGACY]: NEW });
+    assert.equal(s.lastCourse, NEW);
+    assert.deepEqual(s.local[LEGACY], old);
+    assert.equal(s.local[NEW].lessons.setup.status, 'complete');
+    assert.equal(s.local[NEW].lessons['start-here'].status, 'in_progress');
+    // Once: a second load does not fold again (nothing comes back once removed).
+    delete s.local[NEW];
+    storage[STORE_KEY] = JSON.stringify(s);
+    s = boot().store();
+    assert.equal(s.local[NEW], undefined);
+  });
+
+  test('cached rows of the retired course are dropped when the server answers', async () => {
+    const storage = signedInStore({ progress: [{ course_key: LEGACY, lesson_key: '02-set-up', status: 'complete' }] });
+    const page = bootPage({
+      storage, registryJs: SWITCHED_JS, bodyAttrs: { 'data-page': 'home', 'data-course': NEW },
+      respond: () => ({ status: 200, json: { learner: LEARNER, enrollments: {}, progress: [
+        { course_key: LEGACY, lesson_key: '02-set-up', status: 'complete' },
+        { course_key: NEW, lesson_key: 'setup', status: 'complete' },
+      ], pins: [{ course_key: LEGACY, lesson_key: '02-set-up', anchor: 'a' }] } }),
+    });
+    await settle();
+    const s = page.store();
+    assert.deepEqual(s.progress.map((r) => r.course_key), [NEW]);
+    assert.deepEqual(s.pins, []);
   });
 });

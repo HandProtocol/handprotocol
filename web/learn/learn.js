@@ -111,14 +111,68 @@
     saveStore(store);
   }
 
+  // Courses replaced by another (registry.retired; the replacing course's
+  // legacy block names the old one).
+  function retiredKeys() {
+    var r = registry();
+    return r && Array.isArray(r.retired) ? r.retired : [];
+  }
+
+  function notRetired(row) { return retiredKeys().indexOf(row.course_key) === -1; }
+
+  // After a switch: what was done on this device in the retired course moves
+  // to the course that replaced it, once (store.remapped says so); the old
+  // course's own entry stays for a rollback. Cached server rows of the
+  // retired course are dropped when the server next answers (setSession).
+  function foldRetiredCourses() {
+    var r = registry();
+    var retired = retiredKeys();
+    if (!r || !retired.length) return;
+    var changed = false;
+    for (var i = 0; i < r.courses.length; i++) {
+      var c = r.courses[i];
+      var L = c.legacy;
+      if (!L || retired.indexOf(L.course) === -1) continue;
+      if (!store.remapped) store.remapped = {};
+      if (!store.remapped[L.course]) {
+        store.local = core().remapLocal(store.local, L, core().legacySourceCounts(L), c.key);
+        store.remapped[L.course] = c.key;
+        changed = true;
+      }
+      if (store.lastCourse === L.course) {
+        store.lastCourse = c.key;
+        changed = true;
+      }
+    }
+    if (changed) saveStore(store);
+  }
+
+  // A link to a section that lives on another module of this course (an
+  // old link to a section that moved), or a page of a retired course still
+  // in the browser's cache: go where it is now. Returns true when leaving.
+  function hopIfMoved() {
+    var loc = window.location;
+    if (!loc || typeof loc.replace !== 'function') return false;
+    var url = core().legacyHop(registry(), {
+      course: document.body.getAttribute('data-course'),
+      lesson: document.body.getAttribute('data-lesson'),
+      hash: loc.hash || '',
+      onPage: function (id) { return !!document.getElementById(id); },
+    });
+    if (!url) return false;
+    loc.replace(url);
+    return true;
+  }
+
   function signedIn() { return !!(store.token && store.learner); }
 
   function setSession(data) {
     store.token = data.token || store.token;
     store.learner = data.learner || store.learner;
     // An old server answers without course_key: its rows are the legacy course.
-    if (data.progress) store.progress = core().stampCourse(data.progress, legacyCourseKey());
-    if (data.pins) store.pins = core().stampCourse(data.pins, legacyCourseKey());
+    // Rows of a retired course are not shown (065 copied them over).
+    if (data.progress) store.progress = core().stampCourse(data.progress, legacyCourseKey()).filter(notRetired);
+    if (data.pins) store.pins = core().stampCourse(data.pins, legacyCourseKey()).filter(notRetired);
     if (data.enrollments && typeof data.enrollments === 'object') store.enrollments = data.enrollments;
     saveStore(store);
   }
@@ -2039,7 +2093,9 @@
   document.addEventListener('DOMContentLoaded', function () { withDeps(boot); });
 
   function boot() {
+    if (hopIfMoved()) return;
     initStore();
+    foldRetiredCourses();
     currentCourse = pageCourseKey();
     if (document.body.getAttribute('data-course') || document.body.getAttribute('data-lesson') ||
         document.body.getAttribute('data-page') === 'home') {
