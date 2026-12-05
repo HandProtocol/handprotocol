@@ -178,12 +178,23 @@
     saveStore(store);
   }
 
-  // Signing out keeps what was done on this device (local), queued saves
-  // (sent only for their own learner) and the last course.
-  function clearSession() {
-    var keep = { local: store.local, outbox: store.outbox, lastCourse: store.lastCourse };
+  // Signing out keeps the last course, and what was done on this device
+  // signed out and never synced. Progress already synced into the account
+  // (store.localOwner) is dropped: it is in the account, and the next person
+  // on a shared computer must not see it or carry it into theirs. forget
+  // (the Sign out button): that learner's queued saves (stuck notes, pins)
+  // go too; returns how many. A session the server ended keeps them: they
+  // go out when that learner signs in again, and only for them.
+  function clearSession(forget) {
+    var who = store.learner && store.learner.id;
+    var outbox = store.outbox;
+    if (forget && who) outbox = outbox.filter(function (e) { return !e || e.learner_id !== who; });
+    var dropped = store.outbox.length - outbox.length;
+    var keep = { local: store.localOwner ? {} : store.local, outbox: outbox, lastCourse: store.lastCourse };
+    if (store.remapped) keep.remapped = store.remapped;
     store = Object.assign(core().emptyStore(), keep);
     saveStore(store);
+    return dropped;
   }
 
   function queuedFor(courseKey, lesson) {
@@ -572,7 +583,17 @@
 
     function afterAuth(json, isNew) {
       setSession(json);
-      syncLocalProgress().then(syncLocalChoices).then(flushOutbox).then(function () {
+      // Progress on this device synced into another account (whose session
+      // ended without a sign-out) is theirs: never poured into this one.
+      if (store.localOwner && store.localOwner !== store.learner.id) {
+        store.local = {};
+        store.localOwner = null;
+        saveStore(store);
+      }
+      syncLocalProgress().then(syncLocalChoices).then(function () {
+        // From here this device's progress belongs to this account.
+        if (signedIn()) { store.localOwner = store.learner.id; saveStore(store); }
+      }).then(flushOutbox).then(function () {
         renderAccountChip();
         renderAuthState();
         renderModuleMap();
@@ -625,8 +646,10 @@
       });
     }
 
-    function signedOut(message) {
-      clearSession();
+    function signedOut(message, forget) {
+      var dropped = clearSession(forget);
+      if (dropped) message += ' ' + (dropped === 1 ? 'One save' : dropped + ' saves') +
+        ' that could not reach HAND Learn ' + (dropped === 1 ? 'was' : 'were') + ' removed from this computer.';
       renderAccountChip();
       renderAuthState();
       renderModuleMap();
@@ -634,12 +657,18 @@
       toast(message);
     }
 
-    // The server is told (best effort; the page forgets the token either way).
+    // Queued saves get one more try, then the server is told (best effort;
+    // the page forgets the token, and that learner's queue, either way).
     var signout = card.querySelector('[data-signout]');
     if (signout) {
       signout.addEventListener('click', function () {
-        if (signedIn()) api('signout').catch(function () {});
-        signedOut('Signed out. Your account and progress are safe.');
+        if (!signedIn()) return signedOut('Signed out. Your account and progress are safe.', true);
+        signout.disabled = true;
+        flushOutbox().catch(function () {}).then(function () {
+          if (signedIn()) api('signout').catch(function () {});
+          signout.disabled = false;
+          signedOut('Signed out. Your account and progress are safe.', true);
+        });
       });
     }
 
@@ -648,8 +677,11 @@
     if (signoutAll) {
       signoutAll.addEventListener('click', function () {
         if (!signedIn()) return;
-        api('signout', { everywhere: true }).then(function () {
-          signedOut('Signed out on every device. Your account and progress are safe.');
+        api('signout', { everywhere: true }).then(function (json) {
+          var agents = json && json.agents_disconnected;
+          signedOut('Signed out on every device. Your account and progress are safe.' +
+            (agents ? ' Your coding ' + (agents === 1 ? 'agent was' : 'agents were') +
+              ' disconnected too: make a new code on your course home to connect again.' : ''), true);
         }, function (err) {
           toast(err.status === 401 ? 'Signed out.' : 'Could not sign out everywhere. Try again in a minute.');
         });

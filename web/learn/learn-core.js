@@ -615,6 +615,8 @@
     if (typeof s.lastCourse === 'string' && s.lastCourse) out.lastCourse = s.lastCourse;
     if (isPlainObject(s.remapped)) out.remapped = s.remapped;
     if (Array.isArray(s.achievements)) out.achievements = s.achievements;
+    // The account this device's progress was synced into (learn.js).
+    if (typeof s.localOwner === 'string' && s.localOwner) out.localOwner = s.localOwner;
     return out;
   }
 

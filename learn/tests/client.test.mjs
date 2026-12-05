@@ -1783,3 +1783,96 @@ describe('pins made while HAND Learn was away, and a sign-out from another devic
     assert.equal(root.classList.contains('signed-in'), false);
   });
 });
+
+describe('shared computers (security round 2, item 7)', () => {
+  function authCard(extra = {}) {
+    const buttons = { '[data-signout]': stubEl(), '[data-signout-all]': stubEl(), ...extra };
+    const card = stubEl({ querySelector: (sel) => buttons[sel] || null, querySelectorAll: () => [] });
+    return { card, buttons };
+  }
+  const loginForm = (email) => stubEl({
+    email: { value: email }, passcode: { value: 'river-otter-42' },
+    querySelector: (sel) => (sel === 'button[type=submit]' ? stubEl() : null),
+  });
+  const localDone = { 'claude-code': { lessons: { setup: { status: 'complete', checkpoint: null, at: 'x' } } } };
+  const lastToast = (page) => (page.toasts.length ? page.toasts[page.toasts.length - 1].textContent : '');
+
+  test('Sign out drops that learner\'s queued stuck notes and pins, and device progress already in the account', async () => {
+    const storage = signedInStore({
+      localOwner: 'learner-1',
+      local: localDone,
+      outbox: [
+        { action: 'stuck', learner_id: 'learner-1', data: { course: LEGACY, lesson: '02-set-up', note: 'my private note' }, at: 'a' },
+        { action: 'pin', learner_id: 'learner-1', data: { course: LEGACY, lesson: '02-set-up', anchor: 'a1' }, at: 'b' },
+        { action: 'pin', learner_id: 'learner-2', data: { course: LEGACY, lesson: '02-set-up', anchor: 'a2' }, at: 'c' },
+      ],
+    });
+    const { card, buttons } = authCard();
+    const page = bootPage({
+      storage, bodyAttrs: { 'data-page': 'home' }, selectors: { '[data-auth-card]': card },
+      respond: (b) => (b.action === 'signout' ? okState() : { status: 503, json: { error: 'Please try again in a minute.' } }),
+    });
+    await settle();
+    buttons['[data-signout]'].handlers.click();
+    await settle();
+    const s = page.store();
+    assert.equal(s.token, null);
+    assert.ok(page.calls.some((b) => b.action === 'stuck'), 'one more try to send the queue first');
+    assert.deepEqual(s.outbox.map((e) => e.learner_id), ['learner-2'], 'only another learner\'s entry stays');
+    assert.ok(!JSON.stringify(s).includes('my private note'));
+    assert.deepEqual(s.local, {}, 'synced device progress is gone');
+    assert.match(lastToast(page), /2 saves that could not reach HAND Learn were removed from this computer/);
+  });
+
+  test('device progress synced into one account is never poured into the next one signing in', async () => {
+    const storage = { [STORE_KEY]: JSON.stringify({ v: 2, token: null, learner: null, enrollments: {}, progress: [], pins: [], local: localDone, localOwner: 'learner-1', outbox: [], lastCourse: null }) };
+    const form = loginForm('b@example.com');
+    const { card } = authCard({ '[data-login-form]': form });
+    const page = bootPage({
+      storage, bodyAttrs: { 'data-page': 'home' }, selectors: { '[data-auth-card]': card },
+      respond: (b) => (b.action === 'login'
+        ? { status: 200, json: { token: 't2', learner: { ...LEARNER, id: 'learner-2' }, progress: [], pins: [] } }
+        : okState()),
+    });
+    await settle();
+    form.handlers.submit({ preventDefault() {} });
+    await settle();
+    assert.equal(page.calls.filter((b) => b.action === 'progress').length, 0, 'nothing of learner-1 sent as learner-2');
+    assert.deepEqual(page.store().local, {});
+    assert.equal(page.store().localOwner, 'learner-2');
+  });
+
+  test('a visitor who learns signed out and then signs up still gets that progress synced, and it is theirs after', async () => {
+    const storage = { [STORE_KEY]: JSON.stringify({ v: 2, token: null, learner: null, enrollments: {}, progress: [], pins: [], local: localDone, outbox: [], lastCourse: null }) };
+    const form = loginForm('new@example.com');
+    const { card, buttons } = authCard({ '[data-login-form]': form });
+    const page = bootPage({
+      storage, bodyAttrs: { 'data-page': 'home' }, selectors: { '[data-auth-card]': card },
+      respond: (b) => (b.action === 'login'
+        ? { status: 200, json: { token: 't3', learner: { ...LEARNER, id: 'learner-3' }, progress: [], pins: [] } }
+        : { status: 200, json: { ok: true, learner: { ...LEARNER, id: 'learner-3' }, progress: b.action === 'progress' ? [{ course_key: 'claude-code', lesson_key: 'setup', status: 'complete' }] : [], pins: [] } }),
+    });
+    await settle();
+    form.handlers.submit({ preventDefault() {} });
+    await settle();
+    const sent = page.calls.find((b) => b.action === 'progress');
+    assert.ok(sent && sent.course === 'claude-code' && sent.lesson === 'setup', 'anonymous progress synced');
+    assert.equal(page.store().localOwner, 'learner-3');
+    buttons['[data-signout]'].handlers.click();
+    await settle();
+    assert.deepEqual(page.store().local, {}, 'the next person on this computer does not see it');
+  });
+
+  test('Sign out everywhere tells the learner their coding agent was disconnected', async () => {
+    const storage = signedInStore();
+    const { card, buttons } = authCard();
+    const page = bootPage({
+      storage, bodyAttrs: { 'data-page': 'home' }, selectors: { '[data-auth-card]': card },
+      respond: (b) => (b.action === 'signout' ? { status: 200, json: { ok: true, agents_disconnected: 1 } } : okState()),
+    });
+    await settle();
+    buttons['[data-signout-all]'].handlers.click();
+    await settle();
+    assert.match(lastToast(page), /coding agent was disconnected too: make a new code/);
+  });
+});
