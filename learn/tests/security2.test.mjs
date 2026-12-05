@@ -469,3 +469,64 @@ describe('item 6: the setup lines check the pasted code before writing anything'
     }
   });
 });
+
+describe('item 8: passcodes, the pin cap race, a classroom of agents', () => {
+  test('common words with numbers, keyboard and counting runs, and the learner\'s own name are refused with the rule', async (t) => {
+    const h = withApi(t);
+    const weak = ['password123', 'abcd1234', 'football', 'baseball', 'welcome', 'sunshine', 'princess', '1234567a',
+      'qwerty1', 'iloveyou1', '123456a', '654321a', 'asdf1234', 'Qwerty!!', 'zxcvbnm9', 'abcabc', 'Dragon99', 'maria2024', 'lopez123'];
+    for (const passcode of weak) {
+      const r = await signupAt(h, '198.51.100.90', { passcode, name: 'Maria Lopez', email: `maria-${crypto.randomUUID().slice(0, 4)}@example.com` });
+      assert.equal(r.status, 400, passcode);
+      assert.match(r.json.error, /easy to guess\. Avoid a common word or name with numbers added, keyboard or counting runs like qwerty or 1234, and your own name or email\. A few words together work well/);
+    }
+    for (const passcode of ['river-otter-42', 'blue tram 7', 'Kp9x!vR2', 'mango-lantern', '482915', 'Sunflower-Bike', 'fake-pass-1']) {
+      const r = await signupAt(h, '198.51.100.91', { passcode });
+      assert.equal(r.status, 200, passcode);
+    }
+  });
+
+  test('ten pins at once with one free slot: exactly the ones answered "saved" are kept', async (t) => {
+    const h = withApi(t);
+    const s = await h.signup({ v: 2, course: 'claude-code' });
+    const id = s.learner.id;
+    for (let i = 0; i < 200; i++) {
+      h.backend.tables.course_pins.push({ id: crypto.randomUUID(), learner_id: id, course_key: 'claude-code', lesson_key: 'setup',
+        anchor: `filler-${i}`, title: null, note: null, created_at: new Date(Date.now() - (300 - i) * 1000).toISOString(), resolved_at: i === 0 ? new Date().toISOString() : null });
+    }
+    const res = await Promise.all(Array.from({ length: 10 }, (_, i) =>
+      h.call({ action: 'pin', v: 2, course: 'claude-code', token: s.token, lesson: 'setup', anchor: `race-${i}` })));
+    const saved = res.filter((r) => r.status === 200).map((r, i) => i);
+    const kept = h.backend.tables.course_pins.filter((p) => p.learner_id === id && /^race-/.test(p.anchor) && !p.resolved_at);
+    assert.equal(res.filter((r) => r.status === 200).length, kept.length, 'every "saved" pin is there');
+    assert.equal(kept.length, 1);
+    assert.ok(res.every((r) => r.status === 200 || r.status === 409));
+    assert.equal(h.backend.tables.course_pins.filter((p) => p.learner_id === id).length, 200);
+    void saved;
+  });
+
+  test('20 agents on one network, 40 calls each in ten minutes: none refused; each token still has its own budget', async (t) => {
+    const h = withApi(t);
+    const { loadCjs } = await import('./helpers/load-cjs.mjs');
+    const store = useStore(h);
+    const mcp = loadCjs(path.join(REPO, 'netlify/functions/learn-mcp.js'));
+    const tokens = [];
+    for (let i = 0; i < 20; i++) {
+      const s = await signupAt(h, `203.0.113.${100 + i}`);
+      tokens.push((await h.call({ action: 'agent_link', v: 2, token: s.json.token })).json.token);
+    }
+    const codes = {};
+    for (let round = 0; round < 40; round++) {
+      for (const tok of tokens) {
+        const r = await mcp.handler({ httpMethod: 'POST', headers: { authorization: `Bearer ${tok}`, 'content-type': 'application/json', 'x-nf-client-connection-ip': '198.51.100.200' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) });
+        codes[r.statusCode] = (codes[r.statusCode] || 0) + 1;
+      }
+      store.advance(14);
+    }
+    assert.deepEqual(codes, { 200: 800 });
+    const perToken = h.backend.rateCalls.find((c) => c.bucket === 'learn:mcp:token');
+    assert.equal(perToken.limit, 300);
+    assert.ok(h.backend.rateCalls.find((c) => c.bucket === 'learn:mcp:ip').limit >= 2000, 'a generous ceiling per network');
+  });
+});

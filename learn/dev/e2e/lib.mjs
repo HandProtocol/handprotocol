@@ -73,7 +73,7 @@ export function stack(cmd) {
 }
 
 export async function signup(tag, extra = {}, ip = freshIp()) {
-  const r = await api({ action: 'signup', v: 2, course: 'claude-code', name: `E2E ${tag}`, email: email(tag), passcode: 'passcode-123', ...extra }, { ip });
+  const r = await api({ action: 'signup', v: 2, course: 'claude-code', name: `E2E ${tag}`, email: email(tag), passcode: 'river-otter-42', ...extra }, { ip });
   if (r.status !== 200) throw new Error(`signup ${tag}: ${r.status} ${r.text}`);
   return r.json;
 }

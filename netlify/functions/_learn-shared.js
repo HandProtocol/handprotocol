@@ -155,7 +155,9 @@ const LIMITS = {
   agentLink: ['learn:agent:link', 60 * MINUTE, 10],
   // The coding-agent endpoint (learn-mcp.js), per token and per IP.
   mcpToken: ['learn:mcp:token', 10 * MINUTE, 300],
-  mcpIp: ['learn:mcp:ip', 10 * MINUTE, 600],
+  // Per network only a generous ceiling (a classroom of 20 agents shares
+  // one): each token has its own budget, and tokens cannot be guessed.
+  mcpIp: ['learn:mcp:ip', 10 * MINUTE, 3000],
   // Telegram alerts a learner can cause. A stuck alert: one per learner per
   // module an hour and five per learner an hour; later ones are saved (the
   // row and the event) but not sent. An enroll or door ping: one per learner
@@ -555,15 +557,48 @@ function dummyPasscodeHash() {
   return dummyHash;
 }
 
-// The passcodes guessed first. Six characters is the floor; these are refused.
+// The passcodes guessed first. Six characters is the floor, and these are
+// refused at sign-up (WEAK_PASSCODE_RULE says why on the form): a common word
+// or name with numbers or marks around it, a keyboard run or a counting run,
+// one character repeated, or the learner's own name or email name. A few
+// words together ("river-otter-42") pass.
+const COMMON_WORDS = new Set((
+  'password passcode passwort secret letmein welcome login admin master hello iloveyou loveyou love lovely ' +
+  'football baseball soccer hockey basketball golf tennis sunshine princess dragon monkey shadow superman batman ' +
+  'trustno trustnoone starwars freedom whatever charlie michael jordan hunter ranger killer pepper ginger cheese ' +
+  'summer winter spring autumn flower purple orange banana apple chocolate computer internet google facebook ' +
+  'angel angels baby babygirl jesus god blessed family friends forever lucky cookie butterfly mustang harley ' +
+  'thomas robert daniel jessica ashley amanda matthew andrew joshua anthony william nicole jennifer michelle ' +
+  'maria mary james john david chris tigger tiger buster maggie bailey ginger cooper rocky lakers yankees ' +
+  'dallas texas london paris america canada hand handprotocol learn claude coffee summer2024 qwerty azerty ' +
+  'abc abcd abcde abcdef asdf asdfgh zxcvbn qazwsx test testing guest user default changeme'
+).split(' '));
+const RUNS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm', '1234567890', 'abcdefghijklmnopqrstuvwxyz', 'qazwsxedcrfvtgbyhnujmikolp', '1qaz2wsx3edc4rfv'];
+function isRun(text) {
+  if (text.length < 3) return true;
+  return RUNS.some((r) => r.includes(text) || r.split('').reverse().join('').includes(text));
+}
 const WEAK_PASSCODES = new Set([
   '123456', '1234567', '12345678', '123456789', '1234567890', '123123', '654321', '121212', '112233',
   '123321', '696969', 'abcdef', 'abc123', 'qwerty', 'qwerty123', 'qwertyuiop', 'password', 'password1',
   'passcode', 'iloveyou', 'letmein', '1q2w3e', '1q2w3e4r', 'asdfgh', 'zxcvbn', 'monkey', 'dragon',
+  '1q2w3e4r5t', 'q1w2e3r4', 'a1b2c3', 'a1b2c3d4', 'qwe123', 'asd123', 'zaq12wsx', 'aa123456', 'abcd1234',
 ]);
-function weakPasscode(passcode) {
+const WEAK_PASSCODE_RULE = 'That passcode is easy to guess. Avoid a common word or name with numbers added, ' +
+  'keyboard or counting runs like qwerty or 1234, and your own name or email. A few words together work well, like river-otter-42.';
+function weakPasscode(passcode, { email, name } = {}) {
   const p = String(passcode).toLowerCase();
-  return WEAK_PASSCODES.has(p) || /^(.)\1+$/.test(p);
+  if (WEAK_PASSCODES.has(p) || /^(.)\1+$/.test(p) || /^(..?.?)\1+$/.test(p)) return true;
+  // The word inside: digits and marks off both ends ("password123!", "1234abcd").
+  const core = p.replace(/^[^a-z]+|[^a-z]+$/g, '');
+  // Digits only: refused when a run or a repeat (above), else a fair PIN.
+  if (!core) return isRun(p.replace(/[^0-9]/g, ''));
+  if (core.length < 4) return true;
+  if (COMMON_WORDS.has(core) || isRun(core) || isRun(p.replace(/[^a-z0-9]/g, ''))) return true;
+  const own = [String(email || '').split('@')[0], ...String(name || '').split(/\s+/)]
+    .map((w) => w.toLowerCase().replace(/[^a-z]/g, '')).filter((w) => w.length >= 3);
+  if (own.some((w) => core === w || (core.includes(w) && core.length - w.length < 4))) return true;
+  return false;
 }
 
 function verifyPasscode(passcode, stored) {
@@ -815,9 +850,7 @@ async function actionSignup(body, ip, ctx) {
   if (passcode.length < 6) {
     return json(400, { error: 'Pick a passcode of at least 6 characters.' });
   }
-  if (weakPasscode(passcode)) {
-    return json(400, { error: 'That passcode is one of the first ones people guess. Pick another.' });
-  }
+  if (weakPasscode(passcode, { email, name })) return json(400, { error: WEAK_PASSCODE_RULE });
   if (!door.ok) return json(400, { error: 'Unknown door.' });
 
   // Only now, so a typo on the form costs the network nothing. Fail closed:
@@ -1216,13 +1249,19 @@ async function actionPin(learner, body, ctx) {
   )) || [];
   const exists = mine.some((p) => p.course_key === course.key && p.lesson_key === lesson && p.anchor === anchor);
   if (!exists && mine.length >= PINS_MAX) {
-    const spare = mine.find((p) => p.resolved_at);
-    if (!spare) return json(409, { error: `You have ${PINS_MAX} pinned sections. Unpin a few on the review page first.` });
-    await sb(`/course_pins?id=eq.${spare.id}&learner_id=eq.${learner.id}`, {
-      method: 'PATCH',
-      prefer: 'return=minimal',
-      body: { ...pin, created_at: new Date().toISOString() },
-    });
+    // Taken only while it is still unpinned (resolved_at set), and the
+    // database says whether it was: ten pins at once for one spare row get
+    // one "saved", the rest try the next spare or hear the truth (409).
+    let took = false;
+    for (const spare of mine.filter((p) => p.resolved_at)) {
+      const rows = await sb(`/course_pins?id=eq.${spare.id}&learner_id=eq.${learner.id}&resolved_at=not.is.null`, {
+        method: 'PATCH',
+        prefer: 'return=representation',
+        body: { ...pin, created_at: new Date().toISOString() },
+      });
+      if (Array.isArray(rows) && rows.length) { took = true; break; }
+    }
+    if (!took) return json(409, { error: `You have ${PINS_MAX} pinned sections. Unpin a few on the review page first.` });
   } else {
     await sb('/course_pins?on_conflict=learner_id,course_key,lesson_key,anchor', {
       method: 'POST',
@@ -1644,7 +1683,7 @@ async function actionAgentRevoke(learner, body, ctx) {
 module.exports = {
   registry, RETIRED, COURSES, LEGACY_COURSE, courseHomeUrl, resolveCourse, legacyTabOf, translateLegacy,
   courseSummaries, LIMITS, PINS_MAX, writeBudget, json, clientIp, lowerHeaders, networkOf, wideNetworkOf, rateCount, allowedOrigins, originAllowed, crossSiteRefusal, limit, clip,
-  cleanName, greetingName, sendLearnEmail, env, signToken, verifyToken, verifySession, sessionCurrent, sessionFor, SESSION_DAYS, constantTimeEqual,
+  cleanName, greetingName, weakPasscode, WEAK_PASSCODE_RULE, sendLearnEmail, env, signToken, verifyToken, verifySession, sessionCurrent, sessionFor, SESSION_DAYS, constantTimeEqual,
   sb, sbAll, publicLearner, loadState, loadProgressRow, loadEnrollment, upsertEnrollment, parseDoor, missingMigration,
   getLearner, logEvent, touchLastSeen, graduate,
   actionSignup, actionLogin, actionMe, actionSignout, actionView, actionProgress, actionStuck, actionPin, actionUnpin,

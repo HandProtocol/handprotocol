@@ -69,7 +69,7 @@ test('coach view: a short list costs one read past its end, and a cap below the 
 
 test('sign-up: two at once for one email give one account and a 409, not a 500', async (t) => {
   const h = withApi(t);
-  const body = { action: 'signup', v: 2, course: 'claude-code', name: 'Twice', email: 'twice@example.com', passcode: 'passcode-123' };
+  const body = { action: 'signup', v: 2, course: 'claude-code', name: 'Twice', email: 'twice@example.com', passcode: 'river-otter-42' };
   const [a, b] = await Promise.all([h.call(body, { ip: '198.51.100.31' }), h.call(body, { ip: '198.51.100.32' })]);
   const reads = h.backend.restCalls.filter((c) => c.table === 'course_learners' && c.method === 'GET');
   const inserts = h.backend.restCalls.filter((c) => c.table === 'course_learners' && c.method === 'POST');

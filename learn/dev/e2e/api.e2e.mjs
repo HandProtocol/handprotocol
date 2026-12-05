@@ -25,9 +25,9 @@ test('sign-up, duplicate, wrong passcode, every action in every course', async (
   const s = await signup('basic', { door: undefined }, ip);
   const tok = s.token;
   assert.ok(tok);
-  const dup = await api({ action: 'signup', v: 2, course: 'claude-code', name: 'Dup', email: email('basic'), passcode: 'passcode-123' }, { ip });
+  const dup = await api({ action: 'signup', v: 2, course: 'claude-code', name: 'Dup', email: email('basic'), passcode: 'river-otter-42' }, { ip });
   assert.equal(dup.status, 409);
-  const dupCase = await api({ action: 'signup', v: 2, course: 'claude-code', name: 'Dup', email: email('basic').toUpperCase(), passcode: 'passcode-123' }, { ip });
+  const dupCase = await api({ action: 'signup', v: 2, course: 'claude-code', name: 'Dup', email: email('basic').toUpperCase(), passcode: 'river-otter-42' }, { ip });
   assert.equal(dupCase.status, 409, 'same email in capitals is the same account');
   const wrong = await api({ action: 'login', v: 2, email: email('basic'), passcode: 'nope-nope' }, { ip });
   assert.equal(wrong.status, 401);
@@ -106,11 +106,11 @@ test('sign-in limits: 8 wrong per email per network, wrong ones only per email, 
     const r = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'wrong-one' }, { ip: net });
     assert.equal(r.status, 401, `try ${i}`);
   }
-  const ninth = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'passcode-123' }, { ip: net });
+  const ninth = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'river-otter-42' }, { ip: net });
   assert.equal(ninth.status, 429, 'the 9th try from that network is refused even with the right passcode');
   assert.equal(ninth.headers.get('retry-after'), '900');
   // The stranger ran out on their own network; the learner on theirs gets in.
-  const own = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'passcode-123' }, { ip: freshIp() });
+  const own = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'river-otter-42' }, { ip: freshIp() });
   assert.equal(own.status, 200, own.text);
   // A stranger on five networks: 40 wrong in the hour. The right passcode
   // from the learner's own network still signs in, and takes nothing.
@@ -125,7 +125,7 @@ test('sign-in limits: 8 wrong per email per network, wrong ones only per email, 
   assert.equal(sql("select count(*) from command.rate_hits where bucket='learn:login:wrong'"), '40');
   const mine = freshIp();
   for (let i = 0; i < 3; i++) {
-    const r = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'passcode-123' }, { ip: mine });
+    const r = await api({ action: 'login', v: 2, email: email('limits'), passcode: 'river-otter-42' }, { ip: mine });
     assert.equal(r.status, 200, 'the learner signs in while her email is under attack');
   }
   assert.equal(sql("select count(*) from command.rate_hits where bucket='learn:login:wrong'"), '40', 'a right passcode is never counted');
@@ -321,12 +321,12 @@ test('PostgREST down: limits fail the way the code says', async () => {
   stack('rest-stop');
   try {
     // Sign-in, sign-up and coach fail closed: no counter, no tries.
-    const login = await api({ action: 'login', v: 2, email: email('down'), passcode: 'passcode-123' }, { ip: freshIp() });
+    const login = await api({ action: 'login', v: 2, email: email('down'), passcode: 'river-otter-42' }, { ip: freshIp() });
     assert.equal(login.status, 503, 'login limiter fails closed');
     assert.equal(login.json.error, 'Please try again in a minute.');
     const coach = await api({ action: 'coach', v: 2, password: ENV.COACH_PASSWORD }, { ip: freshIp() });
     assert.equal(coach.status, 503, 'coach limiter fails closed');
-    const signupDown = await api({ action: 'signup', v: 2, course: 'claude-code', name: 'X', email: email('down2'), passcode: 'passcode-123' }, { ip: freshIp() });
+    const signupDown = await api({ action: 'signup', v: 2, course: 'claude-code', name: 'X', email: email('down2'), passcode: 'river-otter-42' }, { ip: freshIp() });
     assert.equal(signupDown.status, 503, 'sign-up limiter fails closed');
     const m = await mcp(link.json.token, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
     assert.equal(m.status, 503, 'mcp limiter fails closed');
@@ -342,7 +342,7 @@ test('PostgREST down: limits fail the way the code says', async () => {
 });
 
 test('two sign-ups for one email at once: one account and a 409', async () => {
-  const body = { action: 'signup', v: 2, course: 'claude-code', name: 'Race', email: email('race'), passcode: 'passcode-123' };
+  const body = { action: 'signup', v: 2, course: 'claude-code', name: 'Race', email: email('race'), passcode: 'river-otter-42' };
   const rs = await Promise.all([1, 2, 3].map(() => api(body, { ip: freshIp() })));
   assert.deepEqual(rs.map((r) => r.status).sort(), [200, 409, 409]);
   assert.equal(sql(`select count(*) from command.course_learners where email='${email('race')}'`), '1');
@@ -455,7 +455,7 @@ test('explicit revokes: anon and authenticated are refused on every course table
 test('sessions: two devices, sign out everywhere, old token shapes, expiry', async () => {
   const s = await signup('sess');
   const dev1 = s.token;
-  const dev2 = (await api({ action: 'login', v: 2, email: email('sess'), passcode: 'passcode-123' }, { ip: freshIp() })).json.token;
+  const dev2 = (await api({ action: 'login', v: 2, email: email('sess'), passcode: 'river-otter-42' }, { ip: freshIp() })).json.token;
   const old = forgeSession(`${s.learner.id}.${Math.floor(Date.now() / 1000) + 3600}`); // before session versions
   assert.equal((await meOf(dev1)).status, 200);
   const renewed = await meOf(dev2);
@@ -476,7 +476,7 @@ test('sessions: two devices, sign out everywhere, old token shapes, expiry', asy
   }
   // Writes with a dead token are a clean 401 too.
   assert.equal((await api({ action: 'progress', v: 2, course: 'claude-code', lesson: 'setup', status: 'in_progress', token: dev1 })).status, 401);
-  const back = await api({ action: 'login', v: 2, email: email('sess'), passcode: 'passcode-123' }, { ip: freshIp() });
+  const back = await api({ action: 'login', v: 2, email: email('sess'), passcode: 'river-otter-42' }, { ip: freshIp() });
   assert.equal(back.status, 200);
   assert.equal((await meOf(back.json.token)).status, 200, 'signing in again works');
   // A forged future version, an expired token, a junk version: 401, never 500.
@@ -566,7 +566,7 @@ function rawPost(pathName, { headers = {}, body = '' } = {}) {
 test('JSON only and Origin checks over real HTTP (cross-site form, curl, our pages, a deploy preview, localhost)', async () => {
   const P = '/.netlify/functions/learn-api';
   const host = new URL(BASE).host;
-  const body = (tag) => JSON.stringify({ action: 'signup', v: 2, course: 'claude-code', name: 'Origin', email: email(tag), passcode: 'passcode-123' });
+  const body = (tag) => JSON.stringify({ action: 'signup', v: 2, course: 'claude-code', name: 'Origin', email: email(tag), passcode: 'river-otter-42' });
   const count = (tag) => sql(`select count(*) from command.course_learners where email='${email(tag)}'`);
   // A hostile page's plain form post (urlencoded) and its text/plain trick (a JSON body without a preflight).
   let r = await rawPost(P, { headers: { 'Content-Type': 'application/x-www-form-urlencoded', Origin: 'https://evil.example.com', Host: host }, body: `action=signup&email=${email('o-form')}` });
@@ -616,7 +616,7 @@ test('equal timing: unknown email and wrong passcode (20 each, real scrypt)', as
   const wrong = [];
   const time = async (b) => { const t0 = performance.now(); const r = await api(b, { ip: freshIp() }); assert.equal(r.status, 401); return performance.now() - t0; };
   for (let i = 0; i < 20; i++) {
-    unknown.push(await time({ action: 'login', v: 2, email: email(`ghost-${i}`), passcode: 'passcode-123' }));
+    unknown.push(await time({ action: 'login', v: 2, email: email(`ghost-${i}`), passcode: 'river-otter-42' }));
     wrong.push(await time({ action: 'login', v: 2, email: email('timing'), passcode: `wrong-${i}-x` }));
   }
   const med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
@@ -628,10 +628,12 @@ test('equal timing: unknown email and wrong passcode (20 each, real scrypt)', as
 
 test('weak passcodes are refused with a message a learner can act on', async () => {
   const try1 = (pass, tag) => api({ action: 'signup', v: 2, course: 'claude-code', name: 'Weak', email: email(tag), passcode: pass }, { ip: freshIp() });
-  for (const [pass, tag] of [['123456', 'w1'], ['PASSWORD', 'w2'], ['zzzzzzz', 'w3'], ['qwerty123', 'w4']]) {
+  const weak = [['123456', 'w1'], ['PASSWORD', 'w2'], ['zzzzzzz', 'w3'], ['qwerty123', 'w4'], ['password123', 'w7'],
+    ['football', 'w8'], ['abcd1234', 'w9'], ['asdf1234', 'w10'], ['weak2024', 'weak']];
+  for (const [pass, tag] of weak) {
     const r = await try1(pass, tag);
     assert.equal(r.status, 400, pass);
-    assert.equal(r.json.error, 'That passcode is one of the first ones people guess. Pick another.', pass);
+    assert.match(r.json.error, /^That passcode is easy to guess\. Avoid a common word or name with numbers added, keyboard or counting runs like qwerty or 1234, and your own name or email\./, pass);
   }
   const short = await try1('abc12', 'w5');
   assert.equal(short.json.error, 'Pick a passcode of at least 6 characters.');
@@ -748,7 +750,7 @@ test('agent tokens: sign out everywhere disconnects them; 90 days unused ends on
   assert.equal(out.status, 200);
   assert.equal(out.json.agents_disconnected, 1);
   assert.equal((await status()).status, 401, 'the agent token ends with the sessions');
-  const s2 = await api({ action: 'login', v: 2, email: email('agent-end'), passcode: 'passcode-123' });
+  const s2 = await api({ action: 'login', v: 2, email: email('agent-end'), passcode: 'river-otter-42' });
   const link2 = await api({ action: 'agent_link', v: 2, token: s2.json.token });
   assert.equal((await call(link2.json.token)).status, 200);
   sql(`update command.course_agent_tokens set last_used_at = now() - interval '91 days' where learner_id='${s.learner.id}' and revoked_at is null`);

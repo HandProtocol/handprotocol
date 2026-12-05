@@ -39,7 +39,7 @@ async function main() {
   }
   // A learner with legacy progress, made on the pre-switch server (the stack's own).
   const mail = email('switch-legacy');
-  const pre = await api({ action: 'signup', name: 'Legacy Learner', email: mail, passcode: 'passcode-123', mode: 'solo' }, { ip: freshIp() });
+  const pre = await api({ action: 'signup', name: 'Legacy Learner', email: mail, passcode: 'river-otter-42', mode: 'solo' }, { ip: freshIp() });
   check(pre.status === 200, `legacy sign-up on the old server: ${pre.status}`);
   for (const lesson of ['00-welcome', '01-what-is-claude-code', '02-set-up', '03-first-conversation']) {
     await api({ action: 'progress', lesson, status: 'complete', checkpoint: { quiz: {}, tasks_done: 4 }, token: pre.json.token });
@@ -78,7 +78,7 @@ async function main() {
   check(/\/learn\/(claude-code\/)?$/.test(page.url()), `/learn/ after the switch: ${page.url().replace(BASE, '')}`);
   await page.click('[data-auth-tab="login"]');
   await page.fill('[data-login-form] input[type=email]', mail);
-  await page.fill('[data-login-form] input[type=password]', 'passcode-123');
+  await page.fill('[data-login-form] input[type=password]', 'river-otter-42');
   await page.click('[data-login-form] button[type=submit]');
   await page.waitForFunction(() => !!(JSON.parse(localStorage.getItem('hand_learn_v2') || '{}').token), null, { timeout: 10000 });
   await page.waitForLoadState('networkidle');
