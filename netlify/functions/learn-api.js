@@ -11,6 +11,10 @@
 // without `v` also gets today's response shape (rows of that one course, no
 // course_key, no enrollments); the current client sends v: 2.
 //
+// A retired course (replaced by another, see learn/lib/switch.mjs): a body
+// naming it, or naming no course, is about the course that replaced it, and
+// its old lesson keys are translated (translateLegacy).
+//
 // Env vars (Netlify dashboard → Site settings → Environment):
 //   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY        — required, storage
 //   LEARN_SESSION_SECRET                           — optional; falls back to a
@@ -32,9 +36,18 @@ const core = require('../../learn/lib/core.js');
 // the source of the /learn/<key>/ pages); esbuild inlines the JSON.
 const registry = require('../../learn/courses.json');
 
-// key -> { key, slug, title, short, lessons: { <module key>: title }, final, doors: { <door key>: label } }
+// A retired course (status retired) has been replaced by the course whose
+// legacy.course names it: retired key -> replacing course key.
+const RETIRED = new Map(
+  registry.courses
+    .filter((c) => c.status === 'retired')
+    .map((c) => [c.key, (registry.courses.find((n) => n.legacy && n.legacy.course === c.key) || {}).key])
+);
+
+// key -> { key, slug, title, short, lessons: { <module key>: title }, final, doors: { <door key>: label },
+//          legacy: the registry legacy block or null, sources: { <module>: old lessons folded into it } }
 const COURSES = new Map(
-  registry.courses.map((c) => [
+  registry.courses.filter((c) => c.status !== 'retired').map((c) => [
     c.key,
     {
       key: c.key,
@@ -45,6 +58,8 @@ const COURSES = new Map(
       final: c.final,
       doors: Object.fromEntries((c.doors || []).map((d) => [d.key, d.label])),
       baseline: c.baseline === true,
+      legacy: c.legacy || null,
+      sources: core.legacySourceCounts(c.legacy),
     },
   ])
 );
@@ -59,14 +74,55 @@ function courseHomeUrl(course) {
 
 // The course a request is about. A missing course is an old tab (the legacy
 // default); anything else must be a registry key. Returns null when unknown.
+// A retired course key means the course that replaced it.
 function resolveCourse(body) {
   if (body.course === undefined || body.course === null) return LEGACY_COURSE;
-  return typeof body.course === 'string' ? COURSES.get(body.course) || null : null;
+  if (typeof body.course !== 'string') return null;
+  return COURSES.get(RETIRED.get(body.course) || body.course) || null;
+}
+
+// A tab still running the client from before a switch: it sends no course,
+// or names the retired course, and speaks in the old course's lesson keys.
+// Returns the old course key when the request is one, else null.
+function legacyTabOf(body, course) {
+  const L = course.legacy;
+  if (!L || !RETIRED.has(L.course)) return null;
+  const old = body.course === undefined || body.course === null || body.course === L.course;
+  return old ? L.course : null;
+}
+
+// The request as the replacing course reads it: the old lesson key (and a
+// pin's section, when it moved) becomes the module it folds into. A complete
+// counts only when that module has this one old lesson; otherwise it is
+// held: saved as in progress (or left stuck or skipped), marked with the old key. Old quiz answers are not
+// carried (the questions changed). Returns { body, oldLesson, held }; held
+// is true when a complete was saved as in progress.
+function translateLegacy(body, course) {
+  const L = course.legacy;
+  const lesson = typeof body.lesson === 'string' ? body.lesson : '';
+  if (!Object.prototype.hasOwnProperty.call(L.lessons, lesson)) return { body, oldLesson: null, held: false };
+  const out = { ...body };
+  const anchors = L.anchors || {};
+  const anchor = typeof body.anchor === 'string' ? body.anchor : '';
+  out.lesson = (body.action === 'pin' || body.action === 'unpin') && Object.prototype.hasOwnProperty.call(anchors, anchor)
+    ? anchors[anchor]
+    : L.lessons[lesson];
+  let held = false;
+  if (body.action === 'progress') {
+    delete out.checkpoint;
+    // Held: no status is sent, so a new row starts in progress and a stuck
+    // or skipped module keeps its flag.
+    if (body.status === 'complete' && course.sources[out.lesson] !== 1) {
+      delete out.status;
+      held = true;
+    }
+  }
+  return { body: out, oldLesson: lesson, held };
 }
 
 // Coach payload and a summary for the coach view's course switcher.
 function courseSummaries() {
-  return registry.courses.map((c) => ({
+  return registry.courses.filter((c) => c.status !== 'retired').map((c) => ({
     key: c.key,
     title: c.title,
     short: c.short,
@@ -261,6 +317,10 @@ function publicLearner(row) {
 // course_key) plus their enrollments; older callers get the one course they
 // asked about, in exactly the shape the old client reads.
 async function loadState(learnerId, ctx) {
+  // An old tab after a switch: none of its lesson keys exist any more, so it
+  // gets no rows (its client then shows nothing done rather than wrong keys)
+  // and a field it does not read, naming where the learner's progress went.
+  if (!ctx.v2 && ctx.legacyTab) return { progress: [], pins: [], course_moved: ctx.course.key };
   if (!ctx.v2) {
     const [progress, pins] = await Promise.all([
       sb(
@@ -552,6 +612,11 @@ async function actionProgress(learner, body, ctx) {
     if (!merged.ok) return json(400, { error: 'Checkpoint data is too large.' });
     checkpoint = merged.checkpoint;
   }
+  // An old tab's complete that did not count (see translateLegacy): say
+  // which old lesson it was, so a coach can see it.
+  if (ctx.held && status !== 'complete') {
+    checkpoint = { ...(checkpoint || (prev && prev.checkpoint) || {}), legacy_tab: ctx.oldLesson };
+  }
 
   const row = {
     learner_id: learner.id,
@@ -829,7 +894,8 @@ exports.handler = async (event) => {
   const ip = clientIp(event);
   const course = resolveCourse(body);
   if (!course) return json(400, { error: 'Unknown course.' });
-  const ctx = { course, v2: Number(body.v) >= 2 };
+  const ctx = { course, v2: Number(body.v) >= 2, legacyTab: legacyTabOf(body, course), oldLesson: null, held: false };
+  if (ctx.legacyTab) ({ body, oldLesson: ctx.oldLesson, held: ctx.held } = translateLegacy(body, course));
 
   try {
     if (action === 'signup') return await actionSignup(body, ip, ctx);
