@@ -1,0 +1,465 @@
+      <p style="font-size:1.0625rem">
+        Practice is over. From here to the end of this module you're building
+        <strong>your</strong> thing, something you'd want to exist even if this course
+        didn't. That caring is fuel. The path: plan, a quick prototype you can look at, a
+        list of checks you wrote, (only if the app needs it) a database and sign-in,
+        build and improve, then put it online.
+      </p>
+
+      <p>Prefer to watch first? This module follows the "Building the app" chapter of AI LABS' Claude Code tutorial: <a href="https://www.youtube.com/watch?v=Cm-aOd5qSyY&amp;t=852s" rel="noopener" target="_blank">watch from 14:12</a>. It builds a different app, but the order of steps is the same.</p>
+
+      <section data-pin id="pick-project">
+        <h2>Step 1 · Pick your project</h2>
+        <p>
+          Three proven tracks, or bring your own idea. The one rule for this course: keep
+          it a <strong>website-shaped project</strong> (pages people look at and click
+          around). That keeps "put it online" to one drag-and-drop. Accounts and a
+          database are possible, and there's an optional section for them below, but
+          they add work.
+        </p>
+        <h3>Track A · A page for you</h3>
+        <p>A personal site: who you are, what you make or do, how to reach you. The
+        classic first project because you already know everything about the subject.</p>
+        <h3>Track B · A page for someone you love</h3>
+        <p>Your cousin's food truck, your friend's braiding studio, your neighborhood
+        group. Menu or services, hours, location, photos, a "message us" link. Warning:
+        this one tends to make someone cry (the good kind) when you share it.</p>
+        <h3>Track C · A tiny useful tool</h3>
+        <p>A little machine that solves one small real problem: a tip splitter, a
+        camping packing list, a "which chore is whose" wheel, a countdown to a date you
+        care about. Slightly more ambitious. The app <em>does</em> something.</p>
+        <div class="callout">
+          <span class="callout__label">Choosing paralysis?</span>
+          <p>Take Track A. You can build B and C after the course. The skills transfer
+          completely. Don't spend three days choosing; spend twenty minutes building and
+          you'll know more about what you want than any amount of deliberating.</p>
+        </div>
+      </section>
+
+      <section data-pin id="new-folder">
+        <h2>Give it a home</h2>
+        <p>
+          One project, one folder, remember? Make a fresh folder on your Desktop named
+          after your project, lowercase-with-dashes: <code>rosas-tacos</code>,
+          <code>my-site</code>, <code>trip-splitter</code>. In Claude Code, start a
+          <strong>new session</strong> (the + in the sidebar) and open your new folder.
+          Your practice folder retires with honor.
+        </p>
+      </section>
+
+      <section data-pin id="write-brief">
+        <h2>Step 2 · The plan file, with Claude interviewing you</h2>
+        <p>
+          Professionals never build from a blank stare. They build from a
+          <strong>plan file</strong>: one page saying who it's for, what it must do, and
+          how it should feel. You don't have to write it. You answer questions; Claude
+          writes it. Copy this in:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>I'm a beginner building my first real website with you, and I want to start with a proper brief. Interview me one question at a time (5 to 7 questions total) about: who it's for, what it needs to show or do, the 3 or 4 sections it should have, and the mood and style (I might name sites or brands whose look I like). Then write the finished brief to a file called BRIEF.md. Keep it under one page and in plain language.</pre>
+        </div>
+        <p>
+          Answer honestly and briefly. Bullet points are fine. When it's done, Claude will
+          ask permission to create <code>BRIEF.md</code>. Read it before you approve:
+          <strong>this is your project's north star</strong>, and it's the first document
+          you ever specified. If a line is wrong, say so ("actually, the hours section
+          matters more than the gallery") and let it revise.
+        </p>
+        <p><strong>Done when</strong> <code>BRIEF.md</code> says what you want, in words you'd recognise as yours.</p>
+      </section>
+
+      <section data-pin id="scaffold">
+        <h2>Step 3 · A quick prototype, planned first</h2>
+        <p>
+          Next, a rough version you can <em>look at</em>. A whole site is a big change, and
+          you know what we do with big changes: plan mode first. Copy this in:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>/plan Read BRIEF.md and propose how you'd build a quick prototype of this site. Requirements: plain HTML/CSS/JavaScript files only (no frameworks, no build tools), it must work by just opening index.html in a browser, it must look good on a phone, and use placeholder text and images anywhere I haven't given you real content. Tell me what files you'll create and what each section will contain.</pre>
+        </div>
+        <p>
+          Read the plan like a client, because you are one. Does it match your brief?
+          Anything missing or extra? Push back freely: "skip the testimonials section,
+          add a map instead." When the plan looks right, approve it and review the changes
+          as they come.
+        </p>
+        <div class="callout callout--teal">
+          <span class="callout__label">Why "no frameworks"?</span>
+          <p>Those requirements keep your project simple: files you can open directly,
+          host anywhere free, and understand with Claude's help. When you outgrow them,
+          that's a great problem for after graduation.</p>
+        </div>
+      </section>
+
+      <section data-pin id="first-look">
+        <h2>First look</h2>
+        <p>
+          When Claude finishes, open your project folder and double-click
+          <code>index.html</code>. There it is: the first look at your actual thing. Parts
+          will be wrong. Placeholder photos will be goofy. The color might be off.
+          <strong>Perfect.</strong> Wrong-but-existing is infinitely ahead of
+          perfect-but-imaginary, and the rest of this module closes the gap.
+        </p>
+        <p>One small ritual before moving on, the session note habit from the Context module:</p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Create NOTES.md: summarize what we built today, and list the top 5 things I said I wanted (from BRIEF.md) that aren't in the prototype yet. Under 20 lines.</pre>
+        </div>
+      </section>
+
+      <section data-pin id="acceptance-list">
+        <h2>Step 4 · Write your acceptance list</h2>
+        <p>
+          Claude says "done" when the work <em>looks</em> done. If it has nothing to check
+          against, "looks done" is all it has. So before the full build, write down what
+          "done" means, in plain sentences, each one something you can answer yes or no
+          to. This is your <strong>acceptance list</strong>.
+        </p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th>Vague</th><th>Checkable</th></tr>
+          <tr><td>"Works on phones"</td><td>"At phone width, nothing is cut off and every button is easy to tap"</td></tr>
+          <tr><td>"Has my info"</td><td>"My real phone number and hours appear, and the number is a tap-to-call link"</td></tr>
+          <tr><td>"Looks finished"</td><td>"No placeholder text or placeholder photos are left anywhere"</td></tr>
+          <tr><td>"Links work"</td><td>"Every menu item scrolls to the right section"</td></tr>
+        </table>
+        </div>
+        <p>
+          Write five to eight lines yourself, then ask Claude to tidy them and keep them in a file:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code, after adding your own lines</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Create ACCEPTANCE.md from my list below. Turn each line into a yes-or-no check, numbered, and add one line saying how you would verify it (for example "open at phone width and look"). Don't add checks I didn't ask for.
+
+My list:
+1. ...
+2. ...</pre>
+        </div>
+        <p>
+          Later, ask Claude to run every check and <strong>show its evidence</strong>: what
+          it looked at and what it saw. "All checks pass" on its own tells you very little.
+        </p>
+        <p><strong>Done when</strong> <code>ACCEPTANCE.md</code> exists and each line is something you could answer yes or no.</p>
+      </section>
+
+      <section data-pin id="database-and-sign-in">
+        <h2>Optional · When your app needs to remember things</h2>
+        <p>
+          <strong>Skip this section for Tracks A and B.</strong> A page that only shows
+          information needs no database. But if your app has to <em>remember</em> things
+          between visits (a to-do list that saves, a signup list, "log in to see your
+          stuff"), it needs two extras:
+        </p>
+        <ul>
+          <li>A <strong>database</strong>: a safe place on the internet where your app's
+            information is stored, so it survives closing the browser.</li>
+          <li><strong>Sign-in</strong>: a way for people to prove who they are, so each
+            person sees only their own information.</li>
+        </ul>
+        <p>
+          You do not build these from scratch. Hosted services such as Supabase provide
+          both, and Claude can wire your app to one. Use plan mode, and ask for the plan
+          in plain English:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>/plan My app needs to save data and let people sign in. Propose the simplest setup using a hosted database service. Explain in plain English what information would be stored, who could see it, and which steps I must do myself in a browser (like creating an account). Don't write any code yet.</pre>
+        </div>
+        <div class="callout callout--rose">
+          <span class="callout__label">Keys are secrets</span>
+          <p>A database gives you secret keys. <strong>Never paste a secret key into the
+          chat or into a file that gets published.</strong> Ask Claude where it should
+          be stored safely, and have a guide look over the plan first. Real people's
+          information is involved once strangers sign in. If you're unsure, ask for help
+          with the "I'm stuck" button before going further.</p>
+        </div>
+        <!-- VERIFY: confirm the named database service still has a no-cost starter plan and that its sign-up flow matches the plan Claude produces; no plan details are quoted here on purpose. -->
+      </section>
+
+      <section data-pin id="the-loop">
+        <h2>Step 5 · Build and improve: the loop</h2>
+        <p>Everything from here is one loop, run many times:</p>
+        <ol>
+          <li><strong>Look</strong> at your app in the browser.</li>
+          <li><strong>Describe</strong> one change: specific, one thing at a time.</li>
+          <li><strong>Let Claude work.</strong> Review, approve.</li>
+          <li><strong>Refresh and check</strong> against your acceptance list. Then back to 1.</li>
+        </ol>
+        <p>
+          Open <code>NOTES.md</code>, your top-5 missing things. That's today's menu. Work
+          down it one loop at a time, and add new wishes as you spot them (ask Claude to
+          keep NOTES.md updated as you go).
+        </p>
+        <div class="callout callout--teal">
+          <span class="callout__label">Desktop superpower</span>
+          <p>The desktop app can show your running page inside a <strong>Browser
+          pane</strong>, and Claude can look at it too. Try: "Open the site in the
+          browser pane and tell me what looks off." Now you're two sets of eyes on the
+          same screen.</p>
+        </div>
+        <!-- VERIFY: that a plain index.html (no dev server) opens in the desktop Browser pane. The docs say the pane shows your app when a dev server runs; the lesson says to ask Claude to open it and to fall back to double-clicking the file. -->
+      </section>
+
+      <section data-pin id="content-pass">
+        <h2>Pass 1 · Real content</h2>
+        <p>
+          Placeholder text is where first projects go to die, so replace it early. Real
+          words, real hours, real menu, your actual story. Content prompts that work:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code, then edit the details</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Replace the placeholder text in the About section with this (tidy up my grammar but keep my voice): ___paste your rough words here___</pre>
+        </div>
+        <p>
+          For photos: drop image files into your project folder (make a subfolder called
+          <code>images</code>), then tell Claude: "I added images/tacos1.jpg and
+          images/truck.jpg. Use them in the gallery." You can also paste screenshots
+          into the prompt box when you want Claude to <em>see</em> something.
+        </p>
+      </section>
+
+      <section data-pin id="style-pass">
+        <h2>Pass 2 · Make it feel right</h2>
+        <p>
+          You don't need design vocabulary. You need references and mood words. Claude
+          translates:
+        </p>
+        <ul>
+          <li>"Warmer and friendlier, like a neighborhood coffee shop, not a bank."</li>
+          <li>"I love how stripe.com feels: calm, lots of white space. Move mine that direction."</li>
+          <li>"The headline font feels stiff. Show me two friendlier options."</li>
+          <li>"Everything's cramped. Give the sections more room to breathe."</li>
+        </ul>
+        <p>
+          Ask for <strong>options</strong> when you're unsure: "show me this section two
+          ways" costs nothing and teaches you your own taste fast.
+        </p>
+      </section>
+
+      <section data-pin id="phone-pass">
+        <h2>Pass 3 · The phone check</h2>
+        <p>
+          Most of your visitors will be on phones. Two ways to check without owning a
+          device lab:
+        </p>
+        <div class="prompt-card">
+          <div class="prompt-card__bar">
+            <span class="prompt-card__label">Copy into Claude Code</span>
+            <button class="prompt-card__copy" type="button">Copy</button>
+          </div>
+          <pre>Check the whole site at phone size: is anything cut off, cramped, overlapping, or too small to tap? Fix what you find and give me a short list of what changed.</pre>
+        </div>
+        <p>
+          And the honest test: open the site on <em>your</em> phone. (Once it's online in
+          the last steps below, you can open the real link anywhere.)
+        </p>
+        <p>
+          If you wrote the <code>check-my-page</code> skill in the Skills module, now is
+          the moment to run it: <code>/check-my-page</code>.
+        </p>
+      </section>
+
+      <section data-pin id="when-broken">
+        <h2>When something breaks: the debugging script</h2>
+        <p>
+          Something <em>will</em> break. That is not a sign you're failing. It's a sign
+          you're building. The skill is reporting it well. Claude can't see your screen
+          unless you show it, so "it doesn't work" gives it nothing. Use this three-line
+          script every time:
+        </p>
+        <div class="callout">
+          <span class="callout__label">The magic three lines</span>
+          <p>
+            1 · What I did: <em>"I clicked the Menu button on my phone-sized window."</em><br>
+            2 · What I expected: <em>"The list of links should drop down."</em><br>
+            3 · What happened instead: <em>"Nothing happened at all."</em>
+          </p>
+        </div>
+        <p>Level it up further:</p>
+        <ul>
+          <li><strong>Paste a screenshot</strong> of the broken thing straight into the
+            prompt box. A picture is worth a thousand descriptions.</li>
+          <li><strong>Copy any error text</strong> word for word, no matter how unreadable
+            it looks to you. It's usually a map for Claude.</li>
+          <li><strong>Let Claude investigate:</strong> "look at the page yourself in the
+            browser pane and figure out why the button does nothing."</li>
+        </ul>
+        <p>
+          If two rounds of fixing haven't fixed it, don't try a third in the same
+          conversation. Type <code>/clear</code>, then in the fresh session re-describe the bug
+          with the three-line script. And if <em>that</em> fails, that's precisely what the
+          <strong>I'm stuck</strong> button is for. No heroics required.
+        </p>
+      </section>
+
+      <section data-pin id="show-someone">
+        <h2>Show a human</h2>
+        <p>
+          Before you go online, show your app to one person, over a shoulder or as a
+          screenshot. Watch where they get confused; ask what they'd tap first. You'll
+          get your next three NOTES.md items instantly. (If you're in guided mode, your
+          HAND guide is an excellent victim.) Then ask Claude to run through
+          <code>ACCEPTANCE.md</code> and show you its evidence for each line.
+        </p>
+      </section>
+
+      <section data-pin id="what-deploying-is">
+        <h2>Step 6 · What "deploying" actually means</h2>
+        <p>
+          Right now your app lives only on your computer. When your laptop sleeps, your
+          app is unreachable. <strong>Deploying</strong> just means copying your files to
+          a computer that's always on and connected (a <em>server</em>), which hands them
+          to anyone who visits your address.
+        </p>
+        <p>
+          For website-shaped projects like yours, companies host this for free, because
+          sites like yours cost them very little to serve. We'll use Netlify, the same
+          host handprotocol.org runs on. (If your app uses a database, your guide will
+          help with the extra steps.)
+        </p>
+      </section>
+
+      <section data-pin id="netlify-account">
+        <h2>Make a free Netlify account</h2>
+        <ol>
+          <li>Go to <a href="https://app.netlify.com/signup" target="_blank" rel="noopener">app.netlify.com/signup</a>.</li>
+          <li>Sign up with your email.</li>
+          <li>If it asks onboarding questions, pick whatever's closest to "personal
+            project." It doesn't matter.</li>
+        </ol>
+        <div class="callout">
+          <span class="callout__label">Why account first?</span>
+          <p>You can technically drag-and-drop without an account, but anonymous sites
+          get locked behind a password until claimed. Making the account first skips
+          that headache entirely.</p>
+        </div>
+      </section>
+
+      <section data-pin id="the-drop">
+        <h2>The drop</h2>
+        <p>This is the part people don't believe until they do it:</p>
+        <ol>
+          <li>Go to <a href="https://app.netlify.com/drop" target="_blank" rel="noopener">app.netlify.com/drop</a> (signed in).</li>
+          <li>Open your Desktop so you can see your project folder.</li>
+          <li><strong>Drag the whole project folder onto the drop zone</strong> in the browser.</li>
+          <li>Wait about fifteen seconds.</li>
+        </ol>
+        <p>
+          That's it. Netlify gives you a live URL (something like
+          <code>wonderful-otter-123abc.netlify.app</code>). <strong>Your app is on the
+          internet.</strong> Open the link on your phone right now. Different device,
+          different network, same app. That's the real web, and you're on it.
+        </p>
+        <p>
+          You can rename the ugly random address: in Netlify, open your site, then
+          <strong>Site configuration</strong>, then <strong>Change site name</strong>, and
+          pick something like <code>rosas-tacos.netlify.app</code>.
+        </p>
+        <p><strong>Done when</strong> you've opened your live link on your phone.</p>
+        <!-- VERIFY: Netlify's drop page address and the "Site configuration, Change site name" labels are carried over from today's lesson; confirm they still match Netlify's current screens. Not a Claude Code docs claim. -->
+      </section>
+
+      <section data-pin id="updating">
+        <h2>Updating your live site</h2>
+        <p>
+          Your site is a <em>copy</em> of your files. Editing with Claude doesn't change
+          the live version until you deploy again. The update loop:
+        </p>
+        <ol>
+          <li>Make changes with Claude, check them locally (the loop you know).</li>
+          <li>In Netlify: open your site, go to the <strong>Deploys</strong> tab, and drag
+            your project folder onto it again.</li>
+        </ol>
+        <p>
+          Yes, professionals automate this (Claude can help you set that up after
+          graduation: ask it about "connecting a GitHub repo to Netlify"). Drag-and-drop
+          is honest work and it's plenty for now.
+        </p>
+      </section>
+
+      <section data-pin id="domains">
+        <h2>A word on custom domains</h2>
+        <p>
+          Want <code>rosastacos.com</code> instead of <code>.netlify.app</code>? That's a
+          <strong>domain</strong>, the one part of this that costs money (a yearly fee
+          that varies by name). It's optional, it can wait, and when you're ready, Claude
+          can walk you through buying one and connecting it to Netlify. Don't let a
+          domain block your launch today.
+        </p>
+      </section>
+
+      <section data-pin id="share-it">
+        <h2>Share it (non-optional)</h2>
+        <p>
+          Send the link to one person who will be happy for you. If you built Track B,
+          send it to the person it's for, and maybe have a camera ready. This step is in
+          the course because <em>shipping to a real audience</em> is the actual finish
+          line of building, and because you've earned a little celebration.
+        </p>
+        <blockquote class="pullquote">
+          A month ago this was "I'm not technical." Today it's a URL.
+        </blockquote>
+      </section>
+
+      <div class="checkpoint" data-checkpoint>
+        <div class="checkpoint__head">
+          <p class="eyebrow eyebrow--accent">Checkpoint</p>
+          <h2>Built and launched</h2>
+        </div>
+        <div class="checkpoint__body">
+          <div class="check-list">
+            <label><input type="checkbox"> <code>BRIEF.md</code> reflects what I want, and I used plan mode before building</label>
+            <label><input type="checkbox"> <code>ACCEPTANCE.md</code> has yes-or-no checks I wrote or approved</label>
+            <label><input type="checkbox"> I ran the improve loop at least five times and the placeholder text is gone</label>
+            <label><input type="checkbox"> I did the phone check and fixed what it found</label>
+            <label><input type="checkbox"> My app is live at a real URL, and I opened it on my phone</label>
+            <label><input type="checkbox"> I sent the link to at least one human</label>
+          </div>
+          <div class="quiz-q" data-correct="b">
+            <p class="quiz-q__text">1 · Your gallery images aren't showing. Which bug report gets it fixed fastest?</p>
+            <label><input type="radio" name="q1" value="a"> "The site is broken"</label>
+            <label><input type="radio" name="q1" value="b"> "I added 3 photos to images/ and told you to use them. I expected them in the gallery. Instead I see gray boxes with a broken-image icon. Screenshot attached."</label>
+            <label><input type="radio" name="q1" value="c"> Silently giving up and never speaking of it again</label>
+            <p class="quiz-q__why">Did / expected / instead, plus a screenshot. That's a professional bug report; most people never learn it.</p>
+          </div>
+          <div class="quiz-q" data-correct="a">
+            <p class="quiz-q__text">2 · Why write an acceptance list before the full build?</p>
+            <label><input type="radio" name="q2" value="a"> So "done" means something you can check, not just something that looks done</label>
+            <label><input type="radio" name="q2" value="b"> Because Claude refuses to start without one</label>
+            <label><input type="radio" name="q2" value="c"> To make the project longer</label>
+            <p class="quiz-q__why">With yes-or-no checks, Claude and you can both prove the work, with evidence.</p>
+          </div>
+          <div class="quiz-q" data-correct="c">
+            <p class="quiz-q__text">3 · You edited your site with Claude, but your live link still shows the old version. Why?</p>
+            <label><input type="radio" name="q3" value="a"> Netlify is broken</label>
+            <label><input type="radio" name="q3" value="b"> Claude didn't save the files</label>
+            <label><input type="radio" name="q3" value="c"> The live site is a copy of your files, so you need to deploy again</label>
+            <p class="quiz-q__why">Edit, check locally, then drag the folder onto the Deploys tab again.</p>
+          </div>
+          <div class="checkpoint__actions">
+            <button class="btn btn--primary" data-check type="button">Complete this module</button>
+            <span class="checkpoint__result"></span>
+          </div>
+          <div class="lesson-done" data-lesson-done>Module complete. You are live on the internet.</div>
+        </div>
+      </div>
