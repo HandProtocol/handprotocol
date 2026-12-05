@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setup, REPO } from './helpers/fake-backend.mjs';
 import { loadCjs } from './helpers/load-cjs.mjs';
+import { passingCheckpoint } from './helpers/final-quiz.mjs';
 
 const REAL = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8'));
 const CC = REAL.courses.find((c) => c.key === 'claude-code');
@@ -492,5 +493,59 @@ describe('item 5: migration 064 re-run', () => {
     assert.ok(guard > 0 && leave > guard && drop > leave, 'look up, leave alone, then (only otherwise) drop');
     assert.ok(block.indexOf('add constraint course_progress_status_check') > drop);
     assert.ok(block.indexOf('end $$;') > block.indexOf('add constraint course_progress_status_check'), 'the add is inside the same block');
+  });
+});
+
+describe('item 6: graduation needs the final quiz passed', () => {
+  const FINAL = CC.final;
+  const graduated = (h, id) => !!(h.backend.tables.course_enrollments.find((e) => e.learner_id === id && e.course_key === 'claude-code') || {}).graduated_at;
+
+  test('the reviewer\'s one request (final complete, nothing else) completes the module but does not graduate', async (t) => {
+    const h = withApi(t);
+    const s = await signupAt(h, '198.51.100.95');
+    const r = await h.call({ action: 'progress', v: 2, course: 'claude-code', token: s.json.token, lesson: FINAL, status: 'complete' });
+    assert.equal(r.status, 200);
+    assert.equal(r.json.progress.find((p) => p.lesson_key === FINAL).status, 'complete', 'the course never locks');
+    assert.equal(graduated(h, s.json.learner.id), false);
+    assert.equal(h.backend.telegram.filter((m) => /graduate/i.test(m.text)).length, 0);
+  });
+
+  test('wrong answers do not graduate; sending the passed quiz later does, once', async (t) => {
+    const h = withApi(t);
+    const s = await signupAt(h, '198.51.100.96');
+    const good = passingCheckpoint('claude-code', FINAL);
+    const wrong = { quiz: Object.fromEntries(Object.keys(good.quiz).map((k) => [k, good.quiz[k] === 'a' ? 'b' : 'a'])), tasks_done: 0 };
+    await h.call({ action: 'progress', v: 2, course: 'claude-code', token: s.json.token, lesson: FINAL, status: 'complete', checkpoint: wrong });
+    assert.equal(graduated(h, s.json.learner.id), false);
+    await h.call({ action: 'progress', v: 2, course: 'claude-code', token: s.json.token, lesson: FINAL, status: 'complete', checkpoint: good });
+    assert.equal(graduated(h, s.json.learner.id), true);
+    await h.call({ action: 'progress', v: 2, course: 'claude-code', token: s.json.token, lesson: FINAL, status: 'complete', checkpoint: good });
+    assert.equal(h.backend.telegram.filter((m) => /Course graduate/.test(m.text)).length, 1);
+  });
+
+  test('a passed quiz from the page, a test-out or an agent graduates', async (t) => {
+    const h = withApi(t);
+    for (const via of [undefined, 'testout', 'agent']) {
+      const s = await signupAt(h, '198.51.100.97');
+      const checkpoint = { ...passingCheckpoint('claude-code', FINAL), ...(via ? { via } : {}) };
+      await h.call({ action: 'progress', v: 2, course: 'claude-code', token: s.json.token, lesson: FINAL, status: 'complete', checkpoint });
+      assert.equal(graduated(h, s.json.learner.id), true, String(via));
+    }
+  });
+
+  test('a question for the other door may be left out; answers naming questions this content lacks (an older tab) still graduate', () => {
+    const { finalQuizPassed } = shared();
+    const la = { key: 'local-audit' };
+    const full = passingCheckpoint('local-audit', 'audit-to-action');
+    const repOnly = { quiz: { ...full.quiz } };
+    delete repOnly.quiz.q4o;
+    assert.equal(finalQuizPassed(la, 'audit-to-action', repOnly), true);
+    const missing = { quiz: { ...full.quiz } };
+    delete missing.quiz.q1;
+    assert.equal(finalQuizPassed(la, 'audit-to-action', missing), false);
+    assert.equal(finalQuizPassed(la, 'audit-to-action', { quiz: { q1: 'z', q99: 'a' } }), true, 'old content');
+    assert.equal(finalQuizPassed(la, 'audit-to-action', { manual: true }), false);
+    assert.equal(finalQuizPassed(la, 'audit-to-action', null), false);
+    assert.equal(finalQuizPassed({ key: 'no-such-course' }, 'x', null), true, 'content not built: not graded');
   });
 });

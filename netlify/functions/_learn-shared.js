@@ -17,6 +17,9 @@ const core = require('../../learn/lib/core.js');
 // Course and lesson list come from the registry (learn/courses.json, also
 // the source of the /learn/<key>/ pages); esbuild inlines the JSON.
 const registry = require('../../learn/courses.json');
+// Lesson content (quiz answers included) as learn/build.mjs writes it; only
+// finalQuizPassed reads it here.
+const lessonsData = require('./_learn-lessons.json');
 
 // A retired course (status retired) has been replaced by the course whose
 // legacy.course names it: retired key -> replacing course key.
@@ -1251,6 +1254,30 @@ async function graduate(learner, course, lesson) {
   });
 }
 
+// Whether the final module's saved checkpoint shows its quiz passed, graded
+// here against the lesson content, so a status flag alone never graduates.
+// Every client that completes a module with a checkpoint sends its answers
+// (quiz). A question for one door only may be left unanswered. Answers that
+// name a question this content does not have come from a tab built before
+// the quiz changed: those are taken as passed, as before, so an old tab still
+// graduates (and actionProgress does not grade an old tab of a retired
+// course at all). A course or module missing from the content is not graded.
+function finalQuizPassed(course, lesson, checkpoint) {
+  const c = lessonsData && lessonsData.courses && lessonsData.courses[course.key];
+  const mod = c && Array.isArray(c.modules) ? c.modules.find((m) => m.key === lesson) : null;
+  if (!mod) return true;
+  const quiz = checkpoint && checkpoint.quiz;
+  if (!quiz || typeof quiz !== 'object' || Array.isArray(quiz)) return false;
+  const questions = (mod.checkpoint && Array.isArray(mod.checkpoint.quiz)) ? mod.checkpoint.quiz : [];
+  const ids = new Set(questions.map((q) => q.id));
+  if (Object.keys(quiz).some((k) => !ids.has(k))) return true;
+  return questions.every((q) => {
+    const given = Object.prototype.hasOwnProperty.call(quiz, q.id) ? quiz[q.id] : null;
+    if (given == null || given === '') return !!q.door;
+    return String(given) === String(q.correct);
+  });
+}
+
 async function actionProgress(learner, body, ctx) {
   const overBudget = await writeBudget(learner);
   if (overBudget) return overBudget;
@@ -1304,7 +1331,6 @@ async function actionProgress(learner, body, ctx) {
       title: `📗 Course progress · ${learner.name}`,
       lines: [`Completed: ${escapeHtml(course.lessons[lesson])}`, `Course: ${escapeHtml(course.title)}`],
     });
-    if (lesson === course.final) await graduate(learner, course, lesson);
   } else {
     if (status === 'skipped' && prevStatus !== 'skipped') {
       await logEvent(learner.id, course.key, lesson, 'skipped', null);
@@ -1312,6 +1338,17 @@ async function actionProgress(learner, body, ctx) {
     if (prevStatus === 'stuck' && status !== 'stuck') {
       await logEvent(learner.id, course.key, lesson, 'unstuck', null);
     }
+  }
+
+  // Graduation needs the final module's quiz passed (finalQuizPassed), not
+  // only the status. Checked on every complete of the final module, so a
+  // learner whose first complete did not carry it graduates on a later one;
+  // graduate() does nothing the second time.
+  if (status === 'complete' && lesson === course.final) {
+    const saved = checkpoint !== undefined ? checkpoint : (prev && prev.checkpoint);
+    // An old tab of a retired course (ctx.legacyTab) sends answers to the
+    // old module's questions: not graded here, as before.
+    if (ctx.legacyTab || finalQuizPassed(course, lesson, saved)) await graduate(learner, course, lesson);
   }
 
   const state = await loadState(learner.id, ctx);
@@ -1884,7 +1921,7 @@ module.exports = {
   courseSummaries, LIMITS, PINS_MAX, STUCK_RESERVE_MIN_AGE_MIN, stuckReserveKey, writeBudget, json, clientIp, lowerHeaders, networkOf, wideNetworkOf, coarseNetworkOf, rateCount, allowedOrigins, originAllowed, crossSiteRefusal, limit, clip,
   cleanName, greetingName, weakPasscode, WEAK_PASSCODE_RULE, sendLearnEmail, env, signToken, verifyToken, verifySession, sessionCurrent, sessionFor, SESSION_DAYS, constantTimeEqual,
   sb, sbAll, publicLearner, loadState, loadProgressRow, loadEnrollment, upsertEnrollment, parseDoor, missingMigration,
-  getLearner, logEvent, touchLastSeen, graduate,
+  getLearner, logEvent, touchLastSeen, graduate, finalQuizPassed,
   actionSignup, actionLogin, actionMe, actionSignout, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
   actionEnroll, actionBaseline, actionCoach, actionCoachSignout, COACH_TOKEN_MAX_DAYS,
   missingMigrationOf, loadAchievements, AGENT_TOKEN_RE, AGENT_TOKENS_MAX_LIVE, AGENT_TOKEN_IDLE_DAYS, hashAgentToken, checkAgentToken,

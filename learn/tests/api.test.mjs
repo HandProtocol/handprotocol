@@ -4,6 +4,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, FAKE_ENV, progressRow, pingsMatching } from './helpers/fake-backend.mjs';
+import { passingCheckpoint } from './helpers/final-quiz.mjs';
 
 function withApi(t, opts) {
   const h = setup(opts);
@@ -151,7 +152,7 @@ describe('session actions', () => {
   test('final module graduates once with an alert', async (t) => {
     const h = withApi(t);
     const { token, learner } = await h.signup();
-    await h.call({ action: 'progress', lesson: '08-level-up', status: 'complete', token });
+    await h.call({ action: 'progress', lesson: '08-level-up', status: 'complete', checkpoint: passingCheckpoint('claude-code-101', '08-level-up'), token });
     assert.ok(h.backend.tables.course_learners[0].graduated_at);
     assert.equal(pingsMatching(h.backend, /Course graduate/).length, 1);
     assert.ok(h.backend.tables.course_events.some((e) => e.kind === 'graduated' && e.learner_id === learner.id));

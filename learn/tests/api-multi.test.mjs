@@ -6,6 +6,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, progressRow, pingsMatching } from './helpers/fake-backend.mjs';
+import { passingCheckpoint } from './helpers/final-quiz.mjs';
 import { fixtureRegistry, FIXTURE_COURSE } from './helpers/fixture-registry.mjs';
 import { courseHomeUrl } from '../lib/registry.mjs';
 
@@ -220,7 +221,7 @@ describe('graduation per course', () => {
   test('the legacy course writes both its enrollment and course_learners.graduated_at, once', async (t) => {
     const h = withApi(t);
     const { token, learner } = await h.signup();
-    await h.call({ action: 'progress', v: 2, lesson: '08-level-up', status: 'complete', token });
+    await h.call({ action: 'progress', v: 2, lesson: '08-level-up', status: 'complete', checkpoint: passingCheckpoint('claude-code-101', '08-level-up'), token });
     await h.call({ action: 'progress', lesson: '08-level-up', status: 'in_progress', token });
     assert.ok(enrollment(h, learner.id, LEGACY).graduated_at);
     assert.equal(h.backend.tables.course_learners[0].graduated_at, enrollment(h, learner.id, LEGACY).graduated_at);
@@ -232,7 +233,7 @@ describe('graduation per course', () => {
     const { token, learner } = await h.signup();
     const before = '2026-11-01T00:00:00.000Z';
     h.backend.tables.course_learners[0].graduated_at = before;
-    await h.call({ action: 'progress', lesson: '08-level-up', status: 'complete', token });
+    await h.call({ action: 'progress', lesson: '08-level-up', status: 'complete', checkpoint: passingCheckpoint('claude-code-101', '08-level-up'), token });
     assert.equal(enrollment(h, learner.id, LEGACY).graduated_at, before);
     assert.equal(pingsMatching(h.backend, /Course graduate/).length, 0);
   });

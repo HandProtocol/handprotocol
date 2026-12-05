@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO, setup } from './helpers/fake-backend.mjs';
+import { passingCheckpoint } from './helpers/final-quiz.mjs';
 import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
 import { buildOutputs } from '../build.mjs';
 
@@ -62,7 +63,7 @@ describe('the API accepts exactly the registry lessons', () => {
     const h = setup();
     t.after(() => h.restore());
     const { token } = await h.signup();
-    const r = await h.call({ action: 'progress', lesson: reg.courses[0].final, status: 'complete', token });
+    const r = await h.call({ action: 'progress', lesson: reg.courses[0].final, status: 'complete', checkpoint: passingCheckpoint(reg.courses[0].key, reg.courses[0].final), token });
     assert.equal(r.status, 200);
     const sent = JSON.stringify(h.backend);
     assert.match(sent, /graduated/);
