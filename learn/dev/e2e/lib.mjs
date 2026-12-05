@@ -52,8 +52,13 @@ export async function mcp(token, msg, { headers = {}, method = 'POST', ip = '10.
   return { status: res.status, json, text, headers: res.headers };
 }
 
+// Two stacks on one machine: LEARN_E2E_PG names this run's Postgres container
+// and LEARN_E2E_STACK its stack script, so a run never touches another's.
+const PG_CONTAINER = process.env.LEARN_E2E_PG || 'learn-e2e-pg';
+const STACK_SCRIPT = process.env.LEARN_E2E_STACK || path.join(ROOT, 'learn/dev/stack.sh');
+
 export function sql(query) {
-  return execFileSync('podman', ['exec', '-i', 'learn-e2e-pg', 'psql', '-U', 'postgres', '-h', 'localhost', '-d', 'postgres', '-At', '-F', '\t', '-c', query], { encoding: 'utf8' }).trim();
+  return execFileSync('podman', ['exec', '-i', PG_CONTAINER, 'psql', '-U', 'postgres', '-h', 'localhost', '-d', 'postgres', '-At', '-F', '\t', '-c', query], { encoding: 'utf8' }).trim();
 }
 
 export function sqlJson(query) {
@@ -62,7 +67,7 @@ export function sqlJson(query) {
 }
 
 export function stack(cmd) {
-  return execFileSync(path.join(ROOT, 'learn/dev/stack.sh'), [cmd], { encoding: 'utf8', env: { ...process.env, LEARN_E2E_DIR: STATE } });
+  return execFileSync(STACK_SCRIPT, [cmd], { encoding: 'utf8', env: { ...process.env, LEARN_E2E_DIR: STATE } });
 }
 
 export async function signup(tag, extra = {}, ip = freshIp()) {

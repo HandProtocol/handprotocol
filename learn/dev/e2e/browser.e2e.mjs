@@ -258,16 +258,27 @@ async function main() {
     // Scorecard on run-the-audit (owner door now).
     await go(page, '/learn/local-audit/run-the-audit/');
     const sc = page.locator('[data-scorecard]');
-    const radioNames = await sc.locator('input[type=radio]').evaluateAll((els) => [...new Set(els.map((e) => e.name))]);
-    for (const [i, n] of radioNames.entries()) {
+    // Questions that do not apply (an answer above hides them) are skipped,
+    // as a learner would; only the answered ones are expected back.
+    const allNames = await sc.locator('input[type=radio]').evaluateAll((els) => [...new Set(els.map((e) => e.name))]);
+    const radioNames = [];
+    for (const [i, n] of allNames.entries()) {
       const opts = sc.locator(`input[name="${n}"]`);
+      if (!(await opts.first().isVisible())) continue;
       await opts.nth(i % 3 === 2 ? 2 : i % 2).check({ force: true });
+      radioNames.push(n);
     }
+    // An answer can hide a question answered earlier: count what is still shown.
+    const shown = await sc.locator('input[type=radio]:checked').evaluateAll((els) => els.filter((e) => e.offsetParent).map((e) => e.name));
+    radioNames.splice(0, radioNames.length, ...shown);
     await page.fill('[data-scorecard-biz]', HOSTILE);
     await page.fill('[data-scorecard-date]', '2026-12-05').catch(() => {});
     await page.locator('[data-scorecard-biz]').blur();
     const total1 = await page.locator('[data-scorecard-total]').textContent();
     await shot(page, 'scorecard-scored', 1280);
+    // The scorecard saves 0.8 s after the last change (without --shots the
+    // screenshot no longer covers that pause).
+    await page.waitForTimeout(1200);
     await page.reload({ waitUntil: 'networkidle' });
     const total2 = await page.locator('[data-scorecard-total]').textContent();
     expect(notes, total1 && total1 === total2, `scorecard total changed on reload: ${total1} -> ${total2}`);
@@ -294,7 +305,7 @@ async function main() {
     expect(notes, db['claude-code/context'] && db['claude-code/context'].status === 'complete' && db['claude-code/context'].checkpoint.via === 'testout', `test-out not synced: ${JSON.stringify(db['claude-code/context'])}`);
     expect(notes, db['claude-code/setup'] && (db['claude-code/setup'].checkpoint || {}).known && db['claude-code/setup'].checkpoint.known.includes(knownId), `I know this not synced: ${JSON.stringify(db['claude-code/setup'])}`);
     const scRow = db['local-audit/run-the-audit'];
-    expect(notes, scRow && scRow.checkpoint && scRow.checkpoint.scorecard && Object.keys(scRow.checkpoint.scorecard.a).length === radioNames.length, `scorecard not synced: ${JSON.stringify(scRow).slice(0, 300)}`);
+    expect(notes, scRow && scRow.checkpoint && scRow.checkpoint.scorecard && Object.keys(scRow.checkpoint.scorecard.a).length >= radioNames.length, `scorecard not synced: ${JSON.stringify(scRow).slice(0, 300)}`);
     const ens = Object.fromEntries(sqlJson(`select e.course_key, e.door, e.baseline from command.course_enrollments e join command.course_learners l on l.id = e.learner_id where l.email = '${anonMail}'`).map((r) => [r.course_key, r]));
     expect(notes, ens['claude-code'] && ens['claude-code'].baseline, `claude-code baseline not synced: ${JSON.stringify(ens['claude-code'])}`);
     expect(notes, ens['local-audit'] && ens['local-audit'].baseline, `local-audit baseline not synced: ${JSON.stringify(ens['local-audit'])}`);
@@ -363,7 +374,7 @@ async function main() {
       await go(page, '/learn/claude-code/');
       await settle(page);
       if (await page.locator('[data-signout]').isVisible()) {
-        await page.locator('[data-signout]').click({ timeout: 5000 });
+        await page.locator('[data-signout]').click({ timeout: 5000 }).catch((e) => { throw new Error(e.message.split('\n').slice(0, 12).join(' / ')); });
         const after = await store(page);
         expect(notes, !after.token && after.progress.length === 0, `@${width} sign-out left data: token ${!!after.token}, progress ${after.progress.length}`);
       } else notes.push(`@${width} no sign-out button visible`);
@@ -540,7 +551,11 @@ async function main() {
     await go(page, '/learn/local-audit/run-the-audit/');
     const sc = page.locator('[data-scorecard]');
     const radioNames = await sc.locator('input[type=radio]').evaluateAll((els) => [...new Set(els.map((e) => e.name))]);
-    for (const n of radioNames) await sc.locator(`input[name="${n}"]`).first().check({ force: true });
+    for (const n of radioNames) {
+      const first = sc.locator(`input[name="${n}"]`).first();
+      // An earlier answer may hide this one between the look and the tap.
+      if (await first.isVisible()) await first.check({ force: true, timeout: 2000 }).catch(() => {});
+    }
     await page.fill('[data-scorecard-biz]', LONG);
     await page.locator('[data-scorecard-biz]').blur();
     await shot(page, 'scorecard-scored', 390);
