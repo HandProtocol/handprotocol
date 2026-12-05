@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { REPO } from './helpers/fake-backend.mjs';
+import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
 import { fixtureRoot, FIXTURE_COURSE } from './helpers/fixture-registry.mjs';
 import { loadCjs } from './helpers/load-cjs.mjs';
 import { buildOutputs } from '../build.mjs';
@@ -18,11 +19,13 @@ import { validateBaseline } from '../lib/baseline.mjs';
 import { validateScorecard, renderScorecard, scorecardForBrowser } from '../lib/scorecard.mjs';
 import { validateRegistry, liveCourses, hasPicker } from '../lib/registry.mjs';
 
+// After the switch, the first course as it was (helpers/pre-switch.mjs).
+const PRE_SWITCH = LEGACY_RETIRED ? preSwitchRegistry() : null;
 const core = loadCjs(path.join(REPO, 'learn/lib/core.js'));
 const FX = FIXTURE_COURSE.key;
 const LA = 'local-audit';
-const real = buildOutputs(REPO);
-const REG = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8'));
+const real = buildOutputs(REPO, PRE_SWITCH);
+const REG = preSwitchRegistry();
 const AUDIT = REG.courses.find((c) => c.key === LA);
 const SCORECARD = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/content/local-audit/scorecard.json'), 'utf8'));
 const registryOf = (outputs) => {

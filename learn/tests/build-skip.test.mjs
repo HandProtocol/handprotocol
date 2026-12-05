@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from './helpers/fake-backend.mjs';
+import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
 import { fixtureRoot, FIXTURE_COURSE } from './helpers/fixture-registry.mjs';
 import { buildOutputs } from '../build.mjs';
 import { loadRegistry, defaultCourse, modulePagePath, validateRegistry, fragmentPath } from '../lib/registry.mjs';
@@ -14,8 +15,10 @@ import { parseFragment } from '../lib/fragment.mjs';
 import { validateBaseline } from '../lib/baseline.mjs';
 import { parseVtt, transcriptParagraphs } from '../lib/vtt.mjs';
 
-const real = buildOutputs(REPO);
-const reg = loadRegistry(REPO);
+// After the switch, the first course as it was (helpers/pre-switch.mjs).
+const PRE_SWITCH = LEGACY_RETIRED ? preSwitchRegistry() : null;
+const real = buildOutputs(REPO, PRE_SWITCH);
+const reg = PRE_SWITCH || loadRegistry(REPO);
 const course = defaultCourse(reg);
 const FX = FIXTURE_COURSE.key;
 const registryOf = (outputs) => {

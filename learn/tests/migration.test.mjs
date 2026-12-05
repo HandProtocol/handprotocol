@@ -7,12 +7,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO, STATUS_CHECK } from './helpers/fake-backend.mjs';
+// After the switch, the first course as it was.
+import { preSwitchRegistry } from './helpers/pre-switch.mjs';
 import { loadCjs } from './helpers/load-cjs.mjs';
 
 const FILE = path.join(REPO, 'command/supabase/migrations/064_course_multi.sql');
 const SQL = fs.readFileSync(FILE, 'utf8');
 const core = loadCjs(path.join(REPO, 'learn/lib/core.js'));
-const reg = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8'));
+const reg = preSwitchRegistry();
 
 // SQL without comments, whitespace collapsed, lower case.
 const code = SQL.replace(/--[^\n]*/g, '').replace(/\s+/g, ' ').toLowerCase();

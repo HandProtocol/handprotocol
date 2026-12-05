@@ -6,9 +6,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO, setup } from './helpers/fake-backend.mjs';
+import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
 import { buildOutputs } from '../build.mjs';
 
-const reg = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8'));
+// After the switch, the first course as it was (helpers/pre-switch.mjs).
+const PRE_SWITCH = LEGACY_RETIRED ? preSwitchRegistry() : null;
+const reg = preSwitchRegistry();
 const KEYS = reg.courses[0].modules.map((m) => m.key);
 const API_SRC = fs.readFileSync(path.join(REPO, 'netlify/functions/learn-api.js'), 'utf8');
 const CLIENT_SRC = fs.readFileSync(path.join(REPO, 'web/learn/learn.js'), 'utf8');
@@ -28,7 +31,7 @@ describe('no second lesson list', () => {
     assert.doesNotMatch(CLIENT_SRC, /var LESSONS\b/);
   });
   test('registry.js carries the same keys, in order, with numbers and URLs', () => {
-    const js = buildOutputs(REPO).get('web/learn/registry.js');
+    const js = buildOutputs(REPO, PRE_SWITCH).get('web/learn/registry.js');
     const win = {};
     new Function('window', js)(win);
     const mods = win.HAND_LEARN.courses[0].modules;

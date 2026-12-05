@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadCjs } from './load-cjs.mjs';
+import { LEGACY_RETIRED, preSwitchRegistry } from './pre-switch.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO = path.resolve(HERE, '../../..');
@@ -252,8 +253,10 @@ export function createBackend() {
 // Installs fake env + fetch, loads a fresh copy of learn-api.js, and returns
 // helpers. Call restore() in an after/afterEach hook.
 //   registry  a learn/courses.json object to load the API with instead of the
-//             real file (helpers/fixture-registry.mjs builds one with two courses)
-export function setup({ env = {}, registry } = {}) {
+//             real file (helpers/fixture-registry.mjs builds one with two courses);
+//             by default the real file, or after the switch the registry as it
+//             was before it (helpers/pre-switch.mjs)
+export function setup({ env = {}, registry = LEGACY_RETIRED ? preSwitchRegistry() : undefined } = {}) {
   const savedEnv = {};
   const allKeys = new Set([...Object.keys(FAKE_ENV), ...CLEARED_ENV, ...Object.keys(env)]);
   for (const k of allKeys) savedEnv[k] = process.env[k];

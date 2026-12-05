@@ -8,17 +8,20 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from './helpers/fake-backend.mjs';
+import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
 import { fixtureRoot } from './helpers/fixture-registry.mjs';
 import { buildOutputs, numberCompleteButton } from '../build.mjs';
 import { loadRegistry, validateRegistry, watchHref, fragmentPath, modulePagePath, moduleNum } from '../lib/registry.mjs';
 import { parseFragment } from '../lib/fragment.mjs';
 import { validateAchievements, achievementsForBrowser } from '../lib/achievements.mjs';
 
+// After the switch, the first course as it was (helpers/pre-switch.mjs).
+const PRE_SWITCH = LEGACY_RETIRED ? preSwitchRegistry() : null;
 const CC = 'claude-code';
 const OLD = 'claude-code-101';
-const reg = loadRegistry(REPO);
+const reg = PRE_SWITCH || loadRegistry(REPO);
 const course = reg.courses.find((c) => c.key === CC);
-const real = buildOutputs(REPO);
+const real = buildOutputs(REPO, PRE_SWITCH);
 const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const registryOf = (outputs) => {

@@ -10,10 +10,15 @@ import vm from 'node:vm';
 import { REPO } from './helpers/fake-backend.mjs';
 import { fixtureRoot, FIXTURE_COURSE } from './helpers/fixture-registry.mjs';
 import { buildOutputs } from '../build.mjs';
+import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
 
 const LEARN_JS = fs.readFileSync(path.join(REPO, 'web/learn/learn.js'), 'utf8');
 const CORE_JS = fs.readFileSync(path.join(REPO, 'web/learn/learn-core.js'), 'utf8');
-const REGISTRY_JS = fs.readFileSync(path.join(REPO, 'web/learn/registry.js'), 'utf8');
+// The registry as it was before the switch (helpers/pre-switch.mjs): these
+// tests are about the first course's pages.
+const REGISTRY_JS = LEGACY_RETIRED
+  ? buildOutputs(REPO, preSwitchRegistry()).get('web/learn/registry.js')
+  : fs.readFileSync(path.join(REPO, 'web/learn/registry.js'), 'utf8');
 const STORE_KEY = 'hand_learn_v2';
 const V1_KEY = 'hand_learn_v1';
 const LEGACY = 'claude-code-101';

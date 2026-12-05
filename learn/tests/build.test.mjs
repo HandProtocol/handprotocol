@@ -8,13 +8,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { REPO } from './helpers/fake-backend.mjs';
-import { buildOutputs, checkOutputs, stamp, parseHome } from '../build.mjs';
+import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
+import { buildOutputs, checkOutputs, writeOutputs, stamp, parseHome } from '../build.mjs';
 import { loadRegistry, defaultCourse, moduleNum, moduleUrl, modulePagePath } from '../lib/registry.mjs';
 import { LEGACY_REF, gitShow } from '../lib/legacy.mjs';
 import { sliceArticle, COPY_FIXES } from '../scripts/extract-legacy.mjs';
 
-const outputs = buildOutputs(REPO);
-const reg = loadRegistry(REPO);
+// The first course's pages, as built before the switch (helpers/pre-switch.mjs):
+// after it these are the pages the old URLs used to serve.
+const reg = LEGACY_RETIRED ? preSwitchRegistry() : loadRegistry(REPO);
+const outputs = buildOutputs(REPO, LEGACY_RETIRED ? reg : null);
 const course = defaultCourse(reg);
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
 const legacy = (rel) => gitShow(REPO, LEGACY_REF, rel);
@@ -195,12 +198,18 @@ describe('build --check', () => {
     for (const rel of ['learn/courses.json', 'learn/content', 'learn/lib/core.js', 'web/learn']) {
       fs.cpSync(path.join(REPO, rel), path.join(dir, rel), { recursive: true });
     }
+    // After the switch: the first course's tree as it was, built in place.
+    if (LEGACY_RETIRED) {
+      fs.writeFileSync(path.join(dir, 'learn/courses.json'), JSON.stringify(reg, null, 2) + '\n');
+      writeOutputs(dir, buildOutputs(dir));
+      for (const p of checkOutputs(dir, buildOutputs(dir))) fs.rmSync(path.join(dir, p.slice(9)));
+    }
     return dir;
   };
   const problems = (root) => checkOutputs(root, buildOutputs(root));
 
   test('the committed tree is up to date with no orphans', () => {
-    assert.deepEqual(checkOutputs(REPO, outputs), []);
+    assert.deepEqual(checkOutputs(REPO, LEGACY_RETIRED ? buildOutputs(REPO) : outputs), []);
   });
   test('a fragment edit without a rebuild is stale', (t) => {
     const root = tmpRoot();

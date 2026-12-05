@@ -5,11 +5,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from './fake-backend.mjs';
+import { preSwitchRegistry } from './pre-switch.mjs';
 
 const FIXTURE_DIR = path.join(REPO, 'learn/tests/fixtures/second-course');
 
 export const FIXTURE_COURSE = JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, 'course.json'), 'utf8'));
-export const REAL_REGISTRY = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8'));
+// The real registry, as it was before the switch (helpers/pre-switch.mjs).
+export const REAL_REGISTRY = preSwitchRegistry();
 
 export function fixtureRegistry({ live = false } = {}) {
   const reg = JSON.parse(JSON.stringify(REAL_REGISTRY));

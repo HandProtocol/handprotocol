@@ -5,12 +5,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from './helpers/fake-backend.mjs';
+// After the switch, the first course as it was.
+import { preSwitchRegistry } from './helpers/pre-switch.mjs';
 import {
   validateRegistry, loadRegistry, moduleNum, moduleUrl, defaultCourse, courseHomeUrl, hasPicker, liveCourses,
 } from '../lib/registry.mjs';
 import { fixtureRegistry, FIXTURE_COURSE } from './helpers/fixture-registry.mjs';
 
-const REAL = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/courses.json'), 'utf8'));
+const REAL = preSwitchRegistry();
 const clone = () => JSON.parse(JSON.stringify(REAL));
 const LEGACY_KEYS = [
   '00-welcome', '01-what-is-claude-code', '02-set-up', '03-first-conversation', '04-core-skills',

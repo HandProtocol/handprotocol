@@ -8,10 +8,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { REPO } from './helpers/fake-backend.mjs';
+import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
 import { fixtureRoot, FIXTURE_COURSE } from './helpers/fixture-registry.mjs';
 import { buildOutputs } from '../build.mjs';
 
-const real = buildOutputs(REPO);
+// After the switch, the first course as it was (helpers/pre-switch.mjs).
+const PRE_SWITCH = LEGACY_RETIRED ? preSwitchRegistry() : null;
+const real = buildOutputs(REPO, PRE_SWITCH);
 const FX = FIXTURE_COURSE.key;
 const registryOf = (outputs) => {
   const win = {};
