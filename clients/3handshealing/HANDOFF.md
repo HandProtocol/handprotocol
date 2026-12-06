@@ -176,8 +176,10 @@ pastes its URL into "Booking link" and every Book button opens it.
   `/admin/` is a function route (no static index.html — never add one).
   Env: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `RESEND_API_KEY`,
   `EMAIL_FROM`, `THREE_HANDS_HEALING_SESSION_SECRET`, `_SITE_NAME`,
-  `_OWNER_EMAILS`. Redeploy: `cd clients/3handshealing && netlify
-  deploy --prod --build --skip-functions-cache --site 5d0bc794-27d0-4af8-b1b1-1116b34e6350`.
+  `_OWNER_EMAILS`. Redeploy: `cd clients/3handshealing && ./scripts/publish-thh.sh "what
+  changed"` from a clean checkout of main (the publish guard refuses
+  anything else; `PUBLISH_ANYWAY=1` for emergencies only). No bare
+  `netlify deploy`: that is how live drifted ahead of main in 2026-12.
 - **Production domain:** `3handshealing.com` — currently a systeme.io
   coming-soon page holding Maria's email list; export the list before
   repointing. Nameservers → Netlify DNS (Phase 5 of the skill).

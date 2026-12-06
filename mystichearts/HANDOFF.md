@@ -430,7 +430,11 @@ Facts to start from:
   not deploy from git.
 - **DNS** is Netlify DNS: zone `6ae7a47204d00ea8f7726dbe`, nameservers `dns1-4.p05.nsone.net`,
   switched at Namecheap by koH. Let's Encrypt covers the apex and `*.mysticheartshealing.com`.
-- **Publish:** `./scripts/publish-mhh.sh "what changed"`. It builds at the root path with
+- **Publish:** `./scripts/publish-mhh.sh "what changed"`, from a clean checkout of main only.
+  It first runs the repo's `scripts/publish-guard.sh`, which refuses on uncommitted changes in
+  `mystichearts/`, on any branch but `main` (so a parked feature worktree can never go live),
+  or when HEAD is not `origin/main` after a fetch. `PUBLISH_ANYWAY=1` overrides it for an
+  emergency (loud warning); merge the published state to main right after. Then it builds at the root path with
   `.env.production` and the site address https://mysticheartshealing.com. It refuses an export
   that points at a local koordi, copies `out/` outside the repo and runs
   `netlify deploy --prod --no-build --site <id>` from there.
