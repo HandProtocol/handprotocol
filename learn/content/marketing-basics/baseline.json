@@ -1,0 +1,165 @@
+{
+  "intro": "{{Question_count}} quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+  "questions": [
+    {
+      "id": "b1",
+      "module": "customer-path",
+      "text": "Which is the usual order a customer walks from stranger to regular?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Notice, look, trust, try, return, tell others"
+        },
+        {
+          "value": "b",
+          "label": "Try, notice, return, look, trust, tell others"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b2",
+      "module": "who-and-why",
+      "text": "Which is a good \"why choose us\" reason for a small plumber?",
+      "options": [
+        {
+          "value": "a",
+          "label": "We answer the phone ourselves, seven days a week"
+        },
+        {
+          "value": "b",
+          "label": "We care about our customers"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b3",
+      "module": "home-base",
+      "text": "A new shop can only do one thing this month. Which is usually the best first step?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Claim and fill in the free Google Business Profile"
+        },
+        {
+          "value": "b",
+          "label": "Build a big website"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b4",
+      "module": "getting-found",
+      "text": "A company offers to guarantee a top spot on Google Maps for a fee. What does Google say about paying for local ranking?",
+      "options": [
+        {
+          "value": "a",
+          "label": "A bigger fee buys a higher spot"
+        },
+        {
+          "value": "b",
+          "label": "There is no way to pay for a better local ranking"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b5",
+      "module": "showing-up",
+      "text": "A busy barber wants to post on social media. What is a good plan?",
+      "options": [
+        {
+          "value": "a",
+          "label": "A steady rhythm he can keep, on one or two platforms where customers already are"
+        },
+        {
+          "value": "b",
+          "label": "Post on every platform every day for a month"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b6",
+      "module": "staying-in-touch",
+      "text": "A bakery wants to text promotions to customers. What generally comes first in the United States?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Nothing, a customer's number is enough"
+        },
+        {
+          "value": "b",
+          "label": "Written permission from the customer"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b7",
+      "module": "paying-for-attention",
+      "text": "How should a small business start with ads?",
+      "options": [
+        {
+          "value": "a",
+          "label": "With a small fixed amount, one goal and a date to stop"
+        },
+        {
+          "value": "b",
+          "label": "With the biggest budget it can afford, with no end date"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b8",
+      "module": "what-works",
+      "text": "Which number matters most when judging marketing?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Likes on the latest post"
+        },
+        {
+          "value": "b",
+          "label": "Customers: calls that became jobs and visits that became sales"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    }
+  ]
+}

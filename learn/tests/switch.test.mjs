@@ -46,8 +46,8 @@ describe('retired courses in the registry', () => {
   test('the switch changes statuses and defaults only', () => {
     const strip = (r) => ({ ...r, defaultCourse: null, legacyDefaultCourse: null, courses: r.courses.map((c) => ({ ...c, status: null })) });
     assert.deepEqual(strip(SWITCHED), strip(PRE));
-    assert.deepEqual(SWITCHED.courses.map((c) => [c.key, c.status]), [[OLD, 'retired'], ['local-audit', 'draft'], [NEW, 'live']]);
-    assert.deepEqual(WITH_AUDIT.courses.map((c) => c.status), ['retired', 'live', 'live']);
+    assert.deepEqual(SWITCHED.courses.map((c) => [c.key, c.status]), [[OLD, 'retired'], ['local-audit', 'draft'], [NEW, 'live'], ['marketing-basics', 'draft']]);
+    assert.deepEqual(WITH_AUDIT.courses.map((c) => c.status), ['retired', 'live', 'live', 'draft']);
     assert.equal(SWITCHED.defaultCourse, NEW);
     assert.equal(SWITCHED.legacyDefaultCourse, NEW);
   });
@@ -127,7 +127,7 @@ describe('the build with the old course retired', () => {
     assert.match(home, new RegExp(`data-course="${NEW}"`));
     assert.match(home, /data-baseline/);
     const homes = [...out.keys()].filter((p) => /index\.html$/.test(p) && /data-page="home"/.test(out.get(p)));
-    assert.deepEqual(homes.sort(), ['web/learn/index.html', 'web/learn/local-audit/index.html']);
+    assert.deepEqual(homes.sort(), ['web/learn/index.html', 'web/learn/local-audit/index.html', 'web/learn/marketing-basics/index.html']);
     for (const c of builtCourses(SWITCHED)) {
       const url = courseHomeUrl(SWITCHED, c);
       assert.equal(homes.filter((p) => p === `web${url}index.html`).length, 1, c.key);
@@ -144,7 +144,7 @@ describe('the build with the old course retired', () => {
     const win = {};
     new Function('window', out.get('web/learn/registry.js'))(win);
     assert.deepEqual(win.HAND_LEARN.retired, [OLD]);
-    assert.deepEqual(win.HAND_LEARN.courses.map((c) => c.key), ['local-audit', NEW]);
+    assert.deepEqual(win.HAND_LEARN.courses.map((c) => c.key), ['local-audit', NEW, 'marketing-basics']);
     assert.equal(win.HAND_LEARN.defaultCourse, NEW);
     // Every old section id is still on a module page, so the hop always has somewhere to go.
     const ids = new Set(win.HAND_LEARN.courses.find((c) => c.key === NEW).modules.flatMap((m) => m.sections.map((s) => s.id)));

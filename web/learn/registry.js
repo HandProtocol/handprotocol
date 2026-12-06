@@ -2340,6 +2340,511 @@ window.HAND_LEARN = {
           "claude-md": "context"
         }
       }
+    },
+    {
+      "key": "marketing-basics",
+      "slug": "marketing-basics",
+      "title": "Digital marketing, the short version",
+      "short": "Marketing basics",
+      "status": "draft",
+      "home": "/learn/marketing-basics/",
+      "doors": null,
+      "baseline": true,
+      "baselineDef": {
+        "intro": "Eight quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+        "questions": [
+          {
+            "id": "b1",
+            "module": "customer-path",
+            "text": "Which is the usual order a customer walks from stranger to regular?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Notice, look, trust, try, return, tell others"
+              },
+              {
+                "value": "b",
+                "label": "Try, notice, return, look, trust, tell others"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b2",
+            "module": "who-and-why",
+            "text": "Which is a good \"why choose us\" reason for a small plumber?",
+            "options": [
+              {
+                "value": "a",
+                "label": "We answer the phone ourselves, seven days a week"
+              },
+              {
+                "value": "b",
+                "label": "We care about our customers"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b3",
+            "module": "home-base",
+            "text": "A new shop can only do one thing this month. Which is usually the best first step?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Claim and fill in the free Google Business Profile"
+              },
+              {
+                "value": "b",
+                "label": "Build a big website"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b4",
+            "module": "getting-found",
+            "text": "A company offers to guarantee a top spot on Google Maps for a fee. What does Google say about paying for local ranking?",
+            "options": [
+              {
+                "value": "a",
+                "label": "A bigger fee buys a higher spot"
+              },
+              {
+                "value": "b",
+                "label": "There is no way to pay for a better local ranking"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
+          },
+          {
+            "id": "b5",
+            "module": "showing-up",
+            "text": "A busy barber wants to post on social media. What is a good plan?",
+            "options": [
+              {
+                "value": "a",
+                "label": "A steady rhythm he can keep, on one or two platforms where customers already are"
+              },
+              {
+                "value": "b",
+                "label": "Post on every platform every day for a month"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b6",
+            "module": "staying-in-touch",
+            "text": "A bakery wants to text promotions to customers. What generally comes first in the United States?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Nothing, a customer's number is enough"
+              },
+              {
+                "value": "b",
+                "label": "Written permission from the customer"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
+          },
+          {
+            "id": "b7",
+            "module": "paying-for-attention",
+            "text": "How should a small business start with ads?",
+            "options": [
+              {
+                "value": "a",
+                "label": "With a small fixed amount, one goal and a date to stop"
+              },
+              {
+                "value": "b",
+                "label": "With the biggest budget it can afford, with no end date"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b8",
+            "module": "what-works",
+            "text": "Which number matters most when judging marketing?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Likes on the latest post"
+              },
+              {
+                "value": "b",
+                "label": "Customers: calls that became jobs and visits that became sales"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
+          }
+        ]
+      },
+      "final": "what-works",
+      "modules": [
+        {
+          "key": "start-here",
+          "num": null,
+          "label": "Welcome",
+          "name": "Welcome · Start here",
+          "title": "Start here",
+          "url": "/learn/marketing-basics/start-here/",
+          "testOut": false,
+          "video": null,
+          "achievements": [
+            {
+              "key": "picked-a-business",
+              "title": "Picked a real business",
+              "how": "You chose one real local business to follow through the course and wrote its name, town, what it sells and its best customer in a note."
+            }
+          ],
+          "sections": [
+            {
+              "id": "what-it-is",
+              "title": "What digital marketing is"
+            },
+            {
+              "id": "how-it-works",
+              "title": "How the course works"
+            },
+            {
+              "id": "what-comes-next",
+              "title": "What comes after this course"
+            },
+            {
+              "id": "pick-a-business",
+              "title": "Pick one real business"
+            }
+          ]
+        },
+        {
+          "key": "customer-path",
+          "num": 1,
+          "label": "Module 1",
+          "name": "Module 1 · From stranger to regular",
+          "title": "From stranger to regular",
+          "url": "/learn/marketing-basics/customer-path/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "walked-the-path",
+              "title": "Walked the customer path",
+              "how": "You wrote what the business does at each of the six steps and marked the weakest one."
+            }
+          ],
+          "sections": [
+            {
+              "id": "six-steps",
+              "title": "The six steps"
+            },
+            {
+              "id": "help-at-each-step",
+              "title": "What helps at each step"
+            },
+            {
+              "id": "find-the-leak",
+              "title": "Find the weakest step"
+            },
+            {
+              "id": "path-try-it",
+              "title": "Try it: walk the path"
+            }
+          ]
+        },
+        {
+          "key": "who-and-why",
+          "num": 2,
+          "label": "Module 2",
+          "name": "Module 2 · Who you are talking to",
+          "title": "Who you are talking to",
+          "url": "/learn/marketing-basics/who-and-why/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "wrote-the-why-sentence",
+              "title": "Wrote the why-you sentence",
+              "how": "You wrote the best customer, the offer and a true one-sentence reason to choose the business, and said it out loud to one other person."
+            }
+          ],
+          "sections": [
+            {
+              "id": "the-customer",
+              "title": "The customer: one real person"
+            },
+            {
+              "id": "the-offer",
+              "title": "The offer: what they get, in plain words"
+            },
+            {
+              "id": "why-you",
+              "title": "The one sentence: why you"
+            },
+            {
+              "id": "who-try-it",
+              "title": "Try it: write the sentence"
+            }
+          ]
+        },
+        {
+          "key": "home-base",
+          "num": 3,
+          "label": "Module 3",
+          "name": "Module 3 · Your home base",
+          "title": "Your home base",
+          "url": "/learn/marketing-basics/home-base/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "checked-home-base",
+              "title": "Checked the home base like a customer",
+              "how": "You searched the business on a phone, checked its Google profile and website against the truth, and noted one thing to fix on each."
+            }
+          ],
+          "sections": [
+            {
+              "id": "what-is-home-base",
+              "title": "Two places, two jobs"
+            },
+            {
+              "id": "the-profile",
+              "title": "The Google Business Profile"
+            },
+            {
+              "id": "the-website",
+              "title": "The website"
+            },
+            {
+              "id": "home-base-try-it",
+              "title": "Try it: look like a customer"
+            }
+          ]
+        },
+        {
+          "key": "getting-found",
+          "num": 4,
+          "label": "Module 4",
+          "name": "Module 4 · Getting found",
+          "title": "Getting found",
+          "url": "/learn/marketing-basics/getting-found/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "searched-without-the-name",
+              "title": "Searched without the name",
+              "how": "You searched for what the business does plus its town, noted whether it showed up and where, and wrote one thing a competitor shows that it does not."
+            }
+          ],
+          "sections": [
+            {
+              "id": "two-searches",
+              "title": "Two kinds of search"
+            },
+            {
+              "id": "what-decides",
+              "title": "What decides who shows up"
+            },
+            {
+              "id": "plain-habits",
+              "title": "Plain habits that help"
+            },
+            {
+              "id": "found-try-it",
+              "title": "Try it: search like a stranger"
+            }
+          ]
+        },
+        {
+          "key": "showing-up",
+          "num": 5,
+          "label": "Module 5",
+          "name": "Module 5 · Showing up",
+          "title": "Showing up",
+          "url": "/learn/marketing-basics/showing-up/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "planned-a-week",
+              "title": "Planned a posting week",
+              "how": "You chose one place to show up, wrote three post ideas with a next step, and put a weekly posting time in your calendar."
+            }
+          ],
+          "sections": [
+            {
+              "id": "where-customers-are",
+              "title": "Go where your customers already are"
+            },
+            {
+              "id": "what-to-post",
+              "title": "What to show"
+            },
+            {
+              "id": "stay-steady",
+              "title": "Be consistent without burning out"
+            },
+            {
+              "id": "paid-posts",
+              "title": "One honesty rule: say when it is paid"
+            },
+            {
+              "id": "showing-try-it",
+              "title": "Try it: plan one week"
+            }
+          ]
+        },
+        {
+          "key": "staying-in-touch",
+          "num": 6,
+          "label": "Module 6",
+          "name": "Module 6 · Staying in touch",
+          "title": "Staying in touch",
+          "url": "/learn/marketing-basics/staying-in-touch/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "wrote-the-ask",
+              "title": "Wrote the ask",
+              "how": "You wrote a permission sentence that lets a customer say no, and a review request with a place for the real review link."
+            }
+          ],
+          "sections": [
+            {
+              "id": "permission-first",
+              "title": "Permission first"
+            },
+            {
+              "id": "email",
+              "title": "Email: the basics"
+            },
+            {
+              "id": "texts",
+              "title": "Texts: ask in writing, first"
+            },
+            {
+              "id": "reviews",
+              "title": "Reviews: ask every customer"
+            },
+            {
+              "id": "touch-try-it",
+              "title": "Try it: write your ask"
+            }
+          ]
+        },
+        {
+          "key": "paying-for-attention",
+          "num": 7,
+          "label": "Module 7",
+          "name": "Module 7 · Paying for attention",
+          "title": "Paying for attention",
+          "url": "/learn/marketing-basics/paying-for-attention/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "wrote-a-test-plan",
+              "title": "Wrote an ad test plan",
+              "how": "You wrote one goal, a spending limit, a stop date and a stop rule for a small ad test."
+            }
+          ],
+          "sections": [
+            {
+              "id": "what-ads-are",
+              "title": "What ads are"
+            },
+            {
+              "id": "when-worth-it",
+              "title": "When ads are worth trying"
+            },
+            {
+              "id": "small-test",
+              "title": "A small test with a fixed amount"
+            },
+            {
+              "id": "when-to-stop",
+              "title": "When to stop"
+            },
+            {
+              "id": "paying-try-it",
+              "title": "Try it: write the plan, not the ad"
+            }
+          ]
+        },
+        {
+          "key": "what-works",
+          "num": 8,
+          "label": "Module 8",
+          "name": "Module 8 · Knowing what works",
+          "title": "Knowing what works",
+          "url": "/learn/marketing-basics/what-works/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "wrote-the-one-page-plan",
+              "title": "Wrote the one-page plan",
+              "how": "You wrote a one-page marketing plan for the business, marked two actions for this week, and set a monthly day to check your numbers."
+            }
+          ],
+          "sections": [
+            {
+              "id": "few-numbers",
+              "title": "A few numbers worth watching"
+            },
+            {
+              "id": "read-the-numbers",
+              "title": "Reading them honestly"
+            },
+            {
+              "id": "one-page-plan",
+              "title": "The one-page plan"
+            },
+            {
+              "id": "what-next",
+              "title": "Where to go from here"
+            }
+          ]
+        }
+      ]
     }
   ],
   "agent": {

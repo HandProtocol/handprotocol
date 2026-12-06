@@ -175,7 +175,7 @@ describe('achievements.json', () => {
     assert.deepEqual(Object.keys(merged), ORDER.filter((k) => def[k]));
     assert.ok(data.modules.every((m) => !m.achievements || m.achievements.length));
     // local-audit has its own (Phase 6a); the course from before has none.
-    assert.ok(registryOf(real).courses.filter((c) => ![CC, 'local-audit'].includes(c.key)).every((c) => c.modules.every((m) => !m.achievements)));
+    assert.ok(registryOf(real).courses.filter((c) => ![CC, 'local-audit', 'marketing-basics'].includes(c.key)).every((c) => c.modules.every((m) => !m.achievements)));
   });
   test('subagents has the built-in helper one', () => {
     assert.ok(def.subagents.some((a) => a.key === 'used-built-in-helper' && /Explore/.test(a.how) && /read-only/.test(a.how)));
@@ -252,7 +252,11 @@ const MODEL = /\b(?:Opus|Sonnet|Haiku|Fable|GPT-?\d|Gemini|Llama|Mistral|claude-
 const PRICE = /[$€£¥]\s?\d/;
 // Exact phrases that quote someone else's price rather than state one. Each
 // must still be in its file, so a stale entry fails.
-const QUOTED_PRICES = {};
+// Made-up amounts in worked examples (not a real price that can go stale).
+const QUOTED_PRICES = {
+  'learn/content/marketing-basics/who-and-why.html': ['Haircuts for $25'],
+  'learn/content/marketing-basics/paying-for-attention.html': ['brings in $40', 'spend $40 to win one', 'Spend up to $150'],
+};
 describe('no model names and no prices in new course content', () => {
   const nonLegacy = reg.courses.filter((c) => !c.legacyFlatUrls);
   test('every file of a non-legacy course', () => {

@@ -455,6 +455,124 @@
           "claude-md": "context"
         }
       }
+    },
+    {
+      "key": "marketing-basics",
+      "slug": "marketing-basics",
+      "status": "draft",
+      "doors": null,
+      "baseline": true,
+      "title": "Digital marketing, the short version",
+      "short": "Marketing basics",
+      "summary": "A free, plain overview of digital marketing for small business owners and anyone helping one: how customers find and trust a business, and the few things worth doing about it. Passing the final quiz opens the certification track of the full class.",
+      "final": "what-works",
+      "mapTagline": "one real business and a one-page plan at the end",
+      "homeChips": [
+        "⏱ Most modules about 10 minutes",
+        "📱 A phone is enough",
+        "🎓 Passing opens the full class"
+      ],
+      "modules": [
+        {
+          "key": "start-here",
+          "title": "Start here",
+          "desc": "Pick one real business to follow, see how the course works, and learn what comes after.",
+          "summary": "What digital marketing is, how the course works, what the full class is, and picking one real business to think about throughout.",
+          "minutes": 8,
+          "minutesLabel": "About 8 minutes",
+          "tagline": "🚪 Pick your business",
+          "testOut": false,
+          "video": null
+        },
+        {
+          "key": "customer-path",
+          "title": "From stranger to regular",
+          "desc": "The six steps a customer walks, and where marketing helps at each one.",
+          "summary": "The path from notice to look, trust, try, return and tell others, and how to find the weakest step.",
+          "minutes": 10,
+          "minutesLabel": "About 10 minutes",
+          "tagline": "🛤 Six steps, one loop",
+          "testOut": true,
+          "video": null
+        },
+        {
+          "key": "who-and-why",
+          "title": "Who you are talking to",
+          "desc": "Your customer, your offer, and one sentence that says why you.",
+          "summary": "How to describe one real customer, write the offer in plain words, and write a true why-you sentence.",
+          "minutes": 10,
+          "minutesLabel": "About 10 minutes",
+          "tagline": "💬 One sentence",
+          "testOut": true,
+          "video": null
+        },
+        {
+          "key": "home-base",
+          "title": "Your home base",
+          "desc": "The Google Business Profile and the website, and what each is for.",
+          "summary": "What the Google Business Profile and a website are each for, and a short list of what each needs.",
+          "minutes": 10,
+          "minutesLabel": "About 10 minutes",
+          "tagline": "🏠 Two places, two jobs",
+          "testOut": true,
+          "video": null
+        },
+        {
+          "key": "getting-found",
+          "title": "Getting found",
+          "desc": "How search and maps decide who shows up, in plain terms.",
+          "summary": "What Google says decides local results, the plain habits that help, and why a ranking cannot be bought.",
+          "minutes": 10,
+          "minutesLabel": "About 10 minutes",
+          "tagline": "📍 No tricks needed",
+          "testOut": true,
+          "video": null
+        },
+        {
+          "key": "showing-up",
+          "title": "Showing up",
+          "desc": "Content and social, done steadily without burning out.",
+          "summary": "Choosing one or two places to show up, what to post, a pace you can keep, and saying when a post is paid.",
+          "minutes": 10,
+          "minutesLabel": "About 10 minutes",
+          "tagline": "📸 Small and steady",
+          "testOut": true,
+          "video": null
+        },
+        {
+          "key": "staying-in-touch",
+          "title": "Staying in touch",
+          "desc": "Email, texts and reviews: ask permission first, send useful things, ask every customer for a review.",
+          "summary": "Permission first for email and texts, the basic email and text rules, and asking every customer for a review honestly.",
+          "minutes": 11,
+          "minutesLabel": "About 11 minutes",
+          "tagline": "✉️ Ask first",
+          "testOut": true,
+          "video": null
+        },
+        {
+          "key": "paying-for-attention",
+          "title": "Paying for attention",
+          "desc": "What ads are, when they are worth trying, a small test and when to stop.",
+          "summary": "What search and social ads are, when they are worth trying, a small fixed-budget test, and a stop rule.",
+          "minutes": 9,
+          "minutesLabel": "About 9 minutes",
+          "tagline": "💸 Small test, clear stop",
+          "testOut": true,
+          "video": null
+        },
+        {
+          "key": "what-works",
+          "title": "Knowing what works",
+          "desc": "A few numbers to watch and a one-page plan. Ends with the final quiz.",
+          "summary": "The few numbers worth watching, how to read them honestly, and a one-page plan. Passing the final quiz opens the full class.",
+          "minutes": 12,
+          "minutesLabel": "About 12 minutes",
+          "tagline": "📋 One page, then the final quiz",
+          "testOut": true,
+          "video": null
+        }
+      ]
     }
   ]
 }
