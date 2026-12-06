@@ -4,12 +4,13 @@
 // learner-to-friend invites and no referrals (koH, 2026-12-06).
 //
 //   createInvite(...)            the one way an invite is made, renewed and
-//                                mailed (the coach page now; the Kohsi door later)
+//                                mailed (the coach page and the Kohsi door)
 //   actionInviteInfo             public: what /learn/join/ shows for a token
 //   actionInviteBlock            public: "do not email me again" (/learn/join/stop/)
 //   actionSignupWithInvite       signup, with an invite token or without
 //   actionCoachInvite, actionCoachInvites, actionCoachInviteRevoke,
 //   actionCoachInviteResend      the coach page's Invite panel
+//   actionKohsiInvite            the Kohsi door: a HAND team member, after a tap
 //
 // The link's token is mailed once and never stored: the row keeps its
 // SHA-256 hex. Every email goes through sendLearnEmail (Learn's own daily
@@ -24,6 +25,9 @@
 //   LEARN_POSTAL_ADDRESS     optional; one extra footer line when set (koH,
 //                            2026-12-06: a free course, so HAND's web address
 //                            is enough and an invite never waits on this)
+//   LEARN_KOHSI_KEY          optional; the shared key Kohsi sends in the
+//                            x-learn-kohsi-key header. Unset: kohsi_invite
+//                            answers 503 and nothing is sent
 
 const crypto = require('crypto');
 const shared = require('./_learn-shared.js');
@@ -512,9 +516,111 @@ async function actionCoachInviteResend(body, ip) {
   }
 }
 
+// --------------------------------------------------------------- Kohsi door --
+// kohsi_invite: a HAND team member asks Kohsi (HAND's assistant) to invite
+// someone; Kohsi's server posts here after a person taps once. Server to
+// server only: the key in the x-learn-kohsi-key header (LEARN_KOHSI_KEY), no
+// Origin header (a browser always sends one on a cross-site post), and no
+// CORS allowance. Kohsi stores nothing: the invite row here is the record.
+// The answer's message is a plain sentence Kohsi says back in the team chat.
+// It may say "already a learner" (the caller is HAND's own team); it never
+// says that an address asked not to be emailed.
+
+const KOHSI_INVITER_MAX = 40;
+const KOHSI_LIMITS = {
+  // WRONG keys from one network: looked at before the check, taken after a
+  // wrong one, fail closed. Only someone on that network can fill it.
+  kohsiWrongNet: ['learn:kohsi:wrong', 60 * MINUTE, 5],
+  // Invites through Kohsi, for the whole site, on top of the invite email
+  // budget. Fail closed.
+  kohsiSend: ['learn:kohsi:send', 60 * MINUTE, 30],
+};
+const KOHSI_CLEAR_REFUSED = 'Clearance can only be given for a course that needs another course first.';
+
+// The team member's first name, letters and a few marks only, or null.
+function kohsiInviter(value) {
+  if (typeof value !== 'string') return null;
+  const first = value.trim().split(/\s+/)[0] || '';
+  const safe = first.replace(/[^\p{L}\p{M}'’-]/gu, '').slice(0, KOHSI_INVITER_MAX);
+  return safe || null;
+}
+
+// The sentence Kohsi says. reason has been through publicReason, so a block
+// reads like any other "not sent".
+function kohsiMessage(r, course, clearCourse) {
+  const to = r.email;
+  if (r.status === 'invalid') return 'That does not look like an email address HAND can send to. Check it and try again.';
+  if (r.status === 'sent') return `Sent. ${to} has an invite to "${course.title}". The link works for ${INVITE_DAYS} days.`;
+  if (r.status === 'already_learner') {
+    if (!clearCourse) return `No invite sent. ${to} already has a HAND Learn account, so they can sign in and open "${course.title}".`;
+    return r.mailed
+      ? `${to} already has a HAND Learn account. "${clearCourse.title}" is open for them now, and they got a short note saying so.`
+      : `${to} already has a HAND Learn account. "${clearCourse.title}" is open for them now.`;
+  }
+  const reason = publicReason(r.reason);
+  if (reason === 'recent') return `Not sent. ${to} had a HAND invite in the last ${ONE_EMAIL_PER_DAYS} days, so HAND waits before sending another.`;
+  if (reason === 'daily_cap') return 'Not sent yet. HAND has sent all the invites it can today. Try again tomorrow.';
+  if (reason === 'email_unconfigured') return 'Not sent. Email from HAND Learn is not set up yet.';
+  if (reason === 'send_failed') return 'Not sent. The email did not go through. Try again in a while.';
+  return `Not sent. HAND Learn did not send an invite to ${to}.`;
+}
+
+// { email, name?, course?, clear?, inviter }, header x-learn-kohsi-key.
+async function actionKohsiInvite(event, body, ip, ctx) {
+  const headers = shared.lowerHeaders(event);
+  const origin = headers.origin;
+  if (origin !== undefined && origin !== '') return json(403, { error: 'Not for browsers.' });
+  if (!/^application\/json\s*(;|$)/.test(String(headers['content-type'] || '').toLowerCase())) {
+    return json(415, { error: 'Send JSON (Content-Type: application/json).' });
+  }
+  const expected = env('LEARN_KOHSI_KEY');
+  if (!expected) return json(503, { error: 'Kohsi invites are not configured.', code: 'kohsi_not_configured' });
+
+  const [bucket, windowSeconds, max] = KOHSI_LIMITS.kohsiWrongNet;
+  const netKey = `ip:${coarseNetworkOf(ip)}`;
+  const wrong = await shared.rateCount(bucket, netKey, windowSeconds);
+  if (!wrong.ok) {
+    console.warn('learn-api kohsi_invite: rate_count unreachable, refusing');
+    return json(503, { error: 'Please try again in a minute.' });
+  }
+  if (wrong.n >= max) {
+    return json(429, { error: 'Too many tries. Wait a while and try again.' }, { 'Retry-After': String(windowSeconds) });
+  }
+  if (!shared.constantTimeEqual(String(headers['x-learn-kohsi-key'] || ''), expected)) {
+    await take(bucket, hashKey(netKey), windowSeconds, max);
+    return json(401, { error: 'Wrong key.' });
+  }
+
+  const course = body.course === undefined || body.course === null ? COURSES.get(shared.registry.defaultCourse) : ctx.course;
+  if (!course) return json(400, { error: 'Unknown course.' });
+  let clearCourse = null;
+  if (body.clear !== undefined && body.clear !== null && body.clear !== '') {
+    clearCourse = typeof body.clear === 'string' ? COURSES.get(body.clear) : null;
+    if (!clearCourse || !clearCourse.requires) return json(400, { error: KOHSI_CLEAR_REFUSED });
+  }
+  if (typeof body.email !== 'string' || !body.email.trim()) return json(400, { error: 'Add an email address.' });
+
+  const limited = await limit(KOHSI_LIMITS.kohsiSend, 'kohsi', false);
+  if (limited) return limited;
+
+  let r;
+  try {
+    r = await createInvite({
+      email: body.email, courseKey: course.key, clears: clearCourse ? [clearCourse.key] : [],
+      invitedBy: 'kohsi', inviterLabel: kohsiInviter(body.inviter),
+      inviteeName: typeof body.name === 'string' ? body.name : null,
+    });
+  } catch (err) {
+    if (missing069(err)) return needs069(err);
+    throw err;
+  }
+  return json(200, { ok: true, status: r.status, message: kohsiMessage(r, course, clearCourse) });
+}
+
 module.exports = {
   INVITE_DAYS, ONE_EMAIL_PER_DAYS, BATCH_MAX, INVITE_DEFAULT_CAP, INVITE_TOKEN_RE, INVITE_LIMITS, BLOCK_SENTENCE, INVITE_NOT_USED,
   normEmail, sha256, inviteCap, inviteStatus, inviteEmail, accessEmail, createInvite, publicReason,
   actionInviteInfo, actionInviteBlock, actionSignupWithInvite,
   actionCoachInvite, actionCoachInvites, actionCoachInviteRevoke, actionCoachInviteResend,
+  KOHSI_LIMITS, kohsiInviter, kohsiMessage, actionKohsiInvite,
 };

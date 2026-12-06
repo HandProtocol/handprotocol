@@ -30,6 +30,11 @@
 //                                                    the site-wide EMAIL_DAILY_CAP and
 //                                                    never more than 60% of it
 //   LEARN_INVITE_DAILY_CAP, LEARN_POSTAL_ADDRESS   — optional; invites (see _learn-invites.js)
+//   LEARN_KOHSI_KEY                                — optional; the key Kohsi (HAND's assistant)
+//                                                    sends in the x-learn-kohsi-key header for
+//                                                    kohsi_invite. Unset: that action answers
+//                                                    503 and nothing is sent. Server to server
+//                                                    only; long and random; never in the repo
 //   LEARN_SIGNUP_OPS_EMAIL                         — optional; any value turns on the ops
 //                                                    copy of each sign-up email (default
 //                                                    off: the Telegram alert says it)
@@ -49,6 +54,7 @@ const {
 const {
   actionSignupWithInvite, actionInviteInfo, actionInviteBlock,
   actionCoachInvite, actionCoachInvites, actionCoachInviteRevoke, actionCoachInviteResend,
+  actionKohsiInvite,
 } = require('./_learn-invites.js');
 
 // Actions that take no session token are the ones a hostile page could make
@@ -113,6 +119,8 @@ exports.handler = async (event) => {
     if (action === 'coach_invites') return await actionCoachInvites(body, ip);
     if (action === 'coach_invite_revoke') return await actionCoachInviteRevoke(body, ip);
     if (action === 'coach_invite_resend') return await actionCoachInviteResend(body, ip);
+    // Kohsi's server, with its key: refuses any post that carries an Origin.
+    if (action === 'kohsi_invite') return await actionKohsiInvite(event, body, ip, ctx);
 
     // Everything else needs a valid session token.
     // A token from before session versions reads as version 0; one made
