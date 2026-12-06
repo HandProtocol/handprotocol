@@ -41,3 +41,11 @@ Tests: 964 pass before, 1019 pass after (0 fail, 1 skipped). `node learn/build.m
 ## Copy note
 
 Older lessons use "earned", "earns" and "Bonus check" in their ordinary sense (claude-code-101 02 and 07, claude-code build-the-app, local-audit reviews). Left alone: the no-referral rule is about invites.
+
+## M2b: the help switch (828eb8a9f)
+
+`command.course_help` (in 069, single-row guard, no starting row). Coach panel "Help is open / Help is paused" with back-on date and note; `coach_help`; public `help`; the state inside `me`. Every promise of human help has an open and a paused version; unknown state shows the paused wording, but only a coach's "paused" holds stuck alerts. One digest on reopen. A build test fails on any promise outside the switch. "Send to a human" now reads "Send my note". 069 (with `course_help`) re-run twice on local `postgres:17` after 042/057/064/066/067, clean; the single-row guard refuses a second row. Not checked in a browser.
+
+## M4: invites from Kohsi (Learn 32f43887b; Kohsi 9c2ff4b on `feat/learn-invite`, record 0215)
+
+Learn: `kohsi_invite`, server to server, header `x-learn-kohsi-key` against `LEARN_KOHSI_KEY`; 5 wrong keys an hour per network, 30 invites an hour site-wide, any `Origin` refused. Kohsi: `learn_invite` tool, team side only, behind `settings.features.learn`; it asks for the address, reads it back, stores a proposal, and a tap sends it through Learn. Kohsi migration 0129 widens the proposal action check (another branch also holds a 0129: recheck at merge). Env: `LEARN_KOHSI_KEY` on Netlify and on the box, optional `LEARN_API_URL`. Tested against fakes only; Kohsi's full `npm test` was not run to the end.
