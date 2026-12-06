@@ -3,11 +3,11 @@
 -- only (an admin on the coach page, or a HAND team member through Kohsi).
 -- There are no learner-to-friend invites and no referrals (koH, 2026-12-06).
 --
--- Additive and safe to apply days before the code that uses it: three new
+-- Additive and safe to apply days before the code that uses it: four new
 -- tables and two new columns, nothing renamed or dropped. The learn-api
 -- function degrades without it: the existing actions work as before (no
--- clearances, no invites), and the new actions answer 503 with code
--- needs_069 and a log line naming this file.
+-- clearances, no invites, help reads as unknown), and the new actions answer
+-- 503 with code needs_069 and a log line naming this file.
 --
 --   course_clearances          a learner may enter a course's certification
 --                              track without finishing the course it
@@ -28,6 +28,13 @@
 --                              an invite link (the link was only ever mailed
 --                              to that address)
 --   course_enrollments.cert_id a short public certificate id, set later
+--   course_help                the help switch (M2b): one row, open or
+--                              paused, with an optional back-on date and
+--                              note, who changed it and when. HAND offers
+--                              human help only in the windows its funds
+--                              allow; the pages say which is true now. No
+--                              row (or no table) reads as unknown, and the
+--                              pages then show the paused wording.
 --
 -- Written exclusively through the public site's learn-api Netlify function
 -- using the service role. RLS is enabled with no policies so anon and
@@ -91,13 +98,26 @@ create table if not exists command.course_invite_blocks (
   created_at timestamptz not null default now()
 );
 
+-- One row only: id is always true.
+create table if not exists command.course_help (
+  id boolean primary key default true check (id),
+  state text not null check (state in ('open', 'paused')),
+  back_on date,
+  note text check (note is null or char_length(note) <= 200),
+  changed_by text check (changed_by is null or char_length(changed_by) <= 80),
+  changed_at timestamptz not null default now()
+);
+
 alter table command.course_clearances enable row level security;
 alter table command.course_invites enable row level security;
 alter table command.course_invite_blocks enable row level security;
+alter table command.course_help enable row level security;
 
 revoke all on command.course_clearances from anon, authenticated;
 revoke all on command.course_invites from anon, authenticated;
 revoke all on command.course_invite_blocks from anon, authenticated;
+revoke all on command.course_help from anon, authenticated;
 grant select, insert, update, delete on command.course_clearances to service_role;
 grant select, insert, update, delete on command.course_invites to service_role;
 grant select, insert, update, delete on command.course_invite_blocks to service_role;
+grant select, insert, update, delete on command.course_help to service_role;

@@ -61,8 +61,10 @@ export function validateRegistry(reg) {
       if (slugs.has(c.slug)) errors.push(`${where}: slug "${c.slug}" is used twice`);
       slugs.add(c.slug);
     }
-    if (c.homeChips !== undefined && (!Array.isArray(c.homeChips) || !c.homeChips.every(isText))) {
-      errors.push(`${where}: homeChips must be a list of strings`);
+    // A chip that promises human help is { open, paused } (the help switch).
+    const isChip = (x) => isText(x) || (x && typeof x === 'object' && isText(x.open) && isText(x.paused) && Object.keys(x).length === 2);
+    if (c.homeChips !== undefined && (!Array.isArray(c.homeChips) || !c.homeChips.every(isChip))) {
+      errors.push(`${where}: homeChips must be a list of strings (or { open, paused } for a help promise)`);
     }
     if (!COURSE_STATUSES.includes(c.status)) errors.push(`${where}: status must be "live" or "draft" (or "retired" once another course replaces it)`);
     if (typeof c.baseline !== 'boolean') errors.push(`${where}: baseline must be true or false`);

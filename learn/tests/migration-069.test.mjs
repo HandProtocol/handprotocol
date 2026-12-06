@@ -10,7 +10,7 @@ const FILE = path.join(REPO, 'command/supabase/migrations/069_course_access_invi
 const SQL = fs.readFileSync(FILE, 'utf8');
 const code = SQL.replace(/--[^\n]*/g, '').replace(/\s+/g, ' ').toLowerCase();
 const statements = code.split(';').map((s) => s.trim()).filter(Boolean);
-const TABLES = ['course_clearances', 'course_invites', 'course_invite_blocks'];
+const TABLES = ['course_clearances', 'course_invites', 'course_invite_blocks', 'course_help'];
 
 describe('069_course_access_invites.sql', () => {
   test('is the only 069', () => {
@@ -58,6 +58,16 @@ describe('069_course_access_invites.sql', () => {
     assert.match(code, /alter table command\.course_learners add column if not exists email_verified_at timestamptz/);
     assert.match(code, /alter table command\.course_enrollments add column if not exists cert_id text/);
     assert.match(code, /create unique index if not exists course_enrollments_cert_id_key on command\.course_enrollments \(cert_id\)/);
+  });
+  test('help: one row only, open or paused, an optional date, a 200 note, who and when', () => {
+    assert.match(code, /create table if not exists command\.course_help \( id boolean primary key default true check \(id\),/);
+    assert.match(code, /state text not null check \(state in \('open', 'paused'\)\)/);
+    assert.match(code, /back_on date,/);
+    assert.match(code, /note text check \(note is null or char_length\(note\) <= 200\)/);
+    assert.match(code, /changed_by text check \(changed_by is null or char_length\(changed_by\) <= 80\)/);
+    assert.match(code, /changed_at timestamptz not null default now\(\)/);
+    // No seeded row: an empty table reads as unknown, and the pages say paused.
+    assert.doesNotMatch(code, /insert into command\.course_help/);
   });
   test('the local stack applies it', () => {
     assert.match(fs.readFileSync(path.join(REPO, 'learn/dev/stack.sh'), 'utf8'), /"\$num" != 069/);

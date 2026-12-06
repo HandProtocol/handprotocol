@@ -3,13 +3,25 @@
 // nothing here reads files. Registry strings are plain text and escaped here.
 
 import { moduleNumber, moduleLabel, moduleName, numberedCount, numberWord, moduleUrl } from './registry.mjs';
+import { helpSpans } from './help-switch.mjs';
 
+// The "I'm stuck" form says one of two things, by the help switch (M2b):
+// open (a module may say it its own way: stuckIntro, stuckDone) or paused
+// (one text for every module). No reply time is ever promised.
 export const DEFAULT_STUCK_INTRO =
   "Tell us what's happening in your own words: what you tried, what you expected, " +
-  'what you saw instead. A real person at HAND gets this immediately and will reach out.';
+  'what you saw instead. A person at HAND will read it and get back to you.';
 export const DEFAULT_STUCK_DONE =
-  'Got it. A real person has been pinged with your note and where you are in the ' +
-  "course. They'll reach out soon.";
+  'Got it. A person at HAND has your note and where you are in the course, ' +
+  'and will get back to you.';
+export const PAUSED_STUCK_INTRO =
+  "Tell us what's happening in your own words: what you tried, what you expected, " +
+  'what you saw instead. Help is paused right now, so your note is saved and a person ' +
+  "at HAND reads it when help reopens. Meanwhile, try the lesson's own fixes first.";
+export const PAUSED_STUCK_DONE =
+  'Got it. Your note is saved with where you are in the course, and this lesson is ' +
+  'marked stuck. Help is paused right now: a person at HAND reads it when help ' +
+  "reopens. Meanwhile, try the lesson's own fixes first.";
 
 // "8 modules": the numbered ones; the welcome comes before them.
 const modulesCount = (course) => `${numberedCount(course)} module${numberedCount(course) === 1 ? '' : 's'}`;
@@ -41,7 +53,7 @@ const OG_IMAGE = `${SITE}/assets/og.png`;
 
 // Search and share text: a description of 50 to 160 characters (whole
 // sentences when they fit, else cut at a word), a title under 60.
-export function fitDescription(text, fallback = 'A free HAND Learn course, with a real person at HAND one button away.') {
+export function fitDescription(text, fallback = 'A free HAND Learn course from HAND Protocol. Your progress saves as you go.') {
   let t = String(text || '').replace(/\s+/g, ' ').trim();
   if (t.length > 160) {
     const sentences = t.match(/[^.!?]+[.!?]+/g) || [];
@@ -301,18 +313,31 @@ function stuckModal(mod) {
   <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
       <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
-${wrap(mod.stuckIntro || DEFAULT_STUCK_INTRO, 8)}
+        <span data-help="open" hidden>
+${wrap(mod.stuckIntro || DEFAULT_STUCK_INTRO, 10)}
+        </span>
+        <span data-help="paused">
+${wrap(PAUSED_STUCK_INTRO, 10)}
+        </span>
+        <span data-help-back-on hidden></span>
       </p>
+      <p class="stuck-help-note" data-help-note hidden></p>
       <div class="field">
         <label class="sr-only" for="stuck-note">What's going on?</label>
         <textarea id="stuck-note" aria-label="What's going on?" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
       <p data-stuck-done hidden>
-${wrap(mod.stuckDone || DEFAULT_STUCK_DONE, 8)}
+        <span data-help="open" hidden>
+${wrap(mod.stuckDone || DEFAULT_STUCK_DONE, 10)}
+        </span>
+        <span data-help="paused">
+${wrap(PAUSED_STUCK_DONE, 10)}
+        </span>
+        <span data-help-back-on hidden></span>
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
-        <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send my note</button>
       </div>
   </dialog>`;
 }
@@ -452,6 +477,9 @@ function authCard(course) {
                 <option value="guided">With a HAND guide (someone is helping me)</option>
                 <option value="solo">On my own, at my own pace</option>
               </select>
+              <p class="field__hint">
+                ${helpSpans('A HAND guide works through it with you while help is open, as it is now.', "Guided help runs only while HAND&#39;s help is open. It is paused right now, so the course works on your own until it reopens.")}
+              </p>
             </div>
             <div class="hp" aria-hidden="true">
               <label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
@@ -476,7 +504,8 @@ function authCard(course) {
             <button class="btn btn--primary btn--block" type="submit">Sign in</button>
             <p class="field__hint">
               Forgot your passcode? Press "I'm stuck" on any lesson or email
-              <a href="mailto:team@handprotocol.org">team@handprotocol.org</a>. A human will sort you out.
+              <a href="mailto:team@handprotocol.org">team@handprotocol.org</a>.
+              ${helpSpans('A person at HAND will get back to you.', 'Help is paused right now, so a person reads it when help reopens.')}
             </p>
           </form>
         </div>
@@ -589,14 +618,16 @@ function lessonFigure(sample) {
             <li>Pin a section to come back to</li>
             <li>Mark what you know and move on</li>
             <li>A short checkpoint ends each module</li>
-            <li>A real person at HAND, one tap away</li>
+            <li>${helpSpans('A person at HAND, one tap away', 'A note to HAND, read when help is open')}</li>
           </ol>
         </figcaption>
       </figure>`;
 }
 
 export function renderHomePage({ course, home, stamps, baseline = null, homeUrl = '/learn/', sample = null, gate = null }) {
-  const chips = [`A welcome and ${modulesCount(course)}`, ...(course.homeChips || []).map(stripEmoji)];
+  // A chip is plain text, or { open, paused } when it promises human help.
+  const chip = (c) => (c && typeof c === 'object' ? helpSpans(esc(stripEmoji(c.open)), esc(stripEmoji(c.paused))) : esc(stripEmoji(c)));
+  const chips = [esc(`A welcome and ${modulesCount(course)}`), ...(course.homeChips || []).map(chip)];
   return `${head({
     title: fitTitle([course.title, 'HAND Learn']),
     description: course.summary,
@@ -611,7 +642,7 @@ ${nav('home')}
     <header class="hero container${sample ? ' hero--split' : ''}">
       <div class="hero__text">
 ${home.hero}      <ul class="hero__meta">
-${chips.map((c) => `        <li>${esc(c)}</li>`).join('\n')}
+${chips.map((c) => `        <li>${c}</li>`).join('\n')}
       </ul>
       </div>${lessonFigure(sample)}
     </header>
@@ -642,8 +673,8 @@ export function renderPickerPage({ courses, stamps }) {
           <span class="module-card__state">A welcome and ${modulesCount(course)}</span>
         </a>`).join('\n');
   return `${head({
-    title: 'HAND Learn: free courses with a human behind them',
-    description: 'Free HAND Protocol courses. Pick one to start: your progress saves, and a real person at HAND has your back.',
+    title: 'HAND Learn: free courses from HAND Protocol',
+    description: 'Free HAND Protocol courses. Pick one to start: your progress saves, and a person at HAND helps while help is open.',
     stamps,
     path: '/learn/',
   })}
@@ -655,8 +686,9 @@ ${nav('home')}
       <p class="eyebrow eyebrow--accent">HAND Protocol courses · Free</p>
       <h1 class="hero__title">Pick a course</h1>
       <p class="hero__lede">
-        Each course is free, saves your progress, and comes with a real person at HAND
-        one button away. One account works for every course.
+        Each course is free and saves your progress.
+        ${helpSpans('A real person at HAND is one button away.', 'Human help is paused right now; a note you send is read when it reopens.')}
+        One account works for every course.
       </p>
     </header>
 
@@ -759,6 +791,7 @@ ${crumbs('Coach view')}
         <div class="coach-dash__bar">
           <button type="button" class="btn btn--ghost coach-signout" data-coach-signout>Sign out</button>
         </div>
+        <section class="coach-help" data-coach-help aria-labelledby="coach-help-title"></section>
         <dl class="key-value" data-coach-summary></dl>
 
         <h2 class="eyebrow coach-section-title">Learners</h2>
@@ -846,6 +879,9 @@ ${crumbs('Join')}
               <option value="guided">With a HAND guide (someone is helping me)</option>
               <option value="solo">On my own, at my own pace</option>
             </select>
+            <p class="field__hint">
+              ${helpSpans('A HAND guide works through it with you while help is open, as it is now.', "Guided help runs only while HAND&#39;s help is open. It is paused right now, so the course works on your own until it reopens.")}
+            </p>
           </div>
           <div class="hp" aria-hidden="true">
             <label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>

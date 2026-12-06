@@ -90,6 +90,8 @@ function defaultsFor(table, seq) {
       };
     case 'course_invite_blocks':
       return { created_at: now };
+    case 'course_help':
+      return { back_on: null, note: null, changed_by: null, changed_at: now };
     default:
       throw new Error(`fake supabase: unknown table ${table}`);
   }
@@ -159,6 +161,8 @@ export function createBackend() {
       course_stuck: [], course_followups: [],
       // Migration 069; delete them (and set no069Columns) to play a database without it.
       course_clearances: [], course_invites: [], course_invite_blocks: [],
+      // The help switch (in 069 too): one row, or none (reads as unknown).
+      course_help: [],
     },
     // Migration 069's columns (course_learners.email_verified_at,
     // course_enrollments.cert_id), missing when true.
@@ -223,6 +227,10 @@ export function createBackend() {
       if (!['admin', 'kohsi'].includes(row.invited_by)) return respond(400, { code: '23514', message: 'course_invites invited_by check violated' });
       if ((row.clears || []).length > 10) return respond(400, { code: '23514', message: 'course_invites_clears_check violated' });
       if (row.invitee_name != null && [...String(row.invitee_name)].length > 60) return respond(400, { code: '23514', message: 'course_invites invitee_name check violated' });
+    }
+    if (table === 'course_help') {
+      if (row.id !== true || !['open', 'paused'].includes(row.state)) return respond(400, { code: '23514', message: 'course_help check violated' });
+      if (row.note != null && [...String(row.note)].length > 200) return respond(400, { code: '23514', message: 'course_help note check violated' });
     }
     if (table === 'course_invite_blocks' && !/^[0-9a-f]{64}$/.test(String(row.address_hash))) {
       return respond(400, { code: '23514', message: 'course_invite_blocks address_hash check violated' });

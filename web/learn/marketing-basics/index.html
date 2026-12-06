@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://handprotocol.org/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/learn/style.css?v=a5e8ccae">
+  <link rel="stylesheet" href="/learn/style.css?v=d2d1d9cf">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
@@ -79,7 +79,7 @@
             <li>Pin a section to come back to</li>
             <li>Mark what you know and move on</li>
             <li>A short checkpoint ends each module</li>
-            <li>A real person at HAND, one tap away</li>
+            <li><span data-help="open" hidden>A person at HAND, one tap away</span><span data-help="paused">A note to HAND, read when help is open</span></li>
           </ol>
         </figcaption>
       </figure>
@@ -133,6 +133,9 @@
                 <option value="guided">With a HAND guide (someone is helping me)</option>
                 <option value="solo">On my own, at my own pace</option>
               </select>
+              <p class="field__hint">
+                <span data-help="open" hidden>A HAND guide works through it with you while help is open, as it is now.</span><span data-help="paused">Guided help runs only while HAND&#39;s help is open. It is paused right now, so the course works on your own until it reopens.</span>
+              </p>
             </div>
             <div class="hp" aria-hidden="true">
               <label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
@@ -157,7 +160,8 @@
             <button class="btn btn--primary btn--block" type="submit">Sign in</button>
             <p class="field__hint">
               Forgot your passcode? Press "I'm stuck" on any lesson or email
-              <a href="mailto:team@handprotocol.org">team@handprotocol.org</a>. A human will sort you out.
+              <a href="mailto:team@handprotocol.org">team@handprotocol.org</a>.
+              <span data-help="open" hidden>A person at HAND will get back to you.</span><span data-help="paused">Help is paused right now, so a person reads it when help reopens.</span>
             </p>
           </form>
         </div>
@@ -333,7 +337,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=2c24971c" defer></script>
-  <script src="/learn/learn-core.js?v=fdfb5613" defer></script>
-  <script src="/learn/learn.js?v=7581f6bb" defer></script>
+  <script src="/learn/learn-core.js?v=55e2f018" defer></script>
+  <script src="/learn/learn.js?v=954e517c" defer></script>
 </body>
 </html>

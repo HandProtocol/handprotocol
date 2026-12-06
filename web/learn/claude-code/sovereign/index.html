@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://handprotocol.org/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/learn/style.css?v=a5e8ccae">
+  <link rel="stylesheet" href="/learn/style.css?v=d2d1d9cf">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
@@ -688,21 +688,38 @@
   <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
       <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
-        Tell us what's happening in your own words: what you tried, what you expected,
-        what you saw instead. A real person at HAND gets this immediately and will reach
-        out.
+        <span data-help="open" hidden>
+          Tell us what's happening in your own words: what you tried, what you expected,
+          what you saw instead. A person at HAND will read it and get back to you.
+        </span>
+        <span data-help="paused">
+          Tell us what's happening in your own words: what you tried, what you expected,
+          what you saw instead. Help is paused right now, so your note is saved and a
+          person at HAND reads it when help reopens. Meanwhile, try the lesson's own
+          fixes first.
+        </span>
+        <span data-help-back-on hidden></span>
       </p>
+      <p class="stuck-help-note" data-help-note hidden></p>
       <div class="field">
         <label class="sr-only" for="stuck-note">What's going on?</label>
         <textarea id="stuck-note" aria-label="What's going on?" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
       <p data-stuck-done hidden>
-        Got it. A real person has been pinged with your note and where you are in the
-        course. They'll reach out soon.
+        <span data-help="open" hidden>
+          Got it. A person at HAND has your note and where you are in the course, and
+          will get back to you.
+        </span>
+        <span data-help="paused">
+          Got it. Your note is saved with where you are in the course, and this lesson
+          is marked stuck. Help is paused right now: a person at HAND reads it when help
+          reopens. Meanwhile, try the lesson's own fixes first.
+        </span>
+        <span data-help-back-on hidden></span>
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
-        <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send my note</button>
       </div>
   </dialog>
 
@@ -714,7 +731,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=2c24971c" defer></script>
-  <script src="/learn/learn-core.js?v=fdfb5613" defer></script>
-  <script src="/learn/learn.js?v=7581f6bb" defer></script>
+  <script src="/learn/learn-core.js?v=55e2f018" defer></script>
+  <script src="/learn/learn.js?v=954e517c" defer></script>
 </body>
 </html>

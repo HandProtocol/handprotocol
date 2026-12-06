@@ -486,6 +486,59 @@
     return (bank || []).filter(function (it) { return it && it.section && anchors.indexOf(it.section) !== -1; });
   }
 
+  // ------------------------------------------------------- the help switch --
+  // HAND offers human help only in the windows its funds allow (koH,
+  // 2026-12-06). One switch on the coach page says open or paused
+  // (command.course_help, migration 069). Only a state the server says is
+  // 'open' counts as open: no answer, an error or no table yet reads as
+  // paused, the wording that never over-promises.
+
+  var HELP_STATES = ['open', 'paused'];
+  var HELP_NOTE_MAX = 200;
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+    'August', 'September', 'October', 'November', 'December'];
+
+  function helpState(help) {
+    return help && help.state === 'open' ? 'open' : 'paused';
+  }
+
+  // A back-on date as 'January 5', or '' when it is not a real YYYY-MM-DD date.
+  function helpBackOnText(backOn) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(backOn == null ? '' : backOn));
+    if (!m) return '';
+    var y = Number(m[1]), mo = Number(m[2]) - 1, d = Number(m[3]);
+    var date = new Date(Date.UTC(y, mo, d));
+    if (date.getUTCFullYear() !== y || date.getUTCMonth() !== mo || date.getUTCDate() !== d) return '';
+    return MONTHS[mo] + ' ' + d;
+  }
+
+  // What a stuck note gets, said once by the form and the server. Open: a
+  // person reads it and answers (no time promised). Paused: it is saved for
+  // when help reopens, with the date when the coach set one.
+  var HELP_OPEN_TEXT = 'A person at HAND will read your note and get back to you.';
+  function helpPausedText(help) {
+    var date = help ? helpBackOnText(help.back_on) : '';
+    return 'Help is paused right now. Your note is saved, and a person at HAND reads it when help reopens' +
+      (date ? ' on ' + date : '') + '. Meanwhile, try the fixes in the lesson first.';
+  }
+  function helpResponseText(help) {
+    return helpState(help) === 'open' ? HELP_OPEN_TEXT : helpPausedText(help);
+  }
+
+  // The signed-in line under the learner's name: guided help runs only while
+  // help is open.
+  function helpModeText(mode, help) {
+    var open = helpState(help) === 'open';
+    if (mode === 'guided') {
+      return open
+        ? 'Guided: you\u2019re working through this with a HAND guide.'
+        : 'Guided: help is paused right now, so carry on at your own pace. Your guide picks up when help reopens.';
+    }
+    return open
+      ? 'Self-serve: go at your own pace. A person at HAND is one button away.'
+      : 'Self-serve: go at your own pace. Help is paused right now; a stuck note is saved for when it reopens.';
+  }
+
   // ----------------------------------------------------- stuck and follow-up --
 
   var STUCK_REASONS = ['setup', 'account', 'lesson', 'agent', 'other'];
@@ -1403,6 +1456,14 @@
     reviewPool: reviewPool,
     pickSpread: pickSpread,
     pinItems: pinItems,
+    HELP_STATES: HELP_STATES,
+    HELP_NOTE_MAX: HELP_NOTE_MAX,
+    HELP_OPEN_TEXT: HELP_OPEN_TEXT,
+    helpState: helpState,
+    helpBackOnText: helpBackOnText,
+    helpPausedText: helpPausedText,
+    helpResponseText: helpResponseText,
+    helpModeText: helpModeText,
     STUCK_REASONS: STUCK_REASONS,
     STUCK_TRIED_NOTHING: STUCK_TRIED_NOTHING,
     INTENTS: INTENTS,

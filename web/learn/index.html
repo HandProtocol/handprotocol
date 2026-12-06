@@ -5,19 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <script>(function(d,w){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}function q(e){var v=e&&e.viewTransition;if(v)[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){if(p&&p.catch)p.catch(function(){})})}if(w.addEventListener){w.addEventListener("pagereveal",q);w.addEventListener("pageswap",q);w.addEventListener("unhandledrejection",function(e){var r=e.reason;if(r&&r.name==="AbortError"&&/Transition was skipped/.test(r.message))e.preventDefault()})}})(document.documentElement,window);</script>
   <title>Build your first app with Claude Code · HAND Learn</title>
-  <meta name="description" content="A free, human-backed course for technical newbies: learn Claude Code from zero and build a real app you can put online.">
+  <meta name="description" content="A free course for technical newbies: learn Claude Code from zero and build a real app you can put online.">
   <meta name="robots" content="noindex">
   <meta name="color-scheme" content="only light">
   <link rel="canonical" href="https://handprotocol.org/learn/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HAND Learn">
   <meta property="og:title" content="Build your first app with Claude Code · HAND Learn">
-  <meta property="og:description" content="A free, human-backed course for technical newbies: learn Claude Code from zero and build a real app you can put online.">
+  <meta property="og:description" content="A free course for technical newbies: learn Claude Code from zero and build a real app you can put online.">
   <meta property="og:url" content="https://handprotocol.org/learn/">
   <meta property="og:image" content="https://handprotocol.org/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/learn/style.css?v=a5e8ccae">
+  <link rel="stylesheet" href="/learn/style.css?v=d2d1d9cf">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
@@ -51,7 +51,7 @@
       <ul class="hero__meta">
         <li>A welcome and 8 modules</li>
         <li>~45–60 min each</li>
-        <li>A real human has your back</li>
+        <li><span data-help="open" hidden>A real human has your back</span><span data-help="paused">Human help paused for now</span></li>
         <li>Pin anything to review later</li>
       </ul>
       </div>
@@ -79,7 +79,7 @@
             <li>Pin a section to come back to</li>
             <li>Mark what you know and move on</li>
             <li>A short checkpoint ends each module</li>
-            <li>A real person at HAND, one tap away</li>
+            <li><span data-help="open" hidden>A person at HAND, one tap away</span><span data-help="paused">A note to HAND, read when help is open</span></li>
           </ol>
         </figcaption>
       </figure>
@@ -89,16 +89,28 @@
       <div class="about">
         <p class="eyebrow">How this course works</p>
         <h2 class="about__title">Made to be walked through, or walked alone</h2>
-        <p class="about__p">
+        <p class="about__p" data-help="open" hidden>
           <strong>Guided:</strong> a HAND human walks the course with you: on a call, in
           person, or over messages. They can see where you are and where you got stuck,
           so you never have to explain from scratch.
         </p>
-        <p class="about__p">
+        <p class="about__p" data-help="paused">
+          <strong>Guided:</strong> a HAND guide works through the course with you while
+          HAND's help is open. Help is paused right now, so for now the course works on
+          your own, and your guide picks up when help reopens.
+        </p>
+        <p class="about__p" data-help="open" hidden>
           <strong>Self-serve:</strong> everything is written so you can do it alone, at
           your own pace. Your progress saves automatically. And on every lesson there's an
           <strong>"I'm stuck"</strong> button. Press it and a real person at HAND gets a
           ping and reaches out.
+        </p>
+        <p class="about__p" data-help="paused">
+          <strong>Self-serve:</strong> everything is written so you can do it alone, at
+          your own pace. Your progress saves automatically. And on every lesson there's an
+          <strong>"I'm stuck"</strong> button. Help is paused right now, so your note is
+          saved and a person at HAND reads it when help reopens. Each lesson's own fixes
+          come first.
         </p>
         <p class="about__p">
           <strong>Pin for review:</strong> next to every section there's a little pin.
@@ -136,6 +148,9 @@
                 <option value="guided">With a HAND guide (someone is helping me)</option>
                 <option value="solo">On my own, at my own pace</option>
               </select>
+              <p class="field__hint">
+                <span data-help="open" hidden>A HAND guide works through it with you while help is open, as it is now.</span><span data-help="paused">Guided help runs only while HAND&#39;s help is open. It is paused right now, so the course works on your own until it reopens.</span>
+              </p>
             </div>
             <div class="hp" aria-hidden="true">
               <label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
@@ -160,7 +175,8 @@
             <button class="btn btn--primary btn--block" type="submit">Sign in</button>
             <p class="field__hint">
               Forgot your passcode? Press "I'm stuck" on any lesson or email
-              <a href="mailto:team@handprotocol.org">team@handprotocol.org</a>. A human will sort you out.
+              <a href="mailto:team@handprotocol.org">team@handprotocol.org</a>.
+              <span data-help="open" hidden>A person at HAND will get back to you.</span><span data-help="paused">Help is paused right now, so a person reads it when help reopens.</span>
             </p>
           </form>
         </div>
@@ -272,7 +288,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=2c24971c" defer></script>
-  <script src="/learn/learn-core.js?v=fdfb5613" defer></script>
-  <script src="/learn/learn.js?v=7581f6bb" defer></script>
+  <script src="/learn/learn-core.js?v=55e2f018" defer></script>
+  <script src="/learn/learn.js?v=954e517c" defer></script>
 </body>
 </html>

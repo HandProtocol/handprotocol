@@ -151,8 +151,9 @@ const TOOLS = [
     name: 'learn_stuck',
     title: 'Ask a person for help',
     description:
-      'Raises the same "I\'m stuck" alert as the button on the site: a real person at HAND gets the learner\'s ' +
-      'name, the module and the note, and will reach out. Use it when the learner asks for human help or has been ' +
+      'Sends the same "I\'m stuck" note as the button on the site: the learner\'s name, the module and the note. ' +
+      'While HAND\'s help is open a person reads it and gets back to them; while help is paused it is saved for ' +
+      'when help reopens. The result says which. Use it when the learner asks for human help or has been ' +
       'stuck on the same step for a while. Write the note in the learner\'s words: what they tried and what happened.',
     inputSchema: {
       type: 'object',
@@ -562,10 +563,15 @@ async function toolStuck(learner, args) {
   // held 'busy': HAND's alerts for the hour are spent (many learners at
   // once); the note waits on the coach view a person checks.
   const busy = !sent && res.held === 'busy';
+  // held 'paused': HAND's help is paused (the coach's switch); the note is
+  // saved and read when help reopens.
+  const paused = !sent && res.held === 'paused';
   return {
     text: sent
-      ? `Sent. A real person at HAND has the note and knows the learner is on ${proseOf(mod)}. They will reach out, usually the same day. The module is marked stuck until it is completed.`
-      : busy
+      ? `Sent. A person at HAND has the note and knows the learner is on ${proseOf(mod)}. They will get back to the learner. The module is marked stuck until it is completed.`
+      : paused
+        ? `Saved. ${res.stuck_response || 'Help is paused right now.'} The module is marked stuck. Do not send it again; help the learner try the lesson's own fixes meanwhile.`
+        : busy
         ? `Saved. Many learners are asking for help right now, so no instant alert went out; this note is saved on the coach page a person at HAND checks, and the module is marked stuck. Do not send it again.`
         : `Saved. A person at HAND was already told within the last hour that the learner is stuck on ${proseOf(mod)}, so no second alert went out; this note is saved where they will see it. Do not send it again.`,
     structured: { course: course.key, module: mod.key, sent },

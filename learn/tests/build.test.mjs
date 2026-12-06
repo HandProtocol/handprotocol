@@ -98,6 +98,18 @@ export const DECLARED_DIFFERENCES = [
     fix: [['<img src="/assets/logo.png" alt=""', '<img src="/learn/img/logo-60.webp" srcset="/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x" alt=""']] },
 ];
 
+// The help switch (M2b): a promise of human help is in the page twice, the
+// open version (hidden as built) and the paused one. Undone on the built
+// side: the paused versions go, the open ones lose their marks. The open
+// welcome text no longer promises a reply time (HELP_TEXT_FIXES).
+export const UNSWITCH = (s) => s
+  .replace(/\n?[ \t]*<([a-z]+)\b[^>]*\sdata-help="paused"[^>]*>[\s\S]*?<\/\1>/g, '')
+  .replace(/ data-help="open" hidden/g, '');
+export const HELP_TEXT_FIXES = [
+  ['Someone will reach out — usually the same day.', 'They read it and get back to you.'],
+];
+const helpFixed = (s) => HELP_TEXT_FIXES.reduce((acc, [a, b]) => acc.split(a).join(b), s);
+
 // Round 4 (accessibility floor): every quiz item is a <fieldset> whose
 // <legend> is the question. Undone on the built side before comparing.
 export const UNSHAPE = (s) => s
@@ -105,7 +117,7 @@ export const UNSHAPE = (s) => s
   .replace(/<legend class="quiz-q__text">([\s\S]*?)<\/legend>/g, '<p class="quiz-q__text">$1</p>');
 
 function comparable(html, applyFixes) {
-  let s = applyFixes ? html : UNSHAPE(html);
+  let s = applyFixes ? helpFixed(html) : UNSWITCH(UNSHAPE(html));
   for (const d of DECLARED_DIFFERENCES) if (d.strip) s = s.replace(d.strip, '');
   for (const d of DECLARED_DIFFERENCES) if (d.mask) s = s.replace(d.mask, '[masked]');
   s = norm(s).replace(/(\[masked\] ?)+/g, '[masked] ');
@@ -134,9 +146,9 @@ describe('round trip against the hand-written pages', () => {
     test(`${mod.key}: article body is unchanged`, () => {
       const before = legacy(rel);
       // Only the declared checkpoint id is added inside the article.
-      let built = UNSHAPE(sliceArticle(outputs.get(rel))).replace(CHECKPOINT_ID, '');
+      let built = UNSWITCH(UNSHAPE(sliceArticle(outputs.get(rel)))).replace(CHECKPOINT_ID, '');
       for (const r of IN_ARTICLE) built = built.replace(r, '');
-      assert.equal(norm(built), norm(RENUMBER(sliceArticle(before))));
+      assert.equal(norm(built), norm(helpFixed(RENUMBER(sliceArticle(before)))));
       assert.equal((sliceArticle(outputs.get(rel)).match(CHECKPOINT_ID) || []).length, 1);
     });
     test(`${mod.key}: the rest of the page differs only as declared`, () => {

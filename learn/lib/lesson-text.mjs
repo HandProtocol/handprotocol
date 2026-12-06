@@ -12,6 +12,7 @@
 //   ...
 //   :::
 
+import { stripHelpOpen } from './help-switch.mjs';
 import core from './core-esm.mjs';
 import { decodeEntities } from './fragment.mjs';
 
@@ -337,7 +338,9 @@ function quizOf(node, n) {
 // Words before the first pinnable section become a section with id "intro"
 // and the module's title. Throws on markup it does not know.
 export function lessonText(html, moduleTitle) {
-  const root = parseHtml(html);
+  // A coding agent reads one fixed text: the paused wording of every help
+  // promise (help-switch.mjs), which never over-promises.
+  const root = parseHtml(stripHelpOpen(html));
   const sections = [];
   let checkpoint = null;
   let loose = [];

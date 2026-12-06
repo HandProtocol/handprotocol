@@ -1129,6 +1129,16 @@ a:hover { color: var(--color-accent-action-hover); }
 .coach-form__lead { font-size: var(--text-ui); color: var(--color-text-secondary); margin-bottom: var(--space-6); }
 @media (max-width: 640px) { .coach-form { padding: var(--space-6); } }
 .coach-course { max-width: 380px; }
+/* The help switch: open or paused, one button to flip it. */
+.coach-help {
+  background: var(--color-bg); border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg); padding: var(--space-6); margin: var(--space-6) 0; max-width: 640px;
+}
+.coach-help:empty { display: none; }
+.coach-help__title { font-size: var(--text-h3); letter-spacing: -0.015em; margin: 0 0 var(--space-1); }
+.coach-help__lead, .coach-help__facts { font-size: var(--text-ui); color: var(--color-text-secondary); margin-bottom: var(--space-3); }
+.coach-help__result { font-size: var(--text-ui); margin-top: var(--space-3); }
+.stuck-help-note { font-size: var(--text-ui); color: var(--color-text-secondary); }
 .coach-section-title { margin: var(--space-8) 0 var(--space-3); }
 .key-value { margin: var(--space-6) 0; max-width: 380px; font-size: var(--text-ui); }
 .key-value__row {

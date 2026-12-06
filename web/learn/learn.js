@@ -394,6 +394,7 @@
           err.status = res.status;
           throw err;
         }
+        if (json && json.help && typeof json.help === 'object') applyHelp(json.help);
         return json;
       });
     }, function () {
@@ -403,6 +404,35 @@
     });
   }
   var UNREACHABLE = 'Could not reach HAND Learn just now. Check your connection and try again in a minute. Nothing you typed is lost.';
+
+  // ------------------------------------------------------- the help switch --
+  // HAND offers human help only in the windows its funds allow. Every
+  // promise of it is in the page twice: data-help="open" (hidden as built)
+  // and data-help="paused". Only a state the server says is open shows the
+  // open one; until it answers, and on any error, the paused one stays.
+  var currentHelp = null;
+  function applyHelp(help) {
+    currentHelp = help && typeof help === 'object' ? help : null;
+    var state = core().helpState(currentHelp);
+    var root = document.documentElement;
+    if (root && root.setAttribute) root.setAttribute('data-help-state', state);
+    var i;
+    var nodes = document.querySelectorAll('[data-help]');
+    for (i = 0; i < nodes.length; i++) nodes[i].hidden = nodes[i].getAttribute('data-help') !== state;
+    var date = state === 'paused' && currentHelp ? core().helpBackOnText(currentHelp.back_on) : '';
+    var dates = document.querySelectorAll('[data-help-back-on]');
+    for (i = 0; i < dates.length; i++) {
+      dates[i].textContent = date ? ' Help is due back on ' + date + '.' : '';
+      dates[i].hidden = !date;
+    }
+    var note = currentHelp && currentHelp.note ? String(currentHelp.note) : '';
+    var notes = document.querySelectorAll('[data-help-note]');
+    for (i = 0; i < notes.length; i++) {
+      notes[i].textContent = note ? 'A note from HAND: ' + note : '';
+      notes[i].hidden = !note;
+    }
+    renderModeLine();
+  }
 
   // ---------------------------------------------------------------- outbox --
   // A signed-in save that fails (offline, server hiccup) is kept here and
@@ -828,14 +858,17 @@
     if (signedIn()) {
       var nameNode = card.querySelector('[data-signed-name]');
       if (nameNode) nameNode.textContent = store.learner.name;
-      var modeNode = card.querySelector('[data-signed-mode]');
-      if (modeNode) {
-        modeNode.textContent = store.learner.mode === 'guided'
-          ? 'Guided: you’re walking through this with a HAND human.'
-          : 'Self-serve: go at your own pace. A human is one button away.';
-      }
+      renderModeLine();
     }
     renderAgentConnect();
+  }
+
+  // Guided help runs only while help is open: the line says which is true now.
+  function renderModeLine() {
+    var card = document.querySelector('[data-auth-card]');
+    if (!card || !signedIn()) return;
+    var modeNode = card.querySelector('[data-signed-mode]');
+    if (modeNode) modeNode.textContent = core().helpModeText(store.learner.mode, currentHelp);
   }
 
   // ----------------------------------------------------------- module map --
@@ -2183,6 +2216,9 @@
     var cancel = backdrop.querySelector('[data-stuck-cancel]');
     var intro = backdrop.querySelector('[data-stuck-intro]');
     var doneMsg = backdrop.querySelector('[data-stuck-done]');
+    // Both help versions as built, put back after a signed-out visit.
+    var introHtml = intro ? intro.innerHTML : '';
+    var doneHtml = doneMsg ? doneMsg.innerHTML : '';
 
     // A <dialog> opened with showModal() keeps focus inside, makes the page
     // behind it inert, closes on Escape and gives focus back to the button.
@@ -2190,11 +2226,17 @@
     function show(node, on) { if (node) { node.hidden = !on; node.style.display = ''; } }
     function open() {
       if (signedIn()) {
+        if (intro.getAttribute('data-signed-out') !== null) {
+          intro.innerHTML = introHtml;
+          intro.removeAttribute('data-signed-out');
+          applyHelp(currentHelp);
+        }
         show(intro, true); show(textarea, true); show(send, true); show(doneMsg, false);
         if (join) show(join, false);
       } else {
+        intro.setAttribute('data-signed-out', '');
         intro.textContent =
-          'To send a stuck flag to a real human, create a free account first: it’s how we know who to help. It takes a minute, and you come straight back here.';
+          'To send a note to HAND, create a free account first: it’s how we know who it is from. It takes a minute, and you come straight back here.';
         show(textarea, false); show(send, false);
         if (!join) {
           var course = courseByKey(currentCourse);
@@ -2233,7 +2275,10 @@
         .then(function (json) {
           if (json && json.queued) {
             doneMsg.textContent = 'Kept on this device: HAND Learn could not be reached just now. ' +
-              'It goes to a real person the moment it can, and you can also email team@handprotocol.org.';
+              'It is sent the moment it can be, and you can also email team@handprotocol.org.';
+          } else if (doneHtml && doneMsg.innerHTML !== doneHtml) {
+            doneMsg.innerHTML = doneHtml;
+            applyHelp(currentHelp);
           }
           sent();
         }, function (err) {
@@ -2687,7 +2732,7 @@
       var token = sessionStorage.getItem(TOKEN_KEY);
       sessionStorage.removeItem(TOKEN_KEY);
       if (token) api('coach_signout', { coach_token: token }).catch(function () {});
-      ['[data-coach-learners]', '[data-coach-events]', '[data-coach-summary]', '[data-coach-invites]', '[data-invite-result]'].forEach(function (sel) {
+      ['[data-coach-help]', '[data-coach-learners]', '[data-coach-events]', '[data-coach-summary]', '[data-coach-invites]', '[data-invite-result]'].forEach(function (sel) {
         var node = page.querySelector(sel);
         if (node) node.innerHTML = '';
       });
@@ -2708,6 +2753,75 @@
     };
     function coachTokenNow() { return sessionStorage.getItem(TOKEN_KEY); }
     function keepToken(json) { if (json && json.coach_token) sessionStorage.setItem(TOKEN_KEY, json.coach_token); }
+
+    // ------------------------------------------------- the help switch (069)
+    // Open: stuck notes alert the team and the pages say a person will get
+    // back to learners. Paused: notes are saved with no alert, and the pages
+    // say a person reads them when help reopens. One button flips it.
+    function renderHelpPanel(help) {
+      var box = page.querySelector('[data-coach-help]');
+      if (!box) return;
+      var h = help && typeof help === 'object' ? help : { state: 'unknown' };
+      var open = h.state === 'open';
+      var next = open ? 'paused' : 'open';
+      var title = open ? 'Help is open' : h.state === 'paused' ? 'Help is paused' : 'Help is not set yet';
+      var lead = open
+        ? 'Stuck notes go to the alerts topic, and the pages say a person at HAND will get back to learners.'
+        : h.state === 'paused'
+          ? 'Stuck notes are saved with no alert, and the pages say a person reads them when help reopens.'
+          : 'The pages say help is paused until you choose. Stuck notes still alert the team.';
+      var facts = [];
+      var date = core().helpBackOnText(h.back_on);
+      if (!open && date) facts.push('Back on ' + date);
+      if (h.note) facts.push('Note: ' + h.note);
+      if (h.changed_at) facts.push('Changed ' + relTime(h.changed_at));
+      box.className = 'coach-help' + (open ? ' is-open' : ' is-paused');
+      box.innerHTML =
+        '<h2 class="coach-help__title" id="coach-help-title">' + esc(title) + '</h2>' +
+        '<p class="coach-help__lead">' + esc(lead) + '</p>' +
+        (facts.length ? '<p class="coach-help__facts">' + esc(facts.join(' · ')) + '</p>' : '') +
+        '<form class="coach-help__form" data-coach-help-form novalidate>' +
+        '<div class="form-error" role="alert"></div>' +
+        (next === 'paused'
+          ? '<div class="field"><label for="help-back-on">Back on (optional)</label>' +
+            '<input id="help-back-on" name="back_on" type="date" aria-label="Back on (optional)"></div>'
+          : '') +
+        '<div class="field"><label for="help-note">Note for learners (optional)</label>' +
+        '<input id="help-note" name="note" type="text" maxlength="200" aria-label="Note for learners (optional)" value="' + esc(h.note || '') + '"></div>' +
+        '<button class="btn btn--primary" type="submit">' + (next === 'open' ? 'Open help' : 'Pause help') + '</button>' +
+        '<p class="coach-help__result" data-coach-help-result role="status"></p>' +
+        '</form>';
+      var f = box.querySelector('[data-coach-help-form]');
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var ask = next === 'open'
+          ? 'Open help? The pages will say a person at HAND will get back to learners, and stuck notes will alert the team.'
+          : 'Pause help? The pages will say notes are read when help reopens, and stuck notes will not alert anyone.';
+        if (window.confirm && !window.confirm(ask)) return;
+        var btn = f.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        var errBox = f.querySelector('.form-error');
+        api('coach_help', {
+          coach_token: coachTokenNow(), state: next,
+          back_on: f.back_on ? f.back_on.value : null,
+          note: f.note ? f.note.value : null,
+        }).then(function (json) {
+          keepToken(json);
+          renderHelpPanel(Object.assign({}, json.help, { changed_at: json.changed_at }));
+          var n = json.asked_while_paused || 0;
+          var out = page.querySelector('[data-coach-help-result]');
+          if (out) {
+            out.textContent = next === 'open'
+              ? (n ? 'Help is open. ' + n + ' learner' + (n === 1 ? '' : 's') + ' asked while it was paused: they are first in the list below.' : 'Help is open.')
+              : 'Help is paused.';
+          }
+        }, function (err) {
+          btn.disabled = false;
+          errBox.textContent = err.message;
+          errBox.classList.add('is-visible');
+        });
+      });
+    }
     var invitePanelReady = false;
     function initInvitePanel() {
       var f = page.querySelector('[data-coach-invite]');
@@ -2889,6 +3003,7 @@
 
     function renderDash(data) {
       renderSwitcher();
+      renderHelpPanel(data.help);
       // Enrollments say who is in this course and who graduated from it. An
       // older server sends none: everyone is listed, graduation from the learner row.
       var enrolled = null;
@@ -2991,10 +3106,12 @@
         summary.appendChild(row);
       });
 
-      // Learner cards — stuck first, then quiet, then recent activity.
+      // Learner cards: who asked while help was paused first, then stuck,
+      // then quiet, then recent activity.
+      var askedPaused = Array.isArray(data.asked_while_paused) ? data.asked_while_paused : [];
       var learners = inCourse.slice().sort(function (a, b) {
-        var sa = stuckLessons(a).length ? 0 : isQuiet(a) ? 1 : 2;
-        var sb = stuckLessons(b).length ? 0 : isQuiet(b) ? 1 : 2;
+        var sa = askedPaused.indexOf(a.id) !== -1 ? -1 : stuckLessons(a).length ? 0 : isQuiet(a) ? 1 : 2;
+        var sb = askedPaused.indexOf(b.id) !== -1 ? -1 : stuckLessons(b).length ? 0 : isQuiet(b) ? 1 : 2;
         if (sa !== sb) return sa - sb;
         return new Date(b.last_seen_at) - new Date(a.last_seen_at);
       });
@@ -3026,6 +3143,7 @@
             : '<span class="badge badge--no-door">No door yet</span>';
         }
         if (l.graduated_at) badges += '<span class="badge badge--done">Graduated</span>';
+        if (askedPaused.indexOf(l.id) !== -1) badges += '<span class="badge badge--stuck">Asked while help was paused</span>';
         if (stuck.length) badges += '<span class="badge badge--stuck">Stuck</span>';
         else if (isQuiet(l)) badges += '<span class="badge badge--quiet">Quiet ' + relTime(l.last_seen_at) + '</span>';
 
@@ -3325,8 +3443,15 @@
     initNavEdge();
     armSmoothScroll();
     initCopyButtons(document);
+    // Paused wording until the server says otherwise. A signed-in lesson or
+    // home page hears the state from me; any other page with a help promise asks.
+    applyHelp(null);
 
     var lessonKey = document.body.getAttribute('data-lesson');
+    var meTellsHelp = signedIn() && (lessonKey || document.body.getAttribute('data-page') === 'home');
+    if (!meTellsHelp && document.querySelector('[data-help]')) {
+      api('help').then(applyHelp, function () { applyHelp(null); });
+    }
     if (lessonKey || document.body.getAttribute('data-page') === 'home') initDoors();
     if (lessonKey) {
       initPins(lessonKey);

@@ -186,6 +186,11 @@ const LIMITS = {
   loginEmailNet: ['learn:login:email-net', 15 * MINUTE, 8],
   loginEmail: ['learn:login:email', 60 * MINUTE, 40],
   coachIp: ['learn:coach:ip', 10 * MINUTE, 30],
+  // The help switch: flips from one network (fail closed, like the coach
+  // sign-in), and the public read of it, per network (fail open: a page
+  // that cannot ask shows the paused wording anyway).
+  coachHelp: ['learn:coach:help', 10 * MINUTE, 20],
+  helpRead: ['learn:help:ip', 10 * MINUTE, 600],
   // Wrong coach passwords for the whole site. Not a lockout (one network
   // could fill it and keep the real coach out): past 100 in an hour, one
   // Telegram alert an hour (coachAlert, inside the site alert budget).
@@ -837,7 +842,7 @@ async function loadState(learnerId, ctx) {
     ]);
     return { progress: progress || [], pins: pins || [] };
   }
-  const [progress, pins, enrollments, achievements, stuckOpen, clearances] = await Promise.all([
+  const [progress, pins, enrollments, achievements, stuckOpen, clearances, help] = await Promise.all([
     sb(
       `/course_progress?learner_id=eq.${learnerId}` +
         `&select=course_key,lesson_key,status,checkpoint,updated_at`
@@ -857,6 +862,7 @@ async function loadState(learnerId, ctx) {
     ), []),
     // Only when a course has a requirement (migration 069): nothing else reads them.
     GATED ? loadClearances(learnerId) : null,
+    readHelp(),
   ]);
   const byCourse = {};
   for (const e of enrollments || []) {
@@ -873,7 +879,9 @@ async function loadState(learnerId, ctx) {
   }
   const out = {
     progress: progress || [], pins: pins || [], enrollments: byCourse, achievements,
-    stuck: stuckOpen || [], stuck_response: stuckResponseText(),
+    stuck: stuckOpen || [], stuck_response: stuckResponseText(help),
+    // The help switch, so a signed-in page needs no second call.
+    help: publicHelp(help),
   };
   if (GATED) {
     // Each course's certification-track access, by the one rule the page and
@@ -888,10 +896,14 @@ async function loadState(learnerId, ctx) {
 
 const ENROLL_FIELDS = 'course_key,door,baseline,baseline_at,started_at,graduated_at';
 const ENROLL_FIELDS_067 = 'intent,plan,review';
-const STUCK_RESPONSE_DEFAULT = 'A person from HAND usually answers within one working day';
+// No reply time is promised: help runs only in the windows HAND's funds allow.
+const STUCK_RESPONSE_DEFAULT = core.HELP_OPEN_TEXT;
 
-// The one line every "I'm stuck" form shows about when a person answers.
-function stuckResponseText() {
+// The one line every "I'm stuck" form shows about when a person answers,
+// by the help switch. LEARN_STUCK_RESPONSE_TEXT replaces the open wording
+// only; paused (or unknown) always says the note waits for help to reopen.
+function stuckResponseText(help) {
+  if (core.helpState(help) !== 'open') return core.helpPausedText(help);
   const v = clip(env('LEARN_STUCK_RESPONSE_TEXT'), 200);
   return v || STUCK_RESPONSE_DEFAULT;
 }
@@ -982,7 +994,7 @@ async function without067(what, fn, fallback) {
 // course_learners and course_enrollments.
 function missing069(err) {
   const msg = String((err && err.message) || '');
-  if (/course_clearances|course_invites|course_invite_blocks/.test(msg) &&
+  if (/course_clearances|course_invites|course_invite_blocks|course_help/.test(msg) &&
       (err.status === 404 || /PGRST205|42P01|does not exist|schema cache/.test(msg))) return true;
   return /\b(email_verified_at|cert_id)\b/.test(msg) && /PGRST204|42703|does not exist|schema cache/.test(msg);
 }
@@ -1004,6 +1016,123 @@ async function without069(what, fn, fallback) {
 function needs069(err) {
   console.error(`learn-api: the database is missing migration 069 (clearances and invites). ${NEEDS_069_LOG}`, err && err.message);
   return json(503, { error: 'This needs a database update first (migration 069).', code: 'needs_069' });
+}
+
+// ------------------------------------------------------- the help switch --
+// HAND offers human help only in the windows its funds allow. One row in
+// command.course_help (migration 069) says open or paused; the coach flips
+// it (actionCoachHelp). Read as unknown when there is no row, no table or an
+// error: the pages then show the paused wording, and stuck alerts go out as
+// before (only a coach's "paused" holds them).
+
+const HELP_MEMO_MS = 60 * 1000;
+let helpMemo = null;
+let helpMissingLogged = false;
+const helpUnknown = () => ({ state: 'unknown', back_on: null, note: null, changed_by: null, changed_at: null });
+
+// The switch as stored, at most a minute old in one running instance.
+async function readHelp(now = Date.now()) {
+  if (helpMemo && now - helpMemo.at < HELP_MEMO_MS) return helpMemo.value;
+  let value;
+  try {
+    const rows = await sb('/course_help?id=eq.true&select=state,back_on,note,changed_by,changed_at');
+    const row = rows && rows[0];
+    value = row && core.HELP_STATES.includes(row.state)
+      ? { state: row.state, back_on: row.back_on || null, note: row.note || null, changed_by: row.changed_by || null, changed_at: row.changed_at || null }
+      : helpUnknown();
+  } catch (err) {
+    if (!missing069(err)) {
+      console.warn('learn-api help switch unreadable; read as unknown:', err.message);
+      return helpUnknown();
+    }
+    if (!helpMissingLogged) {
+      helpMissingLogged = true;
+      console.warn(`learn-api: migration 069 is not applied; the help switch reads as unknown (pages say paused). ${NEEDS_069_LOG}`);
+    }
+    value = helpUnknown();
+  }
+  helpMemo = { at: now, value };
+  return value;
+}
+
+// What a page may know: the state, the back-on date and the coach's note.
+function publicHelp(h) {
+  const help = h || helpUnknown();
+  return { state: help.state, back_on: help.back_on || null, note: help.note || null };
+}
+
+// A coach's note: one line, at most 200 characters.
+function cleanHelpNote(value) {
+  if (value == null) return null;
+  return clip(String(value).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').replace(/\s+/g, ' '), core.HELP_NOTE_MAX) || null;
+}
+
+// The public read: no sign-in, per network, cacheable for a minute.
+async function actionHelp(ip) {
+  const limited = await limit(LIMITS.helpRead, `ip:${ip}`, true);
+  if (limited) return limited;
+  return json(200, publicHelp(await readHelp()), { 'Cache-Control': 'public, max-age=60' });
+}
+
+// How many learners asked for help while it was paused, since `since`
+// (counts only: the digest names nobody).
+async function askedWhilePaused(since, courseKey) {
+  const rows = await sb(
+    `/course_events?kind=eq.stuck&detail->>alert=eq.paused` +
+      (courseKey ? `&course_key=eq.${courseKey}` : '') +
+      (since ? `&created_at=gte.${encodeURIComponent(since)}` : '') +
+      '&select=learner_id&order=created_at.desc&limit=1000'
+  );
+  return [...new Set((rows || []).map((r) => r.learner_id).filter(Boolean))];
+}
+
+// The coach's switch. { password } or { coach_token }, state ('open' or
+// 'paused'), back_on (YYYY-MM-DD, paused only, optional), note (optional,
+// 200 characters). Reopening sends ONE digest to the alerts topic, inside
+// the site alert budget, when anyone asked while help was paused.
+async function actionCoachHelp(body, ip) {
+  const auth = await coachAuth(body, ip);
+  if (auth.refused) return auth.refused;
+  const limited = await limit(LIMITS.coachHelp, `ip:${coarseNetworkOf(ip)}`, false);
+  if (limited) return limited;
+  const state = String(body.state || '');
+  if (!core.HELP_STATES.includes(state)) return json(400, { error: 'Say open or paused.' });
+  let backOn = null;
+  if (state === 'paused' && body.back_on != null && body.back_on !== '') {
+    if (!core.helpBackOnText(body.back_on)) return json(400, { error: 'The back-on date should look like 2027-01-31.' });
+    backOn = String(body.back_on);
+  }
+  const note = cleanHelpNote(body.note);
+  const token = signCoachToken(auth.expected, auth.signedInAt);
+  try {
+    const prevRows = await sb('/course_help?id=eq.true&select=state,changed_at');
+    const prev = (prevRows && prevRows[0]) || null;
+    const now = new Date().toISOString();
+    const row = { id: true, state, back_on: backOn, note, changed_by: 'coach', changed_at: now };
+    await sb('/course_help?on_conflict=id', {
+      method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal', body: row,
+    });
+    helpMemo = { at: Date.now(), value: { state, back_on: backOn, note, changed_by: 'coach', changed_at: now } };
+    let asked = 0;
+    if (prev && prev.state === 'paused' && state === 'open') {
+      asked = (await askedWhilePaused(prev.changed_at, null)).length;
+      if (asked) {
+        await deliverAlert(await alertSlot('digest'), 'alerts', {
+          title: '🔔 HAND Learn: help is open again',
+          lines: [
+            `${asked} learner${asked === 1 ? '' : 's'} asked while help was paused. ` +
+              'They are first on the coach view: https://handprotocol.org/learn/coach/',
+          ],
+        });
+      }
+    }
+    return json(200, {
+      ok: true, help: publicHelp(helpMemo.value), changed_at: now, asked_while_paused: asked, coach_token: token,
+    });
+  } catch (err) {
+    if (missing069(err)) return needs069(err);
+    throw err;
+  }
 }
 
 // ---------------------------------------------------------- course access --
@@ -1186,6 +1315,7 @@ async function actionSignup(body, ip, ctx) {
   });
   // Nobody has proved they own this address, so the email carries no text
   // the sign-up chose beyond a first name cut down to letters.
+  const helpOpen = core.helpState(await readHelp()) === 'open';
   const welcome = await sendLearnEmail({
     to: email,
     subject: `Welcome to HAND Learn: your ${course.short} course`,
@@ -1196,7 +1326,10 @@ async function actionSignup(body, ip, ctx) {
       `Sign in with this email and the passcode you chose. Your progress and\n` +
       `pinned review topics are saved automatically.\n\n` +
       `If you ever get stuck, press the "I'm stuck" button on any lesson.\n` +
-      `A real person at HAND sees it and will reach out.\n\n` +
+      (helpOpen
+        ? `A person at HAND will read your note and get back to you.\n\n`
+        : `Help is paused right now: your note is saved, and a person at HAND\n` +
+          `reads it when help reopens. Each lesson's own fixes are a good first try.\n\n`) +
       `HAND Protocol\n`,
   });
 
@@ -1550,13 +1683,18 @@ async function actionStuck(learner, body, ctx) {
   // looping agent cannot flood the group every HAND function shares.
   // Then the site-wide budget (alertSlot), whose stuck reserve keeps room
   // for a learner asking for help when activity pings have used the rest.
-  const perLearner =
+  // While help is paused (the coach's switch) no alert goes out at all: the
+  // event says so (alert: 'paused'), and reopening sends one digest.
+  const paused = (await readHelp()).state === 'paused';
+  if (paused) console.warn('learn-api stuck alert held: help is paused');
+  const perLearner = !paused &&
     (await alertAllowed(LIMITS.stuckModule, `learner:${learner.id}|${course.key}|${lesson}`, true)) &&
     (await alertAllowed(LIMITS.stuckLearner, `learner:${learner.id}`, true));
   const alerted = perLearner && (await alertSlot('stuck', { reserveKey: stuckReserveKey(learner) }));
   const detail = note ? { note } : {};
   if (form.reason) detail.reason = form.reason;
-  if (!alerted) detail.alert = 'held';
+  if (paused) detail.alert = 'paused';
+  else if (!alerted) detail.alert = 'held';
   await logEvent(learner.id, course.key, lesson, 'stuck', Object.keys(detail).length ? detail : null);
   const stuckRow = await without067('the stuck request row', () => sb('/course_stuck', {
     method: 'POST',
@@ -1578,7 +1716,7 @@ async function actionStuck(learner, body, ctx) {
       ...(form.section ? [`Section: ${escapeHtml(form.section)}`] : []),
       note ? `“${escapeHtml(note.slice(0, 400))}”` : '(no note left)',
       ...(form.tried ? [`Tried: ${escapeHtml(form.tried === core.STUCK_TRIED_NOTHING ? 'nothing yet' : form.tried.slice(0, 200))}`] : []),
-      'They were told a human will reach out. Reply with the next step to try.',
+      'They were told a person at HAND will get back to them. Reply with the next step to try.',
     ],
   });
 
@@ -1587,10 +1725,10 @@ async function actionStuck(learner, body, ctx) {
   // an alert for this went out within the hour already.
   // held (v2, only when not alerted): 'recent' when a person was told about
   // this learner within the hour, 'busy' when Learn's site-wide alert budget
-  // is spent (the note waits on the coach view).
+  // is spent (the note waits on the coach view), 'paused' when help is paused.
   return json(200, ctx.v2
     ? {
-      ok: true, alerted, ...(alerted ? {} : { held: perLearner ? 'busy' : 'recent' }),
+      ok: true, alerted, ...(alerted ? {} : { held: paused ? 'paused' : perLearner ? 'busy' : 'recent' }),
       ...(stuckRow && stuckRow[0] ? { stuck_id: stuckRow[0].id } : {}), ...state,
     }
     : { ok: true, ...state });
@@ -2002,7 +2140,7 @@ async function actionCoach(body, ip, ctx) {
   // unfiltered event feed; a request naming a course gets that course's events.
   const eventFilter = body.course == null ? '' : `course_key=eq.${course.key}&`;
   const none = Promise.resolve([]);
-  const [learners, progress, pins, events, achievements, stuck, followups, clearances] = await Promise.all([
+  const [learners, progress, pins, events, achievements, stuck, followups, clearances, help, pausedAsks] = await Promise.all([
     ids.length ? sb(`/course_learners?id=${inIds}&select=id,name,email,mode,created_at,last_seen_at,graduated_at`) : none,
     ids.length ? sbAll(
       `/course_progress?course_key=eq.${course.key}&learner_id=${inIds}` +
@@ -2042,10 +2180,18 @@ async function actionCoach(body, ip, ctx) {
         '&select=id,learner_id,course_key,source,given_by,note,created_at&order=created_at.desc,id.asc',
       COACH_PAGE * 10
     ), []) : none,
+    readHelp(),
+    // Who asked while help was paused (the last 30 days): listed first.
+    page === 0 ? askedWhilePaused(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString(), course.key) : none,
   ]);
   const followRows = followups || [];
   const stuckRows = stuck || [];
   const insight = coachInsight({ enrollments, learners: learners || [], progress: progress || [], stuck: stuckRows, followups: followRows });
+  // Once a coach has answered (or they figured it out), they drop off the list.
+  const askedPaused = (pausedAsks || []).filter((id) => {
+    const mine = stuckRows.filter((x) => x.learner_id === id);
+    return !mine.length || mine.some((x) => !x.resolved_at && !x.first_response_at);
+  });
   return json(200, {
     // Kept for a coach tab still running the old client (lesson key -> title).
     lessons: course.lessons,
@@ -2062,7 +2208,9 @@ async function actionCoach(body, ip, ctx) {
     ...(GATED ? { clearances: clearances || [] } : {}),
     quiet: insight.quiet,
     measure: insight.measure,
-    stuck_response: stuckResponseText(),
+    stuck_response: stuckResponseText(help),
+    help: { ...publicHelp(help), changed_by: help.changed_by, changed_at: help.changed_at },
+    asked_while_paused: askedPaused,
     page,
     more,
     coach_token: signCoachToken(expected, signedInAt),
@@ -2376,6 +2524,7 @@ module.exports = {
   actionSignup, actionLogin, actionMe, actionSignout, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
   actionEnroll, actionBaseline, actionCoach, actionCoachSignout, COACH_TOKEN_MAX_DAYS,
   actionFiguredOut, actionReview, actionCoachReachedOut, coachInsight, quietDigest, stuckForm, stuckResponseText, STUCK_RESPONSE_DEFAULT, missing067,
+  readHelp, publicHelp, actionHelp, actionCoachHelp,
   missingMigrationOf, loadAchievements, AGENT_TOKEN_RE, AGENT_TOKENS_MAX_LIVE, AGENT_TOKEN_IDLE_DAYS, hashAgentToken, checkAgentToken,
   actionAgentLink, actionAgentTokens, actionAgentRevoke,
   GATED, missing069, without069, needs069, loadClearances, accessFor, lockedRefusal, requiredTitle, actionCoachClear,

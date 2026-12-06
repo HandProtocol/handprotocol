@@ -42,7 +42,7 @@ const {
   json, env, clientIp, networkOf, crossSiteRefusal, resolveCourse, legacyTabOf, translateLegacy, verifySession, sessionCurrent, getLearner, missingMigrationOf,
   actionSignup, actionLogin, actionMe, actionSignout, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
   actionEnroll, actionBaseline, actionCoach, actionCoachSignout, actionAgentLink, actionAgentTokens, actionAgentRevoke,
-  actionFiguredOut, actionReview, actionCoachReachedOut, actionCoachClear,
+  actionFiguredOut, actionReview, actionCoachReachedOut, actionCoachClear, actionHelp, actionCoachHelp,
 } = require('./_learn-shared.js');
 // Invites (migration 069): the join and stop pages, signup with a token, and
 // the coach's Invite panel.
@@ -54,7 +54,7 @@ const {
 // Actions that take no session token are the ones a hostile page could make
 // its visitors post: JSON from our own pages only.
 const CROSS_SITE_CHECKED = new Set([
-  'signup', 'login', 'coach', 'coach_reached_out', 'coach_clear',
+  'signup', 'login', 'coach', 'coach_reached_out', 'coach_clear', 'coach_help',
   'invite_info', 'invite_block', 'coach_invite', 'coach_invites', 'coach_invite_revoke', 'coach_invite_resend',
 ]);
 
@@ -104,6 +104,9 @@ exports.handler = async (event) => {
     if (action === 'coach_signout') return await actionCoachSignout(body);
     if (action === 'coach_reached_out') return await actionCoachReachedOut(body, ip, ctx);
     if (action === 'coach_clear') return await actionCoachClear(body, ip);
+    // The help switch: the coach flips it; anyone may read it, signed in or not.
+    if (action === 'coach_help') return await actionCoachHelp(body, ip);
+    if (action === 'help') return await actionHelp(ip);
     if (action === 'invite_info') return await actionInviteInfo(body, ip);
     if (action === 'invite_block') return await actionInviteBlock(body, ip);
     if (action === 'coach_invite') return await actionCoachInvite(body, ip, ctx);

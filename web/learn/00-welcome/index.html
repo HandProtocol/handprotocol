@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://handprotocol.org/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/learn/style.css?v=a5e8ccae">
+  <link rel="stylesheet" href="/learn/style.css?v=d2d1d9cf">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
@@ -140,16 +140,28 @@
           <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Two ways to take it: guided or solo</span></button>
           <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
         </div>
-        <p>
+        <p data-help="open" hidden>
           <strong>Guided</strong> means a real person from HAND is walking through this
           with you — sitting beside you, on a call, or checking in over messages. The
           course keeps them in the loop: they can see which module you're on and where
           you've been stuck, so you never have to re-explain yourself.
         </p>
-        <p>
+        <p data-help="paused">
+          <strong>Guided</strong> means a person from HAND works through this with you
+          while HAND's help is open: beside you, on a call, or over messages. Help is
+          paused right now, so for now take it solo. Your guide picks up when help
+          reopens.
+        </p>
+        <p data-help="open" hidden>
           <strong>Solo</strong> means you go at your own pace. Every lesson is written to
           stand on its own — nothing assumes a human is present. But you're still not
           alone: help is one button away (more on that below).
+        </p>
+        <p data-help="paused">
+          <strong>Solo</strong> means you go at your own pace. Every lesson is written to
+          stand on its own, so nothing assumes a person is there. Help is paused right
+          now: the button below saves your note, and a person at HAND reads it when help
+          reopens.
         </p>
         <div class="callout">
           <span class="callout__label">Good to know</span>
@@ -190,11 +202,18 @@
           </div>
         </div>
         <h3>3 · "I'm stuck" — the human button</h3>
-        <p>
+        <p data-help="open" hidden>
           Bottom-right of every lesson there's an <strong>I'm stuck</strong> button.
           Pressing it does something most courses can't: it pings a real person at HAND,
           with your name, the lesson you're on, and whatever you write about what's
-          happening. Someone will reach out — usually the same day.
+          happening. They read it and get back to you.
+        </p>
+        <p data-help="paused">
+          Bottom-right of every lesson there's an <strong>I'm stuck</strong> button.
+          Pressing it saves a note for a person at HAND, with your name, the lesson
+          you're on, and whatever you write about what's happening. Help is paused right
+          now, so they read it when help reopens. Meanwhile, the lesson's own fixes are
+          the first thing to try.
         </p>
         <p>
           There is no such thing as being embarrassingly stuck. The button exists because
@@ -269,22 +288,40 @@
   <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
       <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
       <p data-stuck-intro>
-        Tell us what's happening in your own words: what you tried, what you expected,
-        what you saw instead. A real person at HAND gets this immediately and will reach
-        out. Meanwhile: take a breath, maybe a walk. You're doing fine.
+        <span data-help="open" hidden>
+          Tell us what's happening in your own words: what you tried, what you expected,
+          what you saw instead. A real person at HAND will read it and get back to you.
+          Meanwhile: take a breath, maybe a walk. You're doing fine.
+        </span>
+        <span data-help="paused">
+          Tell us what's happening in your own words: what you tried, what you expected,
+          what you saw instead. Help is paused right now, so your note is saved and a
+          person at HAND reads it when help reopens. Meanwhile, try the lesson's own
+          fixes first.
+        </span>
+        <span data-help-back-on hidden></span>
       </p>
+      <p class="stuck-help-note" data-help-note hidden></p>
       <div class="field">
         <label class="sr-only" for="stuck-note">What's going on?</label>
         <textarea id="stuck-note" aria-label="What's going on?" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
       </div>
       <p data-stuck-done hidden>
-        💛 Got it. A real person has been pinged with your note and where you are in the
-        course. They'll reach out soon. This lesson is now marked "stuck" so nobody
-        forgets about you.
+        <span data-help="open" hidden>
+          💛 Got it. A real person at HAND has your note and where you are in the
+          course, and will get back to you. This lesson is now marked "stuck" so nobody
+          forgets about you.
+        </span>
+        <span data-help="paused">
+          Got it. Your note is saved with where you are in the course, and this lesson
+          is marked stuck. Help is paused right now: a person at HAND reads it when help
+          reopens. Meanwhile, try the lesson's own fixes first.
+        </span>
+        <span data-help-back-on hidden></span>
       </p>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
-        <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send my note</button>
       </div>
   </dialog>
 
@@ -296,7 +333,7 @@
   </footer>
 
   <script src="/learn/registry.js?v=2c24971c" defer></script>
-  <script src="/learn/learn-core.js?v=fdfb5613" defer></script>
-  <script src="/learn/learn.js?v=7581f6bb" defer></script>
+  <script src="/learn/learn-core.js?v=55e2f018" defer></script>
+  <script src="/learn/learn.js?v=954e517c" defer></script>
 </body>
 </html>

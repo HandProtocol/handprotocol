@@ -40,7 +40,8 @@ describe('the round 4 stuck form', () => {
       ['setup', 'Install the app', 'It asked for a password', 'nothing', 'first-steps', 'b']);
     assert.equal(res.json.stuck_id, row.id);
     assert.equal(res.json.stuck.length, 1);
-    assert.equal(res.json.stuck_response, 'A person from HAND usually answers within one working day');
+    // No help switch row yet: unknown, so the line is the paused wording (M2b).
+    assert.match(res.json.stuck_response, /^Help is paused right now\. Your note is saved/);
     const alert = pingsMatching(h.backend, /stuck/)[0];
     assert.match(alert.text, /Reason: Setup/);
     assert.match(alert.text, /Tried: nothing yet/);
@@ -61,8 +62,9 @@ describe('the round 4 stuck form', () => {
     assert.equal(res.status, 200);
     assert.equal(h.backend.tables.course_stuck[0].doing, null);
   });
-  test('the response line comes from LEARN_STUCK_RESPONSE_TEXT', async (t) => {
+  test('the response line comes from LEARN_STUCK_RESPONSE_TEXT while help is open', async (t) => {
     const h = withApi(t, { env: { LEARN_STUCK_RESPONSE_TEXT: 'Someone answers by tomorrow evening' } });
+    h.backend.tables.course_help.push({ id: true, state: 'open', back_on: null, note: null, changed_by: 'coach', changed_at: new Date().toISOString() });
     const { token } = await h.signup();
     const res = await h.call({ action: 'me', v: 2, course: FX, token });
     assert.equal(res.json.stuck_response, 'Someone answers by tomorrow evening');
