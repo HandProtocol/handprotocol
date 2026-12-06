@@ -1,7 +1,7 @@
 # HAND Learn: local stack for end-to-end tests
 
 A throwaway backend on 127.0.0.1 only: Postgres (the Supabase image, every
-migration through 061, then 064, 065, 066 and 067), PostgREST in front of it the way
+migration through 061, then 064, 065, 066, 067 and 069), PostgREST in front of it the way
 Supabase runs it (the `command` schema exposed, a 1000-row cap on reads), and a
 small node server that serves `web/`, applies the `/learn/*` headers from
 `netlify.toml` (so the real Content-Security-Policy is enforced) and the

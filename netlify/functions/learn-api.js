@@ -41,8 +41,12 @@ const {
   json, env, clientIp, networkOf, crossSiteRefusal, resolveCourse, legacyTabOf, translateLegacy, verifySession, sessionCurrent, getLearner, missingMigrationOf,
   actionSignup, actionLogin, actionMe, actionSignout, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
   actionEnroll, actionBaseline, actionCoach, actionCoachSignout, actionAgentLink, actionAgentTokens, actionAgentRevoke,
-  actionFiguredOut, actionReview, actionCoachReachedOut,
+  actionFiguredOut, actionReview, actionCoachReachedOut, actionCoachClear,
 } = require('./_learn-shared.js');
+
+// Actions that take no session token are the ones a hostile page could make
+// its visitors post: JSON from our own pages only.
+const CROSS_SITE_CHECKED = new Set(['signup', 'login', 'coach', 'coach_reached_out', 'coach_clear']);
 
 // The largest body the endpoint reads (learn-mcp.js has its own, 64 KB).
 const MAX_BODY_BYTES = 16 * 1024;
@@ -78,9 +82,7 @@ exports.handler = async (event) => {
   const ctx = { course, v2: Number(body.v) >= 2, legacyTab: legacyTabOf(body, course), oldLesson: null, held: false };
   if (ctx.legacyTab) ({ body, oldLesson: ctx.oldLesson, held: ctx.held } = translateLegacy(body, course));
 
-  // The three actions that take no session token are the ones a hostile
-  // page could make its visitors post: JSON from our own pages only.
-  if (action === 'signup' || action === 'login' || action === 'coach' || action === 'coach_reached_out') {
+  if (CROSS_SITE_CHECKED.has(action)) {
     const refused = crossSiteRefusal(event);
     if (refused) return refused;
   }
@@ -91,6 +93,7 @@ exports.handler = async (event) => {
     if (action === 'coach') return await actionCoach(body, ip, ctx);
     if (action === 'coach_signout') return await actionCoachSignout(body);
     if (action === 'coach_reached_out') return await actionCoachReachedOut(body, ip, ctx);
+    if (action === 'coach_clear') return await actionCoachClear(body, ip);
 
     // Everything else needs a valid session token.
     // A token from before session versions reads as version 0; one made
@@ -121,7 +124,9 @@ exports.handler = async (event) => {
     return json(400, { error: 'Unknown action.' });
   } catch (err) {
     const missing = missingMigrationOf(err);
-    if (missing === '067') {
+    if (missing === '069') {
+      console.error('learn-api: the database is missing migration 069 (clearances and invites). Apply command/supabase/migrations/069_course_access_invites.sql.', err.message);
+    } else if (missing === '067') {
       console.error('learn-api: the database is missing migration 067. Apply command/supabase/migrations/067_course_round4.sql.', err.message);
     } else if (missing === '066') {
       console.error(

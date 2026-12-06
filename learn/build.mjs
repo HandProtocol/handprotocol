@@ -336,12 +336,17 @@ export function buildOutputs(root = ROOT, registry = null) {
   }
   outputs.set(`${OUT_DIR}/registry.js`, registryJs);
 
+  // The required course of a course with requires, for its access note.
+  const gateOf = (course) => {
+    const req = course.requires && reg.courses.find((c) => c.key === course.requires);
+    return req ? { title: req.title, home: homeUrls[req.key] } : null;
+  };
   for (const course of builtCourses(reg)) {
     course.modules.forEach((mod, index) => {
       const id = `${course.key}/${mod.key}`;
       outputs.set(modulePagePath(course, mod), renderModulePage({
         course, index, fragment: fragments[id], stamps, homeUrl: homeUrls[course.key],
-        sections: sections[id], video: videos[id] || null,
+        sections: sections[id], video: videos[id] || null, gate: gateOf(course),
       }));
       // Captions are served from our own origin, beside the pages.
       if (videos[id]) outputs.set(`web${captionsUrl(course, mod)}`, videos[id].vtt);
@@ -349,12 +354,12 @@ export function buildOutputs(root = ROOT, registry = null) {
     // Draft courses build and are reachable by URL; only live ones are listed.
     outputs.set(courseHomePath(reg, course), renderHomePage({
       course, home: homes[course.key], stamps, baseline: baselines[course.key] || null,
-      homeUrl: homeUrls[course.key], sample: lessonSample(course, sections),
+      homeUrl: homeUrls[course.key], sample: lessonSample(course, sections), gate: gateOf(course),
     }));
   }
   if (hasPicker(reg)) {
     outputs.set(`${OUT_DIR}/index.html`, renderPickerPage({
-      courses: liveCourses(reg).map((course) => ({ course, homeUrl: homeUrls[course.key] })),
+      courses: liveCourses(reg).map((course) => ({ course, homeUrl: homeUrls[course.key], gate: gateOf(course) })),
       stamps,
     }));
   }

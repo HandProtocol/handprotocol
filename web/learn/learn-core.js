@@ -869,6 +869,8 @@
     if (typeof s.lastCourse === 'string' && s.lastCourse) out.lastCourse = s.lastCourse;
     if (isPlainObject(s.remapped)) out.remapped = s.remapped;
     if (Array.isArray(s.achievements)) out.achievements = s.achievements;
+    // Live clearances (migration 069), for courseAccess on the page.
+    if (Array.isArray(s.clearances)) out.clearances = s.clearances;
     // The account this device's progress was synced into (learn.js).
     if (typeof s.localOwner === 'string' && s.localOwner) out.localOwner = s.localOwner;
     return out;
@@ -1331,7 +1333,43 @@
     return null;
   }
 
+  // The certification-track gate (migration 069). Reading never locks: this
+  // decides only whether a learner may enroll, save progress, take the
+  // baseline and the graded quiz, and graduate in a course.
+  //   course       { key, requires? }  (requires: the course key to finish first)
+  //   enrollments  the loadState shape { <course key>: { graduated_at } }, or
+  //                a list of rows with course_key
+  //   clearances   [{ course_key, revoked_at? }]
+  //   now          ms (a clearance taken back later than now still holds)
+  // Returns { open, why: 'no_requirement' | 'graduated' | 'cleared' | 'locked', requires }.
+  var ACCESS_WHY = ['no_requirement', 'graduated', 'cleared', 'locked'];
+  function courseAccess(input) {
+    var course = input && input.course;
+    var requires = course && typeof course.requires === 'string' && course.requires ? course.requires : null;
+    if (!requires) return { open: true, why: 'no_requirement', requires: null };
+    var enrollments = input.enrollments;
+    var done = null;
+    if (Array.isArray(enrollments)) {
+      for (var i = 0; i < enrollments.length; i++) {
+        if (enrollments[i] && enrollments[i].course_key === requires) { done = enrollments[i]; break; }
+      }
+    } else if (isPlainObject(enrollments) && Object.prototype.hasOwnProperty.call(enrollments, requires)) {
+      done = enrollments[requires];
+    }
+    if (done && done.graduated_at) return { open: true, why: 'graduated', requires: requires };
+    var now = typeof input.now === 'number' ? input.now : Date.now();
+    var list = Array.isArray(input.clearances) ? input.clearances : [];
+    for (var j = 0; j < list.length; j++) {
+      var c = list[j];
+      if (!c || c.course_key !== course.key) continue;
+      if (!c.revoked_at || Date.parse(c.revoked_at) > now) return { open: true, why: 'cleared', requires: requires };
+    }
+    return { open: false, why: 'locked', requires: requires };
+  }
+
   return {
+    ACCESS_WHY: ACCESS_WHY,
+    courseAccess: courseAccess,
     STATUSES: STATUSES,
     CHECKPOINT_KEYS: CHECKPOINT_KEYS,
     CHECKPOINT_MAX_BYTES: CHECKPOINT_MAX_BYTES,

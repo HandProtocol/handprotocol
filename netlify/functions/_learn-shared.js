@@ -45,9 +45,15 @@ const COURSES = new Map(
       baseline: c.baseline === true,
       legacy: c.legacy || null,
       sources: core.legacySourceCounts(c.legacy),
+      summary: c.summary,
+      // The course whose graduation (or a clearance) opens this one's
+      // certification track (migration 069); null for most courses.
+      requires: typeof c.requires === 'string' && c.requires ? c.requires : null,
     },
   ])
 );
+// Whether any course has a requirement: only then are clearances read.
+const GATED = [...COURSES.values()].some((c) => c.requires);
 const LEGACY_COURSE = COURSES.get(registry.legacyDefaultCourse);
 
 // Same rule as learn/lib/registry.mjs courseHomeUrl (a test keeps them equal):
@@ -115,6 +121,7 @@ function courseSummaries() {
     final: c.final,
     home: courseHomeUrl(c),
     doors: c.doors || null,
+    ...(typeof c.requires === 'string' && c.requires ? { requires: c.requires } : {}),
     modules: c.modules.map((m, i) => ({ key: m.key, title: m.title, num: core.moduleNumber(i), label: core.moduleLabel(i) })),
   }));
 }
@@ -830,7 +837,7 @@ async function loadState(learnerId, ctx) {
     ]);
     return { progress: progress || [], pins: pins || [] };
   }
-  const [progress, pins, enrollments, achievements, stuckOpen] = await Promise.all([
+  const [progress, pins, enrollments, achievements, stuckOpen, clearances] = await Promise.all([
     sb(
       `/course_progress?learner_id=eq.${learnerId}` +
         `&select=course_key,lesson_key,status,checkpoint,updated_at`
@@ -848,6 +855,8 @@ async function loadState(learnerId, ctx) {
       `/course_stuck?learner_id=eq.${learnerId}&resolved_at=is.null` +
         '&select=id,course_key,lesson_key,section,reason,created_at,first_response_at&order=created_at.desc&limit=20'
     ), []),
+    // Only when a course has a requirement (migration 069): nothing else reads them.
+    GATED ? loadClearances(learnerId) : null,
   ]);
   const byCourse = {};
   for (const e of enrollments || []) {
@@ -862,10 +871,19 @@ async function loadState(learnerId, ctx) {
       review: e.review ? core.normalizeReview(e.review) : null,
     };
   }
-  return {
+  const out = {
     progress: progress || [], pins: pins || [], enrollments: byCourse, achievements,
     stuck: stuckOpen || [], stuck_response: stuckResponseText(),
   };
+  if (GATED) {
+    // Each course's certification-track access, by the one rule the page and
+    // the tests use, so the page needs no second call.
+    const live = clearances || [];
+    out.access = {};
+    for (const c of COURSES.values()) out.access[c.key] = core.courseAccess({ course: c, enrollments: byCourse, clearances: live });
+    out.clearances = live;
+  }
+  return out;
 }
 
 const ENROLL_FIELDS = 'course_key,door,baseline,baseline_at,started_at,graduated_at';
@@ -928,9 +946,10 @@ function missingMigration(err) {
   return missingMigrationOf(err) === '064';
 }
 
-// Which migration a failure points at: '064', '066', '067' or null.
+// Which migration a failure points at: '064', '066', '067', '069' or null.
 function missingMigrationOf(err) {
   const msg = String((err && err.message) || '');
+  if (missing069(err)) return '069';
   if (missing067(err)) return '067';
   if (/course_agent_tokens|course_achievements/.test(msg) &&
       (err.status === 404 || /PGRST205|42P01|does not exist|schema cache/.test(msg))) {
@@ -957,6 +976,80 @@ async function without067(what, fn, fallback) {
     console.warn(`learn-api: migration 067 is not applied; ${what} skipped. Apply command/supabase/migrations/067_course_round4.sql.`);
     return fallback;
   }
+}
+
+// Migration 069 (clearances and invites): its tables, or the new columns on
+// course_learners and course_enrollments.
+function missing069(err) {
+  const msg = String((err && err.message) || '');
+  if (/course_clearances|course_invites|course_invite_blocks/.test(msg) &&
+      (err.status === 404 || /PGRST205|42P01|does not exist|schema cache/.test(msg))) return true;
+  return /\b(email_verified_at|cert_id)\b/.test(msg) && /PGRST204|42703|does not exist|schema cache/.test(msg);
+}
+
+const NEEDS_069_LOG = 'Apply command/supabase/migrations/069_course_access_invites.sql.';
+
+// Runs fn; when migration 069 is missing, warns and returns `fallback`.
+async function without069(what, fn, fallback) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (!missing069(err)) throw err;
+    console.warn(`learn-api: migration 069 is not applied; ${what} skipped. ${NEEDS_069_LOG}`);
+    return fallback;
+  }
+}
+
+// The answer a new 069 action gives without the migration.
+function needs069(err) {
+  console.error(`learn-api: the database is missing migration 069 (clearances and invites). ${NEEDS_069_LOG}`, err && err.message);
+  return json(503, { error: 'This needs a database update first (migration 069).', code: 'needs_069' });
+}
+
+// ---------------------------------------------------------- course access --
+// A course with `requires` opens its certification track (enroll, saved
+// progress, baseline, graded quiz, graduation) once the learner graduated the
+// required course or holds a live clearance. Reading never locks: the pages
+// are static and open to everyone.
+
+// The learner's live clearances, every course; [] without migration 069.
+async function loadClearances(learnerId) {
+  const rows = await without069('clearances', () => sb(
+    `/course_clearances?learner_id=eq.${learnerId}&revoked_at=is.null` +
+      '&select=course_key,source,created_at&order=created_at.asc'
+  ), []);
+  return rows || [];
+}
+
+// core.courseAccess for one learner and course. A course without `requires`
+// reads nothing.
+async function accessFor(learner, course) {
+  if (!course.requires) return core.courseAccess({ course });
+  const [rows, clearances] = await Promise.all([
+    sb(`/course_enrollments?learner_id=eq.${learner.id}&course_key=eq.${course.requires}&select=course_key,graduated_at`),
+    without069('clearances', () => sb(
+      `/course_clearances?learner_id=eq.${learner.id}&course_key=eq.${course.key}&revoked_at=is.null&select=course_key,revoked_at`
+    ), []),
+  ]);
+  return core.courseAccess({ course, enrollments: rows || [], clearances: clearances || [] });
+}
+
+function requiredTitle(course) {
+  const req = COURSES.get(course.requires);
+  return req ? req.title : course.requires;
+}
+
+// null when the learner may write to this course's certification track,
+// else the 403 to send. Kind words: reading stays open.
+async function lockedRefusal(learner, course) {
+  if (!course.requires) return null;
+  const access = await accessFor(learner, course);
+  if (access.open) return null;
+  return json(403, {
+    error: `You can read every lesson of this course. Saved progress, the quiz and the certificate open when you finish "${requiredTitle(course)}" or have an invite.`,
+    code: 'locked',
+    requires: course.requires,
+  });
 }
 
 function missing064(msg, err) {
@@ -1047,7 +1140,7 @@ async function actionSignup(body, ip, ctx) {
     rows = await sb('/course_learners', {
       method: 'POST',
       prefer: 'return=representation',
-      body: { name, email, passcode_hash: hashPasscode(passcode), mode },
+      body: { name, email, passcode_hash: hashPasscode(passcode), mode, ...(ctx.learnerFields || {}) },
     });
   } catch (err) {
     // Two sign-ups for one email at once (a double tap, two tabs) both pass
@@ -1057,7 +1150,14 @@ async function actionSignup(body, ip, ctx) {
   }
   const learner = rows && rows[0];
   if (!learner) return json(500, { error: 'Could not create your account. Try again.' });
-  await upsertEnrollment(learner.id, course.key, door.door ? { door: door.door } : {});
+  // An invite's work (mark it joined, its clearances) before the course
+  // decides whether this learner may enroll (learn-api: _learn-invites.js).
+  if (ctx.afterCreate) await ctx.afterCreate(learner);
+  // A course whose certification track is locked to them: the account is
+  // made, reading stays open, and they enroll once they may.
+  if (!(await lockedRefusal(learner, course))) {
+    await upsertEnrollment(learner.id, course.key, door.door ? { door: door.door } : {});
+  }
   await rememberNetwork(email, ip);
 
   const alertSent = await alertSlot('signup');
@@ -1249,6 +1349,8 @@ async function actionSignout(learner, body, ctx) {
 async function actionView(learner, body, ctx) {
   const overBudget = await writeBudget(learner);
   if (overBudget) return overBudget;
+  const locked = await lockedRefusal(learner, ctx.course);
+  if (locked) return locked;
   const course = ctx.course;
   const lesson = String(body.lesson || '');
   if (!course.lessons[lesson]) return json(400, { error: 'Unknown lesson.' });
@@ -1326,6 +1428,8 @@ function finalQuizPassed(course, lesson, checkpoint) {
 async function actionProgress(learner, body, ctx) {
   const overBudget = await writeBudget(learner);
   if (overBudget) return overBudget;
+  const locked = await lockedRefusal(learner, ctx.course);
+  if (locked) return locked;
   const course = ctx.course;
   const lesson = String(body.lesson || '');
   if (!course.lessons[lesson]) return json(400, { error: 'Unknown lesson.' });
@@ -1540,6 +1644,8 @@ async function actionFiguredOut(learner, body, ctx) {
 async function actionReview(learner, body, ctx) {
   const overBudget = await writeBudget(learner);
   if (overBudget) return overBudget;
+  const locked = await lockedRefusal(learner, ctx.course);
+  if (locked) return locked;
   const course = ctx.course;
   const given = core.normalizeReview(body.review);
   if (core.jsonbBytes(given) > 8192) return json(400, { error: 'Review data is too large.' });
@@ -1632,6 +1738,8 @@ async function actionUnpin(learner, body, ctx) {
 async function actionEnroll(learner, body, ctx) {
   const overBudget = await writeBudget(learner);
   if (overBudget) return overBudget;
+  const locked = await lockedRefusal(learner, ctx.course);
+  if (locked) return locked;
   const course = ctx.course;
   const door = parseDoor(body.door, course);
   if (!door.ok) return json(400, { error: 'Unknown door.' });
@@ -1686,6 +1794,8 @@ function isAnswerValue(v) {
 async function actionBaseline(learner, body, ctx) {
   const overBudget = await writeBudget(learner);
   if (overBudget) return overBudget;
+  const locked = await lockedRefusal(learner, ctx.course);
+  if (locked) return locked;
   const course = ctx.course;
   if (!course.baseline) return json(400, { error: 'This course has no baseline.' });
 
@@ -1892,7 +2002,7 @@ async function actionCoach(body, ip, ctx) {
   // unfiltered event feed; a request naming a course gets that course's events.
   const eventFilter = body.course == null ? '' : `course_key=eq.${course.key}&`;
   const none = Promise.resolve([]);
-  const [learners, progress, pins, events, achievements, stuck, followups] = await Promise.all([
+  const [learners, progress, pins, events, achievements, stuck, followups, clearances] = await Promise.all([
     ids.length ? sb(`/course_learners?id=${inIds}&select=id,name,email,mode,created_at,last_seen_at,graduated_at`) : none,
     ids.length ? sbAll(
       `/course_progress?course_key=eq.${course.key}&learner_id=${inIds}` +
@@ -1926,6 +2036,12 @@ async function actionCoach(body, ip, ctx) {
         '&select=learner_id,kind,created_at&order=created_at.desc,learner_id.asc',
       COACH_PAGE * 20
     ), []) : none,
+    // Live clearances of the learners on this page, every course (069).
+    GATED && ids.length ? without069('clearances on the coach view', () => sbAll(
+      `/course_clearances?learner_id=${inIds}&revoked_at=is.null` +
+        '&select=id,learner_id,course_key,source,given_by,note,created_at&order=created_at.desc,id.asc',
+      COACH_PAGE * 10
+    ), []) : none,
   ]);
   const followRows = followups || [];
   const stuckRows = stuck || [];
@@ -1943,6 +2059,7 @@ async function actionCoach(body, ip, ctx) {
     achievements: achievements || [],
     stuck: stuckRows,
     followups: followRows,
+    ...(GATED ? { clearances: clearances || [] } : {}),
     quiet: insight.quiet,
     measure: insight.measure,
     stuck_response: stuckResponseText(),
@@ -2022,6 +2139,53 @@ async function actionCoachReachedOut(body, ip, ctx) {
   return json(saved ? 200 : 503, saved
     ? { ok: true, reached_out_at: now, coach_token: signCoachToken(auth.expected, auth.signedInAt) }
     : { error: 'Notes need a database update first (migration 067).', code: 'needs_067' });
+}
+
+// "Give clearance" and "Take back" on the coach view: a learner may enter a
+// course's certification track without finishing the course it requires.
+// { password } or { coach_token }, learner_id, clear_course (a course with
+// requires), give (true to give, false to take back), note (optional).
+const CLEARANCE_NOTE_MAX = 300;
+async function actionCoachClear(body, ip) {
+  const auth = await coachAuth(body, ip);
+  if (auth.refused) return auth.refused;
+  const learnerId = String(body.learner_id || '');
+  if (!UUID_RE.test(learnerId)) return json(400, { error: 'Unknown learner.' });
+  const target = COURSES.get(String(body.clear_course || ''));
+  if (!target) return json(400, { error: 'Unknown course.' });
+  if (!target.requires) return json(400, { error: 'That course is open to everyone already. Nothing to clear.' });
+  if (typeof body.give !== 'boolean') return json(400, { error: 'Say whether to give or take back the clearance.' });
+  const note = body.note == null ? null : cleanName(clip(body.note, CLEARANCE_NOTE_MAX)) || null;
+  const token = signCoachToken(auth.expected, auth.signedInAt);
+  try {
+    const known = await sb(`/course_learners?id=eq.${learnerId}&select=id`);
+    if (!known || !known.length) return json(404, { error: 'Unknown learner.' });
+    const now = new Date().toISOString();
+    if (body.give) {
+      const live = await sb(`/course_clearances?learner_id=eq.${learnerId}&course_key=eq.${target.key}&revoked_at=is.null&select=id`);
+      if (!live || !live.length) {
+        try {
+          await sb('/course_clearances', {
+            method: 'POST', prefer: 'return=minimal',
+            body: { learner_id: learnerId, course_key: target.key, source: 'admin', given_by: 'coach', note },
+          });
+        } catch (err) {
+          // Two taps at once: the partial unique index keeps one live row.
+          if (err.status !== 409) throw err;
+        }
+        await logEvent(learnerId, target.key, null, 'clearance', { source: 'admin' });
+      }
+      return json(200, { ok: true, cleared: true, coach_token: token });
+    }
+    const taken = await sb(`/course_clearances?learner_id=eq.${learnerId}&course_key=eq.${target.key}&revoked_at=is.null`, {
+      method: 'PATCH', prefer: 'return=representation', body: { revoked_at: now },
+    });
+    if (Array.isArray(taken) && taken.length) await logEvent(learnerId, target.key, null, 'clearance_taken_back', null);
+    return json(200, { ok: true, cleared: false, coach_token: token });
+  } catch (err) {
+    if (missing069(err)) return needs069(err);
+    throw err;
+  }
 }
 
 // Once a day at most, one Telegram line when anyone has gone quiet (counts
@@ -2214,4 +2378,6 @@ module.exports = {
   actionFiguredOut, actionReview, actionCoachReachedOut, coachInsight, quietDigest, stuckForm, stuckResponseText, STUCK_RESPONSE_DEFAULT, missing067,
   missingMigrationOf, loadAchievements, AGENT_TOKEN_RE, AGENT_TOKENS_MAX_LIVE, AGENT_TOKEN_IDLE_DAYS, hashAgentToken, checkAgentToken,
   actionAgentLink, actionAgentTokens, actionAgentRevoke,
+  GATED, missing069, without069, needs069, loadClearances, accessFor, lockedRefusal, requiredTitle, actionCoachClear,
+  coachAuth, signCoachToken, take, hashKey, learnEmailCap, SIGNUP_EMAIL_RE, EMAIL_MAX, UUID_RE, SITE,
 };

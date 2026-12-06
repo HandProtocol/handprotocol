@@ -1988,3 +1988,55 @@ describe('renumbering: the welcome has no number, counts name the numbered modul
     assert.equal(mods[4].name, 'Module 4 · The skills that matter');
   });
 });
+
+describe('a course with requires (069): reading open, saves held back while locked', () => {
+  const FXK = FIXTURE_COURSE.key;
+  function gatedRegistryJs(t) {
+    const root = fixtureRoot(t, { live: true });
+    const file = path.join(root, 'learn/courses.json');
+    const reg = JSON.parse(fs.readFileSync(file, 'utf8'));
+    reg.courses.find((c) => c.key === FXK).requires = LEGACY;
+    fs.writeFileSync(file, JSON.stringify(reg));
+    return buildOutputs(root).get('web/learn/registry.js');
+  }
+  function lessonPage(t, storage, respond) {
+    const n = stubEl();
+    n.setAttribute('data-access-note', FXK);
+    const page = bootPage({
+      storage, registryJs: gatedRegistryJs(t), bodyAttrs: { 'data-lesson': 'start', 'data-course': FXK },
+      selectorsAll: { '[data-access-note]': [n] }, respond,
+    });
+    return { page, n };
+  }
+
+  test('locked: no view is sent, the note stays, and enroll stays on this device', async (t) => {
+    const { page, n } = lessonPage(t, signedInStore(), () => okState());
+    await settle();
+    assert.deepEqual(page.calls.map((c) => c.action), ['me']);
+    assert.equal(n.hidden, false);
+    await page.ctx.HandLearnClient.enroll(FXK, 'owner');
+    await settle();
+    assert.ok(!page.calls.some((c) => c.action === 'enroll'), 'nothing the server would refuse');
+    assert.equal(page.store().local[FXK].door, 'owner');
+  });
+
+  test('a clearance from the server hides the note; a held clearance sends the view', async (t) => {
+    const { page, n } = lessonPage(t, signedInStore(), () => ({ status: 200, json: { ...okState().json, enrollments: {}, clearances: [{ course_key: FXK, source: 'admin' }] } }));
+    await settle();
+    assert.equal(n.hidden, true);
+    const again = lessonPage(t, signedInStore({ clearances: [{ course_key: FXK }] }), () => okState());
+    await settle();
+    assert.deepEqual(again.page.calls.map((c) => c.action), ['view', 'me']);
+    assert.equal(again.n.hidden, true);
+  });
+
+  test('graduating the required course opens it; signed out, the note shows', async (t) => {
+    const grad = lessonPage(t, signedInStore({ enrollments: { [LEGACY]: { graduated_at: '2026-12-01T00:00:00Z' } } }), () => okState());
+    await settle();
+    assert.equal(grad.page.calls[0].action, 'view');
+    const out = lessonPage(t, {}, () => okState());
+    await settle();
+    assert.equal(out.page.calls.length, 0);
+    assert.equal(out.n.hidden, false);
+  });
+});

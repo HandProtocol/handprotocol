@@ -80,6 +80,16 @@ function defaultsFor(table, seq) {
       };
     case 'course_followups':
       return { id: crypto.randomUUID(), kind: 'reached_out', note: null, created_at: now };
+    case 'course_clearances':
+      return { id: crypto.randomUUID(), given_by: null, note: null, created_at: now, revoked_at: null };
+    case 'course_invites':
+      return {
+        id: crypto.randomUUID(), clears: [], inviter_label: null, invitee_name: null,
+        created_at: now, sent_at: null, expires_at: new Date(Date.now() + 14 * 86400000).toISOString(),
+        joined_at: null, joined_learner_id: null, revoked_at: null,
+      };
+    case 'course_invite_blocks':
+      return { created_at: now };
     default:
       throw new Error(`fake supabase: unknown table ${table}`);
   }
@@ -147,7 +157,12 @@ export function createBackend() {
       course_agent_tokens: [], course_achievements: [],
       // Migration 067; delete one (and set no067Columns) to play a database without it.
       course_stuck: [], course_followups: [],
+      // Migration 069; delete them (and set no069Columns) to play a database without it.
+      course_clearances: [], course_invites: [], course_invite_blocks: [],
     },
+    // Migration 069's columns (course_learners.email_verified_at,
+    // course_enrollments.cert_id), missing when true.
+    no069Columns: false,
     // Migration 067's course_enrollments columns, missing when true.
     no067Columns: false,
     telegram: [],
@@ -195,6 +210,23 @@ export function createBackend() {
         return respond(400, { code: '23514', message: 'course_achievements note check violated' });
       }
     }
+    // The migration 069 checks.
+    if (table === 'course_clearances' && !['admin', 'invite'].includes(row.source)) {
+      return respond(400, { code: '23514', message: 'course_clearances source check violated' });
+    }
+    if (table === 'course_clearances' && row.note != null && [...String(row.note)].length > 300) {
+      return respond(400, { code: '23514', message: 'course_clearances note check violated' });
+    }
+    if (table === 'course_invites') {
+      if (!/^[0-9a-f]{64}$/.test(String(row.token_hash))) return respond(400, { code: '23514', message: 'course_invites token_hash check violated' });
+      if (row.email !== String(row.email).toLowerCase()) return respond(400, { code: '23514', message: 'course_invites email check violated' });
+      if (!['admin', 'kohsi'].includes(row.invited_by)) return respond(400, { code: '23514', message: 'course_invites invited_by check violated' });
+      if ((row.clears || []).length > 10) return respond(400, { code: '23514', message: 'course_invites_clears_check violated' });
+      if (row.invitee_name != null && [...String(row.invitee_name)].length > 60) return respond(400, { code: '23514', message: 'course_invites invitee_name check violated' });
+    }
+    if (table === 'course_invite_blocks' && !/^[0-9a-f]{64}$/.test(String(row.address_hash))) {
+      return respond(400, { code: '23514', message: 'course_invite_blocks address_hash check violated' });
+    }
     if (table === 'course_agent_tokens' && !/^[0-9a-f]{64}$/.test(String(row.token_hash))) {
       // Not a database rule: the fake insists only a SHA-256 hex is ever stored.
       return respond(400, { code: 'FAKE', message: 'fake: token_hash is not a sha256 hex' });
@@ -229,6 +261,18 @@ export function createBackend() {
       }
     }
 
+    // A database without migration 069: its two new columns are unknown.
+    if (backend.no069Columns && (table === 'course_learners' || table === 'course_enrollments')) {
+      const col = table === 'course_learners' ? 'email_verified_at' : 'cert_id';
+      const asked = (q.select || '').split(',');
+      const written = rawBody ? Object.keys([].concat(JSON.parse(rawBody))[0] || {}) : [];
+      if (asked.includes(col) || written.includes(col)) {
+        return method === 'GET'
+          ? respond(400, { code: '42703', message: `column ${table}.${col} does not exist` })
+          : respond(400, { code: 'PGRST204', message: `Could not find the '${col}' column of '${table}' in the schema cache` });
+      }
+    }
+
     if (method === 'GET') {
       let out = rows.filter((r) => matches(r, q.filters));
       if (q.order) {
@@ -257,6 +301,16 @@ export function createBackend() {
         if (table === 'course_learners') {
           const dup = rows.find((r) => r.email.toLowerCase() === String(input.email).toLowerCase());
           if (dup) return respond(409, { code: '23505', message: 'duplicate email' });
+        }
+        // The 069 unique indexes: one live clearance per learner and course,
+        // one open invite per email_norm, token_hash and the block hash.
+        if (table === 'course_clearances' && !q.onConflict &&
+            rows.some((r) => r.learner_id === input.learner_id && r.course_key === input.course_key && !r.revoked_at)) {
+          return respond(409, { code: '23505', message: 'duplicate key value violates unique constraint "course_clearances_live_key"' });
+        }
+        if (table === 'course_invites' && rows.some((r) => r.token_hash === input.token_hash ||
+            (r.email_norm === input.email_norm && !r.joined_at && !r.revoked_at))) {
+          return respond(409, { code: '23505', message: 'duplicate key value violates unique constraint "course_invites_open_key"' });
         }
         if (table === 'course_agent_tokens' && rows.some((r) => r.token_hash === input.token_hash)) {
           return respond(409, { code: '23505', message: 'duplicate token_hash' });

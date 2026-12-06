@@ -1187,6 +1187,7 @@ a:hover { color: var(--color-accent-action-hover); }
 .learner-card__detail strong { color: var(--color-text); }
 .learner-card__pins { padding-left: var(--space-4); font-size: var(--text-sm); color: var(--color-text-secondary); overflow-wrap: anywhere; }
 .learner-card__pins li { margin-bottom: var(--space-1); }
+.learner-card__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
 .learner-card__scorecard, .learner-card__real { margin-top: var(--space-2); }
 .learner-card__scorecard summary, .learner-card__real summary { cursor: pointer; }
 .learner-card__scorecard ul, .learner-card__real ul { margin: var(--space-2) 0 0; padding-left: var(--space-4); }
@@ -1600,3 +1601,14 @@ html[data-door] .door-tag { display: none; }
 
 /* Coach dashboard: sign out sits at the top right, the quietest control. */
 .coach-dash__bar { display: flex; justify-content: flex-end; margin-bottom: var(--space-4); }
+
+/* A course with requires (069): one short note above the open lesson, and a
+   line on its picker card. Reading never locks; learn.js hides both once the
+   course is open to the learner. */
+.access-note {
+  margin-top: var(--space-4); margin-bottom: var(--space-2);
+  border: 1px solid var(--color-border-control); border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4); color: var(--color-text-secondary); font-size: var(--text-ui);
+}
+.access-note[hidden], .module-card__access[hidden] { display: none; }
+.module-card__access { display: block; font-size: var(--text-ui); color: var(--color-text-secondary); margin-top: var(--space-1); }

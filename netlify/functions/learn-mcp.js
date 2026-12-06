@@ -453,6 +453,8 @@ async function toolCheckOff(learner, args) {
   const already = doneAchievements(state, course)[ach.key];
   if (!already) {
     unwrap((await shared.writeBudget(learner)) || { statusCode: 200, body: '{}' });
+    // A course whose certification track is not open to them yet (069).
+    unwrap((await shared.lockedRefusal(learner, course)) || { statusCode: 200, body: '{}' });
     await upsertEnrollment(learner.id, course.key, {}, { ignore: true });
     await sb('/course_achievements?on_conflict=learner_id,course_key,achievement_key', {
       method: 'POST',

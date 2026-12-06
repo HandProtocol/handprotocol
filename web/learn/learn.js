@@ -181,7 +181,33 @@
     if (data.pins) store.pins = core().stampCourse(data.pins, legacyCourseKey()).filter(notRetired);
     if (data.enrollments && typeof data.enrollments === 'object') store.enrollments = data.enrollments;
     if (Array.isArray(data.achievements)) store.achievements = data.achievements;
+    if (Array.isArray(data.clearances)) store.clearances = data.clearances;
     saveStore(store);
+  }
+
+  // ---------------------------------------------------------------- access --
+  // A course with requires (the registry) opens its certification track
+  // (saved progress, the Start here check, the graded quiz, graduation) once
+  // the learner finished the required course or holds a clearance; the same
+  // rule as the server (core.courseAccess). Reading never locks. A signed-in
+  // learner without access saves on this device only, like a signed-out
+  // reader, so the page never sends what the server would refuse.
+  function accessOf(courseKey) {
+    var course = courseByKey(courseKey);
+    if (!course || !course.requires) return { open: true, why: 'no_requirement', requires: null };
+    if (!signedIn()) return { open: false, why: 'locked', requires: course.requires };
+    return core().courseAccess({ course: course, enrollments: store.enrollments, clearances: store.clearances || [] });
+  }
+  function lockedHere(courseKey) { return signedIn() && !accessOf(courseKey).open; }
+
+  // The short note on a gated course's pages and picker card
+  // ([data-access-note="<course key>"]), hidden once the course is open to them.
+  function renderAccessNotes() {
+    var notes = document.querySelectorAll('[data-access-note]');
+    for (var i = 0; i < notes.length; i++) {
+      var key = notes[i].getAttribute('data-access-note') || currentCourse;
+      notes[i].hidden = accessOf(key).open;
+    }
   }
 
   // Signing out keeps the last course, and what was done on this device
@@ -218,7 +244,7 @@
   }
 
   function progressFor(courseKey, lesson) {
-    if (signedIn()) {
+    if (signedIn() && !lockedHere(courseKey)) {
       var row = null;
       for (var i = 0; i < store.progress.length; i++) {
         var r = store.progress[i];
@@ -342,7 +368,7 @@
     var body = Object.assign({ action: action }, data || {});
     body.v = 2;
     if (!body.course) body.course = currentCourse;
-    if (store.token && action !== 'signup' && action !== 'login' && action !== 'coach' && action !== 'coach_signout') {
+    if (store.token && action !== 'signup' && action !== 'login' && action.indexOf('coach') !== 0 && action.indexOf('invite_') !== 0) {
       body.token = store.token;
     }
     return fetch(API, {
@@ -393,7 +419,8 @@
   function isPermanentFailure(err, action) {
     if (isOldServer(err, action)) return false;
     var s = err && err.status;
-    return s === 400 || s === 404 || s === 409 || s === 413;
+    // 403: this course's certification track is not open to them (locked).
+    return s === 400 || s === 403 || s === 404 || s === 409 || s === 413;
   }
 
   function queueAction(learnerId, action, data) {
@@ -554,6 +581,8 @@
     // (core.localProgressWrite decides what the server still lacks).
     var chain = Promise.resolve();
     Object.keys(store.local || {}).forEach(function (courseKey) {
+      // Kept on this device until the course is open to them.
+      if (lockedHere(courseKey)) return;
       var lessonsDone = (store.local[courseKey] && store.local[courseKey].lessons) || {};
       Object.keys(lessonsDone).forEach(function (lesson) {
         var entry = lessonsDone[lesson];
@@ -586,7 +615,8 @@
   function syncLocalChoices() {
     if (!signedIn()) return Promise.resolve();
     var keys = registry() ? registry().courses.map(function (c) { return c.key; }) : [];
-    var writes = core().pendingChoices(store.local, store.enrollments, keys);
+    var writes = core().pendingChoices(store.local, store.enrollments, keys)
+      .filter(function (w) { return !lockedHere(w.data.course); });
     var chain = Promise.resolve();
     writes.forEach(function (w) {
       chain = chain.then(function () {
@@ -1074,7 +1104,7 @@
   // signed out it stays on this device until there is an account.
   // status: 'skipped', 'in_progress' or undefined (keep the current one).
   function saveProgress(lessonKey, status, checkpoint) {
-    if (!signedIn()) {
+    if (!signedIn() || lockedHere(currentCourse)) {
       markLocal(currentCourse, lessonKey, status, checkpoint);
       return Promise.resolve({ local: true });
     }
@@ -1095,7 +1125,7 @@
   // Resolves with where the save went: 'server', 'queued', 'device' or
   // 'refused' (the server said no; its words are in .message).
   function saveLessonComplete(lessonKey, checkpoint) {
-    if (signedIn()) {
+    if (signedIn() && !lockedHere(currentCourse)) {
       var learnerId = store.learner.id;
       return api('progress', { lesson: lessonKey, status: 'complete', checkpoint: checkpoint })
         .then(function (json) {
@@ -1113,7 +1143,7 @@
     }
     markLocal(currentCourse, lessonKey, 'complete', checkpoint);
     renderLessonStatus(lessonKey);
-    return Promise.resolve({ where: 'device' });
+    return Promise.resolve({ where: lockedHere(currentCourse) ? 'locked' : 'device' });
   }
 
   // The one completion moment: the box says where it saved and the next
@@ -1128,6 +1158,7 @@
       server: what + '. Saved to your progress.',
       queued: what + '. Saved on this device; it syncs once HAND Learn is back.',
       device: what + ' on this device.',
+      locked: what + ' on this device. Saved progress opens once this course is open to you.',
     }[saved.where] || what + '.';
     var next = nextLessonAfter(lessonKey);
     var course = courseByKey(currentCourse);
@@ -2233,7 +2264,7 @@
 
   function enroll(courseKey, door) {
     if (!courseByKey(courseKey)) return Promise.reject(new Error('Unknown course.'));
-    if (!signedIn()) {
+    if (!signedIn() || lockedHere(courseKey)) {
       if (door) core().localCourse(store.local, courseKey).door = door;
       saveStore(store);
       return Promise.resolve({ local: true });
@@ -2246,7 +2277,7 @@
   // baseline: { answers, known, start }
   function saveBaseline(courseKey, baseline) {
     if (!courseByKey(courseKey)) return Promise.reject(new Error('Unknown course.'));
-    if (!signedIn()) {
+    if (!signedIn() || lockedHere(courseKey)) {
       var local = core().localCourse(store.local, courseKey);
       local.baseline = baseline;
       // Sent after sign-up or sign-in when the account has none, or an older one.
@@ -2663,6 +2694,27 @@
       if (form.password) form.password.value = '';
     });
 
+    // "Give clearance" / "Take back clearance" beside a learner (069).
+    page.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-coach-clear]') : null;
+      if (!btn) return;
+      e.preventDefault();
+      var token = sessionStorage.getItem(TOKEN_KEY);
+      if (!token) return;
+      btn.disabled = true;
+      api('coach_clear', {
+        coach_token: token, learner_id: btn.getAttribute('data-learner'),
+        clear_course: btn.getAttribute('data-coach-clear'), give: btn.getAttribute('data-give') === 'true',
+      }).then(function (json) {
+        if (json.coach_token) sessionStorage.setItem(TOKEN_KEY, json.coach_token);
+        toast(json.cleared ? 'Clearance given.' : 'Clearance taken back.');
+        load({ coach_token: sessionStorage.getItem(TOKEN_KEY) });
+      }, function (err) {
+        btn.disabled = false;
+        toast(err.message);
+      });
+    });
+
     // A course switcher, only when the registry has more than one course.
     function renderSwitcher() {
       var courses = registry() ? registry().courses : [];
@@ -2822,6 +2874,7 @@
 
       var cardsNode = page.querySelector('[data-coach-learners]');
       cardsNode.innerHTML = '';
+      var gated = (registry() ? registry().courses : []).filter(function (c) { return !!c.requires; });
       renderLegend(cardsNode);
       if (!learners.length) {
         var courseHome = 'https://handprotocol.org' + (course ? course.home : '/learn/');
@@ -2884,13 +2937,26 @@
             }).join('') + '</ul>'
           : '';
 
+        // Clearances (069): one button per course with a requirement.
+        var clearHtml = '';
+        if (Array.isArray(data.clearances)) {
+          gated.forEach(function (g) {
+            var live = data.clearances.some(function (c) { return c.learner_id === l.id && c.course_key === g.key && !c.revoked_at; });
+            if (live) badges += '<span class="badge badge--done">Cleared for ' + esc(g.short || g.title) + '</span>';
+            clearHtml += '<button class="btn btn--quiet" type="button" data-coach-clear="' + esc(g.key) + '" data-learner="' +
+              esc(l.id) + '" data-give="' + (live ? 'false' : 'true') + '">' +
+              (live ? 'Take back clearance for ' : 'Give clearance for ') + esc(g.short || g.title) + '</button>';
+          });
+        }
+
         card.innerHTML =
           '<div class="learner-card__head"><div>' +
           '<div class="learner-card__name">' + esc(l.name) + '</div>' +
           '<div class="learner-card__email">' + esc(l.email) + '</div></div>' +
           '<div class="learner-card__badges">' + badges + '</div></div>' +
           '<div class="learner-card__modules">' + dots + '</div>' +
-          '<div class="learner-card__detail">' + detail + '</div>' + pinsHtml;
+          '<div class="learner-card__detail">' + detail + '</div>' + pinsHtml +
+          (clearHtml ? '<div class="learner-card__actions">' + clearHtml + '</div>' : '');
         cardsNode.appendChild(card);
       });
 
@@ -3042,6 +3108,7 @@
       }
     }
     renderAccountChip();
+    renderAccessNotes();
     ensureToast();
     initNavEdge();
     armSmoothScroll();
@@ -3066,9 +3133,10 @@
       if (window.location && window.location.hash === '#checkpoint') armTestOut(lessonKey);
 
       if (signedIn()) {
-        api('view', { lesson: lessonKey }).catch(function () {});
+        if (!lockedHere(currentCourse)) api('view', { lesson: lessonKey }).catch(function () {});
         syncThenFlush(api('me').then(function (json) {
           setSession(json);
+          renderAccessNotes();
           renderDoor();
           renderLessonStatus(lessonKey);
           renderSectionMarks(lessonKey);
@@ -3087,6 +3155,7 @@
               server: 'Progress saved. Module complete.',
               queued: 'Saved on this device; syncing failed. It will retry next visit.',
               device: 'Marked complete on this device. Create a free account to keep it on every device.',
+              locked: 'Marked complete on this device. Saved progress opens once this course is open to you.',
             }[saved.where] || saved.message || 'Could not save that. Try again.');
           });
         });
@@ -3101,6 +3170,7 @@
       if (signedIn()) {
         syncThenFlush(api('me').then(function (json) {
           setSession(json);
+          renderAccessNotes();
           renderDoor();
           renderAuthState();
           renderModuleMap();

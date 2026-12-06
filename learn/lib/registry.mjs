@@ -149,6 +149,28 @@ export function validateRegistry(reg) {
     }
   });
 
+  // requires: the course a learner finishes (or holds a clearance for)
+  // before this course's certification track opens. Reading never locks.
+  const byKey = new Map(reg.courses.filter((c) => c && isText(c.key)).map((c) => [c.key, c]));
+  reg.courses.forEach((c) => {
+    if (!c || typeof c !== 'object' || c.requires === undefined) return;
+    const where = `course ${c.key}`;
+    const req = byKey.get(c.requires);
+    if (!isText(c.requires) || !req) errors.push(`${where}: requires must name another course in the registry`);
+    else if (c.requires === c.key) errors.push(`${where}: requires names the course itself`);
+    else if (req.status === 'retired') errors.push(`${where}: requires ${c.requires}, which is retired`);
+  });
+  reg.courses.forEach((c) => {
+    if (!c || c.requires === undefined) return;
+    const seen = new Set([c.key]);
+    let at = byKey.get(c.requires);
+    while (at && isText(at.requires)) {
+      if (seen.has(at.key)) { errors.push(`course ${c.key}: requires goes round in a circle (${[...seen].join(' -> ')})`); break; }
+      seen.add(at.key);
+      at = byKey.get(at.requires);
+    }
+  });
+
   // legacy: how an older course's lessons and section ids map onto this one
   // (used when learners move over from it). Checked once every course is known.
   reg.courses.forEach((c) => {

@@ -385,9 +385,19 @@ ${video.transcript.map((p) => `${wrap(p, 8).replace(/^ {8}/, '        <p>')}</p>
 
 const hasDoors = (course) => !!(course.doors && course.doors.length);
 
+// A course with requires: one short note above the open lesson. Reading
+// never locks; learn.js hides the note once the course is open to them.
+// gate: { title, home } of the required course, or null.
+function accessNote(course, gate, indent = '    ') {
+  if (!gate) return '';
+  return `${indent}<p class="access-note container container--doc" role="note" data-access-note="${esc(course.key)}">` +
+    `Anyone can read this course. Saved progress, the graded quiz and the certificate open when you finish ` +
+    `<a href="${esc(gate.home)}">${esc(gate.title)}</a> or have an invite.</p>\n`;
+}
+
 // homeUrl: the course home (registry.courseHomeUrl).
 // sections: the fragment's pinnable sections; video: see videoSlot.
-export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/', sections = [], video = null }) {
+export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/', sections = [], video = null, gate = null }) {
   const mod = course.modules[index];
   return `${head({
     title: fitTitle([moduleName(course, index), course.short, 'HAND Learn']),
@@ -400,7 +410,7 @@ export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/
 ${nav('lesson', homeUrl)}
 
   <main id="main">
-${lessonHeader(course, index, homeUrl)}${hasDoors(course) ? doorSwitch(course) : ''}
+${lessonHeader(course, index, homeUrl)}${accessNote(course, gate)}${hasDoors(course) ? doorSwitch(course) : ''}
     <div class="lesson-body">${hasDoors(course) && index === 0 ? doorPicker(course, true) : ''}
 ${lessonTools(mod, sections)}${sectionRail(sections)}${videoSlot(video)}
     <article class="lesson container container--doc">${fragment}${lessonNav(course, index, homeUrl)}
@@ -585,7 +595,7 @@ function lessonFigure(sample) {
       </figure>`;
 }
 
-export function renderHomePage({ course, home, stamps, baseline = null, homeUrl = '/learn/', sample = null }) {
+export function renderHomePage({ course, home, stamps, baseline = null, homeUrl = '/learn/', sample = null, gate = null }) {
   const chips = [`A welcome and ${modulesCount(course)}`, ...(course.homeChips || []).map(stripEmoji)];
   return `${head({
     title: fitTitle([course.title, 'HAND Learn']),
@@ -605,7 +615,7 @@ ${chips.map((c) => `        <li>${esc(c)}</li>`).join('\n')}
       </ul>
       </div>${lessonFigure(sample)}
     </header>
-${hasDoors(course) ? doorPicker(course, false) : ''}
+${accessNote(course, gate)}${hasDoors(course) ? doorPicker(course, false) : ''}
     <section class="container auth-wrap" id="join">
       <div class="about">
 ${home.about}      </div>
@@ -622,11 +632,12 @@ ${footer('home', stamps)}`;
 // /learn/ once two or more courses are live: one card per live course.
 // courses: [{ course, homeUrl }]
 export function renderPickerPage({ courses, stamps }) {
-  const cards = courses.map(({ course, homeUrl }, i) => `        <a class="module-card" data-course-card="${esc(course.key)}" href="${homeUrl}">
+  const cards = courses.map(({ course, homeUrl, gate = null }, i) => `        <a class="module-card" data-course-card="${esc(course.key)}" href="${homeUrl}">
           <span class="module-card__num">${i + 1}</span>
           <span>
             <span class="module-card__title">${esc(course.title)}</span>
-            <span class="module-card__desc">${esc(course.summary)}</span>
+            <span class="module-card__desc">${esc(course.summary)}</span>${gate ? `
+            <span class="module-card__access" data-access-note="${esc(course.key)}">Open to read. Saved progress and the certificate open after ${esc(gate.title)} or with an invite.</span>` : ''}
           </span>
           <span class="module-card__state">A welcome and ${modulesCount(course)}</span>
         </a>`).join('\n');
@@ -783,6 +794,7 @@ export function renderRegistryJs(reg, sectionsByModule, homeUrls, baselines = {}
       status: c.status,
       home: homeUrls[c.key],
       doors: c.doors || null,
+      ...(c.requires ? { requires: c.requires } : {}),
       baseline: c.baseline,
       baselineDef: baselines[c.key] || null,
       ...(scorecards[c.key] ? { scorecardDef: scorecards[c.key] } : {}),
