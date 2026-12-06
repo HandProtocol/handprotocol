@@ -22,4 +22,4 @@ esac
 [ -d node_modules ] || npm ci --no-audit --no-fund
 npm test
 TOKEN="${NETLIFY_AUTH_TOKEN:-$(python3 -c "import json;print(json.load(open('$HOME/.config/netlify/config.json'))['users']['65ff678f80077666077c6c55']['auth']['token'])")}"
-NETLIFY_AUTH_TOKEN="$TOKEN" timeout 600 netlify deploy --prod --build --skip-functions-cache --site "$SITE_ID" --message "${1:-publish} ($(git rev-parse --short HEAD))"
+NETLIFY_AUTH_TOKEN="$TOKEN" timeout 600 netlify deploy --prod --build --skip-functions-cache --site "$SITE_ID" --message "${1:-publish} (main@$(git rev-parse --short HEAD))"
