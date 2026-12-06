@@ -31,7 +31,18 @@ export function loadWidget(): Promise<void> {
 // `kohsi-hello` event carries the service and the time in words, so Say hello opens with a first
 // line about that visit (data-hello tells the element the page answers it).
 export type KohsiHello = { service: string; when: string };
-export function KohsiBooking({ fallbackEmail, date = null, onHello }: { fallbackEmail: string; date?: string | null; onHello?: (about: KohsiHello) => void }) {
+// service: open on one service only (the visit panel passes "visit"); a date implies the visit.
+export function KohsiBooking({
+  fallbackEmail,
+  date = null,
+  service,
+  onHello,
+}: {
+  fallbackEmail: string;
+  date?: string | null;
+  service?: string;
+  onHello?: (about: KohsiHello) => void;
+}) {
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   const shell = useRef<HTMLDivElement>(null);
 
@@ -70,7 +81,7 @@ export function KohsiBooking({ fallbackEmail, date = null, onHello }: { fallback
   return (
     <div className="kohsi-shell" data-status={status} ref={shell}>
       {status === "loading" && <p className="door-fallback">Opening the calendar…</p>}
-      {createElement("kohsi-booking", { key: date ?? "any", "data-key": KOHSI_KEY, "data-api": KOHSI_URL, "data-lang": "en", "data-heading": "3", "data-email": fallbackEmail, ...(onHello ? { "data-hello": "" } : {}), ...(date ? { "data-service": "visit", "data-date": date } : {}) })}
+      {createElement("kohsi-booking", { key: date ?? "any", "data-key": KOHSI_KEY, "data-api": KOHSI_URL, "data-lang": "en", "data-heading": "3", "data-email": fallbackEmail, ...(onHello ? { "data-hello": "" } : {}), ...(service || date ? { "data-service": service ?? "visit" } : {}), ...(date ? { "data-date": date } : {}) })}
     </div>
   );
 }

@@ -142,3 +142,35 @@ export const MEMBERS = [
     schema: { "@type": "HealthAndBeautyBusiness", "@id": "https://3handshealing.com/#business" },
   },
 ];
+
+// The visit panel (components/site-panels.tsx) and its own address, /visit/. book.mysticheartshealing.com
+// is where Kohsi takes the request; this is the same request, asked for on the site itself.
+export const VISIT = {
+  path: "/visit/",
+  meta: {
+    title: "Visit the land in East Austin | Mystic Hearts",
+    description:
+      "Come out to ten acres of healing land in East Austin for a walk and a conversation, on a day of your own. A person from the collective confirms every visit by hand, usually within a day.",
+  },
+  head: "Visit the land",
+  kicker: "Ten acres in East Austin",
+  lede: "A walk and a conversation, on a day of your own. See the gardens and the healing spaces, sit for a while, and talk with someone from the collective about what brings you.",
+  steps: [
+    ["Choose a day and a time", "Pick a window that suits you. Open days are the softly lit ones on the calendar."],
+    ["A person confirms it by hand", "Every visit is confirmed personally by someone from the collective, usually within a day. You hear back by email."],
+    ["The address comes with your visit", "We share where to find us once your visit is confirmed."],
+  ] as [string, string][],
+  colophon: "An interfaith, sober sanctuary. East Austin, Texas.",
+  write: "Rather write first?",
+  // Without JavaScript the request cannot open here; this is where it can be made instead.
+  noScript: "The request opens on our booking page:",
+  noScriptLink: "book.mysticheartshealing.com",
+  // ?direct keeps the booking page from forwarding back here once its front page forwards to /visit/.
+  noScriptHref: "https://book.mysticheartshealing.com/?direct",
+  leave: {
+    question: "Leave your visit request unfinished?",
+    detail: "What you have chosen so far will not be kept.",
+    stay: "Keep going",
+    go: "Leave",
+  },
+};

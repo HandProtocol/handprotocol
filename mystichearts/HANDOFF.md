@@ -7,6 +7,27 @@ https://book.mysticheartshealing.com/ and the collective's admin at
 https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
 board is built in Kohsi but not landed.
 
+## 2026-12-06: visit and feedback panels over the site (branch, NOT LIVE)
+
+koH: book.mysticheartshealing.com (Kohsi's own theme) and the paper /feedback/ page "resemble an almanac
+but actually break the immersion". Branch `feat/mh-visit-feedback-panels`; not published, not merged.
+- **`components/site-panels.tsx`**, mounted once in `app/layout.tsx`: the visit (Kohsi's `<kohsi-booking>`,
+  service `visit`) and the feedback form open as one almanac leaf (`Sheet` variant "panel", no nav) over
+  any page. A link to `/visit/`, `#visit` or `/feedback/` (with `?from=`) anywhere opens it in place and
+  pushes that address; Back or Close steps off it; loaded at the address itself, Close leaves the home page
+  at `/`. A visit request under way asks before closing (the 3handshealing.com rule).
+- **Routes:** `/visit/` and `/feedback/` render the home page with the panel open, own title, description,
+  canonical and Open Graph; the panel holds the page's one h1 (the hero's words become a `<p>` there).
+  `/visit/` is in the sitemap; `llms.txt` sends people to `/visit/` and keeps book.* for AI booking.
+- **The hero's "Visit the land"**, the book's nav door and a chapter's visit button open the panel (over
+  the book when it is open); the calendar's day-to-visit way stays inside the book.
+- **`Sheet`** now keeps focus inside (Tab wraps, stray focus returns) and only the top sheet answers
+  Escape and the arrow keys. Without JavaScript the hero and an open panel show (a `noscript` style) and the
+  visit points at `https://book.mysticheartshealing.com/?direct`.
+- **Later, on Kohsi's nginx (not done):** forward only the bare front page of book.mysticheartshealing.com
+  (path `/`, empty query) to https://mysticheartshealing.com/visit/; `/m/` manage links, `/v1/` API,
+  `/widget.js`, `/assistant` and `/?direct` stay on book.*.
+
 ## 2026-12-04: the sheet at phone width (LIVE)
 
 koH found three faults at about 500px. All in `components/almanac/almanac.css`, phone only except the

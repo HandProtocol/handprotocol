@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Alegreya_Sans, Alegreya_Sans_SC, Marcellus } from "next/font/google";
 import { GATHERINGS, LAND, MEMBERS, VISION } from "@/components/copy";
+import { SitePanels } from "@/components/site-panels";
 import "./globals.css";
 
 // The body face: Alegreya Sans, the humanist partner to the display face. It has no 600, so
@@ -42,6 +43,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: { type: "website", url: "/", siteName: "Mystic Hearts Healing Collective", title: "Mystic Hearts Healing Collective", description: DESCRIPTION, images: ["/assets/images/hero-pergola-poster.jpg"] },
 };
+
+// Without JavaScript nothing animates in, so the words the motion would have raised (the hero,
+// an open sheet or panel at its own address) are shown as they stand.
+const NO_SCRIPT_CSS = '[style*="opacity:0"]{opacity:1!important;transform:none!important}.kohsi-shell[data-status="loading"]{display:none}';
 
 // Structured data for search engines and AI answer engines: who the collective is and where.
 // No street address on purpose (it is given with a booked visit). The businesses in the
@@ -91,7 +96,12 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${sans.variable} ${display.variable} ${smallCaps.variable}`}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA).replace(/</g, "\\u003c") }} />
+        <noscript>
+          <style>{NO_SCRIPT_CSS}</style>
+        </noscript>
         {children}
+        {/* the visit and feedback panels, over whatever page is open (/visit/, /feedback/, #visit) */}
+        <SitePanels />
       </body>
     </html>
   );

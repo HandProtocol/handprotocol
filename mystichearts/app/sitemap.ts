@@ -12,6 +12,7 @@ const PAGES: { path: string; priority: number; changeFrequency: "weekly" | "mont
   { path: "/how-we-live/", priority: 0.7, changeFrequency: "monthly" },
   { path: "/the-land/", priority: 0.8, changeFrequency: "monthly" },
   { path: "/gatherings/", priority: 0.8, changeFrequency: "weekly" },
+  { path: "/visit/", priority: 0.9, changeFrequency: "monthly" },
   { path: "/fairy-ball/", priority: 0.6, changeFrequency: "monthly" },
   { path: "/feedback/", priority: 0.5, changeFrequency: "monthly" },
   { path: "/privacy/", priority: 0.2, changeFrequency: "yearly" },

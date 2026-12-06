@@ -23,6 +23,7 @@ export function AlmanacSheet({
   door,
   onChapter,
   onDoor,
+  onVisit,
   onClose,
   fallbackEmail,
 }: {
@@ -30,6 +31,8 @@ export function AlmanacSheet({
   door: Door | null;
   onChapter: (key: ChapterKey) => void;
   onDoor: (door: Door) => void;
+  /** "Visit the land" from the nav or a chapter: the visit panel, opened over the book */
+  onVisit: () => void;
   onClose: () => void;
   fallbackEmail: string;
 }) {
@@ -58,9 +61,12 @@ export function AlmanacSheet({
   };
   // a door picked from the nav starts that door fresh
   const navDoor = (next: Door) => {
+    if (next === "visit") return onVisit();
     setVisitDate(null);
     onDoor(next);
   };
+  // a chapter's "Walk the land with us" opens the visit panel too; its other doors stay in the book
+  const chapterDoor = (next: Door) => (next === "visit" ? onVisit() : onDoor(next));
 
   return (
     <Sheet
@@ -72,7 +78,7 @@ export function AlmanacSheet({
       tabs={<SiteNav chapter={chapter} door={chapter ? null : door} onChapter={onChapter} onDoor={navDoor} />}
     >
       {chapter ? (
-        <ChapterLeaf chapter={chapter} onDoor={onDoor} />
+        <ChapterLeaf chapter={chapter} onDoor={chapterDoor} />
       ) : (
         <DoorLeaf
           door={door ?? "hello"}

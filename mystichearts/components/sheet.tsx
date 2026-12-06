@@ -16,7 +16,9 @@ import "./almanac/almanac.css";
 // left one. Turn by the curled corners, the "turn the page" line at a page's foot, a sideways
 // swipe on a phone, or the arrow keys.
 //
-// Closes on Escape, on the night around it, and on Close; locks the page scroll; returns focus.
+// Closes on Escape, on the night around it, and on Close; locks the page scroll; keeps focus
+// inside while open and returns it after. The same frame, as variant "panel", is one leaf with no
+// nav: the visit and the feedback panels (components/site-panels.tsx) open in it over any page.
 
 export type Turn = { label: string; go: () => void };
 export type Turns = { prev?: Turn; next?: Turn };
@@ -28,10 +30,32 @@ const TurnContext = createContext<Turns>({});
 const TURN_MS = 1200;
 const FADE_MS = 240;
 
+// The open sheets, newest last. Only the top one answers Escape, Tab and the arrow keys, so a
+// panel opened over the book (the visit, the feedback form) never turns the book's pages beneath.
+const OPEN: HTMLElement[] = [];
+const isTop = (el: HTMLElement | null) => !!el && OPEN[OPEN.length - 1] === el;
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function focusables(root: HTMLElement) {
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+    (el) => !el.closest("[inert]") && !el.closest('[aria-hidden="true"]') && el.getClientRects().length > 0,
+  );
+}
+
+// An Escape that one of Kohsi's own pop-ups (a time list, a day card) is closing is not ours.
+function widgetPopoverOpen() {
+  return Array.from(document.querySelectorAll("kohsi-booking, kohsi-calendar, kohsi-gatherings")).some((el) =>
+    el.shadowRoot?.querySelector(".ui-popover.is-open, [data-open='true'][role='dialog']"),
+  );
+}
+
 export function Sheet({
   open,
   label,
-  tabs,
+  tabs = null,
+  variant = "book",
+  aside = null,
   page,
   turns = {},
   onClose,
@@ -39,40 +63,81 @@ export function Sheet({
 }: {
   open: boolean;
   label: string;
-  tabs: ReactNode;
+  /** the nav under the book; a panel has none */
+  tabs?: ReactNode;
+  /** "book": the whole almanac with its nav; "panel": one leaf over the page, no nav */
+  variant?: "book" | "panel";
+  /** laid over the leaf inside the book (a panel's "leave this?" question) */
+  aside?: ReactNode;
   /** the open leaf: its key and its place in the book's order */
   page: { key: string; index: number };
   turns?: Turns;
   onClose: () => void;
   children: ReactNode;
 }) {
-  const lastActive = useRef<Element | null>(null);
+  const dialog = useRef<HTMLElement>(null);
+  // the latest onClose, so the keys below never rebind (and never hand focus back) mid-open
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  const close = useCallback(() => onCloseRef.current(), []);
 
-  const close = useCallback(() => {
-    onClose();
-    const back = lastActive.current as HTMLElement | null;
-    if (back && typeof back.focus === "function") back.focus();
-  }, [onClose]);
-
+  // Open: lock the page's scroll (its position stays), keep focus inside the sheet, answer
+  // Escape. Closed: hand focus back to whatever opened it.
   useEffect(() => {
     if (!open) return;
-    lastActive.current = document.activeElement;
+    const opener = document.activeElement as HTMLElement | null;
+    const el = dialog.current;
+    if (el) OPEN.push(el);
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    const onKey = (e: KeyboardEvent) => {
+      if (!isTop(dialog.current)) return;
+      if (e.key === "Escape") {
+        if (e.defaultPrevented || widgetPopoverOpen()) return;
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== "Tab" || !dialog.current) return;
+      const list = focusables(dialog.current);
+      if (!list.length) return;
+      const first = list[0];
+      const last = list[list.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !dialog.current.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !dialog.current.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    // focus that slips out anyway (a widget's last control, a click on the night) comes back in
+    const onFocusIn = (e: FocusEvent) => {
+      const root = dialog.current;
+      if (!root || !isTop(root) || root.contains(e.target as Node)) return;
+      (focusables(root)[0] ?? root).focus({ preventScroll: true });
+    };
     window.addEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocusIn);
     return () => {
+      const at = el ? OPEN.lastIndexOf(el) : -1;
+      if (at >= 0) OPEN.splice(at, 1);
       document.body.style.overflow = previous;
       window.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocusIn);
+      if (opener && opener.isConnected && typeof opener.focus === "function") opener.focus({ preventScroll: true });
     };
-  }, [open, close]);
+  }, [open]);
 
   return (
     <MotionConfig reducedMotion="user">
       <AnimatePresence>
         {open && (
           <motion.div
-            className="al-veil"
+            className={variant === "panel" ? "al-veil al-veil--panel" : "al-veil"}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -81,17 +146,19 @@ export function Sheet({
           >
             <AlmanacDefs />
             <motion.section
+              ref={dialog}
               role="dialog"
               aria-modal="true"
               aria-label={label}
-              className="almanac"
+              tabIndex={-1}
+              className={variant === "panel" ? "almanac almanac--panel" : "almanac"}
               initial={{ opacity: 0, y: 22 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 12 }}
               transition={{ duration: 0.45, ease: [0.2, 0.7, 0.2, 1] }}
               onMouseDown={(e) => e.target === e.currentTarget && close()}
             >
-              <Book page={page} turns={turns} onClose={close}>
+              <Book page={page} turns={turns} onClose={close} dialog={dialog} aside={aside}>
                 {children}
               </Book>
               {tabs}
@@ -109,7 +176,21 @@ function busyTarget(target: EventTarget | null) {
   return !!el?.closest?.("input, textarea, select, [contenteditable], kohsi-calendar, kohsi-booking, kohsi-gatherings");
 }
 
-function Book({ page, turns, onClose, children }: { page: { key: string; index: number }; turns: Turns; onClose: () => void; children: ReactNode }) {
+function Book({
+  page,
+  turns,
+  onClose,
+  dialog,
+  aside,
+  children,
+}: {
+  page: { key: string; index: number };
+  turns: Turns;
+  onClose: () => void;
+  dialog: React.RefObject<HTMLElement | null>;
+  aside: ReactNode;
+  children: ReactNode;
+}) {
   // Which way the last turn went. Mounted fresh with every opening, so the first leaf only
   // fades in; after that every new key is a turn, forward or back by the book's order.
   const [last, setLast] = useState<{ key: string; index: number; dir: "fwd" | "back" | null }>({ key: page.key, index: page.index, dir: null });
@@ -122,13 +203,13 @@ function Book({ page, turns, onClose, children }: { page: { key: string; index: 
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.altKey || e.ctrlKey || e.metaKey || busyTarget(e.target)) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || busyTarget(e.target) || !isTop(dialog.current)) return;
       if (e.key === "ArrowRight") turns.next?.go();
       if (e.key === "ArrowLeft") turns.prev?.go();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [turns]);
+  }, [turns, dialog]);
 
   const touch = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: TouchEvent) => {
@@ -163,6 +244,7 @@ function Book({ page, turns, onClose, children }: { page: { key: string; index: 
             <circle cx="8" cy="8" r="1.1" fill="currentColor" />
           </svg>
         </button>
+        {aside}
       </div>
     </TurnContext.Provider>
   );
@@ -344,15 +426,15 @@ export function Leaf({
   );
 }
 
-export function FocusTitle({ children, className = "al-title" }: { children: ReactNode; className?: string }) {
+export function FocusTitle({ children, className = "al-title", as: Tag = "h2", id }: { children: ReactNode; className?: string; as?: "h1" | "h2"; id?: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const t = window.setTimeout(() => ref.current?.focus({ preventScroll: true }), 60);
     return () => window.clearTimeout(t);
   }, []);
   return (
-    <h2 ref={ref} tabIndex={-1} className={className}>
+    <Tag ref={ref} tabIndex={-1} className={className} id={id}>
       {children}
-    </h2>
+    </Tag>
   );
 }

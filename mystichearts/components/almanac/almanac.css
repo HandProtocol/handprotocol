@@ -985,3 +985,46 @@
 .almanac .hello-feedback a { color: var(--al-rubric); text-decoration: underline; text-decoration-color: rgba(156, 31, 75, 0.4); text-underline-offset: 3px; }
 .almanac .hello-feedback a:hover { text-decoration-color: currentColor; }
 @media (min-width: 960px) { .almanac .al-newsletter { margin-top: 34px; } }
+
+/* ======================================================================================== */
+/* Panels: the visit and the feedback form as one leaf over any page (site-panels.tsx)        */
+/* ======================================================================================== */
+/* no nav under a panel, so the leaf keeps a margin of night at its foot */
+.almanac--panel { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 960px) { .almanac--panel { padding-bottom: 28px; } }
+/* a panel opened over the book sits above it */
+.al-veil--panel { z-index: 61; }
+.al-panel-leaf { height: 100%; }
+
+/* how a visit comes together: the covenant's ruled ledger, three numerals in rubric */
+.al-steps { margin-top: 28px; }
+.al-panel-recto { margin-top: 26px; }
+@media (min-width: 960px) { .al-panel-recto { margin-top: 0; } }
+.al-visit-write { margin-top: 22px; padding-top: 16px; border-top: 1px solid rgba(168, 117, 38, 0.4); }
+.al-visit-write a { color: var(--al-rubric); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.al-visit-write a, .almanac .door-fallback a { display: inline-block; min-height: 44px; padding: 10px 0; line-height: 24px; }
+.al-visit-write a:focus-visible, .almanac .door-fallback a:focus-visible { outline: 2px solid var(--al-rubric); outline-offset: 2px; }
+
+/* the feedback form in the panel: Maria's plum and gold, on the almanac's paper */
+.fb-panel { color: var(--pp-ink); }
+.fb-panel p { margin: 0; }
+.fb-panel-boxes { display: grid; gap: 22px; margin-top: 30px; }
+.al-colophon svg { fill: currentColor; }
+
+/* "Leave your visit request unfinished?": a slip of paper laid over the leaf's foot */
+.al-leave {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: calc(var(--f2) + 12px);
+  width: min(calc(100% - 2 * var(--f2) - 16px), 440px);
+  transform: translateX(-50%);
+  display: grid;
+  gap: 8px;
+  padding: 20px 22px 22px;
+  color: var(--al-ink);
+  background: var(--al-noise), var(--al-paper);
+  box-shadow: inset 0 0 0 1px var(--frame), inset 0 0 0 5px rgb(var(--cp)), inset 0 0 0 6px var(--frame-faint), 0 18px 40px rgba(20, 8, 14, 0.35);
+}
+.al-leave-q { margin: 0; font: 400 22px/1.2 var(--al-serif); }
+.al-leave-d { margin: 0 0 8px; color: var(--al-ink-soft); font-size: 16.5px; }

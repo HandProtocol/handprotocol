@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
-import { FeedbackPage } from "@/components/feedback/feedback-page";
 import { FEEDBACK } from "@/components/feedback-copy";
+import { MysticHeartsPage } from "@/components/mystic-hearts-page";
 
+// The home page with the feedback panel open over it (components/site-panels.tsx opens it from
+// this address; ?from=fairy-ball still preselects the gathering).
 export const metadata: Metadata = {
   title: FEEDBACK.meta.title,
   description: FEEDBACK.meta.description,
@@ -17,5 +19,5 @@ export const metadata: Metadata = {
 };
 
 export default function Feedback() {
-  return <FeedbackPage />;
+  return <MysticHeartsPage headline="p" />;
 }

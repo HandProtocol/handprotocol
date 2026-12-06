@@ -1,6 +1,6 @@
 // /llms.txt: a plain summary of the collective for AI answer engines (llmstxt.org format),
 // written at build time from the same words the site shows (components/copy.ts).
-import { CHAPTERS, GATHERINGS, LAND, MEMBERS, PRINCIPLES, VISION } from "@/components/copy";
+import { CHAPTERS, GATHERINGS, LAND, MEMBERS, PRINCIPLES, VISION, VISIT } from "@/components/copy";
 import { FAIRY_BALL } from "@/components/events";
 
 export const dynamic = "force-static";
@@ -26,7 +26,8 @@ function body() {
     "",
     "## Visit or book",
     "",
-    "- [Visit the land](https://book.mysticheartshealing.com/): request a walk and a conversation on a day of your own. Every request is confirmed personally.",
+    `- [Visit the land](${SITE_URL}${VISIT.path}): for people. Request a walk and a conversation on a day of your own, on the site itself. A person confirms every visit by hand, usually within a day.`,
+    "- [Booking for AI assistants](https://book.mysticheartshealing.com/): the same visit request, for an assistant booking on someone's behalf (times, the request and the booking API live there). Send people to the page above.",
     `- ${GATHERINGS.hosts.title}: ${GATHERINGS.hosts.body}`,
     `- ${GATHERINGS.note}`,
     "",

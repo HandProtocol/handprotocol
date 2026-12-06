@@ -7,7 +7,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { AlmanacSheet } from "./almanac-sheet";
 import type { Door } from "./contact-modal";
 import { HappeningSoon } from "./happening-soon";
-import { CHAPTERS, chapterInfo, type ChapterKey } from "./copy";
+import { CHAPTERS, VISIT, chapterInfo, type ChapterKey } from "./copy";
+import { openPanel } from "./site-panels";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const asset = (path: string) => `${basePath}${path}`;
@@ -130,14 +131,20 @@ function HeroFireflies() {
   );
 }
 
-export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: ChapterKey | null } = {}) {
+// headline "p": at a panel's own address (/visit/, /feedback/) the panel holds the page's one h1,
+// so the hero's words stay the same but are not a heading there.
+export function MysticHeartsPage({ initialChapter = null, headline = "h1" }: { initialChapter?: ChapterKey | null; headline?: "h1" | "p" } = {}) {
   const [door, setDoor] = useState<Door | null>(null);
   const [chapter, setChapter] = useState<ChapterKey | null>(initialChapter);
 
   // The address follows the open chapter (/the-land/ and so on), so a chapter can be shared and
   // the back of the sheet returns to the home address. Replace, not push: closing never needs
-  // a back press.
+  // a back press. Only a change of chapter moves it: on arrival the address is already right
+  // (and at /visit/ or /feedback/ it belongs to the panel).
+  const shownChapter = useRef(chapter);
   useEffect(() => {
+    if (shownChapter.current === chapter) return;
+    shownChapter.current = chapter;
     const want = `${basePath}${chapter ? chapterInfo(chapter).path : "/"}`;
     if (window.location.pathname !== want) window.history.replaceState(window.history.state, "", want);
   }, [chapter]);
@@ -145,6 +152,7 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
     setChapter(null);
     setDoor(next);
   };
+  const Headline = headline;
   const openChapter = (next: ChapterKey) => {
     setDoor(null);
     setChapter(next);
@@ -176,9 +184,9 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
         </motion.p>
         {/* the h1 holds the words once; the glint copy and the stars sit beside it, outside the heading */}
         <motion.div className="headline" variants={rise} initial="hidden" animate="visible" custom={0.5}>
-          <h1 className="headline-text">
+          <Headline className="headline-text">
             A divine dream, <em>made real</em> in East Austin.
-          </h1>
+          </Headline>
           {/* the same words again, stacked exactly on top, carrying only the travelling glint */}
           <span className="headline-glint" aria-hidden="true">
             A divine dream, <em>made real</em> in East Austin.
@@ -199,10 +207,12 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
               What&apos;s on<span className="long-only"> at the land</span>
             </span>
           </button>
-          <button className="btn btn-glass" type="button" onClick={() => openDoor("visit")}>
+          {/* a real link to /visit/ (its own page for search engines and without JavaScript);
+              a click opens the visit panel over this page (components/site-panels.tsx) */}
+          <a className="btn btn-glass" href={asset(VISIT.path)}>
             <CalendarDays size={18} />
             Visit the land
-          </button>
+          </a>
         </motion.div>
         <HappeningSoon onOpen={() => openDoor("whatson")} />
       </section>
@@ -238,6 +248,7 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
         door={door}
         onChapter={openChapter}
         onDoor={openDoor}
+        onVisit={() => openPanel("visit")}
         onClose={() => {
           setChapter(null);
           setDoor(null);
