@@ -196,8 +196,8 @@ describe('generated chrome', () => {
       'registry.js': stamp(outputs.get('web/learn/registry.js')),
     };
     const pages = [...outputs.keys()].filter((k) => k.endsWith('.html'));
-    // Each course's modules and home, plus review and coach.
-    assert.equal(pages.length, reg.courses.reduce((n, c) => n + c.modules.length + 1, 0) + 2);
+    // Each course's modules and home, plus review, coach, and the two invite pages (join, join/stop).
+    assert.equal(pages.length, reg.courses.reduce((n, c) => n + c.modules.length + 1, 0) + 4);
     for (const rel of pages) {
       const html = outputs.get(rel);
       for (const [name, hash] of Object.entries(want)) {

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d,w){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}function q(e){var v=e&&e.viewTransition;if(v)[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){if(p&&p.catch)p.catch(function(){})})}if(w.addEventListener){w.addEventListener("pagereveal",q);w.addEventListener("pageswap",q);w.addEventListener("unhandledrejection",function(e){var r=e.reason;if(r&&r.name==="AbortError"&&/Transition was skipped/.test(r.message))e.preventDefault()})}})(document.documentElement,window);</script>
+  <title>Join a course · HAND Learn</title>
+  <meta name="description" content="You were invited to a free HAND Learn course. Make your account here.">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/join/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Join a course · HAND Learn">
+  <meta property="og:description" content="You were invited to a free HAND Learn course. Make your account here.">
+  <meta property="og:url" content="https://handprotocol.org/learn/join/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/learn/style.css?v=a5e8ccae">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+</head>
+<body data-page="join">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav" aria-label="Site">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/learn/img/logo-60.webp" srcset="/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x" alt="" width="30" height="30" decoding="async" fetchpriority="low">
+        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/">Course home</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main" data-join>
+    <header class="lesson-header container container--doc">
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/">HAND Learn</a> <span aria-hidden="true">/</span> <span>Join</span>
+      </nav>
+      <h1>You are invited</h1>
+      <p class="page-lede" data-join-lede aria-live="polite">Checking your invite.</p>
+    </header>
+
+    <div class="container container--doc">
+      <div class="empty-note" data-join-closed hidden>
+        <p class="empty-note__title">This invite link cannot be used</p>
+        <p>It has expired, was already used, or was taken back. You can still make a free account on the course page.</p>
+        <div class="empty-note__actions"><a class="btn btn--primary" href="/learn/">Go to the course page</a></div>
+      </div>
+
+      <div class="auth-card join-card" data-join-card hidden>
+        <form data-join-form novalidate>
+          <div class="form-error" role="alert"></div>
+          <div class="field">
+            <label for="join-name">Your name</label>
+            <input id="join-name" aria-label="Your name" name="name" type="text" autocomplete="name" required maxlength="80" placeholder="What should we call you?">
+          </div>
+          <div class="field">
+            <label for="join-email">Email</label>
+            <input id="join-email" aria-label="Email" name="email" type="email" autocomplete="email" required maxlength="160" readonly aria-describedby="join-email-hint">
+            <p class="field__hint" id="join-email-hint">The invite is for this address, so it is fixed.</p>
+          </div>
+          <div class="field">
+            <label for="join-pass">Choose a passcode</label>
+            <input id="join-pass" aria-label="Choose a passcode" name="passcode" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
+            <p class="field__hint">Just for this course. Don't reuse an important password.</p>
+          </div>
+          <div class="field">
+            <label for="join-mode">How are you taking the course?</label>
+            <select id="join-mode" aria-label="How are you taking the course?" name="mode">
+              <option value="guided">With a HAND guide (someone is helping me)</option>
+              <option value="solo">On my own, at my own pace</option>
+            </select>
+          </div>
+          <div class="hp" aria-hidden="true">
+            <label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+          </div>
+          <button class="btn btn--primary btn--block" type="submit">Join the course</button>
+          <p class="field__hint">
+            We use this to save your progress and to know when you need a hand.
+            No spam, ever.
+          </p>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/">Course home</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=c46add63" defer></script>
+  <script src="/learn/learn-core.js?v=fdfb5613" defer></script>
+  <script src="/learn/learn.js?v=7581f6bb" defer></script>
+</body>
+</html>

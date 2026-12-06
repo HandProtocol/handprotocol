@@ -766,11 +766,133 @@ ${crumbs('Coach view')}
 
         <h2 class="eyebrow coach-section-title">Recent activity</h2>
         <div class="event-feed" data-coach-events></div>
+
+        <h2 class="eyebrow coach-section-title" id="invite-title">Invite</h2>
+        <form class="coach-invite" data-coach-invite aria-labelledby="invite-title" novalidate>
+          <div class="form-error" role="alert"></div>
+          <div class="field">
+            <label for="invite-emails">Email addresses</label>
+            <textarea id="invite-emails" aria-label="Email addresses" name="emails" rows="4" required aria-describedby="invite-emails-hint"></textarea>
+            <p class="field__hint" id="invite-emails-hint">Up to 20, one per line. A first name after a comma is optional: name@example.com, Pat</p>
+          </div>
+          <div class="field">
+            <label for="invite-course">Course the link opens</label>
+            <select id="invite-course" aria-label="Course the link opens" name="course" data-invite-course></select>
+          </div>
+          <div class="field" data-invite-clears></div>
+          <button class="btn btn--primary" type="submit">Send invites</button>
+          <p class="field__hint">
+            HAND writes the email: who invited them, what the course is, the join link, and how to stop
+            emails. One invite email per address in 30 days, and a few a day in all.
+          </p>
+          <p class="coach-invite__result" data-invite-result role="status"></p>
+        </form>
+        <div data-coach-invites></div>
       </div>
     </div>
   </main>
 
 ${footer('coach', stamps)}`;
+}
+
+// /learn/join/?i=<token>: the page an invite email links to. learn.js asks
+// invite_info, says who invited them, and shows the sign-up form with the
+// invited address fixed. Same fields, labels and honeypot as the course
+// home's sign-up form; no inline script or style.
+export function renderJoinPage({ stamps, homeUrl = '/learn/' }) {
+  return `${head({
+    title: 'Join a course · HAND Learn',
+    description: 'You were invited to a free HAND Learn course. Make your account here.',
+    stamps,
+    path: '/learn/join/',
+  })}
+<body data-page="join">
+${nav('review', homeUrl)}
+
+  <main id="main" data-join>
+    <header class="lesson-header container container--doc">
+${crumbs('Join')}
+      <h1>You are invited</h1>
+      <p class="page-lede" data-join-lede aria-live="polite">Checking your invite.</p>
+    </header>
+
+    <div class="container container--doc">
+      <div class="empty-note" data-join-closed hidden>
+        <p class="empty-note__title">This invite link cannot be used</p>
+        <p>It has expired, was already used, or was taken back. You can still make a free account on the course page.</p>
+        <div class="empty-note__actions"><a class="btn btn--primary" href="${homeUrl}">Go to the course page</a></div>
+      </div>
+
+      <div class="auth-card join-card" data-join-card hidden>
+        <form data-join-form novalidate>
+          <div class="form-error" role="alert"></div>
+          <div class="field">
+            <label for="join-name">Your name</label>
+            <input id="join-name" aria-label="Your name" name="name" type="text" autocomplete="name" required maxlength="80" placeholder="What should we call you?">
+          </div>
+          <div class="field">
+            <label for="join-email">Email</label>
+            <input id="join-email" aria-label="Email" name="email" type="email" autocomplete="email" required maxlength="160" readonly aria-describedby="join-email-hint">
+            <p class="field__hint" id="join-email-hint">The invite is for this address, so it is fixed.</p>
+          </div>
+          <div class="field">
+            <label for="join-pass">Choose a passcode</label>
+            <input id="join-pass" aria-label="Choose a passcode" name="passcode" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
+            <p class="field__hint">Just for this course. Don't reuse an important password.</p>
+          </div>
+          <div class="field">
+            <label for="join-mode">How are you taking the course?</label>
+            <select id="join-mode" aria-label="How are you taking the course?" name="mode">
+              <option value="guided">With a HAND guide (someone is helping me)</option>
+              <option value="solo">On my own, at my own pace</option>
+            </select>
+          </div>
+          <div class="hp" aria-hidden="true">
+            <label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+          </div>
+          <button class="btn btn--primary btn--block" type="submit">Join the course</button>
+          <p class="field__hint">
+            We use this to save your progress and to know when you need a hand.
+            No spam, ever.
+          </p>
+        </form>
+      </div>
+    </div>
+  </main>
+
+${footer('review', stamps)}`;
+}
+
+// /learn/join/stop/?i=<token>: "do not email me again". A button confirms;
+// a bare visit changes nothing (mail scanners follow links).
+export function renderJoinStopPage({ stamps, homeUrl = '/learn/' }) {
+  return `${head({
+    title: 'Stop invite emails · HAND Learn',
+    description: 'Ask HAND not to send invites to your address again.',
+    stamps,
+    path: '/learn/join/stop/',
+  })}
+<body data-page="join-stop">
+${nav('review', homeUrl)}
+
+  <main id="main" data-join-stop>
+    <header class="lesson-header container container--doc">
+${crumbs('Stop invite emails')}
+      <h1>Stop invite emails</h1>
+    </header>
+
+    <div class="container container--doc">
+      <p class="page-lede" data-stop-lede>
+        Press the button and HAND will not send invites to your address again.
+        This cannot be undone from here.
+      </p>
+      <div class="form-error" role="alert" data-stop-error></div>
+      <button class="btn btn--primary" type="button" data-stop-confirm>Stop emails to my address</button>
+      <p class="page-lede" data-stop-done role="status" tabindex="-1" hidden></p>
+    </div>
+  </main>
+
+${footer('review', stamps)}`;
 }
 
 // window.HAND_LEARN for the browser: courses, module order, URLs and the

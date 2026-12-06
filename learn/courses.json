@@ -2,7 +2,8 @@
   "reservedSlugs": [
     "review",
     "coach",
-    "media"
+    "media",
+    "join"
   ],
   "defaultCourse": "claude-code-101",
   "legacyDefaultCourse": "claude-code-101",

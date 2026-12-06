@@ -29,6 +29,7 @@
 //                                                    budget (default 30), taken before
 //                                                    the site-wide EMAIL_DAILY_CAP and
 //                                                    never more than 60% of it
+//   LEARN_INVITE_DAILY_CAP, LEARN_POSTAL_ADDRESS   — optional; invites (see _learn-invites.js)
 //   LEARN_SIGNUP_OPS_EMAIL                         — optional; any value turns on the ops
 //                                                    copy of each sign-up email (default
 //                                                    off: the Telegram alert says it)
@@ -43,10 +44,19 @@ const {
   actionEnroll, actionBaseline, actionCoach, actionCoachSignout, actionAgentLink, actionAgentTokens, actionAgentRevoke,
   actionFiguredOut, actionReview, actionCoachReachedOut, actionCoachClear,
 } = require('./_learn-shared.js');
+// Invites (migration 069): the join and stop pages, signup with a token, and
+// the coach's Invite panel.
+const {
+  actionSignupWithInvite, actionInviteInfo, actionInviteBlock,
+  actionCoachInvite, actionCoachInvites, actionCoachInviteRevoke, actionCoachInviteResend,
+} = require('./_learn-invites.js');
 
 // Actions that take no session token are the ones a hostile page could make
 // its visitors post: JSON from our own pages only.
-const CROSS_SITE_CHECKED = new Set(['signup', 'login', 'coach', 'coach_reached_out', 'coach_clear']);
+const CROSS_SITE_CHECKED = new Set([
+  'signup', 'login', 'coach', 'coach_reached_out', 'coach_clear',
+  'invite_info', 'invite_block', 'coach_invite', 'coach_invites', 'coach_invite_revoke', 'coach_invite_resend',
+]);
 
 // The largest body the endpoint reads (learn-mcp.js has its own, 64 KB).
 const MAX_BODY_BYTES = 16 * 1024;
@@ -88,12 +98,18 @@ exports.handler = async (event) => {
   }
 
   try {
-    if (action === 'signup') return await actionSignup(body, ip, ctx);
+    if (action === 'signup') return await actionSignupWithInvite(body, ip, ctx);
     if (action === 'login') return await actionLogin(body, ip, ctx);
     if (action === 'coach') return await actionCoach(body, ip, ctx);
     if (action === 'coach_signout') return await actionCoachSignout(body);
     if (action === 'coach_reached_out') return await actionCoachReachedOut(body, ip, ctx);
     if (action === 'coach_clear') return await actionCoachClear(body, ip);
+    if (action === 'invite_info') return await actionInviteInfo(body, ip);
+    if (action === 'invite_block') return await actionInviteBlock(body, ip);
+    if (action === 'coach_invite') return await actionCoachInvite(body, ip, ctx);
+    if (action === 'coach_invites') return await actionCoachInvites(body, ip);
+    if (action === 'coach_invite_revoke') return await actionCoachInviteRevoke(body, ip);
+    if (action === 'coach_invite_resend') return await actionCoachInviteResend(body, ip);
 
     // Everything else needs a valid session token.
     // A token from before session versions reads as version 0; one made

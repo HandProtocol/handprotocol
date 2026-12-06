@@ -2657,6 +2657,8 @@
           form.hidden = true;
           dash.hidden = false;
           renderDash(json);
+          initInvitePanel();
+          loadInvites();
         })
         .catch(function (err) {
           if (auth.coach_token) sessionStorage.removeItem(TOKEN_KEY);
@@ -2685,13 +2687,138 @@
       var token = sessionStorage.getItem(TOKEN_KEY);
       sessionStorage.removeItem(TOKEN_KEY);
       if (token) api('coach_signout', { coach_token: token }).catch(function () {});
-      ['[data-coach-learners]', '[data-coach-events]', '[data-coach-summary]'].forEach(function (sel) {
+      ['[data-coach-learners]', '[data-coach-events]', '[data-coach-summary]', '[data-coach-invites]', '[data-invite-result]'].forEach(function (sel) {
         var node = page.querySelector(sel);
         if (node) node.innerHTML = '';
       });
       dash.hidden = true;
       form.hidden = false;
       if (form.password) form.password.value = '';
+    });
+
+    // ------------------------------------------------- the Invite panel (069)
+    var INVITE_STATUS = {
+      not_sent: 'Not sent yet', sent: 'Sent', joined: 'Joined', expired: 'Expired', revoked: 'Taken back',
+    };
+    var INVITE_REASON = {
+      daily_cap: 'today\'s invite limit is reached; send again tomorrow',
+      recent: 'this address had an invite email in the last 30 days',
+      email_unconfigured: 'email is not set up on this site',
+      send_failed: 'the email did not go out',
+    };
+    function coachTokenNow() { return sessionStorage.getItem(TOKEN_KEY); }
+    function keepToken(json) { if (json && json.coach_token) sessionStorage.setItem(TOKEN_KEY, json.coach_token); }
+    var invitePanelReady = false;
+    function initInvitePanel() {
+      var f = page.querySelector('[data-coach-invite]');
+      if (!f) return;
+      var courses = registry() ? registry().courses : [];
+      var select = f.querySelector('[data-invite-course]');
+      select.innerHTML = courses.map(function (c) {
+        return '<option value="' + esc(c.key) + '"' + (c.key === coachCourse ? ' selected' : '') + '>' +
+          esc(c.title) + (c.status === 'draft' ? ' (draft)' : '') + '</option>';
+      }).join('');
+      // One tick per course that needs another first. Every tick starts unticked.
+      var clears = f.querySelector('[data-invite-clears]');
+      var gatedCourses = courses.filter(function (c) { return !!c.requires; });
+      clears.hidden = !gatedCourses.length;
+      clears.innerHTML = gatedCourses.map(function (c) {
+        return '<label><input type="checkbox" name="clears" value="' + esc(c.key) + '"> Also give clearance for ' + esc(c.title) + '</label>';
+      }).join('');
+      if (invitePanelReady) return;
+      invitePanelReady = true;
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var box = f.querySelector('.form-error');
+        var out = f.querySelector('[data-invite-result]');
+        box.classList.remove('is-visible');
+        out.textContent = '';
+        var invites = String(f.emails.value || '').split(/\n+/).map(function (line) {
+          var parts = line.split(',');
+          var item = { email: parts[0].trim() };
+          if (parts[1] && parts[1].trim()) item.name = parts[1].trim();
+          return item;
+        }).filter(function (x) { return x.email; });
+        if (!invites.length) { box.textContent = 'Add at least one email address.'; box.classList.add('is-visible'); return; }
+        if (invites.length > 20) { box.textContent = 'At most 20 addresses at a time.'; box.classList.add('is-visible'); return; }
+        var picked = Array.prototype.filter.call(f.querySelectorAll('input[name="clears"]'), function (x) { return x.checked; })
+          .map(function (x) { return x.value; });
+        var btn = f.querySelector('button[type="submit"]');
+        btn.disabled = true;
+        api('coach_invite', { coach_token: coachTokenNow(), course: select.value, invites: invites, clears: picked })
+          .then(function (json) {
+            keepToken(json);
+            btn.disabled = false;
+            var lines = [];
+            if (json.sent) lines.push(json.sent + ' sent.');
+            if (json.already_learner) lines.push(json.already_learner + ' already ' + (json.already_learner === 1 ? 'has' : 'have') + ' an account' + (picked.length ? ', and now ' + (json.already_learner === 1 ? 'has' : 'have') + ' clearance.' : '.'));
+            if (json.not_sent) lines.push(json.not_sent + ' not sent yet. Use Send again below.');
+            if (json.invalid) lines.push(json.invalid + ' did not look like an email address.');
+            out.textContent = lines.join(' ');
+            json.results.forEach(function (r) {
+              if (r.status === 'not_sent') out.textContent += ' ' + r.email + ': ' + (INVITE_REASON[r.reason] || 'not sent') + '.';
+            });
+            f.emails.value = '';
+            loadInvites();
+          }, function (err) {
+            btn.disabled = false;
+            box.textContent = err.message;
+            box.classList.add('is-visible');
+          });
+      });
+    }
+
+    function loadInvites() {
+      var list = page.querySelector('[data-coach-invites]');
+      if (!list || !coachTokenNow()) return;
+      api('coach_invites', { coach_token: coachTokenNow() }).then(function (json) {
+        keepToken(json);
+        if (!json.invites.length) {
+          list.innerHTML = '<div class="empty-note"><p>No invites yet.</p></div>';
+          return;
+        }
+        list.innerHTML = '<ul class="invite-list">' + json.invites.map(function (r) {
+          var open = r.status === 'not_sent' || r.status === 'sent' || r.status === 'expired';
+          var again = r.status === 'not_sent' || r.status === 'expired';
+          return '<li class="invite-row"><span class="invite-row__who">' + esc(r.email) +
+            (r.invitee_name ? ' (' + esc(r.invitee_name) + ')' : '') + '</span>' +
+            '<span class="invite-row__what">' + esc(lessonsCourseTitle(r.course_key)) +
+            ((r.clears || []).length ? ', with clearance' : '') + '</span>' +
+            '<span class="badge">' + esc(INVITE_STATUS[r.status] || r.status) + '</span>' +
+            (again ? '<button class="btn btn--quiet" type="button" data-invite-resend="' + esc(r.id) + '">Send again</button>' : '') +
+            (open ? '<button class="btn btn--quiet" type="button" data-invite-revoke="' + esc(r.id) + '">Take back</button>' : '') +
+            '</li>';
+        }).join('') + '</ul>';
+      }, function (err) {
+        list.innerHTML = '';
+        list.appendChild(el('p', 'field__hint', err.message));
+      });
+    }
+    function lessonsCourseTitle(key) {
+      var c = courseByKey(key);
+      return c ? c.title : key;
+    }
+
+    page.addEventListener('click', function (e) {
+      var resend = e.target && e.target.closest ? e.target.closest('[data-invite-resend]') : null;
+      var revoke = e.target && e.target.closest ? e.target.closest('[data-invite-revoke]') : null;
+      var btn = resend || revoke;
+      if (!btn || !coachTokenNow()) return;
+      e.preventDefault();
+      btn.disabled = true;
+      var action = resend ? 'coach_invite_resend' : 'coach_invite_revoke';
+      api(action, { coach_token: coachTokenNow(), id: btn.getAttribute(resend ? 'data-invite-resend' : 'data-invite-revoke') })
+        .then(function (json) {
+          keepToken(json);
+          var r = json.result;
+          toast(resend
+            ? (r && r.status === 'sent' ? 'Sent again.' : r && r.status === 'already_learner' ? 'They already have an account.' : 'Not sent: ' + (INVITE_REASON[r && r.reason] || 'not sent') + '.')
+            : 'Invite taken back.');
+          loadInvites();
+        }, function (err) {
+          btn.disabled = false;
+          toast(err.message);
+        });
     });
 
     // "Give clearance" / "Take back clearance" beside a learner (069).
@@ -2983,6 +3110,91 @@
   // A page cached from before learn-core.js or registry.js existed won't
   // load them: fetch what is missing here so an old page with this script
   // still works.
+  // ------------------------------------------------------------------ join --
+  // /learn/join/?i=<token>: an invite (069). The page asks invite_info, says
+  // who invited them and to what, and shows the sign-up form with the invited
+  // address fixed. A link that cannot be used says so, with the way on.
+  function inviteToken() {
+    var m = /[?&]i=([A-Za-z0-9_-]{1,80})/.exec((window.location && window.location.search) || '');
+    return m ? m[1] : '';
+  }
+
+  function initJoin() {
+    var page = document.querySelector('[data-join]');
+    if (!page) return;
+    var lede = page.querySelector('[data-join-lede]');
+    var closed = page.querySelector('[data-join-closed]');
+    var card = page.querySelector('[data-join-card]');
+    var form = page.querySelector('[data-join-form]');
+    var token = inviteToken();
+    function shut() {
+      lede.textContent = 'This invite link cannot be used.';
+      closed.hidden = false;
+      card.hidden = true;
+    }
+    if (!token) { shut(); return; }
+    api('invite_info', { invite: token }).then(function (info) {
+      if (!info.open || !info.course) { shut(); return; }
+      var also = (info.clears || []).filter(function (c) { return c.key !== info.course.key; });
+      lede.textContent = info.inviter + ' invited you to "' + info.course.title + '", a free course.' +
+        (also.length ? ' It also opens "' + also.map(function (c) { return c.title; }).join('", "') + '" for you.' : '');
+      form.email.value = info.email;
+      if (info.name && !form.name.value) form.name.value = info.name;
+      card.hidden = false;
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var box = form.querySelector('.form-error');
+        var btn = form.querySelector('button[type="submit"]');
+        box.classList.remove('is-visible');
+        btn.disabled = true;
+        api('signup', {
+          course: info.course.key, invite: token, name: form.name.value, email: info.email,
+          passcode: form.passcode.value, mode: form.mode.value, website: form.website.value,
+        }).then(function (json) {
+          setSession(json);
+          store.lastCourse = info.course.key;
+          saveStore(store);
+          window.location.href = info.course.home;
+        }, function (err) {
+          btn.disabled = false;
+          box.textContent = err.message;
+          box.classList.add('is-visible');
+        });
+      });
+    }, function (err) {
+      lede.textContent = err.message;
+    });
+  }
+
+  // /learn/join/stop/?i=<token>: "do not email me again". Only the button
+  // changes anything; a bare visit (a mail scanner) does not.
+  function initJoinStop() {
+    var page = document.querySelector('[data-join-stop]');
+    if (!page) return;
+    var btn = page.querySelector('[data-stop-confirm]');
+    var done = page.querySelector('[data-stop-done]');
+    var error = page.querySelector('[data-stop-error]');
+    var token = inviteToken();
+    btn.addEventListener('click', function () {
+      if (!token) {
+        error.textContent = 'This link is missing its code. Write to team@handprotocol.org and we will stop the emails by hand.';
+        error.classList.add('is-visible');
+        return;
+      }
+      btn.disabled = true;
+      api('invite_block', { invite: token }).then(function (json) {
+        btn.hidden = true;
+        done.textContent = json.message || 'Done. HAND will not send invites to this address again.';
+        done.hidden = false;
+        if (done.focus) done.focus();
+      }, function (err) {
+        btn.disabled = false;
+        error.textContent = err.message;
+        error.classList.add('is-visible');
+      });
+    });
+  }
+
   function withDeps(run) {
     var missing = [];
     if (!core()) missing.push('/learn/learn-core.js');
@@ -3183,5 +3395,7 @@
 
     if (document.body.getAttribute('data-page') === 'review') initReview();
     if (document.body.getAttribute('data-page') === 'coach') initCoach();
+    if (document.body.getAttribute('data-page') === 'join') initJoin();
+    if (document.body.getAttribute('data-page') === 'join-stop') initJoinStop();
   }
 })();

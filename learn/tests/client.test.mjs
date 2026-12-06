@@ -2040,3 +2040,90 @@ describe('a course with requires (069): reading open, saves held back while lock
     assert.equal(out.n.hidden, false);
   });
 });
+
+describe('invite pages (069)', () => {
+  const TOKEN = `hi_${'a'.repeat(43)}`;
+  function joinDom() {
+    const lede = stubEl();
+    const closed = stubEl();
+    const card = stubEl();
+    const box = stubEl();
+    const btn = stubEl();
+    const form = stubEl({
+      querySelector: (sel) => (sel === '.form-error' ? box : sel === 'button[type="submit"]' ? btn : null),
+    });
+    Object.assign(form, {
+      name: { value: '' }, email: { value: '' }, passcode: { value: 'fake-pass-1' }, mode: { value: 'solo' }, website: { value: '' },
+    });
+    const page = stubEl({
+      querySelector: (sel) => ({ '[data-join-lede]': lede, '[data-join-closed]': closed, '[data-join-card]': card, '[data-join-form]': form })[sel] || null,
+    });
+    return { page, lede, closed, card, form, box };
+  }
+
+  test('join: asks invite_info, fixes the address, and signs up with the token on the invite\'s course', async () => {
+    const dom = joinDom();
+    const location = { search: `?i=${TOKEN}`, href: '' };
+    const page = bootPage({
+      storage: {}, bodyAttrs: { 'data-page': 'join' }, selectors: { '[data-join]': dom.page },
+      windowExtra: { location },
+      respond: (b) => (b.action === 'invite_info'
+        ? { status: 200, json: { ok: true, open: true, email: 'pat@handprotocol.org', inviter: 'HAND', name: 'Pat', course: { key: LEGACY, title: 'Course A', home: '/learn/' }, clears: [] } }
+        : { status: 200, json: { token: 'fake-token', learner: LEARNER, progress: [], pins: [] } }),
+    });
+    await settle();
+    assert.deepEqual(page.calls.map((c) => [c.action, c.invite]), [['invite_info', TOKEN]]);
+    assert.equal(dom.form.email.value, 'pat@handprotocol.org');
+    assert.equal(dom.form.name.value, 'Pat');
+    assert.equal(dom.card.hidden, false);
+    assert.match(dom.lede.textContent, /^HAND invited you to "Course A", a free course\.$/);
+    await dom.form.handlers.submit({ preventDefault() {} });
+    await settle();
+    const signup = page.calls.find((c) => c.action === 'signup');
+    assert.equal(signup.invite, TOKEN);
+    assert.equal(signup.email, 'pat@handprotocol.org');
+    assert.equal(signup.course, LEGACY);
+    assert.equal(signup.token, undefined);
+    assert.equal(location.href, '/learn/');
+  });
+
+  test('join: a closed or missing link shows the way on and asks nothing more', async () => {
+    const dom = joinDom();
+    const page = bootPage({
+      storage: {}, bodyAttrs: { 'data-page': 'join' }, selectors: { '[data-join]': dom.page },
+      windowExtra: { location: { search: `?i=${TOKEN}`, href: '' } },
+      respond: () => ({ status: 200, json: { ok: true, open: false } }),
+    });
+    await settle();
+    assert.equal(dom.closed.hidden, false);
+    assert.equal(dom.card.hidden, true);
+    assert.equal(page.calls.length, 1);
+    const none = joinDom();
+    const p2 = bootPage({
+      storage: {}, bodyAttrs: { 'data-page': 'join' }, selectors: { '[data-join]': none.page },
+      windowExtra: { location: { search: '', href: '' } }, respond: () => okState(),
+    });
+    await settle();
+    assert.equal(p2.calls.length, 0);
+    assert.equal(none.closed.hidden, false);
+  });
+
+  test('stop: a visit changes nothing; the button sends invite_block once', async () => {
+    const btn = stubEl();
+    const done = stubEl();
+    const err = stubEl();
+    const root = stubEl({ querySelector: (sel) => ({ '[data-stop-confirm]': btn, '[data-stop-done]': done, '[data-stop-error]': err })[sel] || null });
+    const page = bootPage({
+      storage: {}, bodyAttrs: { 'data-page': 'join-stop' }, selectors: { '[data-join-stop]': root },
+      windowExtra: { location: { search: `?i=${TOKEN}`, href: '' } },
+      respond: () => ({ status: 200, json: { ok: true, message: 'Done. HAND will not send invites to this address again.' } }),
+    });
+    await settle();
+    assert.equal(page.calls.length, 0, 'mail scanners follow links: no block on a bare visit');
+    btn.handlers.click();
+    await settle();
+    assert.deepEqual(page.calls.map((c) => [c.action, c.invite]), [['invite_block', TOKEN]]);
+    assert.equal(done.hidden, false);
+    assert.match(done.textContent, /will not send invites/);
+  });
+});

@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://handprotocol.org/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/learn/style.css?v=52895952">
+  <link rel="stylesheet" href="/learn/style.css?v=a5e8ccae">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
@@ -89,6 +89,28 @@
 
         <h2 class="eyebrow coach-section-title">Recent activity</h2>
         <div class="event-feed" data-coach-events></div>
+
+        <h2 class="eyebrow coach-section-title" id="invite-title">Invite</h2>
+        <form class="coach-invite" data-coach-invite aria-labelledby="invite-title" novalidate>
+          <div class="form-error" role="alert"></div>
+          <div class="field">
+            <label for="invite-emails">Email addresses</label>
+            <textarea id="invite-emails" aria-label="Email addresses" name="emails" rows="4" required aria-describedby="invite-emails-hint"></textarea>
+            <p class="field__hint" id="invite-emails-hint">Up to 20, one per line. A first name after a comma is optional: name@example.com, Pat</p>
+          </div>
+          <div class="field">
+            <label for="invite-course">Course the link opens</label>
+            <select id="invite-course" aria-label="Course the link opens" name="course" data-invite-course></select>
+          </div>
+          <div class="field" data-invite-clears></div>
+          <button class="btn btn--primary" type="submit">Send invites</button>
+          <p class="field__hint">
+            HAND writes the email: who invited them, what the course is, the join link, and how to stop
+            emails. One invite email per address in 30 days, and a few a day in all.
+          </p>
+          <p class="coach-invite__result" data-invite-result role="status"></p>
+        </form>
+        <div data-coach-invites></div>
       </div>
     </div>
   </main>
@@ -102,6 +124,6 @@
 
   <script src="/learn/registry.js?v=c46add63" defer></script>
   <script src="/learn/learn-core.js?v=fdfb5613" defer></script>
-  <script src="/learn/learn.js?v=0bfad89c" defer></script>
+  <script src="/learn/learn.js?v=7581f6bb" defer></script>
 </body>
 </html>

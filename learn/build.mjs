@@ -22,7 +22,7 @@ import { parseVtt, transcriptParagraphs } from './lib/vtt.mjs';
 import { lessonsData } from './lib/lesson-text.mjs';
 import { validateAgentSetup, AGENT_ENDPOINT_PATH } from './lib/agent-setup.mjs';
 import {
-  renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderRegistryJs,
+  renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderJoinPage, renderJoinStopPage, renderRegistryJs,
 } from './lib/templates.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -366,6 +366,9 @@ export function buildOutputs(root = ROOT, registry = null) {
   const defaultHome = homeUrls[reg.defaultCourse] || '/learn/';
   outputs.set(`${OUT_DIR}/review/index.html`, renderReviewPage({ stamps, homeUrl: defaultHome }));
   outputs.set(`${OUT_DIR}/coach/index.html`, renderCoachPage({ stamps, homeUrl: defaultHome }));
+  // Invites (069): the join link's page and the "do not email me again" page.
+  outputs.set(`${OUT_DIR}/join/index.html`, renderJoinPage({ stamps, homeUrl: defaultHome }));
+  outputs.set(`${OUT_DIR}/join/stop/index.html`, renderJoinStopPage({ stamps, homeUrl: defaultHome }));
   // The /learn/* policy allows the pages' inline scripts by hash only
   // (learn/lib/csp.mjs): a changed script with a stale hash fails the build.
   const tomlAbs = path.join(root, 'netlify.toml');

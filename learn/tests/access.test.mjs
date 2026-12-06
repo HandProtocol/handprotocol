@@ -14,27 +14,10 @@ import core from '../lib/core-esm.mjs';
 import { validateRegistry } from '../lib/registry.mjs';
 import { buildOutputs } from '../build.mjs';
 import { setup } from './helpers/fake-backend.mjs';
-import { fixtureRegistry, fixtureRoot, FIXTURE_COURSE } from './helpers/fixture-registry.mjs';
+import { fixtureRegistry, fixtureRoot } from './helpers/fixture-registry.mjs';
+import { A, B, COACH_PW, gatedRegistry, withGatedApi } from './helpers/gated-registry.mjs';
 
-const A = 'claude-code-101';
-const B = FIXTURE_COURSE.key;
-const PW = 'fake-coach-password';
-const DAY = 86400000;
-
-export function gatedRegistry() {
-  const reg = fixtureRegistry({ live: true });
-  reg.courses.find((c) => c.key === B).requires = A;
-  return reg;
-}
-
-export function withGatedApi(t, opts = {}) {
-  const h = setup({ registry: gatedRegistry(), ...opts });
-  t.after(() => {
-    h.restore();
-    assert.deepEqual(h.backend.unexpected, [], 'no unexpected network calls');
-  });
-  return h;
-}
+const PW = COACH_PW;
 
 const addr = () => `learner-${crypto.randomUUID().slice(0, 8)}@handprotocol.org`;
 

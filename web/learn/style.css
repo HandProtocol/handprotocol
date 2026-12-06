@@ -1612,3 +1612,14 @@ html[data-door] .door-tag { display: none; }
 }
 .access-note[hidden], .module-card__access[hidden] { display: none; }
 .module-card__access { display: block; font-size: var(--text-ui); color: var(--color-text-secondary); margin-top: var(--space-1); }
+
+/* The coach page's Invite panel (069). */
+.coach-invite { max-width: 40rem; margin-bottom: var(--space-4); }
+.coach-invite textarea { width: 100%; }
+.coach-invite [data-invite-clears] label { display: block; }
+.coach-invite__result { margin-top: var(--space-3); font-size: var(--text-ui); }
+.invite-list { list-style: none; padding: 0; margin: 0 0 var(--space-16); }
+.invite-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--color-border-control); font-size: var(--text-ui); }
+.invite-row__who { font-weight: 600; overflow-wrap: anywhere; }
+.invite-row__what { color: var(--color-text-secondary); }
+.join-card { max-width: 32rem; }
