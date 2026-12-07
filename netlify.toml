@@ -132,6 +132,19 @@
   status = 200
   force = true
 
+# Serve the website-round application funnel at the root of its vanity subdomain.
+[[redirects]]
+  from = "https://apply.handprotocol.org/"
+  to = "/apply/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "http://apply.handprotocol.org/"
+  to = "/apply/index.html"
+  status = 200
+  force = true
+
 # Serve Kitty Express at the root of its vanity subdomain.
 [[redirects]]
   from = "https://kitties.handprotocol.org/"
@@ -166,6 +179,11 @@ status = 301
 [[redirects]]
   from = "/fund"
   to = "/fund/"
+  status = 301
+
+[[redirects]]
+  from = "/apply"
+  to = "/apply/"
   status = 301
 
 # Three Hands Healing lives on 3handshealing.com (old path renamed 2026-11-15; gallery stays at /3handshealing/styles/)

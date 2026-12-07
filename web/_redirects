@@ -14,12 +14,17 @@ http://discord.handprotocol.org/*   https://discord.gg/Qfb9cpAaR8  301!
 https://fund.handprotocol.org/  /fund/index.html  200!
 http://fund.handprotocol.org/   /fund/index.html  200!
 
+# Vanity subdomain → the website-round application funnel (web/apply/).
+https://apply.handprotocol.org/  /apply/index.html  200!
+http://apply.handprotocol.org/   /apply/index.html  200!
+
 /                       /foundation-campaign/index.html 200
 /campaign               /                          301
 /discovery              /discovery/                301
 /cafenenai              /cafenenai/                301
 /legacy                 /legacy/                   301
 /fund                   /fund/                     301
+/apply                  /apply/                    301
 # Three Hands Healing lives on its own domain; the old /threehandshealing/
 # path (renamed 2026-11-15) and the HAND-hosted copy both send people there.
 # The design gallery stays at /3handshealing/styles/.

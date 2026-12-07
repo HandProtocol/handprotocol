@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Application received · HAND Protocol</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#FBF8F1">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/apply/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap top__inner">
+      <a class="brand" href="https://handprotocol.org/">
+        <img src="/assets/logo.png" alt="" width="32" height="32" decoding="async">
+        <span>HAND Protocol</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="thanks" id="main">
+    <div class="wrap thanks__inner">
+      <div class="thanks__check" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <h1 id="thanksTitle">Got it. Thank you.</h1>
+      <p class="lede">Your application is in. A real person at HAND reads every one, and nothing is automated about the decision.</p>
+
+      <ol class="next" aria-label="What happens next">
+        <li>
+          <span class="next__when">Now</span>
+          <p><strong>Nothing else to do.</strong> You won't get an automatic email. If something changes, just reply to us when we write.</p>
+        </li>
+        <li>
+          <span class="next__when">Within <mark class="ph">[5 business days]</mark></span>
+          <p><strong>We write back</strong> from hand@handprotocol.org, yes or not this round. Check your spam folder if you don't see us.</p>
+        </li>
+        <li>
+          <span class="next__when">If it's a fit</span>
+          <p><strong>A short call</strong>, 15 to 20 minutes, to hear about your place and agree on what we'll build.</p>
+        </li>
+        <li>
+          <span class="next__when">Then</span>
+          <p><strong>We build, you give feedback,</strong> and your site goes live.</p>
+        </li>
+      </ol>
+
+      <section class="meanwhile" aria-labelledby="meanwhile-h">
+        <h2 id="meanwhile-h">While you wait</h2>
+        <div class="meanwhile__links">
+          <a class="btn btn--solid" href="https://handprotocol.org/#stay-close">Get HAND's updates</a>
+          <a class="btn btn--quiet" href="https://discord.handprotocol.org" target="_blank" rel="noopener noreferrer">Join the HAND Discord</a>
+        </div>
+        <p class="hint" style="margin-top:14px">Questions? Email <a href="mailto:hand@handprotocol.org">hand@handprotocol.org</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      try {
+        var n = sessionStorage.getItem('hand-apply-name');
+        if (n) document.getElementById('thanksTitle').textContent = 'Got it, ' + n + '. Thank you.';
+      } catch (_) {}
+    })();
+  </script>
+</body>
+</html>
