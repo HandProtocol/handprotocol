@@ -106,6 +106,19 @@
   status = 301
   force = true
 
+# Vanity subdomain: discord.handprotocol.org → the HAND Discord invite (host-scoped, stays near the top).
+[[redirects]]
+  from = "https://discord.handprotocol.org/*"
+  to = "https://discord.gg/Qfb9cpAaR8"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://discord.handprotocol.org/*"
+  to = "https://discord.gg/Qfb9cpAaR8"
+  status = 301
+  force = true
+
 # Serve the "Fund HAND Protocol" link page at the root of its vanity subdomain.
 [[redirects]]
   from = "https://fund.handprotocol.org/"

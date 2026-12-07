@@ -6,6 +6,10 @@
 https://gofundme.handprotocol.org/*  https://www.gofundme.com/f/handprotocol  301!
 http://gofundme.handprotocol.org/*   https://www.gofundme.com/f/handprotocol  301!
 
+# Vanity subdomain → the HAND Discord invite. Host-scoped, so it wins like the one above.
+https://discord.handprotocol.org/*  https://discord.gg/Qfb9cpAaR8  301!
+http://discord.handprotocol.org/*   https://discord.gg/Qfb9cpAaR8  301!
+
 # Vanity subdomain → the "Fund HAND Protocol" link page.
 https://fund.handprotocol.org/  /fund/index.html  200!
 http://fund.handprotocol.org/   /fund/index.html  200!
