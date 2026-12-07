@@ -1,4 +1,4 @@
-// Forwards mail sent to chosen @handprotocol.org and @kohsi.net addresses to a real inbox.
+// Forwards mail sent to chosen @handprotocol.org addresses to a real inbox.
 //
 // handprotocol.org receives mail through Resend (MX → Resend inbound). For each received email
 // Resend calls this function (webhook event `email.received`, signed with Svix). The function
@@ -9,7 +9,7 @@
 // sender, so pressing Reply in the inbox answers the person who wrote.
 //
 // Env vars (Netlify → handprotocol → Environment):
-//   RESEND_FORWARD_ROUTES  "arva@handprotocol.org=cryptokoh@gmail.com; other@handprotocol.org=a@x.com,b@y.com"
+//   RESEND_FORWARD_ROUTES  "arva@handprotocol.org=someone@example.com; other@handprotocol.org=a@x.com,b@y.com"
 //   RESEND_FULL_ACCESS_API_KEY  reads the received email (falls back to RESEND_API_KEY)
 //   RESEND_API_KEY         sends the forward
 //   RESEND_WEBHOOK_SECRET  the webhook's signing secret (whsec_...)
@@ -17,8 +17,10 @@
 
 const crypto = require('crypto');
 
-// Domains whose mail reaches this function (MX → Resend inbound, receiving on in HAND's Resend).
-const SOURCE_DOMAINS = ['handprotocol.org', 'kohsi.net'];
+// Domains whose mail reaches this function (an MX → Resend inbound, receiving on in HAND's Resend). An address on one of
+// them is never a forward target (it would come straight back here). kohsi.net left on 2026-11-06 (its MX is
+// mail.kohsi.net), so a kohsi.net address is now a valid target: hand@ forwards a copy to the Kohsi Mail mailbox that way.
+const SOURCE_DOMAINS = ['handprotocol.org'];
 const isOurs = (address) => SOURCE_DOMAINS.some((d) => address.endsWith('@' + d));
 const DEFAULT_FORWARD_FROM = 'HAND Protocol <reachout@handprotocol.org>';
 const SIGNATURE_TOLERANCE_SECONDS = 5 * 60;
