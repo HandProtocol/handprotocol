@@ -83,9 +83,14 @@ function parseRoutes(text) {
   return routes;
 }
 
-// The routed sources among the email's recipients, and the inboxes they forward to.
+// The routed sources among the email's recipients, and the inboxes they forward to. The envelope recipients
+// (received_for) decide when Resend gives them: Kohsi Mail relays each copy here for one address only (arva@, mhhc@,
+// hand-copy@), and its To header may still name hand@, which must not add hand@'s targets a second time.
+// Without received_for the To and Cc headers are used, as before.
 function routeFor(data, routes) {
-  const recipients = [...(Array.isArray(data?.received_for) ? data.received_for : []), ...(Array.isArray(data?.to) ? data.to : []), ...(Array.isArray(data?.cc) ? data.cc : [])].map(normalizeAddress);
+  const list = (v) => (Array.isArray(v) ? v : []);
+  const envelope = list(data?.received_for);
+  const recipients = (envelope.length ? envelope : [...list(data?.to), ...list(data?.cc)]).map(normalizeAddress);
   const sources = [...new Set(recipients.filter((a) => routes.has(a)))];
   const targets = [...new Set(sources.flatMap((s) => routes.get(s)))];
   return { sources, targets };
@@ -137,12 +142,14 @@ exports.handler = async (event) => {
   if (payload.type !== 'email.received') return json(200, { status: 'ignored' });
 
   const data = payload.data || {};
-  const { sources, targets } = routeFor(data, parseRoutes(process.env.RESEND_FORWARD_ROUTES));
-  if (!targets.length) return json(200, { status: 'not-routed' });
+  const routes = parseRoutes(process.env.RESEND_FORWARD_ROUTES);
+  // A first look with every recipient the webhook names (envelope and headers): nothing routed means nothing to fetch.
+  const anyRoute = routeFor({ to: [...(Array.isArray(data.received_for) ? data.received_for : []), ...(Array.isArray(data.to) ? data.to : []), ...(Array.isArray(data.cc) ? data.cc : [])] }, routes);
+  if (!anyRoute.targets.length) return json(200, { status: 'not-routed' });
 
   const forwardFrom = process.env.RESEND_FORWARD_FROM || DEFAULT_FORWARD_FROM;
-  if (isLoop(data.from, targets, forwardFrom)) {
-    console.warn('[resend-inbound-forward] skipped a possible loop', { sources });
+  if (isLoop(data.from, anyRoute.targets, forwardFrom)) {
+    console.warn('[resend-inbound-forward] skipped a possible loop', { sources: anyRoute.sources });
     return json(200, { status: 'skipped-loop' });
   }
 
@@ -160,6 +167,9 @@ exports.handler = async (event) => {
     return json(502, { error: 'Could not retrieve received email' });
   }
   const email = found.data || {};
+  // The final route: the envelope recipients from the received email (or the webhook), else the headers.
+  const { sources, targets } = routeFor({ received_for: Array.isArray(email.received_for) ? email.received_for : data.received_for, to: data.to, cc: data.cc }, routes);
+  if (!targets.length) return json(200, { status: 'not-routed' });
   const downloadUrl = email.raw?.download_url;
   if (!downloadUrl) return json(502, { error: 'Raw email is unavailable' });
 
