@@ -68,6 +68,8 @@ export function validateRegistry(reg) {
     }
     if (!COURSE_STATUSES.includes(c.status)) errors.push(`${where}: status must be "live" or "draft" (or "retired" once another course replaces it)`);
     if (typeof c.baseline !== 'boolean') errors.push(`${where}: baseline must be true or false`);
+    // versioned: every module carries a checked date and a change list (lib/versions.mjs).
+    if (c.versioned !== undefined && typeof c.versioned !== 'boolean') errors.push(`${where}: versioned must be true or false`);
     if (c.doors !== undefined && c.doors !== null) {
       if (!Array.isArray(c.doors) || !c.doors.length) {
         errors.push(`${where}: doors must be a non-empty list of { key, label }, or null`);

@@ -368,7 +368,7 @@
     var body = Object.assign({ action: action }, data || {});
     body.v = 2;
     if (!body.course) body.course = currentCourse;
-    if (store.token && action !== 'signup' && action !== 'login' && action.indexOf('coach') !== 0 && action.indexOf('invite_') !== 0) {
+    if (store.token && action !== 'signup' && action !== 'login' && action.indexOf('coach') !== 0 && action.indexOf('invite_') !== 0 && action !== 'numbers') {
       body.token = store.token;
     }
     return fetch(API, {
@@ -3313,6 +3313,34 @@
     });
   }
 
+  // The open numbers page: counts only, filled in from the API. A count the
+  // server could not read, or no answer at all, reads "not available".
+  function initNumbers() {
+    var page = document.querySelector('[data-numbers]');
+    if (!page) return;
+    var note = page.querySelector('[data-numbers-note]');
+    function fill(json) {
+      var cells = page.querySelectorAll('[data-count]');
+      for (var i = 0; i < cells.length; i++) {
+        var cell = cells[i];
+        var name = cell.getAttribute('data-count');
+        var key = cell.getAttribute('data-course');
+        var n = key ? ((json && json.courses && json.courses[key]) || {})[name] : json && json[name];
+        cell.textContent = typeof n === 'number' && isFinite(n) ? n.toLocaleString('en-US') : 'not available';
+      }
+    }
+    api('numbers', {}).then(function (json) {
+      fill(json);
+      var at = json && json.as_of ? new Date(json.as_of) : null;
+      note.textContent = at && !isNaN(at.getTime())
+        ? 'Counted at ' + at.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) + '. The counts refresh every few minutes.'
+        : 'The counts refresh every few minutes.';
+    }, function () {
+      fill(null);
+      note.textContent = 'The counts could not be loaded just now. Try again in a minute.';
+    });
+  }
+
   function withDeps(run) {
     var missing = [];
     if (!core()) missing.push('/learn/learn-core.js');
@@ -3522,5 +3550,6 @@
     if (document.body.getAttribute('data-page') === 'coach') initCoach();
     if (document.body.getAttribute('data-page') === 'join') initJoin();
     if (document.body.getAttribute('data-page') === 'join-stop') initJoinStop();
+    if (document.body.getAttribute('data-page') === 'numbers') initNumbers();
   }
 })();

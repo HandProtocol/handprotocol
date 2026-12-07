@@ -1633,3 +1633,19 @@ html[data-door] .door-tag { display: none; }
 .invite-row__who { font-weight: 600; overflow-wrap: anywhere; }
 .invite-row__what { color: var(--color-text-secondary); }
 .join-card { max-width: 32rem; }
+
+/* Chapter versions (M8): the line under a versioned chapter's title, its
+   change list at the foot, and the open numbers page. */
+.lesson-header__version { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--color-text-muted); }
+.lesson-header__version a { text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; padding-block: 0.2em; }
+.chapter-changes { margin-top: var(--space-12); padding-top: var(--space-6); border-top: 1px solid var(--color-border-light); }
+.chapter-changes__list { padding-left: var(--space-6); font-size: var(--text-ui); }
+.chapter-changes__list li + li { margin-top: var(--space-2); }
+.chapter-changes__note { font-size: var(--text-ui); color: var(--color-text-secondary); }
+[data-numbers] h2 { margin-top: var(--space-12); }
+[data-numbers] h3 { margin-top: var(--space-6); }
+[data-numbers] > p:not(.page-lede) { margin-top: var(--space-3); max-width: var(--measure); }
+.numbers__count { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--color-text); }
+.numbers__table td { font-variant-numeric: tabular-nums; }
+.numbers__note { font-size: var(--text-sm); color: var(--color-text-muted); }
+[data-numbers] { padding-bottom: var(--space-16); }

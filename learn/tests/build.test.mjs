@@ -76,6 +76,8 @@ export const DECLARED_DIFFERENCES = [
       ['pinned while learning — the "I sort of get it" list', 'pinned while learning: the "I sort of get it" list'],
       ['Internal — do not share this page', '<a href="/learn/review/">My review list</a>'],
     ] },
+  { what: 'M8: the course home footer links the open numbers page',
+    strip: / · <a href="\/learn\/numbers\/">Open numbers<\/a>/g },
   { what: 'coach password hint removed (Phase 0, already on this branch)',
     fix: [['<p class="field__hint">Same operator credentials as the demos portfolio, unless a dedicated LEARN_COACH_PASSWORD is set.</p>', '']] },
   { what: 'coach summary is a <dl class="key-value"> instead of a stat-tile grid',
@@ -208,8 +210,8 @@ describe('generated chrome', () => {
       'registry.js': stamp(outputs.get('web/learn/registry.js')),
     };
     const pages = [...outputs.keys()].filter((k) => k.endsWith('.html'));
-    // Each course's modules and home, plus review, coach, and the two invite pages (join, join/stop).
-    assert.equal(pages.length, reg.courses.reduce((n, c) => n + c.modules.length + 1, 0) + 4);
+    // Each course's modules and home, plus review, coach, the two invite pages (join, join/stop) and numbers.
+    assert.equal(pages.length, reg.courses.reduce((n, c) => n + c.modules.length + 1, 0) + 5);
     for (const rel of pages) {
       const html = outputs.get(rel);
       for (const [name, hash] of Object.entries(want)) {

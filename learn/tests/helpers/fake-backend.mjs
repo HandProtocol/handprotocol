@@ -281,6 +281,13 @@ export function createBackend() {
       }
     }
 
+    // A count (Prefer: count=exact on a HEAD): no rows, the total in
+    // Content-Range, as PostgREST answers it.
+    if (method === 'HEAD') {
+      const n = rows.filter((r) => matches(r, q.filters)).length;
+      return new Response(null, { status: 200, headers: { 'Content-Range': prefer.includes('count=exact') ? `*/${n}` : '*/*' } });
+    }
+
     if (method === 'GET') {
       let out = rows.filter((r) => matches(r, q.filters));
       if (q.order) {

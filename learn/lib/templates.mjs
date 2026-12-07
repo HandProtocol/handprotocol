@@ -4,6 +4,7 @@
 
 import { moduleNumber, moduleLabel, moduleName, numberedCount, numberWord, moduleUrl } from './registry.mjs';
 import { helpSpans } from './help-switch.mjs';
+import { longDate, FRESH_MONTHS } from './versions.mjs';
 
 // The "I'm stuck" form says one of two things, by the help switch (M2b):
 // open (a module may say it its own way: stuckIntro, stuckDone) or paused
@@ -228,7 +229,7 @@ ${NAV_LINKS[kind].map((l) => `        ${l.replace('href="HOME"', `href="${homeUr
 
 const FOOTER_RIGHT = {
   lesson: '<a href="/learn/review/">My review list</a>',
-  home: '<a href="/learn/review/">My review list</a> · <a href="/learn/coach/">Coach view</a>',
+  home: '<a href="/learn/review/">My review list</a> · <a href="/learn/numbers/">Open numbers</a> · <a href="/learn/coach/">Coach view</a>',
   review: '<a href="/learn/">Course home</a>',
   coach: '<a href="/learn/review/">My review list</a>',
 };
@@ -267,7 +268,34 @@ const PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 // the registry loses any leading emoji.
 const stripEmoji = (s) => String(s).replace(/^[\p{Extended_Pictographic}\u200d\ufe0f\s]+/u, '');
 
-function lessonHeader(course, index, homeUrl) {
+// A versioned chapter's line under the title: its version, the day a person
+// last read it against its sources, and a link down to its change list.
+function versionLine(version) {
+  if (!version) return '';
+  return `
+      <p class="lesson-header__version">Version ${version.version} · Checked against its sources on ` +
+    `<time datetime="${esc(version.checked)}">${longDate(version.checked)}</time> · <a href="#chapter-changes">What changed</a></p>`;
+}
+
+// The change list at the foot of a versioned chapter, newest first.
+function changesSection(version) {
+  if (!version) return '';
+  const items = version.changes.map((c) => `          <li><strong>Version ${c.version}</strong>, <time datetime="${esc(c.date)}">${longDate(c.date)}</time>: ${esc(c.what)}</li>`).join('\n');
+  return `
+      <section class="chapter-changes" id="chapter-changes" aria-labelledby="chapter-changes-title">
+        <h2 id="chapter-changes-title">Changes to this chapter</h2>
+        <ol class="chapter-changes__list" reversed>
+${items}
+        </ol>
+        <p class="chapter-changes__note">
+          A person reads every chapter against its sources at least every ${FRESH_MONTHS} months.
+          Every word that changed, and when: <a href="${esc(version.history)}">this chapter's history on GitHub</a>.
+        </p>
+      </section>
+`;
+}
+
+function lessonHeader(course, index, homeUrl, version = null) {
   const mod = course.modules[index];
   // "Welcome", or "Module 3 of 8": the welcome has no number and is not counted.
   const place = index === 0 ? 'Welcome' : `Module ${moduleNumber(index)} of ${numberedCount(course)}`;
@@ -280,7 +308,7 @@ ${crumbs(label, { short: course.short || course.title, home: homeUrl })}
         <span>${esc(mod.tagline)}</span>
         <span class="lesson-status" data-lesson-status></span>${course.doors && course.doors.length ? `
         <button class="btn btn--small btn--ghost door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch">Pick your door</button>` : ''}
-      </div>
+      </div>${versionLine(version)}
     </header>`;
 }
 
@@ -423,7 +451,8 @@ function accessNote(course, gate, indent = '    ') {
 
 // homeUrl: the course home (registry.courseHomeUrl).
 // sections: the fragment's pinnable sections; video: see videoSlot.
-export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/', sections = [], video = null, gate = null }) {
+// version: the chapter's { version, checked, changes, history } (versioned courses), or null.
+export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/', sections = [], video = null, gate = null, version = null }) {
   const mod = course.modules[index];
   return `${head({
     title: fitTitle([moduleName(course, index), course.short, 'HAND Learn']),
@@ -436,10 +465,10 @@ export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/
 ${nav('lesson', homeUrl)}
 
   <main id="main">
-${lessonHeader(course, index, homeUrl)}${accessNote(course, gate)}${hasDoors(course) ? doorSwitch(course) : ''}
+${lessonHeader(course, index, homeUrl, version)}${accessNote(course, gate)}${hasDoors(course) ? doorSwitch(course) : ''}
     <div class="lesson-body">${hasDoors(course) && index === 0 ? doorPicker(course, true) : ''}
 ${lessonTools(mod, sections)}${sectionRail(sections)}${videoSlot(video)}
-    <article class="lesson container container--doc">${fragment}${lessonNav(course, index, homeUrl)}
+    <article class="lesson container container--doc">${fragment}${changesSection(version)}${lessonNav(course, index, homeUrl)}
     </article>
     </div>
   </main>
@@ -926,6 +955,80 @@ ${crumbs('Stop invite emails')}
       <div class="form-error" role="alert" data-stop-error></div>
       <button class="btn btn--primary" type="button" data-stop-confirm>Stop emails to my address</button>
       <p class="page-lede" data-stop-done role="status" tabindex="-1" hidden></p>
+    </div>
+  </main>
+
+${footer('review', stamps)}`;
+}
+
+// The open numbers (M8): what shows whether HAND Learn works, as plain
+// counts with no names. The chapter dates are in the page; the counts come
+// from the API (action numbers) and learn.js fills them in.
+// courses: [{ course, homeUrl, versions }] of the live courses.
+export function renderNumbersPage({ stamps, homeUrl = '/learn/', courses = [] }) {
+  const count = (name, key = null) => `<span class="numbers__count" data-count="${name}"${key ? ` data-course="${esc(key)}"` : ''}>…</span>`;
+  const people = courses.map(({ course, homeUrl: home }) => `          <tr>
+            <th scope="row"><a href="${esc(home)}">${esc(course.title)}</a></th>
+            <td data-label="Started">${count('started', course.key)}</td>
+            <td data-label="Finished">${count('finished', course.key)}</td>
+          </tr>`).join('\n');
+  const fresh = courses.filter((c) => c.versions).map(({ course, versions }) => `      <h3>${esc(course.title)}</h3>
+      <table class="term-table numbers__table">
+        <thead><tr><th scope="col">Chapter</th><th scope="col">Version</th><th scope="col">Last checked</th></tr></thead>
+        <tbody>
+${course.modules.map((m) => {
+    const v = versions[m.key];
+    return `          <tr>
+            <th scope="row"><a href="${esc(moduleUrl(course, m))}#chapter-changes">${esc(m.title)}</a></th>
+            <td data-label="Version">${v.version}</td>
+            <td data-label="Last checked"><time datetime="${esc(v.checked)}">${longDate(v.checked)}</time></td>
+          </tr>`;
+  }).join('\n')}
+        </tbody>
+      </table>`).join('\n');
+  return `${head({
+    title: 'Open numbers · HAND Learn',
+    description: 'How many people start and finish each HAND Learn course, and how fresh each chapter is. Plain counts, no names.',
+    stamps,
+    path: '/learn/numbers/',
+  })}
+<body data-page="numbers">
+${nav('review', homeUrl)}
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+${crumbs('Open numbers')}
+      <h1>Open numbers</h1>
+      <div class="lesson-header__meta">
+        <span>Plain counts, no names</span>
+      </div>
+    </header>
+
+    <div class="container container--doc" data-numbers>
+      <p class="page-lede">
+        HAND Learn is free and open. These numbers show whether it works: how many
+        people start and finish each course, and how fresh each chapter is. A page view
+        proves nothing, so none are counted here.
+      </p>
+
+      <h2>People</h2>
+      <p>Accounts made: ${count('learners')}</p>
+      <table class="term-table numbers__table">
+        <thead><tr><th scope="col">Course</th><th scope="col">Started</th><th scope="col">Finished</th></tr></thead>
+        <tbody>
+${people}
+        </tbody>
+      </table>
+      <p class="numbers__note" data-numbers-note role="status">Loading the counts.</p>
+      <noscript><p class="numbers__note">The counts need JavaScript. The chapter dates below do not.</p></noscript>
+
+      <h2>How fresh each chapter is</h2>
+      <p>
+        A person reads every chapter against its sources at least every ${FRESH_MONTHS} months,
+        and the site will not build with a chapter older than that. Each chapter lists what
+        changed at its foot.
+      </p>
+${fresh || '      <p>No course on this list keeps chapter versions yet.</p>'}
     </div>
   </main>
 

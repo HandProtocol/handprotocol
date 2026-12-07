@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d,w){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}function q(e){var v=e&&e.viewTransition;if(v)[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){if(p&&p.catch)p.catch(function(){})})}if(w.addEventListener){w.addEventListener("pagereveal",q);w.addEventListener("pageswap",q);w.addEventListener("unhandledrejection",function(e){var r=e.reason;if(r&&r.name==="AbortError"&&/Transition was skipped/.test(r.message))e.preventDefault()})}})(document.documentElement,window);</script>
+  <title>Open numbers · HAND Learn</title>
+  <meta name="description" content="How many people start and finish each HAND Learn course, and how fresh each chapter is. Plain counts, no names.">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/numbers/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Open numbers · HAND Learn">
+  <meta property="og:description" content="How many people start and finish each HAND Learn course, and how fresh each chapter is. Plain counts, no names.">
+  <meta property="og:url" content="https://handprotocol.org/learn/numbers/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/learn/style.css?v=61c0cb3f">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+</head>
+<body data-page="numbers">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav" aria-label="Site">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/learn/img/logo-60.webp" srcset="/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x" alt="" width="30" height="30" decoding="async" fetchpriority="low">
+        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/">Course home</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/">HAND Learn</a> <span aria-hidden="true">/</span> <span>Open numbers</span>
+      </nav>
+      <h1>Open numbers</h1>
+      <div class="lesson-header__meta">
+        <span>Plain counts, no names</span>
+      </div>
+    </header>
+
+    <div class="container container--doc" data-numbers>
+      <p class="page-lede">
+        HAND Learn is free and open. These numbers show whether it works: how many
+        people start and finish each course, and how fresh each chapter is. A page view
+        proves nothing, so none are counted here.
+      </p>
+
+      <h2>People</h2>
+      <p>Accounts made: <span class="numbers__count" data-count="learners">…</span></p>
+      <table class="term-table numbers__table">
+        <thead><tr><th scope="col">Course</th><th scope="col">Started</th><th scope="col">Finished</th></tr></thead>
+        <tbody>
+          <tr>
+            <th scope="row"><a href="/learn/">Build your first app with Claude Code</a></th>
+            <td data-label="Started"><span class="numbers__count" data-count="started" data-course="claude-code-101">…</span></td>
+            <td data-label="Finished"><span class="numbers__count" data-count="finished" data-course="claude-code-101">…</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="numbers__note" data-numbers-note role="status">Loading the counts.</p>
+      <noscript><p class="numbers__note">The counts need JavaScript. The chapter dates below do not.</p></noscript>
+
+      <h2>How fresh each chapter is</h2>
+      <p>
+        A person reads every chapter against its sources at least every 6 months,
+        and the site will not build with a chapter older than that. Each chapter lists what
+        changed at its foot.
+      </p>
+      <p>No course on this list keeps chapter versions yet.</p>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/">Course home</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=ea188eec" defer></script>
+  <script src="/learn/learn-core.js?v=55e2f018" defer></script>
+  <script src="/learn/learn.js?v=32e4be13" defer></script>
+</body>
+</html>

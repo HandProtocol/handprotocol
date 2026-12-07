@@ -21,8 +21,9 @@ import { validateScorecard, scorecardForBrowser, fillScorecard, SCORECARD_SLOT }
 import { parseVtt, transcriptParagraphs } from './lib/vtt.mjs';
 import { lessonsData } from './lib/lesson-text.mjs';
 import { validateAgentSetup, AGENT_ENDPOINT_PATH } from './lib/agent-setup.mjs';
+import { CHANGES_FILE, checkedDate, withoutChecked, validateChanges, chapterVersions, todayIso } from './lib/versions.mjs';
 import {
-  renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderJoinPage, renderJoinStopPage, renderRegistryJs,
+  renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderJoinPage, renderJoinStopPage, renderNumbersPage, renderRegistryJs,
 } from './lib/templates.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -121,7 +122,8 @@ export function parseHome(html) {
 // Returns Map(relative path -> content) of every generated file.
 // registry: build from this registry instead of the root's courses.json
 // (the switch script plans with it); it is checked the same way.
-export function buildOutputs(root = ROOT, registry = null) {
+// today: YYYY-MM-DD the chapter freshness rule counts from (lib/versions.mjs).
+export function buildOutputs(root = ROOT, registry = null, { today = todayIso() } = {}) {
   const reg = registry ? checkedRegistry(registry) : loadRegistry(root);
   const errors = [];
   const fragments = {};
@@ -133,6 +135,7 @@ export function buildOutputs(root = ROOT, registry = null) {
   const scorecards = {};
   const achievements = {};
   const reviewBanks = {};
+  const versions = {};
 
   for (const course of builtCourses(reg)) {
     const ids = new Map();
@@ -143,6 +146,8 @@ export function buildOutputs(root = ROOT, registry = null) {
     reviewBanks[course.key] = bank;
     const known = new Set(['home.html']);
     const doorKeys = (course.doors || []).map((d) => d.key);
+    // Each module's <!-- checked: --> date (versioned courses).
+    const checked = {};
     // The scorecard comes first: a module page needs it to be built.
     const scRel = scorecardPath(course);
     const hasScorecardFile = fs.existsSync(path.join(root, scRel));
@@ -173,7 +178,9 @@ export function buildOutputs(root = ROOT, registry = null) {
       const vttRel = captionsPath(course, mod);
       known.add(path.basename(vttRel));
       if (!fs.existsSync(path.join(root, rel))) { errors.push(`${rel}: missing`); continue; }
-      const source = read(root, rel);
+      const original = read(root, rel);
+      checked[mod.key] = checkedDate(original);
+      const source = withoutChecked(original);
       // Module numbers come from the registry: a number typed into a
       // fragment goes stale the day a module is inserted.
       const typed = HARD_MODULE_NUMBER_RE.exec(source);
@@ -285,6 +292,25 @@ export function buildOutputs(root = ROOT, registry = null) {
     for (const v of verifies) {
       if (!achKeys.has(v.key)) errors.push(`${v.rel}: data-verify="${v.key}" is not an achievement of ${course.key} (${achRel})`);
     }
+    const changesRel = `learn/content/${course.key}/${CHANGES_FILE}`;
+    const hasChanges = fs.existsSync(path.join(root, changesRel));
+    if (course.versioned) {
+      known.add(CHANGES_FILE);
+      if (!hasChanges) {
+        errors.push(`${changesRel}: missing; course ${course.key} has versioned: true`);
+      } else {
+        let def = null;
+        try { def = JSON.parse(read(root, changesRel)); } catch (err) { errors.push(`${changesRel}: could not be read: ${err.message}`); }
+        if (def) {
+          const problems = validateChanges(def, course, checked, today);
+          problems.forEach((e) => errors.push(`${changesRel}: ${e}`));
+          if (!problems.length) versions[course.key] = chapterVersions(def, course, checked);
+        }
+      }
+    } else if (hasChanges) {
+      known.add(CHANGES_FILE);
+      errors.push(`${changesRel}: course ${course.key} has no versioned: true; set it to use this file`);
+    }
     const dir = path.join(root, 'learn/content', course.key);
     if (fs.existsSync(dir)) {
       for (const f of fs.readdirSync(dir)) {
@@ -347,6 +373,7 @@ export function buildOutputs(root = ROOT, registry = null) {
       outputs.set(modulePagePath(course, mod), renderModulePage({
         course, index, fragment: fragments[id], stamps, homeUrl: homeUrls[course.key],
         sections: sections[id], video: videos[id] || null, gate: gateOf(course),
+        version: (versions[course.key] || {})[mod.key] || null,
       }));
       // Captions are served from our own origin, beside the pages.
       if (videos[id]) outputs.set(`web${captionsUrl(course, mod)}`, videos[id].vtt);
@@ -369,6 +396,12 @@ export function buildOutputs(root = ROOT, registry = null) {
   // Invites (069): the join link's page and the "do not email me again" page.
   outputs.set(`${OUT_DIR}/join/index.html`, renderJoinPage({ stamps, homeUrl: defaultHome }));
   outputs.set(`${OUT_DIR}/join/stop/index.html`, renderJoinStopPage({ stamps, homeUrl: defaultHome }));
+  // The open numbers (M8): live courses, their chapters' freshness, and the
+  // counts the API gives (no names).
+  outputs.set(`${OUT_DIR}/numbers/index.html`, renderNumbersPage({
+    stamps, homeUrl: defaultHome,
+    courses: liveCourses(reg).map((course) => ({ course, homeUrl: homeUrls[course.key], versions: versions[course.key] || null })),
+  }));
   // The /learn/* policy allows the pages' inline scripts by hash only
   // (learn/lib/csp.mjs): a changed script with a stale hash fails the build.
   const tomlAbs = path.join(root, 'netlify.toml');

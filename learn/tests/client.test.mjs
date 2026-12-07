@@ -2127,3 +2127,43 @@ describe('invite pages (069)', () => {
     assert.match(done.textContent, /will not send invites/);
   });
 });
+
+describe('the open numbers page (M8)', () => {
+  function numbersDom() {
+    const cell = (name, course) => { const el = stubEl(); el.setAttribute('data-count', name); if (course) el.setAttribute('data-course', course); return el; };
+    const cells = [cell('learners'), cell('started', LEGACY), cell('finished', LEGACY), cell('started', 'gone-course')];
+    const note = stubEl();
+    const page = stubEl({
+      querySelector: (sel) => (sel === '[data-numbers-note]' ? note : null),
+      querySelectorAll: (sel) => (sel === '[data-count]' ? cells : []),
+    });
+    return { page, cells, note };
+  }
+
+  test('asks numbers once, with no token, and fills every count; one it lacks reads "not available"', async () => {
+    const dom = numbersDom();
+    const page = bootPage({
+      storage: signedInStore(), bodyAttrs: { 'data-page': 'numbers' }, selectors: { '[data-numbers]': dom.page },
+      respond: (b) => (b.action === 'numbers'
+        ? { status: 200, json: { as_of: '2026-12-07T15:00:00.000Z', learners: 1234, courses: { [LEGACY]: { started: 12, finished: null } } } }
+        : okState()),
+    });
+    await settle();
+    const asks = page.calls.filter((c) => c.action === 'numbers');
+    assert.equal(asks.length, 1);
+    assert.equal(asks[0].token, undefined);
+    assert.deepEqual(dom.cells.map((c) => c.textContent), ['1,234', '12', 'not available', 'not available']);
+    assert.match(dom.note.textContent, /^Counted at .+\. The counts refresh every few minutes\.$/);
+  });
+
+  test('no answer: every count reads "not available" and the note says try again', async () => {
+    const dom = numbersDom();
+    bootPage({
+      storage: {}, bodyAttrs: { 'data-page': 'numbers' }, selectors: { '[data-numbers]': dom.page },
+      respond: () => { throw new TypeError('offline'); },
+    });
+    await settle();
+    assert.ok(dom.cells.every((c) => c.textContent === 'not available'));
+    assert.match(dom.note.textContent, /could not be loaded just now/);
+  });
+});

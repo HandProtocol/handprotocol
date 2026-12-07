@@ -766,7 +766,10 @@ function restBase() {
   return `${env('SUPABASE_URL').replace(/\/$/, '')}/rest/v1`;
 }
 
-async function sb(path, { method = 'GET', body, prefer } = {}) {
+// count: true asks only how many rows match (a HEAD with count=exact) and
+// returns that number, read from the Content-Range header.
+async function sb(path, { method = 'GET', body, prefer, count = false } = {}) {
+  if (count) { method = 'HEAD'; prefer = 'count=exact'; }
   const key = env('SUPABASE_SERVICE_ROLE_KEY');
   const headers = {
     apikey: key,
@@ -789,6 +792,11 @@ async function sb(path, { method = 'GET', body, prefer } = {}) {
     const err = new Error(`supabase ${method} ${redact(path)} → ${res.status}: ${redact(detail.slice(0, 300))}`);
     err.status = res.status;
     throw err;
+  }
+  if (count) {
+    const n = Number(String(res.headers.get('content-range') || '').split('/')[1]);
+    if (!Number.isInteger(n) || n < 0) throw new Error(`supabase count of ${path.split('?')[0]}: no total in Content-Range`);
+    return n;
   }
   if (res.status === 204) return null;
   return res.json().catch(() => null);

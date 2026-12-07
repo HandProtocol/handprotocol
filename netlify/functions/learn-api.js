@@ -56,6 +56,7 @@ const {
   actionCoachInvite, actionCoachInvites, actionCoachInviteRevoke, actionCoachInviteResend,
   actionKohsiInvite,
 } = require('./_learn-invites.js');
+const { actionNumbers } = require('./_learn-numbers.js');
 
 // Actions that take no session token are the ones a hostile page could make
 // its visitors post: JSON from our own pages only.
@@ -113,6 +114,8 @@ exports.handler = async (event) => {
     // The help switch: the coach flips it; anyone may read it, signed in or not.
     if (action === 'coach_help') return await actionCoachHelp(body, ip);
     if (action === 'help') return await actionHelp(ip);
+    // The open numbers (/learn/numbers/): counts only, no names, no sign-in.
+    if (action === 'numbers') return await actionNumbers(ip);
     if (action === 'invite_info') return await actionInviteInfo(body, ip);
     if (action === 'invite_block') return await actionInviteBlock(body, ip);
     if (action === 'coach_invite') return await actionCoachInvite(body, ip, ctx);
