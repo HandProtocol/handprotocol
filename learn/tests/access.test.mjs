@@ -2,8 +2,9 @@
 // Reading never locks; the certification track (enroll, saved progress,
 // baseline, review, graded quiz and graduation) opens once the learner
 // graduated the required course or holds a live clearance. The pair here is
-// the fixture course (B) requiring claude-code-101 (A); the real marketing
-// courses are not in learn/courses.json yet.
+// the fixture course (B) requiring claude-code-101 (A). The real registry
+// gates marketing-pro on marketing-basics; the tests that need a registry with
+// no requires strip them (ungatedRegistry below).
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,6 +19,14 @@ import { fixtureRegistry, fixtureRoot } from './helpers/fixture-registry.mjs';
 import { A, B, COACH_PW, gatedRegistry, withGatedApi } from './helpers/gated-registry.mjs';
 
 const PW = COACH_PW;
+
+// The fixture registry with every requires taken out: what the API saw before
+// any course was gated.
+function ungatedRegistry() {
+  const reg = fixtureRegistry({ live: true });
+  for (const c of reg.courses) delete c.requires;
+  return reg;
+}
 
 const addr = () => `learner-${crypto.randomUUID().slice(0, 8)}@handprotocol.org`;
 
@@ -78,9 +87,10 @@ describe('registry: requires', () => {
     circle.courses.find((c) => c.key === A).requires = B;
     assert.match(validateRegistry(circle).join('\n'), /goes round in a circle/);
   });
-  test('the real registry has no requires yet (the marketing courses are not written)', () => {
+  test('the real registry gates marketing-pro on marketing-basics, and nothing else', () => {
     const real = JSON.parse(fs.readFileSync(new URL('../courses.json', import.meta.url), 'utf8'));
-    assert.ok(real.courses.every((c) => c.requires === undefined));
+    assert.deepEqual(real.courses.filter((c) => c.requires !== undefined).map((c) => [c.key, c.requires]), [['marketing-pro', 'marketing-basics']]);
+    assert.deepEqual(validateRegistry(real), []);
   });
 });
 
@@ -205,7 +215,9 @@ describe('API: the gate', () => {
 
 describe('API: a registry without requires behaves exactly as before', () => {
   test('no access or clearances fields, and no clearance reads', async (t) => {
-    const h = setup({ registry: fixtureRegistry({ live: true }) });
+    const registry = ungatedRegistry();
+    assert.ok(registry.courses.every((c) => !('requires' in c)), 'no course is gated');
+    const h = setup({ registry });
     t.after(() => h.restore());
     const { token } = await h.signup({ email: addr(), course: B, v: 2 });
     const me = await h.call({ action: 'me', v: 2, course: B, token });

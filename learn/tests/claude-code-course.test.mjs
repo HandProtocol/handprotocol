@@ -175,7 +175,7 @@ describe('achievements.json', () => {
     assert.deepEqual(Object.keys(merged), ORDER.filter((k) => def[k]));
     assert.ok(data.modules.every((m) => !m.achievements || m.achievements.length));
     // local-audit has its own (Phase 6a); the course from before has none.
-    assert.ok(registryOf(real).courses.filter((c) => ![CC, 'local-audit', 'marketing-basics'].includes(c.key)).every((c) => c.modules.every((m) => !m.achievements)));
+    assert.ok(registryOf(real).courses.filter((c) => ![CC, 'local-audit', 'marketing-basics', 'marketing-pro'].includes(c.key)).every((c) => c.modules.every((m) => !m.achievements)));
   });
   test('subagents has the built-in helper one', () => {
     assert.ok(def.subagents.some((a) => a.key === 'used-built-in-helper' && /Explore/.test(a.how) && /read-only/.test(a.how)));

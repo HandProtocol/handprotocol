@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d,w){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}function q(e){var v=e&&e.viewTransition;if(v)[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){if(p&&p.catch)p.catch(function(){})})}if(w.addEventListener){w.addEventListener("pagereveal",q);w.addEventListener("pageswap",q);w.addEventListener("unhandledrejection",function(e){var r=e.reason;if(r&&r.name==="AbortError"&&/Transition was skipped/.test(r.message))e.preventDefault()})}})(document.documentElement,window);</script>
+  <title>Module 8 · Email and texting · HAND Learn</title>
+  <meta name="description" content="Building a list with permission, the rules for email and text, how senders prove who they are, and simple automated sequences.">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/marketing-pro/email-texting/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HAND Learn">
+  <meta property="og:title" content="Module 8 · Email and texting · HAND Learn">
+  <meta property="og:description" content="Building a list with permission, the rules for email and text, how senders prove who they are, and simple automated sequences.">
+  <meta property="og:url" content="https://handprotocol.org/learn/marketing-pro/email-texting/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/learn/style.css?v=d2d1d9cf">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+</head>
+<body data-lesson="email-texting" data-course="marketing-pro">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav" aria-label="Site">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/learn/img/logo-60.webp" srcset="/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x" alt="" width="30" height="30" decoding="async" fetchpriority="low">
+        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/marketing-pro/">Course home</a>
+        <a class="nav__link" href="/learn/review/">My review list</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/marketing-pro/">HAND Learn</a> <span aria-hidden="true">/</span> <a href="/learn/marketing-pro/">Marketing full class</a> <span aria-hidden="true">/</span> <span>Module 8 of 14</span>
+      </nav>
+      <h1>Email and texting</h1>
+      <div class="lesson-header__meta">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 55 minutes</span>
+        <span>✉ Permission first</span>
+        <span class="lesson-status" data-lesson-status></span>
+      </div>
+    </header>    <div class="container container--doc"><p class="access-note" role="note" data-access-note="marketing-pro">Anyone can read this course. Saved progress, the graded quiz and the certificate open when you finish <a href="/learn/marketing-basics/">Digital marketing, the short version</a> or have an invite.</p></div>
+
+    <div class="lesson-body">
+
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+          <a class="btn btn--small btn--ghost" href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</a>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#list-building" data-section-link="list-building">Building a list people want to be on</a></li>
+            <li><a href="#consent-email" data-section-link="consent-email">Consent and the email rules in short</a></li>
+            <li><a href="#deliverability" data-section-link="deliverability">Deliverability: getting your mail to the inbox</a></li>
+            <li><a href="#spf-dkim-dmarc" data-section-link="spf-dkim-dmarc">SPF, DKIM and DMARC in plain words</a></li>
+            <li><a href="#sequences" data-section-link="sequences">Sequences: a few messages that work together</a></li>
+            <li><a href="#texting" data-section-link="texting">Texting: more personal, more careful</a></li>
+            <li><a href="#email-measure" data-section-link="email-measure">Reading the numbers and keeping the list healthy</a></li>
+            <li><a href="#email-try" data-section-link="email-try">Try it: set up the sign-up and the first message</a></li>
+            <li><a href="#email-sources" data-section-link="email-sources">Sources</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
+    <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#list-building" data-section-link="list-building">Building a list people want to be on</a></li>
+            <li><a href="#consent-email" data-section-link="consent-email">Consent and the email rules in short</a></li>
+            <li><a href="#deliverability" data-section-link="deliverability">Deliverability: getting your mail to the inbox</a></li>
+            <li><a href="#spf-dkim-dmarc" data-section-link="spf-dkim-dmarc">SPF, DKIM and DMARC in plain words</a></li>
+            <li><a href="#sequences" data-section-link="sequences">Sequences: a few messages that work together</a></li>
+            <li><a href="#texting" data-section-link="texting">Texting: more personal, more careful</a></li>
+            <li><a href="#email-measure" data-section-link="email-measure">Reading the numbers and keeping the list healthy</a></li>
+            <li><a href="#email-try" data-section-link="email-try">Try it: set up the sign-up and the first message</a></li>
+            <li><a href="#email-sources" data-section-link="email-sources">Sources</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>
+    <article class="lesson container container--doc"><!-- checked: 2026-12-06 -->
+      <p style="font-size:1.0625rem">
+        Email and text messages let you reach people without paying a platform each time. They
+        also arrive in the most personal places a person has: an inbox and a phone. This chapter
+        covers how to build a list people want to be on, how to make sure your mail actually
+        arrives, how to write a few messages that work together, and the short version of the
+        rules. The full rules are in Module 13.
+      </p>
+
+      <section data-pin id="list-building">
+        <h2>Building a list people want to be on</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Building a list people want to be on</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          A <strong>list</strong> is the set of people who said yes to hearing from you. A small
+          list of people who like your messages is worth more than a large list of people who do
+          not. It is also yours: you can take it with you if you change tools.
+        </p>
+        <p>Places to ask, from the most natural:</p>
+        <ul>
+          <li><strong>At the counter or on the job.</strong> "Would you like our weekly menu by email?"</li>
+          <li><strong>On your website.</strong> A short form near the footer and on pages people read to the end.</li>
+          <li><strong>On a booking or order form.</strong> A separate, unticked box. Not a condition of buying.</li>
+          <li><strong>On a card or sign</strong> with a short web address or a code that opens the form.</li>
+          <li><strong>In a social bio</strong> that points to the sign-up page.</li>
+        </ul>
+        <p>
+          Say what people will get and how often, in plain words: "One email on Fridays with the
+          weekend special. Unsubscribe any time." Give a reason to join that is useful to them: a
+          weekly menu, a seasonal reminder, a maintenance tip. Keep it simple: ask for permission,
+          and do not make joining a condition of buying.
+        </p>
+        <div class="callout callout--rose">
+          <span class="callout__label">Never buy or borrow a list</span>
+          <p>People on a bought list never said yes to you. Mail to them gets marked as spam,
+          which hurts the mail of everyone who uses your domain. Only add people who asked,
+          and keep a note of when and how.</p>
+        </div>
+        <p>
+          Keep the form short. A first name and an email address is usually enough. Every extra
+          question costs you sign-ups, and every extra thing you collect is something you must
+          protect. Collect only what you will use.
+        </p>
+      </section>
+
+      <section data-pin id="consent-email">
+        <h2>Consent and the email rules in short</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Consent and the email rules in short</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          <strong>Consent</strong> is a clear yes from the person. In the US, the federal law
+          for commercial email is called CAN-SPAM. The US Federal Trade Commission (FTC) says it
+          has these requirements for commercial messages:
+        </p>
+        <ol>
+          <li>The header information (From, To, Reply-To) is accurate and says who sent it.</li>
+          <li>The subject line is not deceptive.</li>
+          <li>The message is clearly identified as an ad.</li>
+          <li>It includes a valid physical postal address for the business.</li>
+          <li>It tells people how to opt out of future email.</li>
+          <li>Opt-out requests are honored within 10 business days, and the opt-out method works for at least 30 days after sending.</li>
+          <li>You watch what others do on your behalf. Hiring a company to send your mail does not pass the responsibility on.</li>
+        </ol>
+        <p>
+          The FTC also says the law has no exception for business-to-business email. Several
+          other places have stricter rules that require a yes before the first message, so
+          check the current rules where you and your customers are. Module 13
+          sets the rules out in full, and this chapter follows the safest path: a clear yes
+          first, a plain opt-out in every message.
+        </p>
+        <p>Keep a short consent record: the person's email address, the date, the form or
+          place where they said yes, and the words of the offer they saw. A spreadsheet is
+          enough.</p>
+      </section>
+
+      <section data-pin id="deliverability">
+        <h2>Deliverability: getting your mail to the inbox</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Deliverability: getting your mail to the inbox</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          <strong>Deliverability</strong> means how often your email lands in the inbox rather
+          than the spam folder or nowhere at all. Three things drive it: whether receivers can
+          confirm the mail really came from you, whether people open and want it, and whether
+          few people mark it as spam.
+        </p>
+        <p>
+          Google, which runs Gmail, publishes rules for senders. Its help page says all senders
+          should set up SPF or DKIM, use TLS to send email, and keep the spam rate in Google's
+          Postmaster Tools below 0.3%. For bulk senders (more than 5,000 messages a day to
+          Gmail addresses) it adds that they need SPF, DKIM and DMARC all together, a visible
+          unsubscribe link, and support for one-click unsubscribe in marketing mail. The page
+          recommends keeping spam rates below 0.10% and avoiding 0.30% or higher. Yahoo
+          publishes similar rules: SPF or DKIM for everyone, a spam rate below 0.3%, and for
+          bulk senders SPF, DKIM, a DMARC policy, one-click unsubscribe and honoring
+          unsubscribes within 2 days.
+          Most small businesses are nowhere near 5,000 a day, but the same habits help you at
+          any size. Rules at Google and other mail providers change, so check the current
+          pages.
+        </p>
+        <div class="callout">
+          <span class="callout__label">Why this matters to a small sender</span>
+          <p>Mail from your own domain (like hello@yourbusiness.example) is judged by its
+          reputation. A few spam complaints from a small list can matter, and fixing it takes
+          time. Send only to people who asked, remove people who stop opening, and make the
+          unsubscribe link easy to find.</p>
+        </div>
+        <h3 id="deliv-habits">Habits that keep mail out of the spam folder</h3>
+        <ul>
+          <li>Send from a real address that people can reply to.</li>
+          <li>Keep the subject line honest. No tricks.</li>
+          <li>Do not send a huge first blast after a long silence. Start small and steady.</li>
+          <li>Remove addresses that bounce (the mail was refused) and people who unsubscribe at once.</li>
+          <li>Keep images light and include real text. A message that is only a picture looks like spam.</li>
+          <li>Ask people to reply with a short question. Replies tell mail providers that your mail is wanted.</li>
+        </ul>
+      </section>
+
+      <section data-pin id="spf-dkim-dmarc">
+        <h2>SPF, DKIM and DMARC in plain words</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: SPF, DKIM and DMARC in plain words</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          These three are records that you publish in your <strong>DNS</strong> (the settings
+          for your domain name, kept where you bought the domain or wherever it is managed).
+          Together they let a receiving mail system check that a message that says it is from
+          you really is.
+        </p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr class="term-table__head"><th>Record</th><th>What it does</th><th>Plain picture</th></tr>
+          <tr><td><strong>SPF</strong> (Sender Policy Framework)</td><td data-label="What it does">A text record listing which servers may send mail for your domain. The receiver checks the sending server against the list. RFC 7208, the standard, describes it this way.</td><td data-label="Plain picture">A guest list at the door</td></tr>
+          <tr><td><strong>DKIM</strong> (DomainKeys Identified Mail)</td><td data-label="What it does">Your mail system signs each message with a private key. The matching public key sits in your DNS, so the receiver can check the message was not changed. RFC 6376 describes it, and a selector names which key to use.</td><td data-label="Plain picture">A tamper seal</td></tr>
+          <tr><td><strong>DMARC</strong> (Domain-based Message Authentication, Reporting and Conformance)</td><td data-label="What it does">A policy that tells receivers what to do when SPF and DKIM do not line up with the From address (nothing, quarantine or reject), and where to send reports. It is now defined in RFC 9989 (May 2026), which replaces the older RFC 7489.</td><td data-label="Plain picture">Your instructions to the door staff, and a report back</td></tr>
+        </table>
+        </div>
+        <h3 id="auth-steps">How a small business sets them up</h3>
+        <ol>
+          <li>Pick the tool that will send your mail (your email service or your website's form tool).</li>
+          <li>Open that tool's help page for "authenticate your domain" or "set up SPF and DKIM". It will give you exact records to copy.</li>
+          <li>Sign in where your domain's DNS is managed. Add the records exactly as given. A mistake in one character breaks it.</li>
+          <li>Go back to the sending tool and use its <strong>Verify</strong> button.</li>
+          <li>Add a DMARC record. A beginner's first record uses the policy <code>none</code>, which watches and reports but changes nothing. Look at the reports for a few weeks. Move toward <code>quarantine</code> or <code>reject</code> only when every legitimate sender of your mail passes.</li>
+          <li>Send a test to yourself and open the message's "show original" or "view source" option. It will show whether SPF, DKIM and DMARC passed.</li>
+        </ol>
+        <p>
+          One trap in SPF: the standard limits a record to 10 lookups that need extra DNS queries
+          (terms such as <code>include</code>). Every tool you add to your SPF record can add to
+          that count. If you add many tools, the record can stop working. Keep only the senders
+          you really use.
+        </p>
+        <p>
+          If this feels like too much, ask a person who manages your domain, or your email
+          tool's support. This is also one of the simplest and most useful things a helper
+          can do for a small business, and it lasts.
+        </p>
+      </section>
+
+      <section data-pin id="sequences">
+        <h2>Sequences: a few messages that work together</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Sequences: a few messages that work together</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          A <strong>sequence</strong> (also called an automation or a drip) is a small set of
+          messages sent in order when something happens, such as someone joining your list or
+          booking a service. You write them once and they work in the background.
+        </p>
+        <p>Start with three, each with one job:</p>
+        <ol>
+          <li><strong>The welcome.</strong> Sent right after they join. Say hello, repeat what
+            they will get and how often, and give one useful thing.</li>
+          <li><strong>The helpful one.</strong> A few days later. A tip, a story or an answer to a common question.</li>
+          <li><strong>The next step.</strong> A week later. One clear invitation: book, visit or reply.</li>
+        </ol>
+        <p>
+          Other useful sequences are a reminder before an appointment, a short thank-you after
+          a visit that includes the review link (Module 10), and a check-in
+          after a quiet stretch.
+        </p>
+        <h3 id="seq-example">Worked example: a made-up barbershop welcome</h3>
+        <blockquote class="pullquote">Subject: Welcome. Here is how Saturdays work at the shop.<br>
+          Hi Marco, thanks for joining. Once a week, usually Friday, we will send the open
+          slots for the weekend and a short tip on caring for your cut. That is all. Want a
+          slot this Saturday? Reply with a time and we will hold it. To stop these emails, use
+          the link at the bottom. Casa Ruiz Barbers, 123 Example Street, Anytown.</blockquote>
+        <p>
+          It says what is coming, asks one thing, shows a postal address and makes opting out
+          easy. The business and address are made up for this example. Write like a person, in
+          the voice you worked out in Module 2. Do not promise results and do
+          not use pressure such as a countdown that is not real.
+        </p>
+      </section>
+
+      <section data-pin id="texting">
+        <h2>Texting: more personal, more careful</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Texting: more personal, more careful</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          A text message is read within minutes and sits next to messages from family. That is
+          why the rules are stricter and why customers get annoyed fast. Use texts for things
+          that are timely and wanted: appointment reminders, "your order is ready", or a
+          weekly special for people who asked for it.
+        </p>
+        <h3 id="texting-consent">Consent for marketing texts</h3>
+        <p>
+          In the US, the Telephone Consumer Protection Act (TCPA) and rules from the Federal
+          Communications Commission (FCC) control marketing calls and texts. The FCC's rules
+          require a signed written agreement, called prior express written consent, before
+          marketing calls or texts sent with an autodialer or an artificial or prerecorded
+          voice. Whether a given texting tool counts as an autodialer is a legal question, so
+          the safe working habit is the same either way: get a clear written yes before
+          sending any marketing text, through a form or a reply that says what they will get,
+          who is sending it and how to stop. The rules also say agreeing must not be a
+          condition of buying. People can take back their consent, and the FCC's rules say a
+          request must be honored within a reasonable time, no more than 10 business days. A
+          sender may name the ways to stop, such as replying STOP; if it names none, it must
+          accept any reasonable way. These rules have changed more than once since 2024, so
+          check the current version. The FCC has also
+          ruled that AI-generated voices count as an "artificial voice" under the TCPA, so
+          consent rules apply to calls that use them. See Module 12 and
+          Module 13.
+        </p>
+        <h3 id="texting-practice">Good practice</h3>
+        <ul>
+          <li>Say who you are in every message: the business name.</li>
+          <li>Tell people how to stop (for example, reply STOP) and honor it at once. Accept other clear ways of saying no as well, such as "no more texts".</li>
+          <li>Send at sensible hours and not often. Weekly at most is a fair starting limit.</li>
+          <li>Keep each message short, with one clear idea and one link at most.</li>
+          <li>Never text a number you only have from a past job or bought from someone.</li>
+          <li>Keep your texting list separate from your email list. A yes to one is not a yes to the other.</li>
+        </ul>
+        <p>
+          Many texting providers and phone carriers ask a business to register before it sends
+          texts from a business number, and they may block unregistered traffic. Ask your
+          texting provider what it needs. This is carrier practice and it changes, so treat
+          your provider's page as the source of truth.
+        </p>
+      </section>
+
+      <section data-pin id="email-measure">
+        <h2>Reading the numbers and keeping the list healthy</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Reading the numbers and keeping the list healthy</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          Email tools give you rates. Use them to learn, not to judge yourself.
+        </p>
+        <ul>
+          <li><strong>Unsubscribes.</strong> A few after each send is normal. A spike means the message missed.</li>
+          <li><strong>Complaints.</strong> People who mark you as spam. Keep these very low and act on any.</li>
+          <li><strong>Bounces.</strong> Addresses that fail. Remove them.</li>
+          <li><strong>Replies.</strong> The best sign of a wanted message.</li>
+          <li><strong>Clicks and bookings.</strong> What the message was for. Tag the links (Module 7 explains tagging) so you can see them in Module 11.</li>
+        </ul>
+        <p>
+          Opens are a weak number. Some mail apps load images automatically, which can count an
+          open when nobody read it. Use opens only to compare your own messages with each
+          other, and do not build decisions on them.
+        </p>
+        <p>
+          Once or twice a year, send a short "still want these?" note to people who have not
+          opened for a long time, and remove anyone who does not answer. A smaller, willing
+          list is a healthy one. Also keep your list in a place you can export, so it is yours
+          if you change tools.
+        </p>
+      </section>
+
+      <section data-pin id="email-try">
+        <h2>Try it: set up the sign-up and the first message</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Try it: set up the sign-up and the first message</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <div class="callout callout--teal">
+          <span class="callout__label">Try it</span>
+          <ol>
+            <li>Open your <strong>My business</strong> note. Write the one-line offer: what people get, how often.</li>
+            <li>Write the sign-up sentence and the unticked consent sentence for a form. Say how to stop.</li>
+            <li>Open your email or texting tool and find its help page for authenticating a domain. Write down which records it asks for.</li>
+            <li>If you manage the domain, add the records and press <strong>Verify</strong>. If someone else does, send them the list and ask.</li>
+            <li>Write the welcome message in your own voice, with the business name, a real postal address and an opt-out line.</li>
+            <li>Send it to yourself, open the message's original source, and note whether SPF, DKIM and DMARC passed.</li>
+          </ol>
+          <p><strong>Done when</strong> you have a written offer, a consent sentence, a welcome message ready to send, and a note of whether your test message passed the three checks (or who you asked to set them up).</p>
+        </div>
+      </section>
+
+      <section data-pin id="email-sources">
+        <h2>Sources</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Sources</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <ul>
+          <li>US Federal Trade Commission, CAN-SPAM Act: A Compliance Guide for Business: <a href="https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business">ftc.gov</a></li>
+          <li>Google, Email sender guidelines: <a href="https://support.google.com/a/answer/81126">support.google.com</a></li>
+          <li>Yahoo Sender Hub, sender best practices and requirements: <a href="https://senders.yahooinc.com/best-practices/">senders.yahooinc.com</a></li>
+          <li>IETF, RFC 7208, Sender Policy Framework (SPF): <a href="https://datatracker.ietf.org/doc/html/rfc7208">datatracker.ietf.org</a></li>
+          <li>IETF, RFC 6376, DomainKeys Identified Mail (DKIM) Signatures: <a href="https://www.rfc-editor.org/rfc/rfc6376">rfc-editor.org</a></li>
+          <li>IETF, RFC 9989, DMARC (obsoletes RFC 7489): <a href="https://www.rfc-editor.org/rfc/rfc9989.html">rfc-editor.org</a></li>
+          <li>FCC, Declaratory Ruling on AI-generated voices under the TCPA (FCC 24-17, February 2024): <a href="https://docs.fcc.gov/public/attachments/FCC-24-17A1.pdf">docs.fcc.gov</a></li>
+          <li>Code of Federal Regulations, 47 CFR 64.1200 (FCC delivery restrictions: prior express written consent, revoking consent, 10 business days), current text: <a href="https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-L/section-64.1200">ecfr.gov</a></li>
+          <li>Google Analytics Help, Collect campaign data with custom URLs: <a href="https://support.google.com/analytics/answer/10917952">support.google.com</a></li>
+        </ul>
+      </section>
+
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
+        <div class="checkpoint__head">
+          <p class="eyebrow eyebrow--accent">Checkpoint</p>
+          <h2>Email and texting check</h2>
+        </div>
+        <div class="checkpoint__body">
+          <fieldset class="quiz-q" data-correct="b" data-section="list-building">
+            <legend class="quiz-q__text">1 · A florist bought a list of 3,000 email addresses. What is the right advice?</legend>
+            <label><input type="radio" name="q1" value="a"> Send a big welcome blast to all of them at once</label>
+            <label><input type="radio" name="q1" value="b"> Do not mail them: they never said yes, and spam complaints hurt the florist's mail</label>
+            <label><input type="radio" name="q1" value="c"> Mail them but hide the unsubscribe link</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
+            <p class="quiz-q__why">Only people who asked should be on your list. Complaints damage the reputation of your domain.</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="c" data-section="spf-dkim-dmarc" data-review>
+            <legend class="quiz-q__text">2 · What does DKIM do?</legend>
+            <label><input type="radio" name="q2" value="a"> It lists which servers may send for your domain</label>
+            <label><input type="radio" name="q2" value="b"> It counts how many people opened your email</label>
+            <label><input type="radio" name="q2" value="c"> It signs each message so the receiver can check it was not changed, using a public key in your DNS</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q2" value="unsure"> I’m not sure</label>
+            <p class="quiz-q__why">SPF is the list of servers. DKIM is the signature. DMARC is the policy and the reports.</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="a" data-section="spf-dkim-dmarc">
+            <legend class="quiz-q__text">3 · A beginner adds a DMARC record. Which policy is a sensible first choice?</legend>
+            <label><input type="radio" name="q3" value="a"> none, which watches and reports but changes nothing, until every real sender passes</label>
+            <label><input type="radio" name="q3" value="b"> reject, straight away</label>
+            <label><input type="radio" name="q3" value="c"> No DMARC at all, because it only matters for big companies</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q3" value="unsure"> I’m not sure</label>
+            <p class="quiz-q__why">Start with none, read the reports, and tighten only when all your legitimate mail passes.</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="b" data-section="consent-email" data-review>
+            <legend class="quiz-q__text">4 · According to the FTC's CAN-SPAM guide, how fast must opt-out requests be honored?</legend>
+            <label><input type="radio" name="q4" value="a"> Within one year</label>
+            <label><input type="radio" name="q4" value="b"> Within 10 business days</label>
+            <label><input type="radio" name="q4" value="c"> Only when the person asks twice</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q4" value="unsure"> I’m not sure</label>
+            <p class="quiz-q__why">The FTC says to honor opt-out requests within 10 business days. Sooner is better and easier.</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="c" data-section="texting">
+            <legend class="quiz-q__text">5 · A salon wants to text a weekly special to past clients whose numbers are in its booking book. What comes first?</legend>
+            <label><input type="radio" name="q5" value="a"> Sending the text and adding an opt-out later</label>
+            <label><input type="radio" name="q5" value="b"> Assuming a booking is permission for marketing texts</label>
+            <label><input type="radio" name="q5" value="c"> Getting a clear written yes to marketing texts, saying who sends them and how to stop, and checking the current rules</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q5" value="unsure"> I’m not sure</label>
+            <p class="quiz-q__why">A phone number from a booking is not a yes to marketing. Marketing texts need a clear yes, and the rules change.</p>
+          </fieldset>
+          <div class="check-list">
+            <label><input type="checkbox"> I wrote the offer and a consent sentence that is unticked on the form</label>
+            <label><input type="checkbox"> I wrote a welcome message with a postal address and an opt-out</label>
+            <label><input type="checkbox"> I checked or asked for SPF, DKIM and DMARC</label>
+          </div>
+          <div class="checkpoint__actions">
+            <button class="btn btn--primary" data-check type="button">Complete Module 8</button>
+            <span class="checkpoint__result"></span>
+          </div>
+          <div class="lesson-done" data-lesson-done>Module complete. Your progress is saved. Next: paid ads.</div>
+        </div>
+      </div>
+      <nav class="lesson-nav" aria-label="Module pages">
+        <a href="/learn/marketing-pro/social/" class="lesson-nav--prev">
+          <span class="lesson-nav__dir">← Previous</span>
+          <span class="lesson-nav__title">Module 7 · Social media</span>
+        </a>
+        <a href="/learn/marketing-pro/paid-ads/" class="lesson-nav--next">
+          <span class="lesson-nav__dir">Next →</span>
+          <span class="lesson-nav__title">Module 9 · Paid ads</span>
+        </a>
+      </nav>
+    </article>
+    </div>
+  </main>
+
+  <button class="stuck-fab" data-stuck-fab type="button">
+    <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
+  </button>
+
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
+      <p data-stuck-intro>
+        <span data-help="open" hidden>
+          Tell us what's happening in your own words: what you tried, what you expected,
+          what you saw instead. A person at HAND will read it and get back to you.
+        </span>
+        <span data-help="paused">
+          Tell us what's happening in your own words: what you tried, what you expected,
+          what you saw instead. Help is paused right now, so your note is saved and a
+          person at HAND reads it when help reopens. Meanwhile, try the lesson's own
+          fixes first.
+        </span>
+        <span data-help-back-on hidden></span>
+      </p>
+      <p class="stuck-help-note" data-help-note hidden></p>
+      <div class="field">
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" aria-label="What's going on?" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+      </div>
+      <p data-stuck-done hidden>
+        <span data-help="open" hidden>
+          Got it. A person at HAND has your note and where you are in the course, and
+          will get back to you.
+        </span>
+        <span data-help="paused">
+          Got it. Your note is saved with where you are in the course, and this lesson
+          is marked stuck. Help is paused right now: a person at HAND reads it when help
+          reopens. Meanwhile, try the lesson's own fixes first.
+        </span>
+        <span data-help-back-on hidden></span>
+      </p>
+      <div class="modal__actions">
+        <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send my note</button>
+      </div>
+  </dialog>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/review/">My review list</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=ea188eec" defer></script>
+  <script src="/learn/learn-core.js?v=55e2f018" defer></script>
+  <script src="/learn/learn.js?v=954e517c" defer></script>
+</body>
+</html>

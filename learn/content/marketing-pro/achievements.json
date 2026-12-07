@@ -1,0 +1,122 @@
+{
+  "start-here": [
+    {
+      "key": "picked-a-business-full",
+      "title": "Picked your business for the full class",
+      "how": "You chose one real business, wrote its name, town, offer and best customer in a note, and wrote one question you want the class to answer."
+    }
+  ],
+  "strategy": [
+    {
+      "key": "wrote-one-page-strategy",
+      "title": "Wrote a one-page strategy",
+      "how": "You wrote the customer, offer, position, weakest funnel step and a 90-day goal with a budget limit and stop rule on one page."
+    },
+    {
+      "key": "asked-customers",
+      "title": "Asked real customers",
+      "how": "You asked three recent customers the four questions and wrote down their words."
+    }
+  ],
+  "brand-message": [
+    {
+      "key": "wrote-message-house",
+      "title": "Wrote a message house",
+      "how": "You wrote the business's promise, one main idea and three proofs, and read it to someone who did not know the business."
+    },
+    {
+      "key": "checked-contrast",
+      "title": "Checked color contrast",
+      "how": "You checked the business's main text and background colors in a contrast checker and wrote the ratio."
+    }
+  ],
+  "websites": [
+    {
+      "key": "tested-site-on-phone",
+      "title": "Tested the site on a phone",
+      "how": "You used the site on a phone, watched someone try to contact the business, and chose the one fix that would help most."
+    }
+  ],
+  "local-search": [
+    {
+      "key": "checked-profile-rules",
+      "title": "Checked the profile against the rules",
+      "how": "You compared the Google profile's name, categories, address and hours with Google's guidelines and listed the fixes."
+    },
+    {
+      "key": "wrote-performance-numbers",
+      "title": "Wrote the Performance numbers",
+      "how": "You wrote last month's calls, directions and website clicks from the Performance screen, or noted to ask the owner."
+    }
+  ],
+  "seo": [
+    {
+      "key": "rewrote-title-description",
+      "title": "Rewrote a title and description",
+      "how": "You picked the key page, wrote its main phrase and intent, and wrote a new title and description for it."
+    }
+  ],
+  "content": [
+    {
+      "key": "built-a-four-week-calendar",
+      "title": "Built a four-week calendar",
+      "how": "You wrote five real customer questions, chose two pillars, planned one seed piece with five reuses and a four-week calendar that fits your hours."
+    }
+  ],
+  "social": [
+    {
+      "key": "planned-a-social-month",
+      "title": "Planned a month of social media",
+      "how": "You chose one main platform with a reason, wrote ten post ideas and a weekly rhythm, and made one tagged link that opens."
+    }
+  ],
+  "email-texting": [
+    {
+      "key": "wrote-the-welcome",
+      "title": "Wrote the sign-up and the welcome message",
+      "how": "You wrote the offer, an unticked consent sentence and a welcome message with a postal address and an opt-out, and checked or asked for SPF, DKIM and DMARC."
+    }
+  ],
+  "paid-ads": [
+    {
+      "key": "wrote-an-ad-test-plan",
+      "title": "Wrote an ad test plan with a stop rule",
+      "how": "You wrote what a customer is worth, a ceiling, an ad kind, a test amount with an end date, one thing to test and a stop rule, or wrote 'not yet' with a date to look again."
+    }
+  ],
+  "reputation": [
+    {
+      "key": "built-a-reputation-routine",
+      "title": "Built a reputation routine",
+      "how": "You wrote down the review count and newest date, drafted one real reply, wrote a review request with no strings attached and set a weekly day to ask."
+    }
+  ],
+  "analytics": [
+    {
+      "key": "made-the-monthly-sheet",
+      "title": "Made the monthly numbers sheet",
+      "how": "You filled in last month's numbers from the Business Profile and your own tally, wrote a lowercase naming list for tagged links and put a monthly check in your calendar."
+    }
+  ],
+  "ai-marketing": [
+    {
+      "key": "wrote-an-ai-policy",
+      "title": "Wrote an AI use policy",
+      "how": "You wrote a one-sentence data rule and a style sheet, tried one safe job with only non-private information, and noted what the draft got wrong."
+    }
+  ],
+  "law-ethics": [
+    {
+      "key": "did-a-compliance-check",
+      "title": "Did a one-page compliance check",
+      "how": "You listed the rules that apply to the business's marketing, checked the sign-up form and the last five claims, and named a person to ask about anything unclear."
+    }
+  ],
+  "the-plan": [
+    {
+      "key": "wrote-the-90-day-plan",
+      "title": "Wrote the 90-day plan",
+      "how": "You wrote a two-page 90-day plan for one real business with a weakest step, monthly actions, a money and hours ceiling, your numbers, stop rules and a day-90 review in your calendar."
+    }
+  ]
+}

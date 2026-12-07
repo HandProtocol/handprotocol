@@ -105,7 +105,7 @@ describe('the Start here check counts its own questions', () => {
   test('the built intros say the real count', () => {
     for (const c of builtCourses(reg).filter((x) => x.baseline)) {
       const def = JSON.parse(fs.readFileSync(path.join(REPO, `learn/content/${c.key}/baseline.json`), 'utf8'));
-      const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+      const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen'];
       const want = words[def.questions.length];
       const home = [...outputs].find(([rel, text]) => rel.endsWith('index.html') && text.includes(`data-course="${c.key}"`) && text.includes('data-page="home"'))[1];
       assert.match(home, new RegExp(`class="baseline__intro">${want[0].toUpperCase()}${want.slice(1)} quick questions`), c.key);

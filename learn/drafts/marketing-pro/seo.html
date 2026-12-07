@@ -1,0 +1,344 @@
+<!-- checked: 2026-12-06 -->
+      <p style="font-size:1.0625rem">
+        <strong>SEO</strong>, search engine optimization, is the work of making your site
+        easy for search engines to understand and worth showing to people. It is mostly
+        careful, plain housekeeping, not tricks. This chapter covers what people search for
+        and why, how to shape a page, the technical basics, structured data, links, and what
+        to ignore.
+      </p>
+
+      <section data-pin id="how-search-works">
+        <h2>How a search engine finds your pages</h2>
+        <p>
+          Google's SEO Starter Guide says it finds pages mainly by following links from pages
+          it already knows, so most sites are found without any action from the owner. You can
+          check whether a site is in Google by searching <code>site:yourwebsite.com</code>.
+        </p>
+        <p>
+          Google's Search Essentials has three parts: the technical requirements a page must
+          meet, the spam policies, and the key best practices. It also says that meeting
+          everything does not guarantee Google will crawl, index or show a page. Nobody can
+          promise you a ranking, and the guide itself says no technique will automatically
+          put a site first.
+        </p>
+        <ul>
+          <li><strong>Crawling</strong> is Google visiting a page.</li>
+          <li><strong>Indexing</strong> is Google storing and understanding it.</li>
+          <li><strong>Serving</strong> is choosing it to show for a search.</li>
+        </ul>
+        <p>
+          Changes can take hours or several months to show. The guide suggests waiting a few
+          weeks before judging whether a change had an effect. Patience is part of the method.
+        </p>
+      </section>
+
+      <section data-pin id="keywords-and-intent">
+        <h2>Keywords and what people really want</h2>
+        <p>
+          A <strong>keyword</strong> is the word or phrase a person types or says. A search
+          has an <strong>intent</strong>, the thing they want to do. Match the intent and you
+          are useful. Match only the words and you are noise.
+        </p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr><th>Intent</th><th>Looks like</th><th>What a page should do</th></tr>
+          <tr><td>Find a place or service now</td><td>"emergency plumber near me"</td><td>Show phone, area and hours at the top</td></tr>
+          <tr><td>Learn something</td><td>"why is my boiler losing pressure"</td><td>Explain it plainly, then say when to call</td></tr>
+          <tr><td>Compare options</td><td>"sourdough versus yeast loaf"</td><td>Give honest differences and your offer</td></tr>
+          <tr><td>Go to a known place</td><td>"Mara's yoga timetable"</td><td>Put the timetable at the top of the home page</td></tr>
+        </table>
+        </div>
+        <p>
+          To find the words people use, start with your customers. Use their own phrases from
+          the research in {{module:strategy}}. Then try these free sources:
+        </p>
+        <ul>
+          <li>Type your service into Google and look at the suggestions that appear as you type,
+            and any related questions Google shows on the results page.</li>
+          <li>Look at what words show up in your reviews and enquiries.</li>
+          <li>If you use Search Console (below), look at the queries that already show your site.</li>
+        </ul>
+        <p>
+          Pick one main phrase for each page, and write for one intent per page. A page for
+          "emergency plumber" and a page for "how a boiler works" serve different people.
+          Mixing them serves neither.
+        </p>
+      </section>
+
+      <section data-pin id="on-page">
+        <h2>On the page: titles, descriptions, headings, images</h2>
+        <p>
+          <strong>On-page</strong> work is what you can change on each page. These are the
+          points Google's own pages stress.
+        </p>
+        <ul>
+          <li><strong>Title.</strong> Give every page a distinct, descriptive title that matches
+            what the page is about. Avoid vague titles like "Home". Do not repeat keywords,
+            which Google says can make results look spammy. Put the business name at the start
+            or the end. Google generates title links automatically and may use a different title
+            if yours is vague or inaccurate.</li>
+          <li><strong>Description.</strong> The short text under the title in results. Google
+            usually builds it from the page's own text, and sometimes uses the meta description.
+            Keep it brief, unique for each page, and make it include the page's main points.</li>
+          <li><strong>Headings.</strong> Use them to break long content into sections that people
+            can scan. Google says the order and number of headings do not affect rankings, so
+            write them for readers.</li>
+          <li><strong>Links inside the site.</strong> Use anchor text that says what the next page
+            is about. "See our boiler repair prices" beats "click here".</li>
+          <li><strong>Images.</strong> Short, descriptive alt text that explains how the image
+            relates to the page, placed near the matching text.</li>
+        </ul>
+        <p>
+          Write the page for a person first. Open with the answer. Use their words, the ones you
+          found above, where they fit, and nowhere they do not.
+        </p>
+        <h3>A made-up example</h3>
+        <p>
+          A baker's "Cakes" page had the title "Home" and no description. It becomes "Birthday
+          and wedding cakes in Eastside, ordered a week ahead". The page now opens with who the
+          cakes are for, how to order and the lead time. Same bakery, same cakes. The page now
+          says what it is.
+        </p>
+      </section>
+
+      <section data-pin id="technical-basics">
+        <h2>Technical basics a small site needs</h2>
+        <p>
+          Technical SEO sounds heavy. For a small site it is a short list.
+        </p>
+        <ul>
+          <li><strong>Pages Google can reach.</strong> A page behind a login, or blocked from
+            crawling, cannot be shown. If you want a page to stay out of Google, the right tool
+            is <code>noindex</code>, or a password. Google's page is clear that a
+            <code>robots.txt</code> file is not a way to keep a page out of Google. It mainly
+            controls which URLs crawlers visit. A blocked page can still show up as a bare link.</li>
+          <li><strong>A sitemap, if you need one.</strong> A <strong>sitemap</strong> is a file
+            listing the pages you want indexed. Google says small sites of roughly 500 pages or
+            fewer, with good internal links, may not need one. New sites with few links pointing
+            at them may benefit. Many website builders make one for you.</li>
+          <li><strong>Speed and mobile.</strong> See {{module:websites}} for the Core Web Vitals.
+            A page that is slow or hard to use on a phone loses people before any ranking
+            matters.</li>
+          <li><strong>One address per page.</strong> If the same content loads at several
+            addresses, tell search engines which one you prefer, or fix the duplicates. Your
+            website builder usually handles this.</li>
+          <li><strong>Working links.</strong> Fix or remove links that lead to "page not found".</li>
+        </ul>
+        <p>
+          <strong>Google Search Console</strong> is a free service from Google that shows how
+          your site appears in search. It shows which queries bring people, how often they click,
+          whether Google can index your pages, and which sites link to you. It needs a Google
+          account, and you prove you own the site once. Check it monthly. It is the best free
+          view of what Google sees.
+        </p>
+      </section>
+
+      <section data-pin id="structured-data">
+        <h2>Structured data for a local business</h2>
+        <p>
+          <strong>Structured data</strong> is extra code on a page that labels facts in a way
+          computers read easily: this is a business, this is its name, this is its address. The
+          shared vocabulary is called schema.org, and the code is usually written in a format
+          called JSON-LD.
+        </p>
+        <p>
+          Google's page on local business structured data says the required properties are the
+          business <code>name</code> and a <code>PostalAddress</code> for its physical location.
+          It also says Google does not guarantee that features built on structured data will show
+          in results. Adding it makes you eligible, not promised. All the examples on that page
+          use JSON-LD.
+        </p>
+        <ol>
+          <li>Use the same name, address, phone and hours as on your profile and page.</li>
+          <li>Mark up only what is on the page and true.</li>
+          <li>Test it with Google's Rich Results Test, which flags errors.</li>
+          <li>After it is live, use the URL Inspection tool in Search Console to see how Google
+            sees the page.</li>
+        </ol>
+        <p>
+          Many website builders and plug-ins add this for you. If yours does, check the result
+          instead of writing it by hand. Google's structured data guidelines say not to mark up
+          misleading content such as fake reviews, and that the markup must be a true
+          representation of the page. Breaking them can cost the page its rich results.
+        </p>
+      </section>
+
+      <section data-pin id="links">
+        <h2>Links: honest attention</h2>
+        <p>
+          A link from another site to yours is a sign that someone found you worth pointing
+          to. Google lists links as part of how well known a business is. The honest ways to get
+          them are slow and real:
+        </p>
+        <ul>
+          <li>Be listed by organisations you truly belong to: a trade body, a chamber of commerce,
+            a business association.</li>
+          <li>Be named by suppliers, partners and neighbours you work with.</li>
+          <li>Be written about by local news, bloggers or newsletters, because you did something
+            worth writing about.</li>
+          <li>Sponsor or help a local cause, and be named for it.</li>
+          <li>Publish something useful that others cite, such as a local guide or a calendar.</li>
+        </ul>
+        <p>
+          Google's spam policies define <strong>link spam</strong> as creating links to or from a
+          site mainly to manipulate rankings. Buying or selling links for ranking is a named
+          example. Paid links are fine for advertising if they carry the right label: Google
+          recommends <code>rel="sponsored"</code> for paid links and <code>rel="ugc"</code> for
+          user-written content like comments. Use <code>nofollow</code> for links you do not want
+          to vouch for.
+        </p>
+        <p>
+          The spam policies also name keyword stuffing and scaled content, meaning many pages
+          made mainly to manipulate rankings. Do not buy "links from 500 sites" and do not create
+          hundreds of near-copy pages.
+        </p>
+      </section>
+
+      <section data-pin id="seo-reality">
+        <h2>What to ignore, and what to expect</h2>
+        <p>
+          Be careful of anyone who guarantees first place. The starter guide says no technique
+          will automatically rank a site first, and Google says rankings cannot be bought. A
+          good SEO helper explains what they will do, shows you before and after, and does not
+          ask you to hide anything.
+        </p>
+        <p>
+          Google's page on helpful content says to write for people, not mainly to attract
+          search visits. It names warning signs: content made mainly to draw search visits,
+          summaries of others' work that add little, lots of topics in the hope some will rank,
+          and changing dates to look fresh. It also says that trust is the most important of the
+          signals it calls experience, expertise, authoritativeness and trust. It ends with the
+          questions to ask yourself, such as whether a reader would leave feeling they learned
+          enough to reach their goal.
+        </p>
+        <ul>
+          <li><strong>Expect slow.</strong> Weeks to months.</li>
+          <li><strong>Expect to measure.</strong> Check Search Console and calls monthly.</li>
+          <li><strong>Expect to maintain.</strong> Out-of-date hours and dead links cost trust.</li>
+          <li><strong>Expect no shortcuts.</strong> The reliable method is a good page for a real
+            need, easy to read and easy to reach.</li>
+        </ul>
+        <div class="callout callout--teal">
+          <span class="callout__label">Try it</span>
+          <ol>
+            <li>Search <code>site:</code> followed by the business's web address, and note how many pages show.</li>
+            <li>Pick the one page that matters most, and write its main phrase and the intent behind it.</li>
+            <li>Write a new title and description for it, in the style above.</li>
+            <li>Check that every image on the page has a short, true description.</li>
+            <li>Open Search Console if you can, and write three queries that already show the site, or write "ask the owner".</li>
+            <li>List three honest places that could link to the business.</li>
+          </ol>
+          <p><strong>Done when</strong> your note has the page, its phrase and intent, a new title
+          and description, and three honest link ideas.</p>
+        </div>
+      </section>
+
+      <section data-pin id="seo-example">
+        <h2>A worked example: one page, rewritten</h2>
+        <p>
+          A made-up taco truck, Esquina, has a page called "Menu" with the title "Page 1". Here
+          is how she improves it, in the order the chapter taught.
+        </p>
+        <ol>
+          <li><strong>Intent.</strong> People searching "tacos near me at lunch" want a place and
+            a time. Her page was a long story about her family. She moves the practical answer
+            to the top.</li>
+          <li><strong>Title.</strong> From "Page 1" to "Esquina taco truck: lunch menu and
+            today's location".</li>
+          <li><strong>Description.</strong> One short, true line about what she sells, where, and
+            the lunch hours.</li>
+          <li><strong>Headings.</strong> "Today's spot", "The menu", "Allergies and options",
+            "How to order".</li>
+          <li><strong>Images.</strong> Each photo gets a short, true description of what it shows.</li>
+          <li><strong>Local detail.</strong> The address of her usual spot, her hours and phone,
+            matching her profile.</li>
+          <li><strong>Links.</strong> She asks the two office parks she serves to link to her page
+            from their "lunch nearby" lists, and she links back to them.</li>
+        </ol>
+        <p>
+          She then adds nothing flashy. She checks in Search Console after a few weeks to see
+          which searches show the page, and waits. The guide says to allow a few weeks before
+          judging a change, and that some changes take months.
+        </p>
+        <h3>What to do when a page does not show up</h3>
+        <ul>
+          <li>Search <code>site:</code> with the address. If it is missing, it may not be
+            indexed yet.</li>
+          <li>Check it is not blocked by <code>noindex</code> or a login.</li>
+          <li>In Search Console, use the URL Inspection tool to see how Google sees it.</li>
+          <li>Make sure other pages on your site link to it.</li>
+          <li>Be patient, then improve the page itself. Resubmitting again and again helps little.</li>
+        </ul>
+      </section>
+
+      <section data-pin id="sources-seo">
+        <h2>Sources</h2>
+        <ul>
+          <li>Google Search Central, "SEO Starter Guide": <a href="https://developers.google.com/search/docs/fundamentals/seo-starter-guide" target="_blank" rel="noopener">developers.google.com</a>. Used for how pages are found, titles, descriptions, headings, link text, alt text, sitemaps, timing and "no technique ranks first".</li>
+          <li>Google Search Central, "Search Essentials": <a href="https://developers.google.com/search/docs/essentials" target="_blank" rel="noopener">developers.google.com</a>. Used for the three parts and "no guarantee of crawling, indexing or serving".</li>
+          <li>Google Search Central, "Influencing title links": <a href="https://developers.google.com/search/docs/appearance/title-link" target="_blank" rel="noopener">developers.google.com</a>. Used for title advice.</li>
+          <li>Google Search Central, "Build and submit a sitemap" overview: <a href="https://developers.google.com/search/docs/crawling-indexing/sitemaps/overview" target="_blank" rel="noopener">developers.google.com</a>. Used for when a sitemap is and is not needed.</li>
+          <li>Google Search Central, "Introduction to robots.txt": <a href="https://developers.google.com/search/docs/crawling-indexing/robots/intro" target="_blank" rel="noopener">developers.google.com</a>. Used for robots.txt not being a way to keep pages out of Google.</li>
+          <li>Google Search Central, "Local business structured data": <a href="https://developers.google.com/search/docs/appearance/structured-data/local-business" target="_blank" rel="noopener">developers.google.com</a>. Used for required properties, no guarantee, JSON-LD examples and the testing tools.</li>
+          <li>Google Search Central, "General structured data guidelines": <a href="https://developers.google.com/search/docs/appearance/structured-data/sd-policies" target="_blank" rel="noopener">developers.google.com</a>. Used for not marking up misleading content such as fake reviews, markup that truly represents the page, and loss of rich results.</li>
+          <li>Google Search Central, "Spam policies": <a href="https://developers.google.com/search/docs/essentials/spam-policies" target="_blank" rel="noopener">developers.google.com</a>. Used for link spam, buying links, keyword stuffing and scaled content.</li>
+          <li>Google Search Central, "Qualify outbound links": <a href="https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links" target="_blank" rel="noopener">developers.google.com</a>. Used for sponsored, ugc and nofollow.</li>
+          <li>Google Search Central, "Creating helpful, reliable, people-first content": <a href="https://developers.google.com/search/docs/fundamentals/creating-helpful-content" target="_blank" rel="noopener">developers.google.com</a>. Used for the warning signs and for trust.</li>
+          <li>Google Search Console Help, "About Search Console": <a href="https://support.google.com/webmasters/answer/9128668" target="_blank" rel="noopener">support.google.com</a>. Used for it being free and what it shows.</li>
+          <li>Google Business Profile Help, "Improve your local ranking": <a href="https://support.google.com/business/answer/7091" target="_blank" rel="noopener">support.google.com</a>. Used for links being part of prominence.</li>
+        </ul>
+      </section>
+
+      <div class="checkpoint" data-checkpoint>
+        <div class="checkpoint__head">
+          <p class="eyebrow eyebrow--accent">Checkpoint</p>
+          <h2>SEO in depth</h2>
+        </div>
+        <div class="checkpoint__body">
+          <div class="quiz-q" data-correct="c" data-section="how-search-works">
+            <p class="quiz-q__text">1 · A page meets every Google requirement and best practice. What does Google say?</p>
+            <label><input type="radio" name="q1" value="a"> It will rank first</label>
+            <label><input type="radio" name="q1" value="b"> It will be indexed within a day</label>
+            <label><input type="radio" name="q1" value="c"> It is still not guaranteed to be crawled, indexed or shown</label>
+            <p class="quiz-q__why">Search Essentials says meeting all of it does not guarantee crawling, indexing or serving.</p>
+          </div>
+          <div class="quiz-q" data-correct="a" data-section="keywords-and-intent" data-review>
+            <p class="quiz-q__text">2 · What is search intent?</p>
+            <label><input type="radio" name="q2" value="a"> The thing the person wants to do when they search</label>
+            <label><input type="radio" name="q2" value="b"> The number of times a word is used on a page</label>
+            <label><input type="radio" name="q2" value="c"> The cost of a keyword</label>
+            <p class="quiz-q__why">Match the intent, not only the words.</p>
+          </div>
+          <div class="quiz-q" data-correct="b" data-section="technical-basics">
+            <p class="quiz-q__text">3 · How do you keep a page out of Google?</p>
+            <label><input type="radio" name="q3" value="a"> Block it in robots.txt, which is meant for this</label>
+            <label><input type="radio" name="q3" value="b"> Use noindex, or put it behind a password, because robots.txt is not a way to keep a page out</label>
+            <label><input type="radio" name="q3" value="c"> Leave it out of the sitemap</label>
+            <p class="quiz-q__why">Google says robots.txt is not a mechanism for keeping a page out of Google. Leaving a page out of a sitemap does not stop indexing either.</p>
+          </div>
+          <div class="quiz-q" data-correct="c" data-section="structured-data" data-review>
+            <p class="quiz-q__text">4 · What does local business structured data guarantee?</p>
+            <label><input type="radio" name="q4" value="a"> A top ranking</label>
+            <label><input type="radio" name="q4" value="b"> A star rating in results</label>
+            <label><input type="radio" name="q4" value="c"> Nothing: it makes the page eligible, but Google does not guarantee features will show</label>
+            <p class="quiz-q__why">Google says it does not guarantee that features using structured data will appear.</p>
+          </div>
+          <div class="quiz-q" data-correct="b" data-section="links">
+            <p class="quiz-q__text">5 · A company offers 500 links to your site for a fee, to lift your ranking. What do Google's spam policies say?</p>
+            <label><input type="radio" name="q5" value="a"> It is the fastest safe method</label>
+            <label><input type="radio" name="q5" value="b"> Buying links for ranking is link spam</label>
+            <label><input type="radio" name="q5" value="c"> It is fine if the links are in other countries</label>
+            <p class="quiz-q__why">Buying or selling links for ranking is named as link spam. Paid links for advertising should be labeled, for example with rel sponsored.</p>
+          </div>
+          <div class="check-list">
+            <label><input type="checkbox"> I picked the key page and wrote its phrase and intent</label>
+            <label><input type="checkbox"> I wrote a new title and description</label>
+            <label><input type="checkbox"> I listed three honest places to be linked from</label>
+          </div>
+          <div class="checkpoint__actions">
+            <button class="btn btn--primary" data-check type="button">Complete this module</button>
+            <span class="checkpoint__result"></span>
+          </div>
+          <div class="lesson-done" data-lesson-done>Module complete. Your progress is saved. Next: content marketing.</div>
+        </div>
+      </div>

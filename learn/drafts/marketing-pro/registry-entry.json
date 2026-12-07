@@ -1,0 +1,185 @@
+{
+  "key": "marketing-pro",
+  "slug": "marketing-pro",
+  "status": "draft",
+  "doors": null,
+  "baseline": true,
+  "requires": "marketing-basics",
+  "title": "Digital marketing, the full class",
+  "short": "Marketing full class",
+  "summary": "A free, deep class on digital marketing for small business owners, the people who help them, and anyone building a marketing skill: strategy, brand, websites, search, content, social, email, ads, reviews, analytics, AI and the law. Use it as a reference. Passing the final quiz completes the class; the HAND certificate of completion comes from a separate certification exam, which is coming.",
+  "final": "the-plan",
+  "mapTagline": "a 90-day plan for one real business at the end",
+  "homeChips": [
+    "⏱ About 40 minutes a chapter",
+    "📚 A reference you can come back to",
+    "🎓 Certification exam coming"
+  ],
+  "modules": [
+    {
+      "key": "start-here",
+      "title": "Start here",
+      "desc": "How to use this class as a reference, a short baseline check, and what the certificate is.",
+      "summary": "How the class works as a reference, picking one real business to follow, the baseline check and what the HAND certificate of completion means.",
+      "minutes": 20,
+      "minutesLabel": "About 20 minutes",
+      "tagline": "🚪 Pick your business",
+      "testOut": false,
+      "video": null
+    },
+    {
+      "key": "strategy",
+      "title": "Strategy",
+      "desc": "Customer, offer, positioning, the funnel and a budget you can afford.",
+      "summary": "Who you serve, what exactly you offer, why choose you, how people move toward you, and how to set goals and a budget with a stop rule.",
+      "minutes": 40,
+      "minutesLabel": "About 40 minutes",
+      "tagline": "🧭 Five decisions on one page",
+      "testOut": true,
+      "video": null
+    },
+    {
+      "key": "brand-message",
+      "title": "Brand and message",
+      "desc": "What a brand is, one clear message with proof, your voice and a small visual kit.",
+      "summary": "The brand core, a message with one idea and three proofs, voice, a usable visual kit, name checks and honest consistency.",
+      "minutes": 40,
+      "minutesLabel": "About 40 minutes",
+      "tagline": "🎯 One idea, three proofs",
+      "testOut": true,
+      "video": null
+    },
+    {
+      "key": "websites",
+      "title": "Websites that convert",
+      "desc": "Pages, calls to action, forms, speed and accessibility.",
+      "summary": "The pages a small business needs, calls to action and forms that work, the three Core Web Vitals, and the basic accessibility checks.",
+      "minutes": 40,
+      "minutesLabel": "About 40 minutes",
+      "tagline": "🖥 Test it on a phone",
+      "testOut": true,
+      "video": null
+    },
+    {
+      "key": "local-search",
+      "title": "Local search",
+      "desc": "How Google decides who shows up on the map, and how to run a Business Profile well.",
+      "summary": "Relevance, distance and prominence, claiming and verifying a Business Profile, the rules for names and categories, review rules and the Performance screen.",
+      "minutes": 40,
+      "minutesLabel": "About 40 minutes",
+      "tagline": "📍 The map and the profile",
+      "testOut": true,
+      "video": null
+    },
+    {
+      "key": "seo",
+      "title": "SEO in depth",
+      "desc": "Keywords and intent, on-page work, technical basics, structured data and links.",
+      "summary": "How search finds pages, matching search intent, titles and descriptions, sitemaps and robots.txt, structured data, honest links and what to ignore.",
+      "minutes": 45,
+      "minutesLabel": "About 45 minutes",
+      "tagline": "🔎 Plain housekeeping, no tricks",
+      "testOut": true,
+      "video": null
+    },
+    {
+      "key": "content",
+      "title": "Content marketing",
+      "desc": "Planning, formats, repurposing and a calendar you can keep.",
+      "summary": "What content is for, people-first writing, where ideas come from, choosing formats, repurposing one piece many ways and a sustainable calendar.",
+      "minutes": 40,
+      "minutesLabel": "About 40 minutes",
+      "tagline": "✍ Fewer, better",
+      "testOut": true,
+      "video": null
+    },
+    {
+      "key": "social",
+      "title": "Social media",
+      "desc": "Choosing platforms, organic posting, community, creators and measuring.",
+      "summary": "Where your customers are, what to post, building community, working with creators honestly, and what to measure.",
+      "minutes": 50,
+      "minutesLabel": "About 50 minutes",
+      "tagline": "📱 One place done well",
+      "testOut": true,
+      "video": null
+    },
+    {
+      "key": "email-texting",
+      "title": "Email and texting",
+      "desc": "Lists, consent, deliverability (SPF, DKIM, DMARC) and sequences.",
+      "summary": "Building a list with permission, the rules for email and text, how senders prove who they are, and simple automated sequences.",
+      "minutes": 55,
+      "minutesLabel": "About 55 minutes",
+      "tagline": "✉ Permission first",
+      "testOut": true,
+      "video": null
+    },
+    {
+      "key": "paid-ads",
+      "title": "Paid ads",
+      "desc": "Search, social and local service ads, budgets, tracking, testing and stopping.",
+      "summary": "How paid ads work, setting a budget and a stop rule, tracking results, testing one change at a time and knowing when to stop.",
+      "minutes": 50,
+      "minutesLabel": "About 50 minutes",
+      "tagline": "💸 Small tests with a limit",
+      "testOut": true,
+      "video": null
+    },
+    {
+      "key": "reputation",
+      "title": "Reviews, reputation and word of mouth",
+      "desc": "Asking for reviews well, replying, and building word of mouth.",
+      "summary": "How to ask every customer, reply to good and bad reviews, stay inside platform rules, and make telling others easy.",
+      "minutes": 45,
+      "minutesLabel": "About 45 minutes",
+      "tagline": "⭐ Ask everyone",
+      "testOut": true,
+      "video": null
+    },
+    {
+      "key": "analytics",
+      "title": "Analytics",
+      "desc": "What to measure, setting up tracking, reading reports and privacy.",
+      "summary": "Choosing a few numbers, setting up simple tracking, reading reports honestly and respecting visitors' privacy.",
+      "minutes": 50,
+      "minutesLabel": "About 50 minutes",
+      "tagline": "📊 A few numbers, read honestly",
+      "testOut": true,
+      "video": null
+    },
+    {
+      "key": "ai-marketing",
+      "title": "AI in marketing",
+      "desc": "The sovereignty lens: privacy, cost, your own data and checking AI output.",
+      "summary": "Where AI tools help, what never to paste into them, the real cost, owning your own lists and content, and checking every draft.",
+      "minutes": 50,
+      "minutesLabel": "About 50 minutes",
+      "tagline": "🛡 Your data stays yours",
+      "testOut": true,
+      "video": null
+    },
+    {
+      "key": "law-ethics",
+      "title": "Law and ethics",
+      "desc": "Disclosure, email and text rules, privacy, accessibility and honesty.",
+      "summary": "Ad and endorsement disclosure, email and text rules, privacy, accessibility duties and the habit of honest marketing.",
+      "minutes": 55,
+      "minutesLabel": "About 55 minutes",
+      "tagline": "⚖ Check the current rules",
+      "testOut": true,
+      "video": null
+    },
+    {
+      "key": "the-plan",
+      "title": "Build the plan",
+      "desc": "A 90-day marketing plan for a real business, and the final quiz.",
+      "summary": "Pull the whole class into a 90-day plan for one real business: goal, actions, weekly time, budget, numbers and stop rules, then the final quiz.",
+      "minutes": 75,
+      "minutesLabel": "About 75 minutes",
+      "tagline": "🏁 A real plan and the final quiz",
+      "testOut": false,
+      "video": null
+    }
+  ]
+}

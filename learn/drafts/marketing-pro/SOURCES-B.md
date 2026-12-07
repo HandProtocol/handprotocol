@@ -1,0 +1,72 @@
+# Sources checked for marketing-pro chapters 7 to 14 (checked 2026-12-06)
+
+- social.html | Pew social media use (YouTube 84, Facebook 70, Instagram 51, TikTok 37, LinkedIn 31, Reddit 25) | confirmed; fact sheet table row dated 6/18/2026, quoted as "survey dated June 2026" | https://www.pewresearch.org/internet/fact-sheet/social-media/
+- social.html, law-ethics.html | FTC influencer disclosure rules (material connection, placement, words, video, live, platform tools, no need to state no connection) | confirmed | https://www.ftc.gov/business-guidance/resources/disclosures-101-social-media-influencers
+- social.html, law-ethics.html | company responsible for endorsers, train and monitor, pre-approve | confirmed (first 100,000 characters read) | https://www.ftc.gov/business-guidance/resources/ftcs-endorsement-guides-what-people-are-asking
+- social.html, analytics.html | UTM parameters (source, medium, campaign always; case sensitive; lowercase advised) | confirmed | https://support.google.com/analytics/answer/10917952
+- social.html, reputation.html, law-ethics.html, ai-marketing.html | FTC reviews rule, effective October 21, 2024; prohibitions; fake social indicators; AI avatar remark | confirmed; no dollar amounts; "no blanket ban on AI avatars, but a fake testimonial is covered" paraphrased; the page does not name AI-written reviews separately | https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers
+- email-texting.html, law-ethics.html | CAN-SPAM requirements, 10 business days, 30 days, B2B covered, responsibility | confirmed; the FTC page lists eight items, chapter lists seven (opt-out detail merged) | https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business
+- email-texting.html | Google sender guidelines (SPF or DKIM, TLS, spam rate below 0.3%; bulk over 5,000/day needs SPF, DKIM, DMARC, one-click unsubscribe; 0.10% recommended) | confirmed; "honor within 2 days" DROPPED (page does not state it) | https://support.google.com/a/answer/81126
+- email-texting.html | SPF definition and 10-lookup limit | confirmed | https://datatracker.ietf.org/doc/html/rfc7208
+- email-texting.html | DKIM definition, selector | confirmed | https://www.rfc-editor.org/rfc/rfc6376
+- email-texting.html | DMARC now RFC 9989 (May 2026), obsoletes RFC 7489 | confirmed by search results (datatracker and rfc-editor listings), page itself not read | https://www.rfc-editor.org/rfc/rfc9989.html
+- email-texting.html, law-ethics.html | FCC AI voice ruling (FCC 24-17, Feb 2024) | confirmed by search summaries and law-firm notes; FCC PDF not opened | https://docs.fcc.gov/public/attachments/FCC-24-17A4.pdf
+- email-texting.html, law-ethics.html | consent revocation any reasonable way, 10 business days; part delayed April 2025 | softened: sources are secondary; current status unconfirmed, text says check current status | https://docs.fcc.gov/public/attachments/DA-25-312A1_Rcd.pdf
+- email-texting.html, law-ethics.html | "written yes" before marketing texts | softened to "safe working habit"; FCC consumer page and eCFR could not be fetched (403, redirect) | none confirmed
+- email-texting.html | carriers require registration of business texting numbers | softened to "many providers and carriers ask"; vendor sources only | none primary
+- paid-ads.html | Google daily budget up to twice, monthly 30.4 times | confirmed by search summary of Google Ads help | https://support.google.com/google-ads/answer/10486637 and https://support.google.com/google-ads/answer/2375423
+- paid-ads.html | match types and negative keywords | confirmed | https://support.google.com/google-ads/answer/7478529
+- paid-ads.html | Local Services Ads pay per valid lead; dispute within 30 days | confirmed by search summary; "repeat call within 15 days" and other details not used; Google page itself not opened | https://support.google.com/localservices/answer/7195435 and https://support.google.com/localservices/answer/7435486
+- paid-ads.html | social ad platform restricted topics | softened to words; Meta page returned only its title, so no category list or rule is stated | none
+- paid-ads.html | "better local ranking cannot be bought" (comment link to local-audit) | carried from the short course (Google statement), not rechecked today | none
+- reputation.html | BrightLocal 2026 figures (97, 47, 74, 28, 80, 42, 50; n=1,002; Feb 11, 2026) | confirmed | https://www.brightlocal.com/research/local-consumer-review-survey/
+- reputation.html, law-ethics.html | Google contributed content policy (paid, incentivized, gating, quotas) | confirmed | https://support.google.com/contributionpolicy/answer/7400114
+- reputation.html, law-ethics.html | Yelp: "Businesses should never ask customers to write reviews" | confirmed from Yelp guidelines page | https://www.yelp.com/guidelines
+- analytics.html | GA4 retention 2 or 14 months, applies to explorations and funnel reports only | confirmed; default not stated by page, not claimed | https://support.google.com/analytics/answer/7667196
+- analytics.html | key events (mark on Key events page) | confirmed; "formerly called conversions" NOT stated | https://support.google.com/analytics/answer/9355848
+- analytics.html | GA4 does not log or store IP addresses | confirmed as the page's claim | https://support.google.com/analytics/answer/2763052
+- analytics.html | GA4 events definition | page does not define events; defined in plain words without a source | none
+- analytics.html | Search Console metrics, default last three months | confirmed; data retention period NOT claimed | https://support.google.com/webmasters/answer/7576553
+- analytics.html, law-ethics.html | 24 states enacted comprehensive privacy laws (Oct 2026) | confirmed by search summary; chapter 11 softened to "more than twenty", chapter 13 states "24 enacted by October 2026, fewer in effect" per one tracker | https://www.multistate.us/insider/2026/10/28/twenty-four-states-now-have-comprehensive-consumer-privacy-laws
+- analytics.html, law-ethics.html | COPPA coverage and requirements | confirmed | https://www.ftc.gov/business-guidance/resources/childrens-online-privacy-protection-rule-six-step-compliance-plan-your-business
+- ai-marketing.html | Copyright Office Part 2, January 29, 2025: prompts alone not enough, human contributions can be protected, case by case | confirmed from the Office's notice and secondary summaries; report PDF not read | https://www.copyright.gov/newsnet/2025/1060.html
+- ai-marketing.html | FTC "keep your AI claims in check" | NOT used in text (only secondary coverage found); the chapter says only that AI claims need proof like any other, anchored on the influencer page remark about claims needing proof | none
+- ai-marketing.html | "some places and platforms require telling people AI helped" | softened to "check the rules"; no source confirmed | none
+- law-ethics.html | truth-in-advertising list (free, was prices, urgency, before and after, prices with fees) | habits drawn from general practice, labelled "good habits, not a full legal list"; FTC truth-in-advertising page returned 404, so no source is cited for the individual items | none confirmed
+- law-ethics.html | DOJ web rule: state and local governments, WCAG 2.1 AA, dates April 2027 and April 2028 after a 2026 extension; does not by its terms cover private businesses | confirmed from the fact sheet; ADA reach to private websites left as "ask a lawyer" | https://www.ada.gov/resources/2024-03-08-web-rule/
+- law-ethics.html | WCAG 2.2 Recommendation October 2023; levels A, AA, AAA; four principles | confirmed | https://www.w3.org/WAI/standards-guidelines/wcag/
+- law-ethics.html | EU data law and Canada's anti-spam law apply when offering to people there | general statement, not checked today; kept vague | none
+- law-ethics.html | national or state do-not-call lists | mentioned as "check whether they apply"; no rule stated | none
+
+## Reviewer pass (2026-12-06)
+
+Format: file | claim | confirmed/softened/removed | source
+
+- email-texting.html, law-ethics.html | prior express written consent for marketing calls and texts by autodialer or artificial/prerecorded voice; not a condition of purchase | confirmed from the regulation text (eCFR, in force 2026-12-01); "written yes" kept as the safe habit because whether a tool is an autodialer is a legal question | https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-L/section-64.1200
+- email-texting.html, law-ethics.html | revocation of consent: honored within a reasonable time, no more than 10 business days; sender may name exclusive ways (reply STOP etc.); otherwise any reasonable way | confirmed from current 47 CFR 64.1200(a)(10)-(11); the "delayed April 2025, status unknown" wording replaced; text still says check the current version | same
+- email-texting.html, law-ethics.html, ai-marketing.html | FCC 24-17 AI voices are "artificial" under the TCPA, Feb 2024 | confirmed (FCC document page and press release); link fixed from attachment A4 to the ruling A1 | https://www.fcc.gov/document/fcc-confirms-tcpa-applies-ai-technologies-generate-human-voices
+- email-texting.html | carriers ask businesses to register texting numbers | kept softened (no primary source) | none
+- email-texting.html | Google sender rules: SPF or DKIM, TLS, spam rate below 0.3%; over 5,000/day SPF, DKIM, DMARC, alignment, one-click unsubscribe; 0.10% advised | re-confirmed; no unsubscribe time limit on Google's page | https://support.google.com/a/answer/81126
+- email-texting.html | Yahoo bulk sender rules (SPF or DKIM for all, spam rate below 0.3%; bulk: SPF, DKIM, DMARC at least p=none, one-click unsubscribe, honor unsubscribes within 2 days) | confirmed; added | https://senders.yahooinc.com/best-practices/
+- email-texting.html | DMARC is RFC 9989 (May 2026), obsoletes RFC 7489 (and RFC 9091); policies none, quarantine, reject | confirmed from the RFC itself | https://www.rfc-editor.org/rfc/rfc9989.html
+- email-texting.html, law-ethics.html | CAN-SPAM list, 10 business days, 30 days, B2B covered | spot-checked against B's source, kept; the two chapters match | https://www.ftc.gov/business-guidance/resources/can-spam-act-compliance-guide-business
+- paid-ads.html | Google daily spend up to twice the average daily budget, monthly no more than 30.4 times | confirmed from the Google Ads page | https://support.google.com/google-ads/answer/2375423
+- paid-ads.html | Local Services Ads: dispute a charged lead within 30 days, Google reviews each dispute | REMOVED and rewritten: LSA is moving into Google Ads as Performance Max with pay-per-lead goals (August 2026 into 2027) and Google says manual lead disputes are no longer supported there; low-quality leads are not charged and charged leads may be credited later. Quiz 4 rewritten | https://support.google.com/google-ads/answer/17213585 ; https://support.google.com/localservices/answer/7435486
+- paid-ads.html | LSA "with a verified badge" | softened to "after Google checks the business" | none
+- paid-ads.html | better local ranking cannot be bought | confirmed ("no way to request or pay for a better local ranking"); pointer fixed from reputation to local-search; source added | https://support.google.com/business/answer/7091
+- paid-ads.html | conversion (Google Ads) vs key event (Google Analytics) | confirmed; one bridging sentence added | https://support.google.com/analytics/answer/13965727
+- paid-ads.html | social ad restricted topics | kept softened; Meta help page still returns only its title | none
+- social.html | Pew figures, row dated 6/18/2026 (84, 70, 51, 37, 31, 25) | re-confirmed; fact sheet dated 2026-10-19 | https://www.pewresearch.org/internet/fact-sheet/social-media/
+- reputation.html, law-ethics.html | FTC reviews rule effective October 21, 2024; incentives banned only when tied to sentiment | confirmed; added that undisclosed incentives can still break the FTC Act, that the rule has no specific review-gating ban but gating could violate the FTC Act (Endorsement Guides), and civil penalties for knowing violations; Google's policy named as the outright gating ban | https://www.ftc.gov/business-guidance/resources/consumer-reviews-testimonials-rule-questions-answers
+- ai-marketing.html | FTC: no blanket ban on AI avatars; prohibited only if the underlying testimonial is fake | confirmed | same
+- ai-marketing.html | "some places and platforms require telling people AI helped" | platforms part confirmed with one example (YouTube requires disclosing realistic AI-generated or altered content); places part kept as "may have their own rules" | https://support.google.com/youtube/answer/14328491
+- ai-marketing.html | Copyright Office Part 2, January 29, 2025, prompts alone not enough | confirmed | https://www.copyright.gov/newsnet/2025/1060.html
+- ai-marketing.html | FTC "Keep your AI claims in check" | still not used; the post now returns 404 | none
+- law-ethics.html | "free" offers: terms clearly, at the outset, close to the offer | confirmed; source added | https://www.ecfr.gov/current/title-16/chapter-I/subchapter-B/part-251/section-251.1
+- law-ethics.html | "was" prices must be prices really charged | confirmed (former price must be bona fide, offered to the public regularly for a reasonably substantial period); source added | https://www.ecfr.gov/current/title-16/chapter-I/subchapter-B/part-233/section-233.1
+- law-ethics.html | other habits (fees, urgency, before and after, competitors) | still labelled good habits, not a full legal list | none
+- law-ethics.html | DOJ web rule: WCAG 2.1 AA, April 26, 2027 and April 26, 2028 after an April 20, 2026 interim final rule; not private businesses | re-confirmed | https://www.ada.gov/resources/2024-03-08-web-rule/
+- law-ethics.html | 24 states enacted comprehensive privacy laws by October 2026 | kept, attributed to one named tracker (secondary) | https://www.multistate.us/insider/2026/10/28/twenty-four-states-now-have-comprehensive-consumer-privacy-laws
+- law-ethics.html | EU and Canada laws apply when offering to people there | kept general, not checked | none
+- analytics.html | key events marked on the Key events page in Admin; "formerly conversions" not claimed | re-confirmed | https://support.google.com/analytics/answer/9355848
+- the-plan.html | closing line "Your certificate of completion is on the course home page" | removed; replaced with the certification-exam wording | decision

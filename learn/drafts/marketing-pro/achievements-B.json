@@ -1,0 +1,26 @@
+{
+  "social": [
+    { "key": "planned-a-social-month", "title": "Planned a month of social media", "how": "You chose one main platform with a reason, wrote ten post ideas and a weekly rhythm, and made one tagged link that opens." }
+  ],
+  "email-texting": [
+    { "key": "wrote-the-welcome", "title": "Wrote the sign-up and the welcome message", "how": "You wrote the offer, an unticked consent sentence and a welcome message with a postal address and an opt-out, and checked or asked for SPF, DKIM and DMARC." }
+  ],
+  "paid-ads": [
+    { "key": "wrote-an-ad-test-plan", "title": "Wrote an ad test plan with a stop rule", "how": "You wrote what a customer is worth, a ceiling, an ad kind, a test amount with an end date, one thing to test and a stop rule, or wrote 'not yet' with a date to look again." }
+  ],
+  "reputation": [
+    { "key": "built-a-reputation-routine", "title": "Built a reputation routine", "how": "You wrote down the review count and newest date, drafted one real reply, wrote a review request with no strings attached and set a weekly day to ask." }
+  ],
+  "analytics": [
+    { "key": "made-the-monthly-sheet", "title": "Made the monthly numbers sheet", "how": "You filled in last month's numbers from the Business Profile and your own tally, wrote a lowercase naming list for tagged links and put a monthly check in your calendar." }
+  ],
+  "ai-marketing": [
+    { "key": "wrote-an-ai-policy", "title": "Wrote an AI use policy", "how": "You wrote a one-sentence data rule and a style sheet, tried one safe job with only non-private information, and noted what the draft got wrong." }
+  ],
+  "law-ethics": [
+    { "key": "did-a-compliance-check", "title": "Did a one-page compliance check", "how": "You listed the rules that apply to the business's marketing, checked the sign-up form and the last five claims, and named a person to ask about anything unclear." }
+  ],
+  "the-plan": [
+    { "key": "wrote-the-90-day-plan", "title": "Wrote the 90-day plan", "how": "You wrote a two-page 90-day plan for one real business with a weakest step, monthly actions, a money and hours ceiling, your numbers, stop rules and a day-90 review in your calendar." }
+  ]
+}

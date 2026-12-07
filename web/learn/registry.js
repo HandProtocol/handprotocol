@@ -2845,6 +2845,1157 @@ window.HAND_LEARN = {
           ]
         }
       ]
+    },
+    {
+      "key": "marketing-pro",
+      "slug": "marketing-pro",
+      "title": "Digital marketing, the full class",
+      "short": "Marketing full class",
+      "status": "draft",
+      "home": "/learn/marketing-pro/",
+      "doors": null,
+      "requires": "marketing-basics",
+      "baseline": true,
+      "baselineDef": {
+        "intro": "Fourteen quick questions, about three minutes. Nothing is graded. Answer honestly and we will point out the chapters you can skim. \"Not sure\" is a good answer: it tells us where to start.",
+        "questions": [
+          {
+            "id": "b1",
+            "module": "strategy",
+            "text": "A new shop wants to start marketing. Which comes first?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Deciding who the best customer is and what exactly it offers"
+              },
+              {
+                "value": "b",
+                "label": "Buying ads on every platform"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b2",
+            "module": "brand-message",
+            "text": "Which is the stronger message for a small plumber?",
+            "options": [
+              {
+                "value": "a",
+                "label": "We answer the phone ourselves and give you a time window"
+              },
+              {
+                "value": "b",
+                "label": "Quality service you can trust"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
+          },
+          {
+            "id": "b3",
+            "module": "websites",
+            "text": "What should a small business website make easiest?",
+            "options": [
+              {
+                "value": "a",
+                "label": "The one action it most wants a visitor to take, such as calling or booking"
+              },
+              {
+                "value": "b",
+                "label": "A long story about the founder's hobbies"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b4",
+            "module": "local-search",
+            "text": "Can a business pay Google for a better local ranking?",
+            "options": [
+              {
+                "value": "a",
+                "label": "No, Google says it cannot be requested or paid for"
+              },
+              {
+                "value": "b",
+                "label": "Yes, with a monthly fee"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
+          },
+          {
+            "id": "b5",
+            "module": "seo",
+            "text": "What does search intent mean?",
+            "options": [
+              {
+                "value": "a",
+                "label": "What the person wants to do when they search"
+              },
+              {
+                "value": "b",
+                "label": "How many times a word appears on a page"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b6",
+            "module": "content",
+            "text": "What is repurposing?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Copying the same text everywhere"
+              },
+              {
+                "value": "b",
+                "label": "Making one piece and reshaping it for several places"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
+          },
+          {
+            "id": "b7",
+            "module": "social",
+            "text": "How should a small business choose a social platform?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Pick the one place its customers already use and that it can keep up"
+              },
+              {
+                "value": "b",
+                "label": "Join every platform at once"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b8",
+            "module": "email-texting",
+            "text": "What must a business have before sending marketing email or text to a customer?",
+            "options": [
+              {
+                "value": "a",
+                "label": "A bigger list bought from someone else"
+              },
+              {
+                "value": "b",
+                "label": "Their permission, and a way for them to opt out"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
+          },
+          {
+            "id": "b9",
+            "module": "paid-ads",
+            "text": "Before a first small ad test, what should be decided?",
+            "options": [
+              {
+                "value": "a",
+                "label": "A spending limit, a stop date and a stop rule"
+              },
+              {
+                "value": "b",
+                "label": "The biggest budget possible"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b10",
+            "module": "reputation",
+            "text": "Who should a business ask for a review?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Only the customers it thinks are happiest"
+              },
+              {
+                "value": "b",
+                "label": "Every customer, in the same way"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
+          },
+          {
+            "id": "b11",
+            "module": "analytics",
+            "text": "Which number matters most when judging marketing?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Customers: calls that became jobs and visits that became sales"
+              },
+              {
+                "value": "b",
+                "label": "Likes on the latest post"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b12",
+            "module": "ai-marketing",
+            "text": "Which is safe to paste into an AI tool you do not control?",
+            "options": [
+              {
+                "value": "a",
+                "label": "A list of customer contact details to sort"
+              },
+              {
+                "value": "b",
+                "label": "Nothing that identifies a customer, such as names, phone numbers or emails"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
+          },
+          {
+            "id": "b13",
+            "module": "law-ethics",
+            "text": "A creator is paid to post about your product. What is right?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Make the paid relationship clear in the post and check the current rules"
+              },
+              {
+                "value": "b",
+                "label": "Hide it so the post feels natural"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "a"
+          },
+          {
+            "id": "b14",
+            "module": "the-plan",
+            "text": "What belongs in a 90-day plan?",
+            "options": [
+              {
+                "value": "a",
+                "label": "Every idea the business could ever try"
+              },
+              {
+                "value": "b",
+                "label": "One goal, a few actions, weekly time, a budget limit, numbers to check and stop rules"
+              },
+              {
+                "value": "c",
+                "label": "Not sure"
+              }
+            ],
+            "knows": "b"
+          }
+        ]
+      },
+      "final": "the-plan",
+      "modules": [
+        {
+          "key": "start-here",
+          "num": null,
+          "label": "Welcome",
+          "name": "Welcome · Start here",
+          "title": "Start here",
+          "url": "/learn/marketing-pro/start-here/",
+          "testOut": false,
+          "video": null,
+          "achievements": [
+            {
+              "key": "picked-a-business-full",
+              "title": "Picked your business for the full class",
+              "how": "You chose one real business, wrote its name, town, offer and best customer in a note, and wrote one question you want the class to answer."
+            }
+          ],
+          "sections": [
+            {
+              "id": "who-this-is-for",
+              "title": "Who this class is for"
+            },
+            {
+              "id": "how-to-use-it",
+              "title": "How to use this class as a reference"
+            },
+            {
+              "id": "the-fifteen-chapters",
+              "title": "The fifteen chapters"
+            },
+            {
+              "id": "pick-your-business",
+              "title": "Pick your one real business"
+            },
+            {
+              "id": "the-baseline",
+              "title": "The baseline check"
+            },
+            {
+              "id": "the-certificate",
+              "title": "The certificate"
+            },
+            {
+              "id": "working-habits",
+              "title": "Working habits that help"
+            },
+            {
+              "id": "common-questions",
+              "title": "Questions people ask before they start"
+            },
+            {
+              "id": "sources-start-here",
+              "title": "Sources"
+            }
+          ]
+        },
+        {
+          "key": "strategy",
+          "num": 1,
+          "label": "Module 1",
+          "name": "Module 1 · Strategy",
+          "title": "Strategy",
+          "url": "/learn/marketing-pro/strategy/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "wrote-one-page-strategy",
+              "title": "Wrote a one-page strategy",
+              "how": "You wrote the customer, offer, position, weakest funnel step and a 90-day goal with a budget limit and stop rule on one page."
+            },
+            {
+              "key": "asked-customers",
+              "title": "Asked real customers",
+              "how": "You asked three recent customers the four questions and wrote down their words."
+            }
+          ],
+          "sections": [
+            {
+              "id": "strategy-vs-tactics",
+              "title": "Strategy and tactics are different jobs"
+            },
+            {
+              "id": "know-your-customer",
+              "title": "Know the customer, with evidence"
+            },
+            {
+              "id": "the-offer",
+              "title": "The offer: what exactly are you selling?"
+            },
+            {
+              "id": "positioning",
+              "title": "Positioning: the place you hold in someone's mind"
+            },
+            {
+              "id": "the-funnel",
+              "title": "The funnel: how people move toward you"
+            },
+            {
+              "id": "goals-and-numbers",
+              "title": "Goals you can check"
+            },
+            {
+              "id": "the-budget",
+              "title": "Budget: time first, then money"
+            },
+            {
+              "id": "one-page-strategy",
+              "title": "Putting it on one page"
+            },
+            {
+              "id": "strategy-example",
+              "title": "A worked example: a taco truck"
+            },
+            {
+              "id": "sources-strategy",
+              "title": "Sources"
+            }
+          ]
+        },
+        {
+          "key": "brand-message",
+          "num": 2,
+          "label": "Module 2",
+          "name": "Module 2 · Brand and message",
+          "title": "Brand and message",
+          "url": "/learn/marketing-pro/brand-message/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "wrote-message-house",
+              "title": "Wrote a message house",
+              "how": "You wrote the business's promise, one main idea and three proofs, and read it to someone who did not know the business."
+            },
+            {
+              "key": "checked-contrast",
+              "title": "Checked color contrast",
+              "how": "You checked the business's main text and background colors in a contrast checker and wrote the ratio."
+            }
+          ],
+          "sections": [
+            {
+              "id": "what-a-brand-is",
+              "title": "What a brand is, and is not"
+            },
+            {
+              "id": "the-brand-core",
+              "title": "The brand core: purpose, promise and values"
+            },
+            {
+              "id": "message-house",
+              "title": "The message: one main idea, three proofs"
+            },
+            {
+              "id": "plain-words-voice",
+              "title": "Voice: how you sound"
+            },
+            {
+              "id": "visual-identity",
+              "title": "Looks: a small, usable kit"
+            },
+            {
+              "id": "name-and-trademark",
+              "title": "Choosing and protecting a name"
+            },
+            {
+              "id": "consistency-and-truth",
+              "title": "Consistency and honesty"
+            },
+            {
+              "id": "brand-in-practice",
+              "title": "Putting the brand to work"
+            },
+            {
+              "id": "brand-example",
+              "title": "A worked example: a neighbourhood bakery"
+            },
+            {
+              "id": "sources-brand-message",
+              "title": "Sources"
+            }
+          ]
+        },
+        {
+          "key": "websites",
+          "num": 3,
+          "label": "Module 3",
+          "name": "Module 3 · Websites that convert",
+          "title": "Websites that convert",
+          "url": "/learn/marketing-pro/websites/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "tested-site-on-phone",
+              "title": "Tested the site on a phone",
+              "how": "You used the site on a phone, watched someone try to contact the business, and chose the one fix that would help most."
+            }
+          ],
+          "sections": [
+            {
+              "id": "what-the-site-is-for",
+              "title": "What the site is for"
+            },
+            {
+              "id": "pages-you-need",
+              "title": "The pages you need"
+            },
+            {
+              "id": "calls-to-action",
+              "title": "Calls to action that work"
+            },
+            {
+              "id": "forms",
+              "title": "Forms people finish"
+            },
+            {
+              "id": "speed",
+              "title": "Speed and the three web vitals"
+            },
+            {
+              "id": "accessibility",
+              "title": "Accessibility: a site everyone can use"
+            },
+            {
+              "id": "measure-and-improve",
+              "title": "Test, then improve one thing"
+            },
+            {
+              "id": "website-example",
+              "title": "A worked example: a barber's one-page site"
+            },
+            {
+              "id": "sources-websites",
+              "title": "Sources"
+            }
+          ]
+        },
+        {
+          "key": "local-search",
+          "num": 4,
+          "label": "Module 4",
+          "name": "Module 4 · Local search",
+          "title": "Local search",
+          "url": "/learn/marketing-pro/local-search/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "checked-profile-rules",
+              "title": "Checked the profile against the rules",
+              "how": "You compared the Google profile's name, categories, address and hours with Google's guidelines and listed the fixes."
+            },
+            {
+              "key": "wrote-performance-numbers",
+              "title": "Wrote the Performance numbers",
+              "how": "You wrote last month's calls, directions and website clicks from the Performance screen, or noted to ask the owner."
+            }
+          ],
+          "sections": [
+            {
+              "id": "how-local-ranking-works",
+              "title": "How Google decides who shows up"
+            },
+            {
+              "id": "claim-and-verify",
+              "title": "Claiming and verifying the profile"
+            },
+            {
+              "id": "profile-rules",
+              "title": "The rules for what you can put on it"
+            },
+            {
+              "id": "fill-it-in",
+              "title": "Filling it in so people can decide"
+            },
+            {
+              "id": "reviews-in-depth",
+              "title": "Reviews: asking, answering and staying within the rules"
+            },
+            {
+              "id": "other-listings",
+              "title": "Listings, links and the wider web"
+            },
+            {
+              "id": "measure-local",
+              "title": "Measuring what the profile does"
+            },
+            {
+              "id": "local-example",
+              "title": "A worked example: a mobile plumber's profile"
+            },
+            {
+              "id": "sources-local-search",
+              "title": "Sources"
+            }
+          ]
+        },
+        {
+          "key": "seo",
+          "num": 5,
+          "label": "Module 5",
+          "name": "Module 5 · SEO in depth",
+          "title": "SEO in depth",
+          "url": "/learn/marketing-pro/seo/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "rewrote-title-description",
+              "title": "Rewrote a title and description",
+              "how": "You picked the key page, wrote its main phrase and intent, and wrote a new title and description for it."
+            }
+          ],
+          "sections": [
+            {
+              "id": "how-search-works",
+              "title": "How a search engine finds your pages"
+            },
+            {
+              "id": "keywords-and-intent",
+              "title": "Keywords and what people really want"
+            },
+            {
+              "id": "on-page",
+              "title": "On the page: titles, descriptions, headings, images"
+            },
+            {
+              "id": "technical-basics",
+              "title": "Technical basics a small site needs"
+            },
+            {
+              "id": "structured-data",
+              "title": "Structured data for a local business"
+            },
+            {
+              "id": "links",
+              "title": "Links: honest attention"
+            },
+            {
+              "id": "seo-reality",
+              "title": "What to ignore, and what to expect"
+            },
+            {
+              "id": "seo-example",
+              "title": "A worked example: one page, rewritten"
+            },
+            {
+              "id": "sources-seo",
+              "title": "Sources"
+            }
+          ]
+        },
+        {
+          "key": "content",
+          "num": 6,
+          "label": "Module 6",
+          "name": "Module 6 · Content marketing",
+          "title": "Content marketing",
+          "url": "/learn/marketing-pro/content/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "built-a-four-week-calendar",
+              "title": "Built a four-week calendar",
+              "how": "You wrote five real customer questions, chose two pillars, planned one seed piece with five reuses and a four-week calendar that fits your hours."
+            }
+          ],
+          "sections": [
+            {
+              "id": "what-content-is-for",
+              "title": "What content is for"
+            },
+            {
+              "id": "people-first",
+              "title": "Make it for people, not for the algorithm"
+            },
+            {
+              "id": "plan-ideas",
+              "title": "Planning: where ideas come from"
+            },
+            {
+              "id": "formats",
+              "title": "Choosing formats you can keep up"
+            },
+            {
+              "id": "repurposing",
+              "title": "Repurposing: make once, use many times"
+            },
+            {
+              "id": "sustainable-calendar",
+              "title": "A calendar you can keep"
+            },
+            {
+              "id": "quality-and-ai",
+              "title": "Quality, honesty and AI help"
+            },
+            {
+              "id": "content-example",
+              "title": "A worked example: a taco truck's month"
+            },
+            {
+              "id": "sources-content",
+              "title": "Sources"
+            }
+          ]
+        },
+        {
+          "key": "social",
+          "num": 7,
+          "label": "Module 7",
+          "name": "Module 7 · Social media",
+          "title": "Social media",
+          "url": "/learn/marketing-pro/social/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "planned-a-social-month",
+              "title": "Planned a month of social media",
+              "how": "You chose one main platform with a reason, wrote ten post ideas and a weekly rhythm, and made one tagged link that opens."
+            }
+          ],
+          "sections": [
+            {
+              "id": "social-job",
+              "title": "What social media is for"
+            },
+            {
+              "id": "social-choose",
+              "title": "Choosing platforms by where your customers are"
+            },
+            {
+              "id": "social-organic",
+              "title": "Organic posting that people want to see"
+            },
+            {
+              "id": "social-community",
+              "title": "Community: answering, listening and being a neighbor"
+            },
+            {
+              "id": "social-creators",
+              "title": "Working with creators and influencers honestly"
+            },
+            {
+              "id": "social-measure",
+              "title": "Measuring what social media actually does"
+            },
+            {
+              "id": "social-rhythm",
+              "title": "A rhythm you can keep"
+            },
+            {
+              "id": "social-try",
+              "title": "Try it: a one-month social plan"
+            },
+            {
+              "id": "social-sources",
+              "title": "Sources"
+            }
+          ]
+        },
+        {
+          "key": "email-texting",
+          "num": 8,
+          "label": "Module 8",
+          "name": "Module 8 · Email and texting",
+          "title": "Email and texting",
+          "url": "/learn/marketing-pro/email-texting/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "wrote-the-welcome",
+              "title": "Wrote the sign-up and the welcome message",
+              "how": "You wrote the offer, an unticked consent sentence and a welcome message with a postal address and an opt-out, and checked or asked for SPF, DKIM and DMARC."
+            }
+          ],
+          "sections": [
+            {
+              "id": "list-building",
+              "title": "Building a list people want to be on"
+            },
+            {
+              "id": "consent-email",
+              "title": "Consent and the email rules in short"
+            },
+            {
+              "id": "deliverability",
+              "title": "Deliverability: getting your mail to the inbox"
+            },
+            {
+              "id": "spf-dkim-dmarc",
+              "title": "SPF, DKIM and DMARC in plain words"
+            },
+            {
+              "id": "sequences",
+              "title": "Sequences: a few messages that work together"
+            },
+            {
+              "id": "texting",
+              "title": "Texting: more personal, more careful"
+            },
+            {
+              "id": "email-measure",
+              "title": "Reading the numbers and keeping the list healthy"
+            },
+            {
+              "id": "email-try",
+              "title": "Try it: set up the sign-up and the first message"
+            },
+            {
+              "id": "email-sources",
+              "title": "Sources"
+            }
+          ]
+        },
+        {
+          "key": "paid-ads",
+          "num": 9,
+          "label": "Module 9",
+          "name": "Module 9 · Paid ads",
+          "title": "Paid ads",
+          "url": "/learn/marketing-pro/paid-ads/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "wrote-an-ad-test-plan",
+              "title": "Wrote an ad test plan with a stop rule",
+              "how": "You wrote what a customer is worth, a ceiling, an ad kind, a test amount with an end date, one thing to test and a stop rule, or wrote 'not yet' with a date to look again."
+            }
+          ],
+          "sections": [
+            {
+              "id": "ads-should-you",
+              "title": "Should you run ads at all?"
+            },
+            {
+              "id": "ads-types",
+              "title": "The main kinds of ads for a local business"
+            },
+            {
+              "id": "ads-search",
+              "title": "Search ads: keywords, match types and negatives"
+            },
+            {
+              "id": "ads-lsa",
+              "title": "Local Services Ads and social ads"
+            },
+            {
+              "id": "ads-budget",
+              "title": "Setting a budget you can afford to lose"
+            },
+            {
+              "id": "ads-tracking",
+              "title": "Tracking: knowing what an ad produced"
+            },
+            {
+              "id": "ads-test-stop",
+              "title": "Testing, learning and stopping on purpose"
+            },
+            {
+              "id": "ads-try",
+              "title": "Try it: write an ad test plan"
+            },
+            {
+              "id": "ads-sources",
+              "title": "Sources"
+            }
+          ]
+        },
+        {
+          "key": "reputation",
+          "num": 10,
+          "label": "Module 10",
+          "name": "Module 10 · Reviews, reputation and word of mouth",
+          "title": "Reviews, reputation and word of mouth",
+          "url": "/learn/marketing-pro/reputation/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "built-a-reputation-routine",
+              "title": "Built a reputation routine",
+              "how": "You wrote down the review count and newest date, drafted one real reply, wrote a review request with no strings attached and set a weekly day to ask."
+            }
+          ],
+          "sections": [
+            {
+              "id": "rep-why",
+              "title": "Why reputation is worth the effort"
+            },
+            {
+              "id": "rep-ask",
+              "title": "Asking for reviews the fair way"
+            },
+            {
+              "id": "rep-reply",
+              "title": "Replying to reviews"
+            },
+            {
+              "id": "rep-fakes",
+              "title": "Fakes, and protecting yourself from them"
+            },
+            {
+              "id": "rep-wom",
+              "title": "Word of mouth, without paying for it"
+            },
+            {
+              "id": "rep-monitor",
+              "title": "Watching your reputation without losing a day to it"
+            },
+            {
+              "id": "rep-try",
+              "title": "Try it: a reputation routine for one business"
+            },
+            {
+              "id": "rep-sources",
+              "title": "Sources"
+            }
+          ]
+        },
+        {
+          "key": "analytics",
+          "num": 11,
+          "label": "Module 11",
+          "name": "Module 11 · Analytics",
+          "title": "Analytics",
+          "url": "/learn/marketing-pro/analytics/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "made-the-monthly-sheet",
+              "title": "Made the monthly numbers sheet",
+              "how": "You filled in last month's numbers from the Business Profile and your own tally, wrote a lowercase naming list for tagged links and put a monthly check in your calendar."
+            }
+          ],
+          "sections": [
+            {
+              "id": "an-question",
+              "title": "Start with a question, not a dashboard"
+            },
+            {
+              "id": "an-measure",
+              "title": "What to measure, by step of the customer path"
+            },
+            {
+              "id": "an-tools",
+              "title": "The free tools worth setting up"
+            },
+            {
+              "id": "an-setup",
+              "title": "Setting up tracking step by step"
+            },
+            {
+              "id": "an-reading",
+              "title": "Reading reports without being fooled"
+            },
+            {
+              "id": "an-privacy",
+              "title": "Privacy: measure kindly"
+            },
+            {
+              "id": "an-routine",
+              "title": "A monthly routine that takes thirty minutes"
+            },
+            {
+              "id": "an-try",
+              "title": "Try it: set up your monthly sheet"
+            },
+            {
+              "id": "an-sources",
+              "title": "Sources"
+            }
+          ]
+        },
+        {
+          "key": "ai-marketing",
+          "num": 12,
+          "label": "Module 12",
+          "name": "Module 12 · AI in marketing",
+          "title": "AI in marketing",
+          "url": "/learn/marketing-pro/ai-marketing/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "wrote-an-ai-policy",
+              "title": "Wrote an AI use policy",
+              "how": "You wrote a one-sentence data rule and a style sheet, tried one safe job with only non-private information, and noted what the draft got wrong."
+            }
+          ],
+          "sections": [
+            {
+              "id": "ai-what",
+              "title": "What AI tools are, in plain words"
+            },
+            {
+              "id": "ai-uses",
+              "title": "Good jobs for AI in a small business"
+            },
+            {
+              "id": "ai-privacy",
+              "title": "Privacy: keep customer data out of tools you do not control"
+            },
+            {
+              "id": "ai-own",
+              "title": "Owning your data, your content and your costs"
+            },
+            {
+              "id": "ai-check",
+              "title": "Checking AI output before it goes out"
+            },
+            {
+              "id": "ai-honest",
+              "title": "Honesty with your customers"
+            },
+            {
+              "id": "ai-cost",
+              "title": "A small, sensible AI routine"
+            },
+            {
+              "id": "ai-try",
+              "title": "Try it: an AI use policy for one business"
+            },
+            {
+              "id": "ai-sources",
+              "title": "Sources"
+            }
+          ]
+        },
+        {
+          "key": "law-ethics",
+          "num": 13,
+          "label": "Module 13",
+          "name": "Module 13 · Law and ethics",
+          "title": "Law and ethics",
+          "url": "/learn/marketing-pro/law-ethics/",
+          "testOut": true,
+          "video": null,
+          "achievements": [
+            {
+              "key": "did-a-compliance-check",
+              "title": "Did a one-page compliance check",
+              "how": "You listed the rules that apply to the business's marketing, checked the sign-up form and the last five claims, and named a person to ask about anything unclear."
+            }
+          ],
+          "sections": [
+            {
+              "id": "law-map",
+              "title": "The map: who makes the rules"
+            },
+            {
+              "id": "law-claims",
+              "title": "Honest claims: truth in advertising"
+            },
+            {
+              "id": "law-endorse",
+              "title": "Endorsements, influencers and disclosure"
+            },
+            {
+              "id": "law-reviews",
+              "title": "Reviews and testimonials"
+            },
+            {
+              "id": "law-email-text",
+              "title": "Email, texts and calls"
+            },
+            {
+              "id": "law-privacy",
+              "title": "Privacy: people's information"
+            },
+            {
+              "id": "law-access",
+              "title": "Accessibility: making it usable by everyone"
+            },
+            {
+              "id": "law-ethics",
+              "title": "Ethics: beyond what the law requires"
+            },
+            {
+              "id": "law-try",
+              "title": "Try it: a one-page compliance check"
+            },
+            {
+              "id": "law-sources",
+              "title": "Sources"
+            }
+          ]
+        },
+        {
+          "key": "the-plan",
+          "num": 14,
+          "label": "Module 14",
+          "name": "Module 14 · Build the plan",
+          "title": "Build the plan",
+          "url": "/learn/marketing-pro/the-plan/",
+          "testOut": false,
+          "video": null,
+          "achievements": [
+            {
+              "key": "wrote-the-90-day-plan",
+              "title": "Wrote the 90-day plan",
+              "how": "You wrote a two-page 90-day plan for one real business with a weakest step, monthly actions, a money and hours ceiling, your numbers, stop rules and a day-90 review in your calendar."
+            }
+          ],
+          "sections": [
+            {
+              "id": "plan-shape",
+              "title": "What a good 90-day plan looks like"
+            },
+            {
+              "id": "plan-start",
+              "title": "Days 1 to 7: look honestly, then choose"
+            },
+            {
+              "id": "plan-month-one",
+              "title": "Days 8 to 30: fix the home base"
+            },
+            {
+              "id": "plan-month-two",
+              "title": "Days 31 to 60: show up and stay in touch"
+            },
+            {
+              "id": "plan-month-three",
+              "title": "Days 61 to 90: test, learn and decide"
+            },
+            {
+              "id": "plan-money-time",
+              "title": "Money and time: set a ceiling"
+            },
+            {
+              "id": "plan-example",
+              "title": "A worked example: the made-up taco truck's plan"
+            },
+            {
+              "id": "plan-review",
+              "title": "Day 90: review and decide what comes next"
+            },
+            {
+              "id": "plan-try",
+              "title": "Try it: write the 90-day plan"
+            },
+            {
+              "id": "plan-sources",
+              "title": "Sources"
+            }
+          ]
+        }
+      ]
     }
   ],
   "agent": {

@@ -1,6 +1,6 @@
 // The fixture course (B) requiring claude-code-101 (A): the pair the
-// course-access and invite tests use. The real marketing courses are not in
-// learn/courses.json yet.
+// course-access and invite tests use. The real registry's own pair
+// (marketing-pro requiring marketing-basics) rides along unchanged.
 
 import assert from 'node:assert/strict';
 import { setup } from './fake-backend.mjs';

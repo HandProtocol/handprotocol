@@ -144,8 +144,14 @@ describe('the build and _learn-lessons.json', () => {
     // "<slug>" in a code span is a placeholder in the lesson, not markup.
     assert.doesNotMatch(read(LESSONS_FILE), /door-tag|prompt-card__|data-check|Copy<\/button>|<(p|div|span|section|label|input|button|a|li|ul|table|tr|td)[ >]/);
   });
-  test('stays compact (under 400 KB)', () => {
-    assert.ok(Buffer.byteLength(read(LESSONS_FILE)) < 400 * 1024);
+  // Every course's text rides in two functions (learn-api through
+  // _learn-shared.js, and learn-mcp) and is parsed on each cold start. The cap
+  // is a tripwire for bloat (markup leaking in, a course copied twice), far
+  // under Netlify's own function size limit. It was 400 KB until marketing-pro
+  // (15 chapters) joined: about 634 KB measured then, so 800 KB leaves room
+  // for one more short course before anyone has to look again.
+  test('stays compact (under 800 KB)', () => {
+    assert.ok(Buffer.byteLength(read(LESSONS_FILE)) < 800 * 1024);
   });
   test('lessonsData names the file when a fragment cannot be read', () => {
     const course = { key: 'x', title: 'X', short: 'X', status: 'draft', final: 'm', modules: [{ key: 'm', title: 'M', minutes: 1 }] };

@@ -412,12 +412,13 @@ const hasDoors = (course) => !!(course.doors && course.doors.length);
 
 // A course with requires: one short note above the open lesson. Reading
 // never locks; learn.js hides the note once the course is open to them.
-// gate: { title, home } of the required course, or null.
+// gate: { title, home } of the required course, or null. The bordered note
+// sits inside its own .container, so its padding never replaces the gutters.
 function accessNote(course, gate, indent = '    ') {
   if (!gate) return '';
-  return `${indent}<p class="access-note container container--doc" role="note" data-access-note="${esc(course.key)}">` +
+  return `${indent}<div class="container container--doc"><p class="access-note" role="note" data-access-note="${esc(course.key)}">` +
     `Anyone can read this course. Saved progress, the graded quiz and the certificate open when you finish ` +
-    `<a href="${esc(gate.home)}">${esc(gate.title)}</a> or have an invite.</p>\n`;
+    `<a href="${esc(gate.home)}">${esc(gate.title)}</a> or have an invite.</p></div>\n`;
 }
 
 // homeUrl: the course home (registry.courseHomeUrl).
