@@ -3,14 +3,19 @@
 
 # Vanity subdomain → live GoFundMe campaign. Host-scoped, kept first so it wins
 # before the path-only "/" rule below.
-https://gofundme.handprotocol.org/*  https://www.gofundme.com/f/help-hand-protocol-grow  301!
-http://gofundme.handprotocol.org/*   https://www.gofundme.com/f/help-hand-protocol-grow  301!
+https://gofundme.handprotocol.org/*  https://www.gofundme.com/f/handprotocol  301!
+http://gofundme.handprotocol.org/*   https://www.gofundme.com/f/handprotocol  301!
+
+# Vanity subdomain → the "Fund HAND Protocol" link page.
+https://fund.handprotocol.org/  /fund/index.html  200!
+http://fund.handprotocol.org/   /fund/index.html  200!
 
 /                       /foundation-campaign/index.html 200
 /campaign               /                          301
 /discovery              /discovery/                301
 /cafenenai              /cafenenai/                301
 /legacy                 /legacy/                   301
+/fund                   /fund/                     301
 # Three Hands Healing lives on its own domain; the old /threehandshealing/
 # path (renamed 2026-11-15) and the HAND-hosted copy both send people there.
 # The design gallery stays at /3handshealing/styles/.

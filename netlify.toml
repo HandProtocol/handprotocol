@@ -96,14 +96,27 @@
 # rules below (which would otherwise capture requests to this subdomain).
 [[redirects]]
   from = "https://gofundme.handprotocol.org/*"
-  to = "https://www.gofundme.com/f/help-hand-protocol-grow"
+  to = "https://www.gofundme.com/f/handprotocol"
   status = 301
   force = true
 
 [[redirects]]
   from = "http://gofundme.handprotocol.org/*"
-  to = "https://www.gofundme.com/f/help-hand-protocol-grow"
+  to = "https://www.gofundme.com/f/handprotocol"
   status = 301
+  force = true
+
+# Serve the "Fund HAND Protocol" link page at the root of its vanity subdomain.
+[[redirects]]
+  from = "https://fund.handprotocol.org/"
+  to = "/fund/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "http://fund.handprotocol.org/"
+  to = "/fund/index.html"
+  status = 200
   force = true
 
 # Serve Kitty Express at the root of its vanity subdomain.
@@ -136,6 +149,11 @@
 from = "/legacy"
 to = "/legacy/"
 status = 301
+
+[[redirects]]
+  from = "/fund"
+  to = "/fund/"
+  status = 301
 
 # Three Hands Healing lives on 3handshealing.com (old path renamed 2026-11-15; gallery stays at /3handshealing/styles/)
 [[redirects]]
