@@ -8,7 +8,7 @@ The HAND Protocol public surfaces are static HTML/CSS/JS, no build step. The sit
 - [x] Netlify connected, auto-deploy on `main` enabled
 - [x] Custom domain `handprotocol.org` pointed at Netlify
 - [x] OG / sitemap meta tags reference the canonical live domain `https://handprotocol.org`
-- [x] Email `hand@handprotocol.org` exists and forwards somewhere readable (verified 2026-12-07: MX → Resend inbound → `netlify/functions/resend-inbound-forward.js`, route set in `RESEND_FORWARD_ROUTES`)
+- [x] Email `hand@handprotocol.org` exists and forwards somewhere readable (verified 2026-12-07: MX → Resend inbound → `netlify/functions/resend-inbound-forward.js`, route set in `RESEND_FORWARD_ROUTES`). Since 2026-12-07 it is also a real mailbox in Kohsi Mail (read and send at mail.kohsi.net; see the Kohsi repo's `deploy/mail/README.md`, "handprotocol.org (hand@)")
 
 ## Option 1: Netlify (current, live)
 
@@ -106,6 +106,7 @@ After the site is live at your custom domain:
 - [ ] **Submit sitemap to Google Search Console**. Add `handprotocol.org` as a property, submit `https://handprotocol.org/sitemap.xml`.
 - [ ] **Set up analytics**: install [Plausible](https://plausible.io) or [Fathom](https://usefathom.com) (privacy-respecting, no cookie banner needed). Or self-host Plausible Community Edition.
 - [x] **Email forwarding**: `hand@handprotocol.org` reaches HAND's Gmail inbox through Resend inbound and the `resend-inbound-forward` function (route in the `RESEND_FORWARD_ROUTES` env var). Test mail delivered 2026-12-07.
+  The same route also forwards a copy to `hand-handprotocol@kohsi.net`, which Kohsi Mail delivers into the `hand@handprotocol.org` mailbox; mail sent from that mailbox goes out through HAND's Resend account (send-only key, handprotocol.org only). The MX stays on Resend for now: a move to `mail.kohsi.net` was tried and rolled back on 2026-12-07 because mail that server forwards straight to Gmail was spam-filed (details and next steps in the Kohsi mail README). Never route a forward to a `@handprotocol.org` address: it would loop.
 
 ## Updating the site
 
