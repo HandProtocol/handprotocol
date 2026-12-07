@@ -83,14 +83,15 @@ function parseRoutes(text) {
   return routes;
 }
 
-// The routed sources among the email's recipients, and the inboxes they forward to. The envelope recipients
-// (received_for) decide when Resend gives them: Kohsi Mail relays each copy here for one address only (arva@, mhhc@,
-// hand-copy@), and its To header may still name hand@, which must not add hand@'s targets a second time.
-// Without received_for the To and Cc headers are used, as before.
+// The routed sources among the email's recipients, and the inboxes they forward to. Resend's `to` holds the envelope
+// recipients (checked 2026-12-07: a copy Kohsi Mail relayed for hand-copy@ had to=[hand-copy@] while its To header said
+// hand@), so it decides when present. `received_for` is NOT the envelope: Resend reads it from every Received header's
+// "for <...>", so it also names hand@ on a relayed copy, and using it would send hand@'s copies twice.
+// Kohsi Mail relays one copy per Gmail-bound address (arva@, mhhc@, hand-copy@) here. Without `to`, received_for and cc.
 function routeFor(data, routes) {
   const list = (v) => (Array.isArray(v) ? v : []);
-  const envelope = list(data?.received_for);
-  const recipients = (envelope.length ? envelope : [...list(data?.to), ...list(data?.cc)]).map(normalizeAddress);
+  const envelope = list(data?.to);
+  const recipients = (envelope.length ? envelope : [...list(data?.received_for), ...list(data?.cc)]).map(normalizeAddress);
   const sources = [...new Set(recipients.filter((a) => routes.has(a)))];
   const targets = [...new Set(sources.flatMap((s) => routes.get(s)))];
   return { sources, targets };
@@ -167,8 +168,8 @@ exports.handler = async (event) => {
     return json(502, { error: 'Could not retrieve received email' });
   }
   const email = found.data || {};
-  // The final route: the envelope recipients from the received email (or the webhook), else the headers.
-  const { sources, targets } = routeFor({ received_for: Array.isArray(email.received_for) ? email.received_for : data.received_for, to: data.to, cc: data.cc }, routes);
+  // The final route: the envelope recipients of the received email (the webhook's when the email has none).
+  const { sources, targets } = routeFor({ to: Array.isArray(email.to) && email.to.length ? email.to : data.to, received_for: email.received_for ?? data.received_for, cc: email.cc ?? data.cc }, routes);
   if (!targets.length) return json(200, { status: 'not-routed' });
   const downloadUrl = email.raw?.download_url;
   if (!downloadUrl) return json(502, { error: 'Raw email is unavailable' });
