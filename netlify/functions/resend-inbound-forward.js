@@ -1,6 +1,8 @@
 // Forwards mail sent to chosen @handprotocol.org addresses to a real inbox.
 //
-// handprotocol.org receives mail through Resend (MX → Resend inbound). For each received email
+// handprotocol.org's main MX is Kohsi Mail (mail.kohsi.net, since 2026-12-07; hand@ is a mailbox there). Resend inbound is
+// the backup MX, and Kohsi Mail relays the Gmail-bound addresses (arva@, mhhc@, hand-copy@) here by name, because Gmail
+// spam-files mail it forwards itself (Kohsi repo, deploy/mail/README.md, "handprotocol.org (hand@)"). For each received email
 // Resend calls this function (webhook event `email.received`, signed with Svix). The function
 // forwards the mail only when one of its recipients is listed in RESEND_FORWARD_ROUTES. Every
 // other address is left alone: its mail stays in Resend's received list, as before.
