@@ -8,7 +8,7 @@ The HAND Protocol public surfaces are static HTML/CSS/JS, no build step. The sit
 - [x] Netlify connected, auto-deploy on `main` enabled
 - [x] Custom domain `handprotocol.org` pointed at Netlify
 - [x] OG / sitemap meta tags reference the canonical live domain `https://handprotocol.org`
-- [ ] Email `hand@handprotocol.org` exists and forwards somewhere readable
+- [x] Email `hand@handprotocol.org` exists and forwards somewhere readable (verified 2026-12-07: MX → Resend inbound → `netlify/functions/resend-inbound-forward.js`, route set in `RESEND_FORWARD_ROUTES`)
 
 ## Option 1: Netlify (current, live)
 
@@ -105,7 +105,7 @@ After the site is live at your custom domain:
   ```
 - [ ] **Submit sitemap to Google Search Console**. Add `handprotocol.org` as a property, submit `https://handprotocol.org/sitemap.xml`.
 - [ ] **Set up analytics**: install [Plausible](https://plausible.io) or [Fathom](https://usefathom.com) (privacy-respecting, no cookie banner needed). Or self-host Plausible Community Edition.
-- [ ] **Email forwarding**: ensure `hand@handprotocol.org` reaches a real inbox. Use ImprovMX, ForwardEmail, or your registrar's free email forwarding.
+- [x] **Email forwarding**: `hand@handprotocol.org` reaches HAND's Gmail inbox through Resend inbound and the `resend-inbound-forward` function (route in the `RESEND_FORWARD_ROUTES` env var). Test mail delivered 2026-12-07.
 
 ## Updating the site
 
