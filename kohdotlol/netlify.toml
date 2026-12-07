@@ -32,3 +32,6 @@
   to = "https://pump.fun/coin/ELehFFYywLvfxCNVgxesCecYPtk4KcM2RYpor6H3AasN"
   status = 301
   force = true
+# Prototype: the work cube on the booking page shows on deploy previews only.
+[context.deploy-preview.environment]
+  VITE_WORK_CUBE = "1"
