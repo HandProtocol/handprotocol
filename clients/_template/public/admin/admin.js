@@ -41,6 +41,15 @@
     return data;
   }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  // A load that failed is never shown as empty or as a zero: a problem notice
+  // in place of the list, saying what did not load, that nothing is lost, and
+  // a Try again button (retry is the loader).
+  function loadFail(what, retry) {
+    return h('div', { class: 'notice notice--bad', role: 'alert' }, [
+      h('p', { text: what + ' did not load. Nothing is lost: the site could not be reached just now.' }),
+      h('button', { class: 'btn btn--primary btn--sm', type: 'button', text: 'Try again', onclick: function (e) { e.target.disabled = true; e.target.textContent = 'Trying…'; retry(); } }),
+    ]);
+  }
   // ---------------------------------------------------------------- brand --
   // The page arrives server-rendered with the site's name, logo and theme
   // (lib/admin-page.mjs); this only scopes the local draft key per site.
@@ -85,7 +94,7 @@
   function show(r, opts) {
     closeMenu();
     var name = r.name;
-    state.route = name;
+    state.route = name; state.sec = r.sec;
     $$('.main > .panel').forEach(function (p) { p.hidden = p.id !== 'panel-' + name; });
     // the exact place lights up (Hours and days off = #content/calendar); failing that, its panel (Edit)
     var here = routeOf(r), exact = $$('[data-go]').some(function (b) { return b.getAttribute('data-go') === here && b.closest('.menu,.dock'); });
@@ -97,6 +106,7 @@
     var sec = name === 'content' && r.sec ? state.schema.filter(function (x) { return x.key === r.sec; })[0] : null;
     $('#viewtitle').textContent = sec ? sec.label : (TITLES[name] || '');
     document.title = (sec ? sec.label : (TITLES[name] || 'Editor')) + ' · ' + ((state.site && state.site.name) || $('[data-site-name]').textContent);
+    updateSavebar();
     if (name === 'content') focusSection(r.sec);
     if (name === 'editors') loadEditors();
     if (name === 'account') renderAccount();
@@ -196,7 +206,7 @@
     btn.disabled = true; loginMsg('', 'Sending…');
     try {
       var r = await api('POST', '/api/auth/request', { email: f.email.value.trim() });
-      loginMsg('ok', r.sent === false ? 'Email isn’t set up on this site yet — ask HAND to add the link from the logs.' : 'Check your inbox for a sign-in link. It works once and expires in 20 minutes.');
+      loginMsg('ok', r.sent === false ? 'Email is not set up on this site yet. Ask HAND to send you a sign-in link.' : 'Check your inbox for a sign-in link. It works once and expires in 20 minutes.');
     } catch (err) { loginMsg('bad', err.message); }
     btn.disabled = false;
   });
@@ -299,9 +309,9 @@
     state.schema = data.schema; state.published = data.content; state.media = data.media;
     var draft = null;
     try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (_) {}
-    if (draft && draft.base === JSON.stringify(data.content)) { state.content = draft.content; state.dirty = true; }
-    else { state.content = clone(data.content); state.dirty = false; localStorage.removeItem(DRAFT_KEY); }
-    renderContent(); renderMedia(); renderSetup(); updateSavebar();
+    if (draft && draft.base === JSON.stringify(data.content)) state.content = draft.content;
+    else { state.content = clone(data.content); localStorage.removeItem(DRAFT_KEY); }
+    renderContent(); renderMedia(); renderSetup(); markDirty();
   }
 
   // ------------------------------------------------------------- setup ----
@@ -472,15 +482,75 @@
     if (use) { use.disabled = true; useLook(use.getAttribute('data-look-use')).then(function () { use.disabled = false; }); }
   });
 
+  // Hours and days off (the booking calendar section) is a setting, not copy:
+  // it saves on its own through PATCH /api/admin/content (publish just those
+  // fields, the rest of the draft untouched) with a quiet tick, never Publish.
+  var INSTANT = ['calendar'];
+  function withoutInstant(doc) { var o = clone(doc || {}); INSTANT.forEach(function (k) { delete o[k]; }); return o; }
   function markDirty() {
-    state.dirty = JSON.stringify(state.content) !== JSON.stringify(state.published);
+    var any = JSON.stringify(state.content) !== JSON.stringify(state.published);
+    state.dirty = any && JSON.stringify(withoutInstant(state.content)) !== JSON.stringify(withoutInstant(state.published));
     try {
-      if (state.dirty) localStorage.setItem(DRAFT_KEY, JSON.stringify({ base: JSON.stringify(state.published), content: state.content }));
+      if (any) localStorage.setItem(DRAFT_KEY, JSON.stringify({ base: JSON.stringify(state.published), content: state.content }));
       else localStorage.removeItem(DRAFT_KEY);
     } catch (_) {}
     updateSavebar();
+    if (any) queueInstant();
   }
-  function updateSavebar() { $('#savebar').hidden = !state.dirty; }
+  var instant = { timer: null, busy: false, sent: {} };
+  function instantChanges() {
+    var set = {}, n = 0;
+    INSTANT.forEach(function (s) {
+      var c = state.content && state.content[s], p = (state.published && state.published[s]) || {};
+      if (!c) return;
+      Object.keys(c).forEach(function (f) {
+        var v = JSON.stringify(c[f]), path = s + '.' + f;
+        // the server tidied what was sent (an empty row, spaces): wait for the next real change
+        if (v !== JSON.stringify(p[f]) && instant.sent[path] !== v) { set[path] = c[f]; n++; }
+      });
+    });
+    return n ? set : null;
+  }
+  function instantTick(kind, msg) {
+    INSTANT.forEach(function (s) {
+      var el = $('#instant-' + s); if (!el) return;
+      el.className = 'instant' + (kind ? ' is-' + kind : '');
+      el.textContent = kind === 'saving' ? 'Saving…' : kind === 'saved' ? '✓ Saved. Live on your site.' : kind === 'bad' ? 'Not saved: ' + msg + ' ' : 'Saves on its own. No Publish needed.';
+      if (kind === 'bad') el.appendChild(h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: 'Try again', onclick: function () { instant.sent = {}; queueInstant(0); } }));
+    });
+  }
+  function queueInstant(wait) {
+    if (!instantChanges()) return;
+    clearTimeout(instant.timer);
+    instantTick('saving');
+    instant.timer = setTimeout(saveInstant, wait === undefined ? 700 : wait);
+  }
+  async function saveInstant() {
+    if (instant.busy) { instant.timer = setTimeout(saveInstant, 300); return; }
+    var set = instantChanges(); if (!set) { instantTick('saved'); return; }
+    instant.busy = true;
+    try {
+      var r = await api('PATCH', '/api/admin/content', { set: set });
+      state.published = r.content;
+      Object.keys(set).forEach(function (path) { instant.sent[path] = JSON.stringify(set[path]); });
+      instant.busy = false;
+      markDirty(); renderSetup();
+      if (!instantChanges()) instantTick('saved');
+    } catch (err) { instant.busy = false; instantTick('bad', err.message); }
+  }
+  // The bar lives only where edits wait for Publish: Words and info. Every
+  // other place saves on tap, so the bar would have nothing to do with it.
+  function draftChanges() {
+    var n = 0, a = state.content || {}, b = state.published || {};
+    Object.keys(a).forEach(function (s) { var x = a[s] || {}, y = b[s] || {}; Object.keys(x).forEach(function (f) { if (JSON.stringify(x[f]) !== JSON.stringify(y[f])) n++; }); });
+    return n;
+  }
+  function updateSavebar() {
+    var on = state.dirty && state.route === 'content' && INSTANT.indexOf(state.sec) < 0;
+    $('#savebar').hidden = !on;
+    d.body.classList.toggle('has-savebar', on);
+    if (on) { var n = draftChanges(); $('#savemsg').textContent = n > 1 ? n + ' changes not on your site yet' : '1 change not on your site yet'; }
+  }
 
   function fieldEl(field, value, onChange, opts) {
     var wrap = h('label', { class: 'field' + (opts && opts.wide ? ' field--wide' : '') });
@@ -520,8 +590,13 @@
       wrap.appendChild(input);
     }
     if (field.help) wrap.appendChild(h('span', { class: 'help', text: field.help }));
+    if (field.go) wrap.appendChild(goBtn(field.go));
     return wrap;
   }
+
+  // Help that names another place carries the button that goes there
+  // (schema: go: { to: 'media', label: 'Open Photos' }).
+  function goBtn(g) { return h('button', { class: 'btn btn--ghost btn--sm help__go', type: 'button', 'data-go': g.to, text: g.label }); }
 
   function listEl(field, sectionKey) {
     var box = h('div', { class: 'listfield' });
@@ -538,6 +613,7 @@
       ]);
       box.appendChild(head);
       if (field.help) box.appendChild(h('p', { class: 'help muted tiny', text: field.help }));
+      if (field.go) box.appendChild(goBtn(field.go));
       rows.forEach(function (row, i) {
         var fields = h('div', { class: 'item__fields' });
         field.item.forEach(function (f) {
@@ -561,7 +637,8 @@
     state.schema.forEach(function (section) {
       if (section.hidden) return; // engine-owned sections (the Setup checklist) have their own tab
       var sec = h('section', { class: 'sec', id: 'sec-' + section.key });
-      sec.appendChild(h('div', { class: 'sec__head' }, [h('h2', { text: section.label }), section.help ? h('p', { text: section.help }) : null]));
+      sec.appendChild(h('div', { class: 'sec__head' }, [h('h2', { text: section.label }), section.help ? h('p', { text: section.help }) : null, section.go ? goBtn(section.go) : null,
+        INSTANT.indexOf(section.key) >= 0 ? h('p', { class: 'instant', id: 'instant-' + section.key, role: 'status', 'aria-live': 'polite', text: 'Saves on its own. No Publish needed.' }) : null]));
       var grid = h('div', { class: 'grid2' });
       section.fields.forEach(function (field) {
         if (field.type === 'list') { sec.appendChild(grid); grid = h('div', { class: 'grid2' }); sec.appendChild(listEl(field, section.key)); return; }
@@ -622,7 +699,7 @@
     $('#removeplaceholders').hidden = !hasPh;
     var dl = h('datalist', { id: 'cats' }, categories().map(function (c) { return h('option', { value: c }); }));
     grid.appendChild(dl);
-    if (!state.media.length) { grid.appendChild(h('p', { class: 'empty', text: 'No images yet. Add photos to start your gallery.' })); return; }
+    if (!state.media.length) { grid.appendChild(h('div', { class: 'empty' }, [h('p', { text: 'No photos yet. Add some and they fill your gallery.' }), h('label', { class: 'btn btn--primary btn--sm', for: 'fileinput', text: 'Add photos' })])); return; }
     state.media.forEach(function (m, i) { grid.appendChild(mediaCard(m, i)); });
   }
 
@@ -785,7 +862,17 @@
     var box = $('#homecards'); if (!box) return;
     box.innerHTML = '';
     var bk = state.bookings;
-    if ($('#panel-bookings')) {
+    if ($('#panel-bookings') && state.bookingsFailed) {
+      box.appendChild(homeCard('hcard--bad', [
+        h('p', { class: 'hcard__k', text: 'Bookings' }),
+        h('p', { class: 'hcard__big', text: 'Your requests did not load' }),
+        h('p', { class: 'hcard__line', text: 'This is not an empty inbox. Nothing is lost: the site could not be reached just now.' }),
+        h('div', { class: 'row' }, [
+          h('button', { class: 'btn btn--primary btn--sm', type: 'button', text: 'Try again', onclick: function (e) { e.target.disabled = true; e.target.textContent = 'Trying…'; loadBookingSummary(); } }),
+          h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'data-go': 'bookings', text: 'Open bookings' }),
+        ]),
+      ]));
+    } else if ($('#panel-bookings')) {
       var waiting = bk && bk.requested ? bk.requested : 0;
       var next = bk && bk.next ? bk.next : null, tz = bk && bk.tz ? bk.tz : undefined;
       var nextLine = null;
@@ -817,7 +904,13 @@
     }
     if ($('#panel-payments')) {
       var pay = state.payments, on = pay && pay.connected && !pay.unreadable;
-      box.appendChild(homeCard(on ? '' : 'hcard--todo', [
+      if (!pay && state.paymentsFailed) box.appendChild(homeCard('hcard--bad', [
+        h('p', { class: 'hcard__k', text: 'Payments' }),
+        h('p', { class: 'hcard__big', text: 'Could not check Stripe' }),
+        h('p', { class: 'hcard__line', text: 'Nothing is lost: the site could not be reached just now.' }),
+        h('div', { class: 'row' }, [h('button', { class: 'btn btn--primary btn--sm', type: 'button', text: 'Try again', onclick: function (e) { e.target.disabled = true; e.target.textContent = 'Trying…'; loadPayments(); } })]),
+      ]));
+      else box.appendChild(homeCard(on ? '' : 'hcard--todo', [
         h('p', { class: 'hcard__k', text: 'Payments' }),
         h('p', { class: 'hcard__big' }, [on ? h('b', { class: 'ok', text: '✓ ' }) : null, !pay ? 'Checking Stripe…' : on ? 'Stripe is connected' + (pay.mode === 'test' ? ' (test mode)' : '') : 'Stripe is not connected']),
         h('p', { class: 'hcard__line muted', text: !pay ? '' : on ? (pay.account_name ? pay.account_name + ' · ' : '') + (pay.charges_enabled === false ? 'Stripe is still checking your account.' : 'Customers can pay ' + pay.purpose + '.') : 'Connect it and customers can pay ' + (pay.purpose || 'you') + ' online. About five minutes.' }),
@@ -831,7 +924,7 @@
       h('p', { class: 'hcard__line muted', text: (state.media.length ? state.media.length + ' photos' : 'No photos yet') + (look ? ' · Look: ' + look.label : '') + (state.dirty ? ' · You have unpublished changes' : '') }),
       h('div', { class: 'row' }, [
         h('a', { class: 'btn btn--ghost btn--sm', href: '/', target: '_blank', rel: 'noopener', text: 'View site ↗' }),
-        h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'data-go': 'content', text: 'Edit words' }),
+        h('button', { class: 'btn btn--sm ' + (state.dirty ? 'btn--primary' : 'btn--ghost'), type: 'button', 'data-go': 'content', text: state.dirty ? 'Review and publish' : 'Edit words' }),
         LOOKS.length ? h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'data-go': 'look', text: 'Change the look' }) : null,
       ]),
     ]));
@@ -843,8 +936,8 @@
   // and never comes back.
   async function loadPayments(opts) {
     if (!$('#panel-payments')) return;
-    try { state.payments = await api('GET', '/api/admin/payments'); }
-    catch (err) { if (!(opts && opts.quiet)) toast(err.message, 'bad'); state.payments = state.payments || null; }
+    try { state.payments = await api('GET', '/api/admin/payments'); state.paymentsFailed = false; }
+    catch (err) { state.payments = state.payments || null; state.paymentsFailed = !state.payments; }
     renderPayments();
   }
   function payDate(iso) { try { return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }); } catch (_) { return iso; } }
@@ -852,11 +945,11 @@
     var p = state.payments, box = $('#paystatus'), form = $('#payconnect');
     if (!box) return;
     var on = p && p.connected && !p.unreadable;
-    setBadge('paycount', p && !on ? '!' : '');
+    setBadge('paycount', (p && !on) || (!p && state.paymentsFailed) ? '!' : '');
     renderSetup();
     if (state.route === 'home') renderHome();
     box.innerHTML = '';
-    if (!p) { box.appendChild(h('p', { class: 'muted', text: 'Could not reach the site. Pull to refresh in a moment.' })); return; }
+    if (!p) { box.appendChild(state.paymentsFailed ? loadFail('Your Stripe status', loadPayments) : h('p', { class: 'muted', text: 'Checking Stripe…' })); return; }
     if (on) {
       var chips = h('div', { class: 'bk__chips' }, [
         h('span', { class: 'bk__chip ' + (p.mode === 'live' ? 'bk__chip--ok' : 'bk__chip--warn'), text: p.mode === 'live' ? 'Live: real money' : 'Test mode: pretend money' }),
@@ -929,7 +1022,7 @@
           } }) : h('span', { class: 'tiny muted', text: 'you' }),
         ]));
       });
-    } catch (err) { toast(err.message, 'bad'); }
+    } catch (err) { ul.innerHTML = ''; ul.appendChild(h('li', { class: 'list__fail' }, [loadFail('The list of editors', loadEditors)])); }
   }
   $('#editorform').addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -942,7 +1035,7 @@
     var ul = $('#historylist'); ul.innerHTML = '';
     try {
       var r = await api('GET', '/api/admin/revisions');
-      if (!r.revisions.length) { ul.appendChild(h('li', { class: 'empty', text: 'Nothing published yet.' })); return; }
+      if (!r.revisions.length) { ul.appendChild(h('li', { class: 'empty' }, [h('p', { text: 'Nothing published yet. Each time you publish, a copy lands here.' }), h('button', { class: 'btn btn--primary btn--sm', type: 'button', 'data-go': 'content', text: 'Edit your words' })])); return; }
       r.revisions.forEach(function (rev, i) {
         ul.appendChild(h('li', {}, [
           h('div', { class: 'grow' }, [h('strong', { text: fmtDate(rev.created_at) + (i === 0 ? ' · current' : '') }), h('small', { text: rev.editor && rev.editor.email ? 'by ' + rev.editor.email : '' })]),
@@ -953,7 +1046,7 @@
           } }) : null,
         ]));
       });
-    } catch (err) { toast(err.message, 'bad'); }
+    } catch (err) { ul.innerHTML = ''; ul.appendChild(h('li', { class: 'list__fail' }, [loadFail('Your publish history', loadHistory)])); }
   }
 
 
@@ -965,8 +1058,8 @@
   var bkPanel = $('#panel-bookings');
   async function loadBookingSummary() {
     if (!bkPanel) return;
-    try { state.bookings = await api('GET', '/api/admin/bookings/summary'); } catch (_) { state.bookings = null; }
-    setBadge('bookingcount', state.bookings && state.bookings.requested);
+    try { state.bookings = await api('GET', '/api/admin/bookings/summary'); state.bookingsFailed = false; } catch (_) { state.bookings = null; state.bookingsFailed = true; }
+    setBadge('bookingcount', state.bookingsFailed ? '!' : state.bookings && state.bookings.requested);
     if (state.route === 'home') renderHome();
   }
   function bkTz() { return (BK.data && BK.data.tz) || undefined; }
@@ -982,7 +1075,9 @@
   }
   async function loadBookings() {
     if (!bkPanel) return;
-    try { BK.data = await api('GET', '/api/admin/bookings'); } catch (err) { toast(err.message, 'bad'); return; }
+    try { BK.data = await api('GET', '/api/admin/bookings'); } catch (err) { BK.data = null; bkFailed(true); return; }
+    bkFailed(false);
+    if (state.bookingsFailed) loadBookingSummary();
     state.bookings = Object.assign({}, state.bookings || {}, { requested: BK.data.requested.length });
     setBadge('bookingcount', BK.data.requested.length);
     renderBookings();
@@ -991,12 +1086,22 @@
     if (state.bookingFlash) { var card = $('.bk[data-id="' + state.bookingFlash + '"]', bkPanel); state.bookingFlash = ''; if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); flash(card); } }
     loadFeedLink();
   }
+  // A failed load hides the day strip and the four lists (an empty list would
+  // read as "no requests") and shows one problem notice with Try again.
+  function bkFailed(on) {
+    var strip = $('#bkstrip'), box = $('#bkfail');
+    if (!box && on) { box = h('div', { id: 'bkfail' }); strip.parentNode.insertBefore(box, strip); }
+    if (box) { box.hidden = !on; box.innerHTML = ''; if (on) box.appendChild(loadFail('Your bookings', loadBookings)); }
+    strip.hidden = on;
+    ['#bkrequested', '#bkconfirmed', '#bkpast', '#bkclosed'].forEach(function (s) { $(s).hidden = on; });
+    if (on) setBadge('bookingcount', '!');
+  }
   // Who the request mails go to (the server's resolved list), so a wrong inbox shows at a glance.
   function bkNotify(list, deposit) {
     var p = $('#bknotify'); if (!p || !Array.isArray(list)) return;
     p.hidden = false;
     p.className = 'muted bk-notify' + (list.length ? '' : ' is-bad');
-    p.textContent = list.length ? 'Requests are emailed to: ' + list.join(', ') : 'Requests are emailed to nobody yet. Ask HAND to set the booking email for this site.';
+    p.textContent = list.length ? 'Requests are emailed to: ' + list.join(', ') : 'Booking requests are not emailed to anyone yet. Ask HAND to set the email they go to.';
     // the deposit: what is asked on confirm, and whether Stripe is wired yet
     if (deposit) p.textContent += ' · Deposit on confirm: ' + bkMoney(deposit.amount, deposit.currency) + (deposit.enabled ? ' through Stripe, held ' + deposit.holdHours + ' h.' : '. Stripe is not connected yet, so nobody is asked for it until it is. ');
     if (deposit && !deposit.enabled && $('#panel-payments')) p.appendChild(h('button', { class: 'btn btn--primary btn--sm bk-notify__btn', type: 'button', 'data-go': 'payments', text: 'Connect Stripe' }));
@@ -1028,18 +1133,18 @@
     }
     var range = d.range.filter(function (b) { return !BK.day || bkDate(b.starts_at) === BK.day; });
     var requested = d.requested.filter(function (b) { return !BK.day || bkDate(b.starts_at) === BK.day; });
-    fillList('#bkrequested', requested, 'No requests waiting.' + (BK.day ? ' (filtered to one day)' : ''), false);
+    fillList('#bkrequested', requested, 'No requests waiting.' + (BK.day ? ' (filtered to one day)' : ' Customers ask for a time on your site.'), false, BK.day ? null : h('a', { class: 'btn btn--ghost btn--sm', href: '/#book', target: '_blank', rel: 'noopener', text: 'Open your booking page ↗' }));
     var confirmed = range.filter(function (b) { return b.status === 'confirmed' && b.ends_at >= new Date(Date.now() - 6 * 3600 * 1000).toISOString(); }).sort(function (a, b) { return a.starts_at < b.starts_at ? -1 : 1; });
-    fillList('#bkconfirmed', confirmed, 'Nothing confirmed yet.', true);
+    fillList('#bkconfirmed', confirmed, 'Nothing confirmed yet.', true, h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: '+ Add a booking', onclick: function () { var f = $('#bkadd'); if (f.hidden) $('#bkaddbtn').click(); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }));
     var past = range.filter(function (b) { return b.status === 'completed' || b.status === 'no_show' || (b.status === 'confirmed' && b.ends_at < new Date(Date.now() - 6 * 3600 * 1000).toISOString()); }).sort(function (a, b) { return a.starts_at > b.starts_at ? -1 : 1; });
     fillList('#bkpast', past, 'Nothing yet.', true);
     var closed = range.filter(function (b) { return b.status === 'declined' || b.status === 'cancelled'; }).sort(function (a, b) { return a.updated_at > b.updated_at ? -1 : 1; });
     fillList('#bkclosed', closed, 'Nothing here.', false);
   }
-  function fillList(sel, list, empty, byDay) {
+  function fillList(sel, list, empty, byDay, action) {
     var box = $(sel), out = $('[data-list]', box); out.innerHTML = '';
     $('[data-count]', box).textContent = list.length ? String(list.length) : '';
-    if (!list.length) { out.appendChild(h('p', { class: 'bk__empty', text: empty })); return; }
+    if (!list.length) { out.appendChild(h('div', { class: 'bk__empty' }, [h('p', { text: empty }), action || null])); return; }
     var day = '';
     list.forEach(function (b) {
       if (byDay) { var dd = bkDate(b.starts_at); if (dd !== day) { day = dd; out.appendChild(h('p', { class: 'bk-day-h', text: (dd === BK.data.today ? 'Today · ' : '') + bkDay(b.starts_at, true) })); } }
@@ -1158,7 +1263,7 @@
     if (d.intake && d.intake.length) {
       var grid = h('div', { class: 'grid2' });
       d.intake.forEach(function (f) {
-        var input = f.type === 'select' ? h('select', { name: f.key }, [h('option', { value: '', text: '—' })].concat((f.options || []).map(function (o) { return h('option', { value: o.value, text: o.label }); }))) : f.type === 'textarea' ? h('textarea', { name: f.key }) : h('input', { type: 'text', name: f.key });
+        var input = f.type === 'select' ? h('select', { name: f.key }, [h('option', { value: '', text: 'Pick one' })].concat((f.options || []).map(function (o) { return h('option', { value: o.value, text: o.label }); }))) : f.type === 'textarea' ? h('textarea', { name: f.key }) : h('input', { type: 'text', name: f.key });
         grid.appendChild(h('label', { class: 'field' }, [h('span', { text: f.label }), input]));
       });
       box.appendChild(grid);
@@ -1192,5 +1297,11 @@
     });
   }
 
-  boot().catch(function (err) { console.error(err); showLogin(); });
+  boot().catch(function (err) {
+    console.error(err); showLogin();
+    if (err && err.message === 'Signed out') return;
+    // signed in, but the site did not load: say so, never a blank sign-in card
+    var msg = $('#loginmsg'); msg.className = 'login__msg bad'; msg.textContent = 'Your site did not load. Nothing is lost: the site could not be reached just now. ';
+    msg.appendChild(h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: 'Try again', onclick: function () { location.reload(); } }));
+  });
 })();

@@ -26,12 +26,13 @@ export const SECTIONS = [
   {
     key: 'hero',
     label: 'Hero',
-    help: 'The first screen. The featured image from Media sits behind it.',
+    help: 'The first screen. Your featured photo sits behind it; pick it in Photos.',
+    go: { to: 'media', label: 'Open Photos' },
     fields: [
       { key: 'eyebrow', type: 'text', label: 'Eyebrow (small line above the headline)', max: 60 },
       { key: 'headline', type: 'text', label: 'Headline', max: 70 },
       { key: 'subhead', type: 'textarea', label: 'Subhead', max: 240 },
-      { key: 'cta_primary', type: 'text', label: 'Primary button', max: 30, help: 'Opens your booking link, or calls your phone, or emails you — whichever you have filled in under Contact.' },
+      { key: 'cta_primary', type: 'text', label: 'Primary button', max: 30, help: 'Opens your booking link, or calls your phone, or emails you: whichever you have filled in under Contact & booking.', go: { to: 'content/contact', label: 'Open Contact & booking' } },
       { key: 'cta_secondary', type: 'text', label: 'Secondary button (scrolls to the work)', max: 30 },
     ],
   },
@@ -57,7 +58,8 @@ export const SECTIONS = [
   {
     key: 'work',
     label: 'Work (gallery)',
-    help: 'Images themselves are managed in the Media tab.',
+    help: 'The photos themselves are added, ordered and captioned in Photos.',
+    go: { to: 'media', label: 'Open Photos' },
     fields: [
       { key: 'heading', type: 'text', label: 'Heading', max: 60 },
       { key: 'subhead', type: 'text', label: 'Subhead', max: 140 },
@@ -140,7 +142,8 @@ export const SECTIONS = [
   {
     key: 'seo',
     label: 'Search & sharing',
-    help: 'What Google and link previews show. The featured image is used for previews.',
+    help: 'What Google and link previews show. Your featured photo (set in Photos) is the preview picture.',
+    go: { to: 'media', label: 'Open Photos' },
     fields: [
       { key: 'title', type: 'text', label: 'Page title', max: 70 },
       { key: 'description', type: 'textarea', label: 'Description', max: 160 },
@@ -218,7 +221,7 @@ export const DEFAULT_CONTENT = {
     instagram: '',
   },
   seo: {
-    title: 'Studio Name — Local Studio',
+    title: 'Studio Name · Local Studio',
     description: 'A one-line description for search results and link previews.',
   },
   footer: {
