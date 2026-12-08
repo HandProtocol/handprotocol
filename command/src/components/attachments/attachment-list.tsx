@@ -24,7 +24,7 @@ export function AttachmentList({
           <Paperclip className="h-3 w-3" aria-hidden />
           ATTACHMENTS
         </p>
-        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+        <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
           {attachments.length}{" "}
           {attachments.length === 1 ? "FILE" : "FILES"}
         </span>

@@ -122,7 +122,7 @@ export default async function GrantDetailPage({
           <FitScoreChip score={grant.fit_score} />
           <DeadlineChip deadline={grant.deadline} />
           {grant.reciprocate_group && (
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] border border-[rgba(245,239,225,0.1)] rounded px-1.5 py-0.5">
+            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)] border border-[rgba(245,239,225,0.1)] rounded px-1.5 py-0.5">
               GROUP · {grant.reciprocate_group}
             </span>
           )}
@@ -131,7 +131,7 @@ export default async function GrantDetailPage({
               href={grant.program_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)] hover:underline"
+              className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--amber-soft)] hover:underline"
             >
               <ExternalLink className="h-2.5 w-2.5" />
               PROGRAM URL
@@ -161,14 +161,14 @@ export default async function GrantDetailPage({
 
           <aside className="panel p-4 space-y-2">
             <p className="eyebrow">FILE · CANONICAL</p>
-            <code className="block font-mono text-[11px] text-[var(--ink-dim)] break-all">
+            <code className="block font-mono text-xs text-[var(--ink-dim)] break-all">
               funding/grants/{slug}.md
             </code>
-            <p className="text-[10px] text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+            <p className="text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
               CHECKSUM · {file.checksum.slice(0, 12)}
             </p>
             {supaRow?.last_synced_at && (
-              <p className="text-[10px] text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+              <p className="text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
                 LAST SYNCED · {new Date(supaRow.last_synced_at).toLocaleString()}
               </p>
             )}

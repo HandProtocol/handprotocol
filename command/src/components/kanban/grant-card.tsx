@@ -87,14 +87,14 @@ export function GrantCard({
         <DeadlineChip deadline={grant.deadline} />
         {daysSinceDiscovery != null && daysSinceDiscovery >= 0 && (
           <span
-            className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]"
+            className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]"
             title={`Discovered ${grant.discovered_on}`}
           >
             DISC · {daysSinceDiscovery}d
           </span>
         )}
         {grant.reciprocate_group && (
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+          <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
             · {grant.reciprocate_group}
           </span>
         )}

@@ -5,6 +5,8 @@ import {
   BOILERPLATE_CATEGORIES,
   CATEGORY_LABELS,
 } from "@/lib/boilerplate/types";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /*
   Boilerplate library, list view. PRD section 7.2 A2.
@@ -49,7 +51,7 @@ export default async function BoilerplatePage({
         </div>
         <Link
           href="/boilerplate/new"
-          className="inline-flex items-center gap-2 self-start rounded-md border border-[rgba(217,119,6,0.4)] bg-[rgba(217,119,6,0.08)] px-3 py-1.5 text-sm text-[var(--amber-soft)] hover:bg-[rgba(217,119,6,0.16)] transition-colors"
+          className={cn(buttonVariants({ variant: "secondary", size: "md" }), "self-start")}
         >
           <Plus className="h-4 w-4" /> New snippet
         </Link>
@@ -62,7 +64,7 @@ export default async function BoilerplatePage({
       >
         <div className="relative flex-1">
           <Search
-            className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-faint)]"
+            className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-dim)]"
             aria-hidden
           />
           <input
@@ -97,7 +99,7 @@ export default async function BoilerplatePage({
         </label>
         <button
           type="submit"
-          className="rounded-md border border-[rgba(245,239,225,0.15)] px-3 py-1.5 text-xs font-mono uppercase tracking-[0.18em] text-[var(--ink)] hover:bg-[rgba(245,239,225,0.04)]"
+          className="rounded-md border border-[rgba(245,239,225,0.15)] px-3 py-1.5 text-xs font-mono uppercase tracking-[0.08em] text-[var(--ink)] hover:bg-[rgba(245,239,225,0.04)]"
         >
           Filter
         </button>
@@ -119,7 +121,7 @@ export default async function BoilerplatePage({
         <div className="panel overflow-hidden">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[rgba(245,239,225,0.06)] text-left font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <tr className="border-b border-[rgba(245,239,225,0.06)] text-left font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 <th className="px-4 py-3">Title</th>
                 <th className="px-4 py-3 hidden md:table-cell">Category</th>
                 <th className="px-4 py-3 hidden md:table-cell">Words</th>
@@ -140,7 +142,7 @@ export default async function BoilerplatePage({
                     >
                       {s.title}
                       {!s.active && (
-                        <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                        <span className="ml-2 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                           INACTIVE
                         </span>
                       )}
@@ -150,7 +152,7 @@ export default async function BoilerplatePage({
                     </p>
                   </td>
                   <td className="px-4 py-3 hidden md:table-cell">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)]">
+                    <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--amber-soft)]">
                       {CATEGORY_LABELS[s.category] ?? s.category}
                     </span>
                   </td>
@@ -160,7 +162,7 @@ export default async function BoilerplatePage({
                   <td className="px-4 py-3 hidden md:table-cell font-mono text-xs text-[var(--ink-dim)]">
                     v{s.version}
                   </td>
-                  <td className="px-4 py-3 hidden md:table-cell font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                  <td className="px-4 py-3 hidden md:table-cell font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                     {new Date(s.updated_at).toLocaleDateString()}
                   </td>
                 </tr>
@@ -170,7 +172,7 @@ export default async function BoilerplatePage({
         </div>
       )}
 
-      <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--ink-faint)]">
+      <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
         {snippets.length} snippet{snippets.length === 1 ? "" : "s"} ·
         canonical in supabase, mirrored to git
       </p>

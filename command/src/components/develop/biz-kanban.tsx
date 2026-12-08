@@ -89,11 +89,11 @@ export function BizKanban({
         <span>
           PIPELINE · <span className="amber">{leads.length}</span> LEADS
         </span>
-        <span aria-hidden className="text-[var(--ink-faint)]">·</span>
+        <span aria-hidden className="text-[var(--ink-dim)]">·</span>
         <span>DRAG · TO · TRANSITION</span>
         {pending && (
           <>
-            <span aria-hidden className="text-[var(--ink-faint)]">·</span>
+            <span aria-hidden className="text-[var(--ink-dim)]">·</span>
             <span className="amber">SYNCING</span>
           </>
         )}
@@ -141,7 +141,7 @@ export function BizKanban({
 
               <div className="flex-1 space-y-2 overflow-y-auto p-2">
                 {col.leads.length === 0 && (
-                  <p className="px-3 py-8 text-center text-xs text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+                  <p className="px-3 py-8 text-center text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
                     {isOver ? "DROP HERE" : "EMPTY"}
                   </p>
                 )}

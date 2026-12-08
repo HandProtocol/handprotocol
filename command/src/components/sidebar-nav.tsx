@@ -56,7 +56,7 @@ export function SidebarNav({
           <span className="text-sm font-medium tracking-tight">
             HAND Command
           </span>
-          <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+          <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
             Internal operating desk
           </span>
         </div>
@@ -64,8 +64,8 @@ export function SidebarNav({
 
       {/* Role indicator */}
       <div className="px-5 pt-4 pb-2">
-        <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.08)] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[var(--amber)]" />
+        <span className="inline-flex items-center gap-2 rounded-full border border-[rgba(245,239,225,0.12)] px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--ink-dim)]" />
           {role}
         </span>
       </div>
@@ -91,10 +91,10 @@ export function SidebarNav({
                   <span className="flex-1">{item.label}</span>
                   <span
                     className={cn(
-                      "font-mono text-[10px] tracking-[0.2em]",
+                      "font-mono text-xs tracking-[0.08em]",
                       active
                         ? "text-[var(--amber-soft)]"
-                        : "text-[var(--ink-faint)]",
+                        : "text-[var(--ink-dim)]",
                     )}
                   >
                       {item.meta}
@@ -113,7 +113,7 @@ export function SidebarNav({
             <Search className="h-3.5 w-3.5" aria-hidden />
             Search
           </span>
-          <kbd className="rounded border border-[rgba(245,239,225,0.12)] px-1.5 py-0.5 font-mono text-[10px] tracking-[0.18em] text-[var(--ink-faint)]">
+          <kbd className="rounded border border-[rgba(245,239,225,0.12)] px-1.5 py-0.5 font-mono text-[11px] tracking-[0.08em] text-[var(--ink-dim)]">
             CMD K
           </kbd>
         </div>
@@ -122,12 +122,12 @@ export function SidebarNav({
       {/* Footer: account */}
       <div className="border-t border-[rgba(245,239,225,0.06)] p-4">
         <div className="flex items-center gap-3">
-          <div className="grid h-8 w-8 place-items-center rounded-md bg-[rgba(245,239,225,0.06)] text-[10px] font-mono uppercase">
+          <div className="grid h-8 w-8 place-items-center rounded-md bg-[rgba(245,239,225,0.06)] text-xs font-mono uppercase">
             {email?.charAt(0) || "?"}
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs">{email || "no session"}</p>
-            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+            <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
               {role}
             </p>
           </div>
@@ -136,7 +136,7 @@ export function SidebarNav({
             onClick={handleSignOut}
             disabled={signingOut || !email}
             aria-label="Sign out"
-            className="rounded-md p-1.5 text-[var(--ink-dim)] hover:bg-[rgba(220,38,38,0.08)] hover:text-[#fda4a4] transition-colors disabled:opacity-40"
+            className="rounded-md p-1.5 text-[var(--ink-dim)] hover:bg-[color-mix(in_oklab,var(--danger)_8%,transparent)] hover:text-[var(--danger-ink)] transition-colors disabled:opacity-40"
           >
             <LogOut className="h-4 w-4" aria-hidden />
           </button>

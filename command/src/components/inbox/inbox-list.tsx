@@ -17,6 +17,7 @@ import { Inbox, ExternalLink, ChevronDown, ChevronUp } from "lucide-react";
 import type { InboxItem, InboxStatus } from "@/lib/inbox/types";
 import { INBOX_STATUS_LABELS } from "@/lib/inbox/types";
 import { TriageActions } from "./triage-actions";
+import { INBOX_TONE } from "@/lib/status-tone";
 
 type Counts = Record<InboxStatus, number>;
 
@@ -69,7 +70,7 @@ export function InboxList({
               aria-pressed={active}
             >
               <span>{f.label}</span>
-              <span className="font-mono text-[10px] tracking-[0.18em] text-[var(--ink-faint)]">
+              <span className="font-mono text-xs tracking-[0.08em] text-[var(--ink-dim)]">
                 {count}
               </span>
             </button>
@@ -130,7 +131,7 @@ function Row({
         aria-expanded={open}
       >
         <span
-          className="mt-0.5 text-[var(--ink-faint)]"
+          className="mt-0.5 text-[var(--ink-dim)]"
           aria-hidden
         >
           {open ? (
@@ -141,15 +142,15 @@ function Row({
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm text-[var(--ink)]">{label}</p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
             <span>{captured}</span>
-            <span className="text-[var(--ink-faint)]">·</span>
+            <span className="text-[var(--ink-dim)]">·</span>
             <span>SRC {item.source}</span>
-            <span className="text-[var(--ink-faint)]">·</span>
+            <span className="text-[var(--ink-dim)]">·</span>
             <StatusChip status={item.status} />
             {item.url && (
               <>
-                <span className="text-[var(--ink-faint)]">·</span>
+                <span className="text-[var(--ink-dim)]">·</span>
                 <Link
                   href={item.url}
                   target="_blank"
@@ -163,7 +164,7 @@ function Row({
             )}
             {item.resolved_slug && (
               <>
-                <span className="text-[var(--ink-faint)]">·</span>
+                <span className="text-[var(--ink-dim)]">·</span>
                 <span className="text-[var(--amber-soft)]">
                   {item.resolved_slug}
                 </span>
@@ -188,18 +189,12 @@ function Row({
 }
 
 function StatusChip({ status }: { status: InboxStatus }) {
-  const tone =
-    status === "needs_triage"
-      ? "border-[rgba(255,186,73,0.4)] text-[var(--amber-soft)] bg-[rgba(255,186,73,0.08)]"
-      : status === "becomes_grant"
-        ? "border-[rgba(74,222,128,0.35)] text-[#9ee9ba] bg-[rgba(74,222,128,0.06)]"
-        : status === "becomes_funder"
-          ? "border-[rgba(107,142,255,0.35)] text-[#a8bcff] bg-[rgba(107,142,255,0.06)]"
-          : "border-[rgba(142,138,126,0.3)] text-[var(--ink-dim)] bg-[rgba(245,239,225,0.04)]";
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] ${tone}`}
+      data-tone={INBOX_TONE[status]}
+      className="status-chip inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em]"
     >
+      <span className="status-dot" aria-hidden />
       {INBOX_STATUS_LABELS[status]}
     </span>
   );

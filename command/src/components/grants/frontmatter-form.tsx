@@ -16,6 +16,7 @@ import {
   type GrantStatus,
 } from "@/lib/grants/types";
 import { StatusChip } from "@/components/kanban/status-chip";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Editable frontmatter form on the grant detail view. PRD H2.
@@ -97,7 +98,7 @@ export function FrontmatterForm({ slug, initial }: Props) {
           <p className="eyebrow">FRONTMATTER · EDITABLE</p>
           <StatusChip status={(form.status as GrantStatus) ?? "discovery"} />
           {(savingStatus || savingFit || pending) && (
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)]">
+            <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--amber-soft)]">
               SYNCING
             </span>
           )}
@@ -153,8 +154,8 @@ export function FrontmatterForm({ slug, initial }: Props) {
                     className={cn(
                       "h-7 w-7 rounded border font-mono text-xs transition-all",
                       Number(form.fit_score) === n
-                        ? "border-[rgba(217,119,6,0.5)] bg-[rgba(217,119,6,0.18)] text-[var(--amber-soft)] shadow-[0_0_10px_rgba(217,119,6,0.25)]"
-                        : "border-[rgba(245,239,225,0.12)] bg-transparent text-[var(--ink-dim)] hover:border-[rgba(217,119,6,0.3)]",
+                        ? "border-[rgba(245,239,225,0.18)] bg-[rgba(217,119,6,0.08)] text-[var(--ink)]"
+                        : "border-[rgba(245,239,225,0.12)] bg-transparent text-[var(--ink-dim)] hover:border-[rgba(245,239,225,0.18)] hover:text-[var(--ink)]",
                     )}
                   >
                     {n}
@@ -164,7 +165,7 @@ export function FrontmatterForm({ slug, initial }: Props) {
                   type="button"
                   onClick={() => handleFitChange(null)}
                   disabled={savingFit}
-                  className="h-7 px-2 rounded border border-[rgba(245,239,225,0.1)] font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] hover:text-[var(--ink-dim)]"
+                  className={buttonVariants({ variant: "ghost", size: "sm" })}
                   title="Clear fit score"
                 >
                   CLEAR
@@ -272,14 +273,14 @@ export function FrontmatterForm({ slug, initial }: Props) {
           </div>
 
           <div className="flex items-center justify-between pt-3 border-t border-[rgba(245,239,225,0.06)]">
-            <p className="text-[10px] text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+            <p className="text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
               MARKDOWN FIRST · SUPABASE MIRRORS
             </p>
             <button
               type="button"
               onClick={handleSave}
               disabled={pending}
-              className="inline-flex items-center gap-2 rounded-md border border-[rgba(217,119,6,0.45)] bg-transparent px-3 py-1.5 text-xs text-[var(--amber-soft)] hover:bg-[rgba(217,119,6,0.08)] transition-colors disabled:opacity-40"
+              className={buttonVariants({ variant: "primary", size: "sm" })}
             >
               <Save className="h-3.5 w-3.5" />
               {pending ? "Saving..." : "Save frontmatter"}

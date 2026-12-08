@@ -22,9 +22,9 @@ function statusOf(inv: {
 }
 
 function fmtDate(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "no date";
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
+  if (Number.isNaN(d.getTime())) return "no date";
   return d.toLocaleDateString(undefined, {
     month: "short",
     day: "numeric",
@@ -48,7 +48,7 @@ export async function InvitesSection() {
         <p className="text-xs text-[var(--ink-dim)]">
           Pre-assign a role and hand off a one-time link. The redeemer signs in,
           then lands active at that role. Email is optional and dormant until
-          Resend is configured — the link always works.
+          Resend is configured; the link always works.
         </p>
       </div>
 
@@ -66,10 +66,10 @@ export async function InvitesSection() {
               const s = statusOf(inv);
               const toneClass =
                 s.tone === "active"
-                  ? "text-[var(--amber-soft)]"
+                  ? "text-[var(--status-theirs-ink)]"
                   : s.tone === "used"
-                    ? "text-[#86efac]"
-                    : "text-[var(--ink-faint)]";
+                    ? "text-[var(--status-won-ink)]"
+                    : "text-[var(--ink-dim)]";
               return (
                 <li
                   key={inv.code}
@@ -77,11 +77,11 @@ export async function InvitesSection() {
                 >
                   <div className="min-w-0 space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink)]">
+                      <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink)]">
                         {inv.role}
                       </span>
                       {inv.reciprocate_group ? (
-                        <span className="rounded-full border border-[rgba(245,239,225,0.12)] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--ink-dim)]">
+                        <span className="rounded-full border border-[rgba(245,239,225,0.12)] px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                           {inv.reciprocate_group}
                         </span>
                       ) : null}
@@ -92,7 +92,7 @@ export async function InvitesSection() {
                   </div>
                   <div className="flex items-center gap-3">
                     <span
-                      className={`font-mono text-[10px] uppercase tracking-[0.18em] ${toneClass}`}
+                      className={`font-mono text-xs uppercase tracking-[0.08em] ${toneClass}`}
                     >
                       {s.label}
                     </span>

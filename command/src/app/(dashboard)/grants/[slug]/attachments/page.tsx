@@ -62,10 +62,10 @@ export default async function AttachmentVaultPage({
 
       <aside className="panel p-4">
         <p className="eyebrow">FILE · CANONICAL</p>
-        <code className="mt-2 block font-mono text-[11px] text-[var(--ink-dim)] break-all">
+        <code className="mt-2 block font-mono text-xs text-[var(--ink-dim)] break-all">
           funding/grants/{slug}.md
         </code>
-        <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+        <p className="mt-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
           STORAGE · command-attachments/{slug}/
         </p>
       </aside>

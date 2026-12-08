@@ -10,40 +10,60 @@
   /* Surface */
   --bg: #07090f;
   --bg-2: #0c1220;
+  --bg-3: #13192b; /* raised: popovers, palette, modals, drawers */
 
   /* Ink */
   --ink: #f5efe1;
   --ink-dim: #8e8a7e;
-  --ink-faint: #4a4940;
+  --ink-faint: #4a4940; /* non-text only: disabled, separators, decoration (2.2:1) */
 
   /* Amber accent family */
   --amber: #d97706;
   --amber-soft: #ffba49;
   --amber-glow: rgba(217, 119, 6, 0.55);
+  --on-primary: #1a1208; /* text on an amber fill */
 
   /* Chrome */
   --grid: rgba(217, 119, 6, 0.08);
   --hud: rgba(245, 239, 225, 0.18);
   --hud-strong: rgba(245, 239, 225, 0.55);
 
-  /* State colors */
-  --danger: #dc2626;
-  --success: #ffba49;
+  /* State colors. Red is for errors and destructive actions only, never a
+     status. Success is the one status green. */
+  --danger: #f87171;
+  --danger-ink: #fda4a4;
+  --success: var(--status-won);
 
-  /* Status badges (port of public-side tracker classes to dark) */
-  --status-discovery: #6b8eff;
-  --status-drafting: #ffba49;
-  --status-submitted: #d97706;
-  --status-awarded: #4ade80;
-  --status-declined: #8e8a7e;
-  --status-withdrawn: #4a4940;
-  --status-closed: #4a4940;
+  /*
+    Status tones, one meaning each (DESIGN.md "Status colours, one meaning
+    each"). Every status in grants, Develop, inbox, invites and feedback maps
+    to exactly one tone; chips pair the hue with the word.
+  */
+  --status-idle: #8e8a7e;   /* not started, parked */
+  --status-yours: #ffba49;  /* waiting on the operator */
+  --status-theirs: #6b8eff; /* out the door, waiting on someone else */
+  --status-live: #73c9c1;   /* happening right now */
+  --status-won: #4ade80;    /* done and won */
+  --status-ended: #4a4940;  /* ended without a win (fill/dot only) */
+  --status-theirs-ink: #c2d3ff;
+  --status-won-ink: #86efac;
+  --status-live-ink: #a5e6df;
+
+  /* Grant statuses, mapped onto the tones. */
+  --status-discovery: var(--status-idle);
+  --status-drafting: var(--status-yours);
+  --status-submitted: var(--status-theirs);
+  --status-awarded: var(--status-won);
+  --status-declined: var(--status-ended);
+  --status-withdrawn: var(--status-ended);
+  --status-closed: var(--status-ended);
 }
 
 /* Expose tokens to Tailwind 4 utilities. */
 @theme inline {
   --color-bg: var(--bg);
   --color-bg-2: var(--bg-2);
+  --color-bg-3: var(--bg-3);
   --color-ink: var(--ink);
   --color-ink-dim: var(--ink-dim);
   --color-ink-faint: var(--ink-faint);
@@ -52,6 +72,13 @@
   --color-hud: var(--hud);
   --color-hud-strong: var(--hud-strong);
   --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-status-idle: var(--status-idle);
+  --color-status-yours: var(--status-yours);
+  --color-status-theirs: var(--status-theirs);
+  --color-status-live: var(--status-live);
+  --color-status-won: var(--status-won);
+  --color-status-ended: var(--status-ended);
 
   --font-sans: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   /* Mono + display both resolve to Inter — editorial feel, no AI-tech mono.
@@ -178,7 +205,7 @@ body {
 .eyebrow {
   font-family: var(--font-inter), system-ui, sans-serif;
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 400;
   font-style: italic;
   letter-spacing: 0.005em;
   color: var(--ink-dim);
@@ -212,9 +239,9 @@ body {
 }
 
 /*
-  Status chip palette. Status colors are tokens; the chip mixes them
-  with a low-alpha background so the dark surface still reads as the
-  primary canvas. Matches the public tracker's `--<status>` semantics.
+  Status chip palette. `data-tone` picks one of the six status tones; the
+  chip mixes it with a low-alpha background so the dark surface still
+  reads as the primary canvas. Map statuses to tones in lib/status-tone.ts.
 */
 .status-chip {
   border-color: color-mix(in oklab, var(--chip) 50%, transparent);
@@ -227,32 +254,28 @@ body {
   border-radius: 9999px;
   background: var(--chip);
 }
-.status-chip[data-status="discovery"] {
-  --chip: var(--status-discovery);
-  --chip-ink: #c2d3ff;
-}
-.status-chip[data-status="drafting"] {
-  --chip: var(--status-drafting);
-  --chip-ink: var(--amber-soft);
-}
-.status-chip[data-status="submitted"] {
-  --chip: var(--status-submitted);
-  --chip-ink: var(--amber-soft);
-}
-.status-chip[data-status="awarded"] {
-  --chip: var(--status-awarded);
-  --chip-ink: #bef0d0;
-}
-.status-chip[data-status="declined"] {
-  --chip: var(--status-declined);
+.status-chip[data-tone="idle"] {
+  --chip: var(--status-idle);
   --chip-ink: var(--ink-dim);
 }
-.status-chip[data-status="withdrawn"] {
-  --chip: var(--status-withdrawn);
-  --chip-ink: var(--ink-dim);
+.status-chip[data-tone="yours"] {
+  --chip: var(--status-yours);
+  --chip-ink: var(--status-yours);
 }
-.status-chip[data-status="closed"] {
-  --chip: var(--status-closed);
+.status-chip[data-tone="theirs"] {
+  --chip: var(--status-theirs);
+  --chip-ink: var(--status-theirs-ink);
+}
+.status-chip[data-tone="live"] {
+  --chip: var(--status-live);
+  --chip-ink: var(--status-live-ink);
+}
+.status-chip[data-tone="won"] {
+  --chip: var(--status-won);
+  --chip-ink: var(--status-won-ink);
+}
+.status-chip[data-tone="ended"] {
+  --chip: var(--status-ended);
   --chip-ink: var(--ink-dim);
 }
 
@@ -378,7 +401,7 @@ body {
   box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.3);
 }
 .hud-input::placeholder {
-  color: var(--ink-faint);
+  color: var(--ink-dim);
 }
 .hud-textarea {
   font-family: var(--font-inter), system-ui, sans-serif;
@@ -389,10 +412,10 @@ body {
 .hud-label {
   font-family: var(--font-inter), system-ui, sans-serif;
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 400;
   font-style: italic;
   letter-spacing: 0.005em;
-  color: var(--ink-faint);
+  color: var(--ink-dim);
   display: block;
   margin-bottom: 0.25rem;
 }
@@ -428,12 +451,12 @@ body {
 .grant-card__bracket--br { bottom: 6px; right: 6px; border-bottom-width: 1px; border-right-width: 1px; }
 
 /* Subtle status accent on the card's top edge */
-.grant-card[data-status="drafting"]    { border-top: 1px solid rgba(255, 186, 73, 0.4); }
-.grant-card[data-status="submitted"]   { border-top: 1px solid rgba(107, 142, 255, 0.45); }
-.grant-card[data-status="awarded"]     { border-top: 1px solid rgba(74, 222, 128, 0.5); }
-.grant-card[data-status="declined"]    { border-top: 1px solid rgba(142, 138, 126, 0.4); }
-.grant-card[data-status="withdrawn"]   { border-top: 1px solid rgba(74, 73, 64, 0.4); }
-.grant-card[data-status="discovery"]   { border-top: 1px solid rgba(107, 142, 255, 0.3); }
+.grant-card[data-status="drafting"]    { border-top: 1px solid color-mix(in oklab, var(--status-yours) 40%, transparent); }
+.grant-card[data-status="submitted"]   { border-top: 1px solid color-mix(in oklab, var(--status-theirs) 45%, transparent); }
+.grant-card[data-status="awarded"]     { border-top: 1px solid color-mix(in oklab, var(--status-won) 50%, transparent); }
+.grant-card[data-status="declined"]    { border-top: 1px solid color-mix(in oklab, var(--status-ended) 60%, transparent); }
+.grant-card[data-status="withdrawn"]   { border-top: 1px solid color-mix(in oklab, var(--status-ended) 60%, transparent); }
+.grant-card[data-status="discovery"]   { border-top: 1px solid color-mix(in oklab, var(--status-idle) 30%, transparent); }
 
 /* Column ambient: faint vertical gradient tuned per status */
 .kanban-column {
@@ -446,32 +469,32 @@ body {
 .kanban-column[data-status="drafting"]::before {
   content: "";
   position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(255, 186, 73, 0.6), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--status-yours) 60%, transparent), transparent);
 }
 .kanban-column[data-status="submitted"]::before {
   content: "";
   position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(107, 142, 255, 0.6), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--status-theirs) 60%, transparent), transparent);
 }
 .kanban-column[data-status="awarded"]::before {
   content: "";
   position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(74, 222, 128, 0.6), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--status-won) 60%, transparent), transparent);
 }
 .kanban-column[data-status="declined"]::before {
   content: "";
   position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(142, 138, 126, 0.4), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--status-ended) 60%, transparent), transparent);
 }
 .kanban-column[data-status="withdrawn"]::before {
   content: "";
   position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(74, 73, 64, 0.4), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--status-ended) 60%, transparent), transparent);
 }
 .kanban-column[data-status="discovery"]::before {
   content: "";
   position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(107, 142, 255, 0.4), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--status-idle) 40%, transparent), transparent);
 }
 
 /* Pillar tile chrome for the dashboard's H-A-N-D grid */
@@ -514,10 +537,10 @@ body {
 .pillar-tile__eyebrow {
   font-family: var(--font-inter), system-ui, sans-serif;
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 400;
   font-style: italic;
   letter-spacing: 0.005em;
-  color: var(--ink-faint);
+  color: var(--ink-dim);
 }
 .pillar-tile__stat {
   font-family: var(--font-inter), system-ui, sans-serif;

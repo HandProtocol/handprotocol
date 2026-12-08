@@ -281,7 +281,7 @@ function ackEmailHtml(name: string | null): string {
     `<h2 style="margin:0 0 12px">We received your request</h2>`,
     `<p style="margin:0 0 16px">${greeting}</p>`,
     `<p style="margin:0 0 16px">Thanks for asking to join the HAND Command Center. A member of the team will review your request and, if it's a fit, send you an invite link to set up access.</p>`,
-    `<p style="margin:0 0 16px">No account is created until you accept that invite — there's nothing more to do for now.</p>`,
+    `<p style="margin:0 0 16px">No account is created until you accept that invite. There's nothing more to do for now.</p>`,
     `<p style="margin:24px 0 0;font-size:12px;color:#888">HAND Protocol · 501(c)(3) in formation · Austin, TX</p>`,
     `</div>`,
   ].join("");
@@ -296,7 +296,7 @@ function ackEmailText(name: string | null): string {
     "",
     "Thanks for asking to join the HAND Command Center. A member of the team will review your request and, if it's a fit, send you an invite link to set up access.",
     "",
-    "No account is created until you accept that invite — there's nothing more to do for now.",
+    "No account is created until you accept that invite. There's nothing more to do for now.",
     "",
     "HAND Protocol · 501(c)(3) in formation · Austin, TX",
   ].join("\n");

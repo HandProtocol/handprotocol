@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Loader2, Send } from "lucide-react";
 import { logBizTouchpoint } from "@/lib/develop/actions";
 import { TOUCHPOINT_METHODS, type TouchpointMethod } from "@/lib/develop/types";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Log an outreach touchpoint against a lead. The first real outreach (call,
@@ -21,7 +22,7 @@ const METHOD_LABEL: Record<TouchpointMethod, string> = {
 };
 
 const field =
-  "rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none";
+  "rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-dim)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none";
 
 export function TouchpointForm({ slug }: { slug: string }) {
   const router = useRouter();
@@ -70,7 +71,7 @@ export function TouchpointForm({ slug }: { slug: string }) {
           type="button"
           onClick={submit}
           disabled={pending}
-          className="inline-flex items-center gap-2 rounded-md bg-[rgba(217,119,6,0.15)] border border-[rgba(217,119,6,0.35)] px-3 py-2 text-sm text-[var(--amber-soft)] hover:bg-[rgba(217,119,6,0.25)] transition-colors disabled:opacity-50"
+          className={buttonVariants({ variant: "secondary", size: "md" })}
         >
           {pending ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

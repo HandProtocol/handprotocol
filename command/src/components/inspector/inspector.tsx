@@ -462,7 +462,7 @@ export function Inspector({ initialPins }: { initialPins: FeedbackPin[] }) {
           </span>
           {pending && (
             <>
-              <span aria-hidden className="text-[var(--ink-faint)]">·</span>
+              <span aria-hidden className="text-[var(--ink-dim)]">·</span>
               <span className="amber">SYNCING</span>
             </>
           )}
@@ -628,7 +628,7 @@ export function Inspector({ initialPins }: { initialPins: FeedbackPin[] }) {
                   type="button"
                   onClick={() => setStatusFilter(f)}
                   className={cn(
-                    "rounded-full px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] transition-colors",
+                    "rounded-full px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors",
                     active
                       ? "border border-[rgba(217,119,6,0.45)] bg-[rgba(217,119,6,0.16)] text-[var(--amber-soft)]"
                       : "border border-[rgba(245,239,225,0.1)] bg-transparent text-[var(--ink-dim)] hover:text-[var(--ink)]",
@@ -645,7 +645,7 @@ export function Inspector({ initialPins }: { initialPins: FeedbackPin[] }) {
           {captured && (
             <div className="border-b border-[rgba(245,239,225,0.06)] bg-[rgba(217,119,6,0.04)] px-3 py-3 space-y-2">
               <div className="flex items-start justify-between gap-2">
-                <code className="break-all rounded bg-[rgba(7,9,15,0.5)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--amber-soft)]">
+                <code className="break-all rounded bg-[rgba(7,9,15,0.5)] px-1.5 py-0.5 font-mono text-xs text-[var(--amber-soft)]">
                   {captured.selectors[0]}
                 </code>
                 <button
@@ -665,7 +665,7 @@ export function Inspector({ initialPins }: { initialPins: FeedbackPin[] }) {
                 onChange={(e) => setComment(e.target.value)}
                 placeholder="Describe the change needed…"
                 rows={3}
-                className="w-full resize-none rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-2 py-1.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[rgba(217,119,6,0.5)] focus:outline-none"
+                className="w-full resize-none rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-2 py-1.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-dim)] focus:border-[rgba(217,119,6,0.5)] focus:outline-none"
                 autoFocus
               />
               <div className="flex flex-wrap gap-1">
@@ -675,7 +675,7 @@ export function Inspector({ initialPins }: { initialPins: FeedbackPin[] }) {
                     type="button"
                     onClick={() => setPriority(p)}
                     className={cn(
-                      "rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] transition-colors",
+                      "rounded-full px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors",
                       priority === p
                         ? "border border-[rgba(217,119,6,0.45)] bg-[rgba(217,119,6,0.16)] text-[var(--amber-soft)]"
                         : "border border-[rgba(245,239,225,0.1)] text-[var(--ink-dim)] hover:text-[var(--ink)]",
@@ -708,7 +708,7 @@ export function Inspector({ initialPins }: { initialPins: FeedbackPin[] }) {
           {/* Pin list */}
           <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2">
             {filteredPins.length === 0 && (
-              <p className="px-2 py-8 text-center font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--ink-faint)]">
+              <p className="px-2 py-8 text-center font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 {pinsOnPage.length === 0 ? "NO NOTES YET" : "NONE MATCH FILTER"}
               </p>
             )}
@@ -767,8 +767,8 @@ function PinSidebarCard({
   const priorityColor: Record<PinPriority, string> = {
     low: "text-[var(--ink-dim)]",
     normal: "text-[var(--ink)]",
-    high: "text-[var(--amber-soft)]",
-    critical: "text-[#fda4a4]",
+    high: "text-[var(--status-yours)]",
+    critical: "font-medium text-[var(--status-yours)]",
   };
   return (
     <li
@@ -782,10 +782,10 @@ function PinSidebarCard({
     >
       <div className="flex items-start justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[rgba(217,119,6,0.18)] font-mono text-[10px] text-[var(--amber-soft)]">
+          <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[rgba(217,119,6,0.18)] font-mono text-[11px] text-[var(--amber-soft)]">
             {number}
           </span>
-          <code className="truncate font-mono text-[10px] text-[var(--ink-dim)]">
+          <code className="truncate font-mono text-xs text-[var(--ink-dim)]">
             {pin.selector_primary}
           </code>
         </div>
@@ -795,19 +795,19 @@ function PinSidebarCard({
             e.stopPropagation();
             onDelete();
           }}
-          className="rounded p-1 text-[var(--ink-faint)] hover:text-[#fda4a4]"
+          className="rounded p-1 text-[var(--ink-dim)] hover:text-[var(--danger-ink)]"
           aria-label="Delete note"
         >
           <Trash2 className="h-3 w-3" />
         </button>
       </div>
       <p className="mt-1.5 text-xs text-[var(--ink)] line-clamp-3">{pin.comment}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+      <div className="mt-2 flex flex-wrap items-center gap-2 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
         <select
           value={pin.status}
           onClick={(e) => e.stopPropagation()}
           onChange={(e) => onStatus(e.target.value as PinStatus)}
-          className="rounded border border-[rgba(245,239,225,0.1)] bg-[rgba(7,9,15,0.6)] px-1 py-0.5 text-[10px] text-[var(--ink)] focus:outline-none"
+          className="rounded border border-[rgba(245,239,225,0.1)] bg-[rgba(7,9,15,0.6)] px-1 py-0.5 text-[11px] text-[var(--ink)] focus:outline-none"
         >
           {PIN_STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -825,7 +825,7 @@ function PinSidebarCard({
         <ul className="mt-2 space-y-1 border-l border-[rgba(245,239,225,0.08)] pl-2">
           {pin.thread.map((r, i) => (
             <li key={i} className="text-xs text-[var(--ink-dim)]">
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 {r.author}
               </span>{" "}
               · {r.text}
@@ -873,7 +873,7 @@ function PinSidebarCard({
             e.stopPropagation();
             setReplying(true);
           }}
-          className="mt-2 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] hover:text-[var(--ink-dim)]"
+          className="mt-2 inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)] hover:text-[var(--ink-dim)]"
         >
           <CornerDownRight className="h-3 w-3" /> Reply
         </button>
@@ -969,7 +969,7 @@ function CssEditor({
           <button
             type="button"
             onClick={resetAll}
-            className="rounded border border-[rgba(245,239,225,0.12)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-dim)] hover:text-[var(--ink)]"
+            className="rounded border border-[rgba(245,239,225,0.12)] px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)] hover:text-[var(--ink)]"
           >
             Reset
           </button>
@@ -983,7 +983,7 @@ function CssEditor({
           </button>
         </div>
       </div>
-      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+      <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
         Changes apply only to your session. Not saved to source.
       </p>
       <div className="space-y-1">
@@ -993,14 +993,14 @@ function CssEditor({
           const changed = v !== o;
           return (
             <div key={prop} className="flex items-center gap-2">
-              <span className="w-28 shrink-0 truncate font-mono text-[10px] text-[var(--ink-dim)]">
+              <span className="w-28 shrink-0 truncate font-mono text-xs text-[var(--ink-dim)]">
                 {prop}
               </span>
               <input
                 value={v}
                 onChange={(e) => applyValue(prop, e.target.value)}
                 className={cn(
-                  "flex-1 rounded border bg-[rgba(7,9,15,0.6)] px-1.5 py-0.5 font-mono text-[10px]",
+                  "flex-1 rounded border bg-[rgba(7,9,15,0.6)] px-1.5 py-0.5 font-mono text-[11px]",
                   changed
                     ? "border-[rgba(217,119,6,0.45)] text-[var(--amber-soft)]"
                     : "border-[rgba(245,239,225,0.1)] text-[var(--ink)]",

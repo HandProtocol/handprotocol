@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Building2, ExternalLink } from "lucide-react";
 import { listFunders, listGrants } from "@/lib/grants/queries";
 import { FitScoreChip } from "@/components/kanban/fit-score-chip";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Funder library. PRD section 7.3 N1 (Nurture pillar).
@@ -46,7 +47,7 @@ export default async function FundersPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-start justify-between gap-4">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-2">
           <p className="eyebrow">
             <span className="amber">N</span> · NURTURE · RELATIONSHIPS &amp; VOICE
@@ -60,7 +61,7 @@ export default async function FundersPage() {
         </div>
         <Link
           href="/grants/new"
-          className="inline-flex items-center gap-2 rounded-md border border-[rgba(245,239,225,0.12)] px-3 py-2 text-sm text-[var(--ink-dim)] hover:border-[rgba(217,119,6,0.35)] hover:text-[var(--ink)] transition-colors"
+          className={buttonVariants({ variant: "ghost", size: "md" })}
         >
           New grant
           <ArrowRight className="h-3.5 w-3.5" aria-hidden />
@@ -82,7 +83,7 @@ export default async function FundersPage() {
 
       {configured && sorted.length === 0 && (
         <div className="panel p-6 text-center space-y-3">
-          <Building2 className="mx-auto h-5 w-5 text-[var(--ink-faint)]" />
+          <Building2 className="mx-auto h-5 w-5 text-[var(--ink-dim)]" />
           <p className="eyebrow">LIBRARY · EMPTY</p>
           <p className="text-sm text-[var(--ink-dim)] max-w-md mx-auto">
             No funders yet. They populate as you scaffold grants, or curate
@@ -111,7 +112,7 @@ export default async function FundersPage() {
                       {f.name}
                     </h2>
                     {f.type && (
-                      <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+                      <p className="mt-0.5 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                         {TYPE_LABEL[f.type] ?? f.type}
                       </p>
                     )}
@@ -130,7 +131,7 @@ export default async function FundersPage() {
                     {tags.map((t) => (
                       <span
                         key={t}
-                        className="rounded border border-[rgba(245,239,225,0.1)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ink-dim)]"
+                        className="rounded border border-[rgba(245,239,225,0.1)] px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)]"
                       >
                         {t}
                       </span>
@@ -139,13 +140,13 @@ export default async function FundersPage() {
                 )}
 
                 <div className="mt-auto flex items-center justify-between border-t border-[rgba(245,239,225,0.06)] pt-3">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+                  <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                     {count === 0
                       ? "NO GRANTS YET"
                       : `${count} GRANT${count === 1 ? "" : "S"}`}
                   </span>
                   {f.annual_cycle && (
-                    <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+                    <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                       {f.annual_cycle}
                     </span>
                   )}

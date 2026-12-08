@@ -38,8 +38,8 @@ const COLUMNS: { status: PinStatus; eyebrow: string; label: string }[] = [
 const PRIORITY_COLOR: Record<PinPriority, string> = {
   low: "text-[var(--ink-dim)] border-[rgba(245,239,225,0.1)]",
   normal: "text-[var(--ink)] border-[rgba(245,239,225,0.15)]",
-  high: "text-[var(--amber-soft)] border-[rgba(217,119,6,0.35)]",
-  critical: "text-[#fda4a4] border-[rgba(220,38,38,0.5)]",
+  high: "text-[var(--status-yours)] border-[color-mix(in_oklab,var(--status-yours)_45%,transparent)]",
+  critical: "text-[var(--on-primary)] border-transparent bg-[var(--status-yours)]",
 };
 
 function timeAgo(iso: string): string {
@@ -147,7 +147,7 @@ export function PinsKanban({ pins }: { pins: FeedbackPin[] }) {
           </span>
           {pending && (
             <>
-              <span aria-hidden className="mx-2 text-[var(--ink-faint)]">·</span>
+              <span aria-hidden className="mx-2 text-[var(--ink-dim)]">·</span>
               <span className="amber">SYNCING</span>
             </>
           )}
@@ -155,7 +155,7 @@ export function PinsKanban({ pins }: { pins: FeedbackPin[] }) {
 
         <div className="h-5 w-px bg-[rgba(245,239,225,0.1)]" />
 
-        <label className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-dim)]">
+        <label className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
           Page
           <select
             value={pageFilter}
@@ -172,7 +172,7 @@ export function PinsKanban({ pins }: { pins: FeedbackPin[] }) {
         </label>
 
         <div className="flex flex-wrap items-center gap-1">
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-dim)]">
+          <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
             Priority
           </span>
           {(["all", ...PIN_PRIORITIES] as const).map((p) => (
@@ -181,7 +181,7 @@ export function PinsKanban({ pins }: { pins: FeedbackPin[] }) {
               type="button"
               onClick={() => setPriorityFilter(p)}
               className={cn(
-                "rounded-full px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] transition-colors",
+                "rounded-full px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors",
                 priorityFilter === p
                   ? "border border-[rgba(217,119,6,0.45)] bg-[rgba(217,119,6,0.16)] text-[var(--amber-soft)]"
                   : "border border-[rgba(245,239,225,0.1)] text-[var(--ink-dim)] hover:text-[var(--ink)]",
@@ -193,7 +193,7 @@ export function PinsKanban({ pins }: { pins: FeedbackPin[] }) {
         </div>
 
         {authorOptions.length > 0 && (
-          <label className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-dim)]">
+          <label className="inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
             Author
             <select
               value={authorFilter}
@@ -250,7 +250,7 @@ export function PinsKanban({ pins }: { pins: FeedbackPin[] }) {
               </header>
               <div className="flex-1 space-y-2 overflow-y-auto p-2">
                 {col.pins.length === 0 && (
-                  <p className="px-3 py-8 text-center font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                  <p className="px-3 py-8 text-center font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                     {isOver ? "DROP HERE" : "EMPTY"}
                   </p>
                 )}
@@ -306,12 +306,12 @@ function PinCard({
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <code className="break-all rounded bg-[rgba(245,239,225,0.04)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--ink-dim)]">
+        <code className="break-all rounded bg-[rgba(245,239,225,0.04)] px-1.5 py-0.5 font-mono text-xs text-[var(--ink-dim)]">
           {pin.page_url}
         </code>
         <span
           className={cn(
-            "shrink-0 rounded-full border px-1.5 py-0 font-mono text-[10px] uppercase tracking-[0.18em]",
+            "shrink-0 rounded-full border px-1.5 py-0 font-mono text-[11px] uppercase tracking-[0.08em]",
             PRIORITY_COLOR[pin.priority],
           )}
         >
@@ -335,14 +335,14 @@ function PinCard({
         </div>
       )}
       {!pin.screenshot_url && (
-        <div className="mt-2 grid h-12 place-items-center rounded border border-dashed border-[rgba(245,239,225,0.08)] text-[var(--ink-faint)]">
+        <div className="mt-2 grid h-12 place-items-center rounded border border-dashed border-[rgba(245,239,225,0.08)] text-[var(--ink-dim)]">
           <ImageOff className="h-3.5 w-3.5" />
         </div>
       )}
 
       <p className="mt-2 text-xs text-[var(--ink)] line-clamp-3">{pin.comment}</p>
 
-      <div className="mt-2 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+      <div className="mt-2 flex items-center gap-2 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
         {(pin.author_email || pin.author_name) && (
           <span className="truncate">{pin.author_email || pin.author_name}</span>
         )}

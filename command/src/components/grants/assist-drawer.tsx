@@ -11,6 +11,7 @@ import {
   writeGrantSectionFromAssistant,
 } from "@/lib/assistant/actions";
 import { lintVoice } from "@/lib/ai-router/voice";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Slide-out drawer for the drafting assistant. Opens from the right when
@@ -172,7 +173,7 @@ export function AssistDrawer({
       {/* Drawer */}
       <aside
         className={cn(
-          "fixed top-0 right-0 z-50 h-[100dvh] w-full max-w-[28rem] border-l border-[rgba(245,239,225,0.08)] bg-[var(--bg-2)] shadow-[-12px_0_40px_rgba(0,0,0,0.45)] transition-transform duration-300",
+          "fixed top-0 right-0 z-50 h-[100dvh] w-full max-w-[28rem] border-l border-[rgba(245,239,225,0.08)] bg-[var(--bg-3)] shadow-[-12px_0_40px_rgba(0,0,0,0.45)] transition-transform duration-300",
           open ? "translate-x-0" : "translate-x-full",
         )}
         aria-label="Drafting assistant"
@@ -213,14 +214,14 @@ export function AssistDrawer({
               disabled={loading || accepting}
             />
             <div className="flex items-center justify-between">
-              <p className="text-[10px] text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+              <p className="text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
                 {loading ? "WORKING" : draft ? "READY" : "IDLE"}
               </p>
               <button
                 type="button"
                 onClick={handleRun}
                 disabled={loading || accepting}
-                className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-3 py-1.5 text-sm font-medium text-[#1a1206] hover:bg-[var(--amber-soft)] transition-colors disabled:opacity-50"
+                className={buttonVariants({ variant: "primary", size: "md" })}
               >
                 {loading ? (
                   <>
@@ -264,7 +265,7 @@ export function AssistDrawer({
                     {snippets.map((s) => (
                       <span
                         key={s.slug}
-                        className="inline-flex items-center gap-1 rounded border border-[rgba(245,239,225,0.1)] bg-[rgba(245,239,225,0.03)] px-2 py-0.5 text-[10px] font-mono uppercase tracking-[0.12em] text-[var(--ink-dim)]"
+                        className="inline-flex items-center gap-1 rounded border border-[rgba(245,239,225,0.1)] bg-[rgba(245,239,225,0.03)] px-2 py-0.5 text-[11px] font-mono uppercase tracking-[0.12em] text-[var(--ink-dim)]"
                         title={s.title}
                       >
                         <span className="text-[var(--amber-soft)]">
@@ -279,19 +280,19 @@ export function AssistDrawer({
               )}
 
               {voiceFlags.length > 0 && (
-                <div className="rounded-md border border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.04)] p-3">
-                  <p className="eyebrow text-[#fda4a4]">VOICE · FLAGS</p>
+                <div className="rounded-md border border-[color-mix(in_oklab,var(--danger)_30%,transparent)] bg-[color-mix(in_oklab,var(--danger)_4%,transparent)] p-3">
+                  <p className="eyebrow text-[var(--danger-ink)]">VOICE · FLAGS</p>
                   <ul className="mt-1 space-y-0.5 text-xs text-[var(--ink-dim)]">
                     {voiceFlags.slice(0, 5).map((f, i) => (
                       <li key={i}>
-                        <span className="font-mono uppercase tracking-[0.12em] text-[#fda4a4]">
+                        <span className="font-mono uppercase tracking-[0.12em] text-[var(--danger-ink)]">
                           {f.kind}
                         </span>{" "}
                         · &ldquo;{f.match}&rdquo;
                       </li>
                     ))}
                     {voiceFlags.length > 5 && (
-                      <li className="text-[var(--ink-faint)]">
+                      <li className="text-[var(--ink-dim)]">
                         ...and {voiceFlags.length - 5} more
                       </li>
                     )}
@@ -304,7 +305,7 @@ export function AssistDrawer({
                   type="button"
                   onClick={handleReject}
                   disabled={accepting}
-                  className="rounded-md border border-[rgba(245,239,225,0.15)] px-3 py-1.5 text-sm text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-[rgba(245,239,225,0.04)] disabled:opacity-50"
+                  className={buttonVariants({ variant: "ghost", size: "md" })}
                 >
                   Reject
                 </button>
@@ -312,7 +313,7 @@ export function AssistDrawer({
                   type="button"
                   onClick={handleAccept}
                   disabled={accepting || stub}
-                  className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-3 py-1.5 text-sm font-medium text-[#1a1206] hover:bg-[var(--amber-soft)] transition-colors disabled:opacity-50"
+                  className={buttonVariants({ variant: "primary", size: "md" })}
                 >
                   <Check className="h-3.5 w-3.5" />
                   {accepting ? "Accepting" : "Accept"}
@@ -322,7 +323,7 @@ export function AssistDrawer({
           )}
 
           {!draft && !loading && (
-            <p className="text-xs text-[var(--ink-faint)]">
+            <p className="text-xs text-[var(--ink-dim)]">
               The assistant grounds every draft on HAND's canonical context,
               the AI stance, the Mystic Hearts framing, and the top
               boilerplate snippets that match your question.

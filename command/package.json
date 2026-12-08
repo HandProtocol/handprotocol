@@ -6,6 +6,8 @@
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
     "start": "next start -H 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test 'src/**/*.test.ts'",
     "ingest:grants": "tsx scripts/ingest-grants.ts",
     "db:push": "supabase db push"
   },

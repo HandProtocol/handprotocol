@@ -21,7 +21,7 @@ export function DeadlineChip({
     return (
       <span
         className={cn(
-          "inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-dim)] border border-[rgba(245,239,225,0.1)]",
+          "inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)] border border-[rgba(245,239,225,0.1)]",
           className,
         )}
       >
@@ -39,7 +39,7 @@ export function DeadlineChip({
 
   if (overdue) {
     tone =
-      "text-[#fda4a4] border-[rgba(220,38,38,0.4)] bg-[rgba(220,38,38,0.08)]";
+      "text-[var(--on-primary)] border-transparent bg-[var(--status-yours)]";
     label = `${Math.abs(daysOut)}d overdue`;
   } else if (isToday(date)) {
     tone =
@@ -54,7 +54,7 @@ export function DeadlineChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] border",
+        "inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] border",
         tone,
         className,
       )}

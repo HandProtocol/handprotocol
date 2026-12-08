@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { pulse } from "@/lib/motion/anime";
 import { writeGrantSectionFromAssistant } from "@/lib/assistant/actions";
 import { checklistToMarkdown } from "@/lib/assistant/prompts";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   RFP checklist modal. The operator pastes an RFP into the textarea, hits
@@ -171,7 +172,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
         aria-modal="true"
         aria-label="Paste RFP and extract checklist"
       >
-        <div className="panel relative w-full max-w-[44rem] bg-[var(--bg-2)] shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
+        <div className="panel relative w-full max-w-[44rem] bg-[var(--bg-3)] shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
           <header className="flex items-center justify-between border-b border-[rgba(245,239,225,0.06)] px-4 py-3">
             <div className="flex items-center gap-2">
               <ScanLine
@@ -202,7 +203,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
                   type="button"
                   onClick={handlePasteClipboard}
                   disabled={working !== null}
-                  className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-[0.18em] text-[var(--ink-dim)] hover:text-[var(--amber-soft)]"
+                  className={buttonVariants({ variant: "ghost", size: "sm" })}
                 >
                   <ClipboardPaste className="h-3 w-3" />
                   PASTE FROM CLIPBOARD
@@ -218,7 +219,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
                 disabled={working !== null}
               />
               <div className="flex items-center justify-between">
-                <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                <p className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                   {rfpText.length.toLocaleString()} CHARS
                 </p>
                 <button
@@ -249,7 +250,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
               <div ref={previewRef} className="space-y-2">
                 <div className="flex items-center justify-between">
                   <p className="eyebrow">PREVIEW · {checklist.length} ITEMS</p>
-                  <p className="text-[10px] font-mono uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                  <p className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                     SECTION · {SECTION_HEADING.toUpperCase()}
                   </p>
                 </div>
@@ -273,7 +274,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
                             </p>
                           )}
                           {item.attachment_needed && (
-                            <p className="mt-1 text-[10px] font-mono uppercase tracking-[0.18em] text-[var(--amber-soft)]">
+                            <p className="mt-1 text-xs font-mono uppercase tracking-[0.08em] text-[var(--amber-soft)]">
                               ATTACHMENT
                             </p>
                           )}
@@ -292,7 +293,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
                   if (working === null) onClose();
                 }}
                 disabled={working !== null}
-                className="rounded-md border border-[rgba(245,239,225,0.15)] px-3 py-1.5 text-sm text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-[rgba(245,239,225,0.04)] disabled:opacity-50"
+                className={buttonVariants({ variant: "ghost", size: "md" })}
               >
                 Cancel
               </button>
@@ -304,7 +305,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
                   !checklist ||
                   checklist.length === 0
                 }
-                className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-3 py-1.5 text-sm font-medium text-[#1a1206] hover:bg-[var(--amber-soft)] transition-colors disabled:opacity-50"
+                className={buttonVariants({ variant: "primary", size: "md" })}
               >
                 <Save className="h-3.5 w-3.5" />
                 {working === "save" ? "Saving" : "Save to grant"}
@@ -326,7 +327,7 @@ export function RfpButton({ slug }: { slug: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center gap-2 rounded-md border border-[rgba(217,119,6,0.45)] bg-transparent px-3 py-1.5 text-sm text-[var(--amber-soft)] hover:bg-[rgba(217,119,6,0.08)] transition-colors"
+        className={buttonVariants({ variant: "ghost", size: "md" })}
       >
         <ScanLine className="h-3.5 w-3.5" aria-hidden />
         Paste RFP

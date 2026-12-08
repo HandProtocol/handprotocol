@@ -78,7 +78,7 @@ export default async function ReciprocatesPage() {
 
       {groups.length === 0 ? (
         <div className="panel p-6 text-center">
-          <UsersRound className="mx-auto h-5 w-5 text-[var(--ink-faint)]" />
+          <UsersRound className="mx-auto h-5 w-5 text-[var(--ink-dim)]" />
           <p className="mt-3 display-eyebrow">No Reciprocate groups yet</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-[var(--ink-dim)]">
             Add `reciprocate_group` to a grant, invite, profile, or access
