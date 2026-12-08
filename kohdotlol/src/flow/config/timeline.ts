@@ -180,7 +180,7 @@ export const defaultManifest: MediaManifest = {
       label: 'Awakening',
       start: 0.2,
       end: 6.5,
-      rate: 1,
+      rate: 1.3,
       fastRate: 2.6,
       settlesTo: 'SERVICE_IDLE',
       uiRevealAt: 0.62,
