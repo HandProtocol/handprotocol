@@ -33,9 +33,11 @@ import {
   rateFor,
   restPoint,
   sanitiseRate,
-  travelRate,
+  easedRate,
+  travelCurve,
   travelStatus,
   type Route,
+  type TravelCurve,
 } from './engineLogic'
 import type { CinematicEngine, CinematicSnapshot, GoToOptions, MediaStatus, Pace } from './types'
 
@@ -96,7 +98,7 @@ interface Layer {
 
 type Motion =
   | { kind: 'rest' }
-  | { kind: 'travel'; path: CinematicStateId[] }
+  | { kind: 'travel'; path: CinematicStateId[]; curve: TravelCurve; pace: Pace }
   | { kind: 'jump'; target: RestStateId; bound: number }
   | { kind: 'scrub'; pending: number | null }
 
@@ -713,14 +715,17 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     } else {
       spare.wantPlay = false
     }
-    motion = { kind: 'travel', path }
+    // From a standstill the film gathers speed; already moving, it only slows into the frame.
+    const time = layer.el.currentTime
+    const curve = travelCurve(manifest, path, time, pace, activeAtRest || layer.el.paused)
+    motion = { kind: 'travel', path, curve, pace }
     activeAtRest = false
     layer.wantPlay = true
     lastAdvanceAt = now()
     showPoster(posterFor(target), false)
-    const status = travelStatus(manifest, path, layer.el.currentTime)
+    const status = travelStatus(manifest, path, time)
     activeState = status.state
-    setRate(layer, travelRate(manifest, path, layer.el.currentTime, pace), true)
+    setRate(layer, easedRate(curve, time), false)
     commit({ target, state: status.state, phase: 'transition', progress: status.progress, uiVisible: status.uiVisible })
   }
 
@@ -864,7 +869,12 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       const status = travelStatus(manifest, path, time)
       activeState = status.state
       current.wantPlay = true
-      setRate(current, travelRate(manifest, path, time, pace), true)
+      if (motion.pace !== pace) {
+        // pace changed on the way: a new curve from here, no second slow start
+        motion.curve = travelCurve(manifest, path, time, pace, false)
+        motion.pace = pace
+      }
+      setRate(current, easedRate(motion.curve, time), false)
       if (status.arrived || current.el.ended || time >= manifest.duration - slack) {
         enterRest(target)
       } else {
