@@ -1,11 +1,27 @@
 # Mystic Hearts site: handoff
 
-*Updated 2026-11-30. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
+*Updated 2026-12-09. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
 
 **State in one line:** the site is live at https://mysticheartshealing.com. Booking is at
 https://book.mysticheartshealing.com/ and the collective's admin at
 https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
 board is built in Kohsi but not landed.
+
+## 2026-12-09: a Content-Security-Policy header; publishes now name their commit (LIVE)
+
+Kohsi HQ warned that the site had no Content-Security-Policy and that live was a deploy with no commit.
+- **Republished from a clean main** with `publish-mhh.sh` (deploy `6b19a26f1baa990f7f0e6eca`, `main@7a60e08d3`).
+  Before it went out, every built page was compared with live: same visible text, same asset names; only the
+  sitemap's dates differed.
+- **The header** is in `public/_headers`, commit `39e802a74`, deploy `6b19a339628fa7f5b1ed124f`. It allows the
+  site itself, `book.mysticheartshealing.com` (widget.js and its API), `handprotocol.org` (the Say hello
+  function) and `link.waterwealthtribe.com` (the waiver form's script and frame). Checked in a browser on a
+  draft and then on live: every page, the booking sheet through its day step, the calendar, the contact form
+  and the waiver embed, with no blocked request.
+- **Trap:** a new outside address (a script, a frame, an API the browser calls, a font or stylesheet from
+  elsewhere) is blocked until it is added to that header. Change `.env.production` and `_headers` together,
+  and watch the browser console for "Content Security Policy" after a publish. Images from any https address
+  are allowed. **Not tested:** sending a form for real (the contact form, feedback, a booking request).
 
 ## 2026-12-04: the sheet at phone width (LIVE)
 
@@ -416,7 +432,8 @@ Facts to start from:
   is the sender). If koordi refuses or is unreachable the form falls back to HAND's feedback
   function as before.
 - The page's contact email is mysticheartshealing@gmail.com (it was koH's personal address).
-- `public/_headers` sets nosniff, SAMEORIGIN framing and a strict referrer policy on every path.
+- `public/_headers` sets nosniff, SAMEORIGIN framing, a strict referrer policy and (since 2026-12-09) a
+  Content-Security-Policy on every path.
 - Published 2026-11-04. koordi side: `80088a2` and `40fe0ae` on koordi main, deployed; HQ 53 pass.
 - **Not sent on purpose:** no real note or visit request was sent, so the collective's inbox got
   nothing from the checks. Send one of each yourself to see the mail arrive.
