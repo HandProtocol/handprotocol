@@ -1,0 +1,451 @@
+// Tests for netlify/functions/start-signup.js. Run: node --test netlify/tests/
+// fetch is mocked: Supabase (rate limits + Learn accounts), Kohsi, Resend, Telegram.
+
+const { test, beforeEach, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const ENV = {
+  START_SUBMIT_ENABLED: 'true',
+  KOHSI_HAND_URL: 'https://kohsi.test',
+  HAND_SIGNUP_KEY: 'test-signup-key',
+  SUPABASE_URL: 'https://sb.test',
+  SUPABASE_SERVICE_ROLE_KEY: 'service-key',
+  RESEND_API_KEY: 're_test',
+  EMAIL_FROM: 'HAND <team@handprotocol.org>',
+  TELEGRAM_BOT_TOKEN: 'tg-token',
+  FORUM_GROUP_ID: '-100',
+  ALERTS_TOPIC_ID: '1',
+  PEOPLE_TOPIC_ID: '53718',
+};
+
+const { handler, _internal } = require('../functions/start-signup.js');
+
+let calls;
+let world;
+const realFetch = global.fetch;
+const savedEnv = {};
+
+function respond(status, body) {
+  return new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+// A tiny in-memory world behind the mocked fetch.
+function freshWorld() {
+  return {
+    learners: [],
+    rate: new Map(),
+    kohsi: { mode: 'ok', results: new Map() },
+  };
+}
+
+async function mockFetch(url, init = {}) {
+  const u = String(url);
+  const body = init.body ? JSON.parse(init.body) : undefined;
+  calls.push({ url: u, method: init.method || 'GET', body, headers: init.headers || {} });
+
+  if (u.endsWith('/rest/v1/rpc/rate_take')) {
+    const key = `${body.p_bucket}|${body.p_key}`;
+    const n = (world.rate.get(key) || 0) + 1;
+    world.rate.set(key, n);
+    return respond(200, n <= body.p_limit);
+  }
+  if (u.includes('/rest/v1/course_learners')) {
+    if ((init.method || 'GET') === 'GET') {
+      const email = decodeURIComponent(u.match(/email=eq\.([^&]+)/)[1]);
+      return respond(200, world.learners.filter((l) => l.email === email));
+    }
+    if (init.method === 'POST') {
+      const row = { id: world.learners.length + 1, created_at: new Date().toISOString(), graduated_at: null, ...body };
+      world.learners.push(row);
+      return respond(201, [row]);
+    }
+    return new Response(null, { status: 204 });
+  }
+  if (u.includes('/rest/v1/course_events')) return new Response(null, { status: 201 });
+  if (u.startsWith('https://kohsi.test/')) {
+    if (world.kohsi.mode === 'down') throw new TypeError('fetch failed');
+    if (world.kohsi.mode === '503') return respond(503, { ok: false });
+    if (world.kohsi.mode === '401') return respond(401, { ok: false });
+    if (world.kohsi.mode === '400') return respond(400, { ok: false, error: 'invalid', field: 'business.city' });
+    const prior = world.kohsi.results.get(body.requestId);
+    if (prior) return respond(200, prior);
+    const result = {
+      ok: true,
+      personId: 'p-1',
+      signups: body.kinds.map((kind, i) => ({ id: `s-${i}`, kind, ...(kind === 'website_build' ? { replyBy: '2026-12-18' } : {}) })),
+    };
+    world.kohsi.results.set(body.requestId, result);
+    return respond(200, result);
+  }
+  if (u === 'https://api.resend.com/emails') return respond(200, { id: 'e-1' });
+  if (u.startsWith('https://api.telegram.org/')) return respond(200, { ok: true });
+  throw new Error(`unexpected fetch ${u}`);
+}
+
+const kohsiCalls = () => calls.filter((c) => c.url.startsWith('https://kohsi.test/'));
+const emailCalls = () => calls.filter((c) => c.url === 'https://api.resend.com/emails');
+const telegramCalls = () => calls.filter((c) => c.url.startsWith('https://api.telegram.org/'));
+
+let n = 0;
+function form(overrides = {}) {
+  n += 1;
+  return {
+    path: 'learn',
+    name: 'Sam Rivera',
+    email: 'start-test@handprotocol.org',
+    passcode: 'secret-passcode',
+    asBusiness: false,
+    requestId: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`,
+    ...overrides,
+  };
+}
+
+const BUSINESS = {
+  name: 'Corner Tacos',
+  city: 'Austin',
+  website: '',
+  line: 'Tacos from a truck on the east side.',
+  helpsWith: ['get_found', 'take_bookings'],
+  ownsDomain: 'not_sure',
+  hasPhotos: true,
+  phone: '+1 512 555 0100',
+};
+
+function post(body, headers = {}) {
+  return handler({
+    httpMethod: 'POST',
+    headers: { 'x-nf-client-connection-ip': '203.0.113.7', ...headers },
+    body: typeof body === 'string' ? body : JSON.stringify(body),
+  });
+}
+const parse = (res) => JSON.parse(res.body);
+
+beforeEach(() => {
+  calls = [];
+  world = freshWorld();
+  global.fetch = mockFetch;
+  for (const [k, v] of Object.entries(ENV)) {
+    savedEnv[k] = process.env[k];
+    process.env[k] = v;
+  }
+});
+
+afterEach(() => {
+  global.fetch = realFetch;
+  for (const k of Object.keys(ENV)) {
+    if (savedEnv[k] === undefined) delete process.env[k];
+    else process.env[k] = savedEnv[k];
+  }
+});
+
+// ---------------------------------------------------------------- the gate --
+
+test('preview flag off: 503 "preview: not saved" and nothing is called', async () => {
+  delete process.env.START_SUBMIT_ENABLED;
+  const res = await post(form());
+  assert.equal(res.statusCode, 503);
+  assert.equal(parse(res).message, 'preview: not saved');
+  assert.equal(calls.length, 0);
+
+  process.env.START_SUBMIT_ENABLED = 'yes';
+  const res2 = await post(form());
+  assert.equal(res2.statusCode, 503);
+  assert.equal(calls.length, 0);
+});
+
+test('GET is refused', async () => {
+  const res = await handler({ httpMethod: 'GET', headers: {} });
+  assert.equal(res.statusCode, 405);
+});
+
+test('bad JSON is a 400', async () => {
+  const res = await post('{nope');
+  assert.equal(res.statusCode, 400);
+});
+
+// --------------------------------------------------------------- validation --
+
+test('validation: missing or bad fields name the field and call nothing', async () => {
+  const cases = [
+    [{ path: 'nope' }, 'path'],
+    [{ name: '' }, 'name'],
+    [{ name: 'x'.repeat(81) }, 'name'],
+    [{ email: 'not-an-email' }, 'email'],
+    [{ passcode: '123' }, 'passcode'],
+    [{ requestId: 'short' }, 'requestId'],
+    [{ path: 'business', business: { ...BUSINESS, name: '' } }, 'business.name'],
+    [{ path: 'business', business: { ...BUSINESS, city: '' } }, 'business.city'],
+    [{ path: 'business', business: { ...BUSINESS, line: '' } }, 'business.line'],
+    [{ path: 'business', business: { ...BUSINESS, helpsWith: ['world_domination'] } }, 'business.helpsWith'],
+    [{ path: 'business', business: { ...BUSINESS, ownsDomain: 'maybe' } }, 'business.ownsDomain'],
+    [{ path: 'business', business: { ...BUSINESS, hasPhotos: 'yes' } }, 'business.hasPhotos'],
+    [{ path: 'business', business: { ...BUSINESS, phone: 'call me' } }, 'business.phone'],
+    [{ path: 'event', question: 'q'.repeat(501) }, 'question'],
+    [{ path: 'event', timezone: 'Mars/Olympus Mons; drop' }, 'timezone'],
+  ];
+  for (const [overrides, field] of cases) {
+    calls = [];
+    const res = await post(form(overrides));
+    assert.equal(res.statusCode, 400, `expected 400 for ${field}`);
+    assert.equal(parse(res).field, field);
+    assert.equal(calls.length, 0, `no calls for ${field}`);
+  }
+});
+
+test('event path needs no passcode and opens no Learn account', async () => {
+  const res = await post(form({ path: 'event', passcode: undefined, timezone: 'America/Chicago', question: 'Can I join late?' }));
+  assert.equal(res.statusCode, 200);
+  const out = parse(res);
+  assert.deepEqual(out.kinds, ['event']);
+  assert.equal(out.learn, null);
+  assert.equal(world.learners.length, 0);
+  const sent = kohsiCalls()[0].body;
+  assert.equal(sent.timezone, 'America/Chicago');
+  assert.equal(sent.question, 'Can I join late?');
+  assert.equal(sent.passcode, undefined);
+});
+
+// ---------------------------------------------------------------- honeypot --
+
+test('honeypot filled: quiet fake ok, nothing saved or sent', async () => {
+  const res = await post(form({ website: 'http://spam.example' }));
+  assert.equal(res.statusCode, 200);
+  assert.equal(parse(res).ok, true);
+  assert.equal(calls.length, 0);
+  assert.equal(world.learners.length, 0);
+});
+
+// ----------------------------------------------------------------- consent --
+
+test('consent is false by default: no updates, no event, no website unless chosen', async () => {
+  const res = await post(form({ asBusiness: true, business: { name: 'Corner Tacos', city: 'Austin' } }));
+  assert.equal(res.statusCode, 200);
+  const sent = kohsiCalls()[0].body;
+  assert.equal(sent.updatesOptIn, false);
+  assert.equal('consentAt' in sent, false);
+  assert.deepEqual(sent.kinds, ['course']);
+});
+
+test('updates opt-in carries a consentAt timestamp; truthy strings do not count', async () => {
+  await post(form({ updatesOptIn: 'true', wantsEvent: 'yes' }));
+  let sent = kohsiCalls()[0].body;
+  assert.equal(sent.updatesOptIn, false);
+  assert.deepEqual(sent.kinds, ['course']);
+
+  calls = [];
+  await post(form({ updatesOptIn: true, wantsEvent: true }));
+  sent = kohsiCalls()[0].body;
+  assert.equal(sent.updatesOptIn, true);
+  assert.ok(!Number.isNaN(Date.parse(sent.consentAt)));
+  assert.deepEqual(sent.kinds, ['course', 'event']);
+});
+
+test('journey data: every consent or opt-in box starts unticked', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../web/start/journey.js'), 'utf8');
+  const sandbox = { window: {} };
+  vm.runInNewContext(src, sandbox);
+  const fields = sandbox.window.HAND_JOURNEY.nodes.flatMap((node) => node.fields || []);
+  const checks = fields.filter((f) => f.input === 'check');
+  assert.ok(checks.length >= 4, 'expected the new boxes to exist');
+  for (const f of checks) {
+    assert.ok(!f.default && !f.checked, `${f.key} must start unticked`);
+  }
+  for (const key of ['wants_website', 'wants_event', 'updates_opt_in', 'privacy_ack']) {
+    assert.ok(checks.some((f) => f.key === key), `missing box ${key}`);
+  }
+});
+
+// ------------------------------------------------------------ happy paths --
+
+test('business path: course + website build saved, receipt, People alert', async () => {
+  const res = await post(form({ path: 'business', business: BUSINESS, wantsEvent: true, howHeard: 'A friend' }));
+  assert.equal(res.statusCode, 200);
+  const out = parse(res);
+  assert.equal(out.ok, true);
+  assert.deepEqual(out.kinds, ['course', 'website_build', 'event']);
+  assert.equal(out.learn.status, 'created');
+  assert.equal(out.learn.course, _internal.START_COURSE);
+  assert.ok(out.learn.token);
+  assert.equal(out.learn.learner.passcode_hash, undefined);
+  assert.equal(out.receiptSent, true);
+  assert.equal(out.signups.find((s) => s.kind === 'website_build').replyBy, '2026-12-18');
+
+  const k = kohsiCalls()[0];
+  assert.equal(k.url, 'https://kohsi.test/v1/hand/signup');
+  assert.equal(k.headers.Authorization, 'Bearer test-signup-key');
+  assert.equal(k.body.source, 'start');
+  assert.equal(k.body.business.ownsDomain, 'not_sure');
+  assert.equal(k.body.howHeard, 'A friend');
+  assert.equal(k.body.passcode, undefined, 'the passcode never goes to Kohsi');
+
+  // The Learn account is opened before the save.
+  const learnIdx = calls.findIndex((c) => c.url.includes('/course_learners') && c.method === 'POST');
+  const kohsiIdx = calls.findIndex((c) => c.url.startsWith('https://kohsi.test/'));
+  assert.ok(learnIdx >= 0 && learnIdx < kohsiIdx);
+  assert.match(world.learners[0].passcode_hash, /^s2\$/);
+
+  const mail = emailCalls();
+  assert.equal(mail.length, 1);
+  assert.equal(mail[0].body.to, 'start-test@handprotocol.org');
+  assert.match(mail[0].body.text, /Friday, December 18/);
+  assert.match(mail[0].body.text, /handprotocol\.org\/learn\//);
+  assert.match(mail[0].body.text, /Date coming soon: we'll email you the time and link\./);
+
+  const tg = telegramCalls();
+  assert.equal(tg.length, 1);
+  assert.equal(tg[0].body.message_thread_id, 53718);
+  assert.match(tg[0].body.text, /Sam/);
+  assert.match(tg[0].body.text, /Corner Tacos/);
+});
+
+test('Telegram never carries the email or the phone', async () => {
+  await post(form({ path: 'business', business: BUSINESS }));
+  // and the failure alert too
+  world.kohsi.mode = 'down';
+  await post(form({ path: 'business', business: BUSINESS, email: 'other-test@handprotocol.org' }));
+  const texts = telegramCalls().map((c) => c.body.text);
+  assert.equal(texts.length, 2);
+  for (const t of texts) {
+    assert.doesNotMatch(t, /start-test|other-test/, 'no person email');
+    assert.doesNotMatch(t, /555/);
+    assert.doesNotMatch(t, /Rivera/, 'first name only');
+  }
+});
+
+test('existing Learn account with another passcode: no error, says so, carries on', async () => {
+  world.learners.push({ id: 9, name: 'Sam', email: 'start-test@handprotocol.org', passcode_hash: 's2$00$00', mode: 'solo' });
+  const res = await post(form({ wantsEvent: true }));
+  assert.equal(res.statusCode, 200);
+  const out = parse(res);
+  assert.equal(out.learn.status, 'exists');
+  assert.equal(out.learn.token, undefined);
+  assert.deepEqual(out.kinds, ['course', 'event']);
+  assert.equal(world.learners.length, 1);
+  assert.match(emailCalls()[0].body.text, /You already have a HAND Learn account\. Sign in at https:\/\/handprotocol\.org\/learn\//);
+});
+
+// ------------------------------------------------------- save before success --
+
+for (const mode of ['down', '503', '401']) {
+  test(`Kohsi ${mode}: never success, mailto fallback, failure alert, no receipt`, async () => {
+    world.kohsi.mode = mode;
+    const res = await post(form({ path: 'business', business: BUSINESS }));
+    assert.notEqual(res.statusCode, 200);
+    const out = parse(res);
+    assert.equal(out.ok, false);
+    assert.equal(out.error, 'not_saved');
+    assert.match(out.mailto, /^mailto:hand@handprotocol\.org/);
+    assert.equal(emailCalls().length, 0);
+    const tg = telegramCalls();
+    assert.equal(tg.length, 1);
+    assert.equal(tg[0].body.message_thread_id, 1, 'failure goes to Alerts');
+    assert.match(tg[0].body.text, /did not save/);
+  });
+}
+
+test('HAND_SIGNUP_KEY unset: not saved, alert, no Learn account opened', async () => {
+  delete process.env.HAND_SIGNUP_KEY;
+  const res = await post(form());
+  assert.equal(res.statusCode, 502);
+  assert.equal(parse(res).error, 'not_saved');
+  assert.equal(world.learners.length, 0);
+  assert.equal(kohsiCalls().length, 0);
+  assert.equal(telegramCalls().length, 1);
+});
+
+test('Kohsi 400 names the field and is not a success', async () => {
+  world.kohsi.mode = '400';
+  const res = await post(form({ path: 'business', business: BUSINESS }));
+  assert.equal(res.statusCode, 400);
+  assert.equal(parse(res).field, 'business.city');
+  assert.equal(emailCalls().length, 0);
+});
+
+test('retry after Kohsi was down: same requestId succeeds, account signs in', async () => {
+  const body = form({ path: 'business', business: BUSINESS });
+  world.kohsi.mode = 'down';
+  assert.equal((await post(body)).statusCode, 502);
+  world.kohsi.mode = 'ok';
+  calls = [];
+  const res = await post(body);
+  assert.equal(res.statusCode, 200);
+  assert.equal(parse(res).learn.status, 'signed_in');
+  assert.equal(world.learners.length, 1);
+  assert.equal(emailCalls().length, 1, 'the receipt goes out on the first real save');
+});
+
+// ------------------------------------------------------------- idempotency --
+
+test('same requestId twice: same result, one receipt, one alert', async () => {
+  const body = form({ path: 'business', business: BUSINESS });
+  const first = parse(await post(body));
+  const second = parse(await post(body));
+  assert.deepEqual(second.signups, first.signups);
+  assert.deepEqual(second.kinds, first.kinds);
+  assert.equal(second.learn.status, 'signed_in');
+  assert.equal(world.learners.length, 1);
+  assert.equal(kohsiCalls().length, 2);
+  assert.equal(kohsiCalls()[1].body.requestId, body.requestId);
+  assert.equal(emailCalls().length, 1);
+  assert.equal(telegramCalls().length, 1);
+  assert.equal(second.receiptSent, null);
+});
+
+// -------------------------------------------------------------- rate limits --
+
+test('rate limit per email: the seventh try in an hour is told to slow down', async () => {
+  let last;
+  for (let i = 0; i < 7; i += 1) {
+    last = await post(form({ path: 'event', passcode: undefined }), { 'x-nf-client-connection-ip': `198.51.100.${i}` });
+  }
+  assert.equal(last.statusCode, 429);
+  assert.equal(parse(last).error, 'slow_down');
+});
+
+test('rate limit per IP', async () => {
+  let last;
+  for (let i = 0; i < 13; i += 1) {
+    last = await post(form({ path: 'event', passcode: undefined, email: `ip-test-${i}@handprotocol.org` }));
+  }
+  assert.equal(last.statusCode, 429);
+});
+
+// --------------------------------------------------------------- learn-api --
+
+test('learn-api signup still refuses a taken email with 409', async () => {
+  const learnApi = require('../functions/learn-api.js');
+  world.learners.push({ id: 3, name: 'Sam', email: 'start-test@handprotocol.org', passcode_hash: 's2$00$00', mode: 'solo' });
+  const res = await learnApi.handler({ httpMethod: 'POST', body: JSON.stringify({ action: 'signup', name: 'Sam', email: 'start-test@handprotocol.org', passcode: 'secret-passcode' }) });
+  assert.equal(res.statusCode, 409);
+});
+
+test('learn-api signup still creates an account and welcomes the learner', async () => {
+  const learnApi = require('../functions/learn-api.js');
+  const res = await learnApi.handler({ httpMethod: 'POST', body: JSON.stringify({ action: 'signup', name: 'Sam', email: 'learn-test@handprotocol.org', passcode: 'secret-passcode' }) });
+  assert.equal(res.statusCode, 200);
+  assert.ok(JSON.parse(res.body).token);
+  assert.equal(world.learners.length, 1);
+  assert.equal(emailCalls().length, 2, 'ops note + welcome, as before');
+});
+
+// ------------------------------------------------------------- entry pages --
+
+test('/start/learn, /start/business and /start/event pages match /start/ (one page, three doors)', () => {
+  const web = path.join(__dirname, '../../web/start');
+  const index = fs.readFileSync(path.join(web, 'index.html'), 'utf8');
+  for (const door of ['learn', 'business', 'event']) {
+    assert.equal(fs.readFileSync(path.join(web, door, 'index.html'), 'utf8'), index, `${door}/index.html drifted from index.html`);
+  }
+  assert.match(index, /saved only when the preview flag is on/);
+});
+
+test('the event has one config file, and it is unset for now', () => {
+  const event = JSON.parse(fs.readFileSync(path.join(__dirname, '../../web/start/event.json'), 'utf8'));
+  assert.deepEqual(Object.keys(event).sort(), ['key', 'platform', 'startsAt', 'title']);
+});
