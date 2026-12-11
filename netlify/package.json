@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "commonjs",
+  "description": "Netlify functions are CommonJS. This file pins that for local node --test runs, whatever a parent folder says."
+}

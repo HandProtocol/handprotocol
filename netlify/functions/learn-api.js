@@ -213,36 +213,85 @@ function touchLastSeen(learnerId) {
   }).catch((err) => console.warn('learn-api last_seen failed:', err.message));
 }
 
+// ------------------------------------------------- shared account opening --
+// Used by actionSignup below and by start-signup.js (the /start/ funnel), so
+// passcode rules and hashing live in one place.
+
+const NAME_MAX = 80;
+const EMAIL_MAX = 160;
+const PASSCODE_MIN = 6;
+const PASSCODE_MAX = 200;
+
+function learnConfigured() {
+  return Boolean(env('SUPABASE_URL') && env('SUPABASE_SERVICE_ROLE_KEY'));
+}
+
+// Returns an error message for the person, or '' when the fields are fine.
+function learnerFieldError({ name, email, passcode }) {
+  if (!name) return 'Please tell us your name.';
+  if (!EMAIL_RE.test(email)) return 'That email doesn’t look right.';
+  if (passcode.length < PASSCODE_MIN) return `Pick a passcode of at least ${PASSCODE_MIN} characters.`;
+  if (passcode.length > PASSCODE_MAX) return `Keep the passcode under ${PASSCODE_MAX} characters.`;
+  return '';
+}
+
+async function findLearnerByEmail(email) {
+  const rows = await sb(`/course_learners?email=eq.${encodeURIComponent(email)}&select=*`);
+  return rows && rows[0] ? rows[0] : null;
+}
+
+async function insertLearner({ name, email, passcode, mode }) {
+  const rows = await sb('/course_learners', {
+    method: 'POST',
+    prefer: 'return=representation',
+    body: { name, email, passcode_hash: hashPasscode(passcode), mode },
+  });
+  return rows && rows[0] ? rows[0] : null;
+}
+
+// Create the account, or sign in when the email already has one and the
+// passcode matches. Sends no mail and no alerts: the caller decides.
+// status: 'created' | 'signed_in' | 'exists' (email taken, passcode differs).
+async function openLearnerAccount({ name, email, passcode, mode = 'solo', source = null }) {
+  if (!learnConfigured()) throw new Error('learn backend not configured');
+  const existing = await findLearnerByEmail(email);
+  if (existing) {
+    if (!verifyPasscode(passcode, existing.passcode_hash)) return { status: 'exists' };
+    await touchLastSeen(existing.id);
+    await logEvent(existing.id, null, 'login', source ? { source } : null);
+    return { status: 'signed_in', learner: existing, token: signToken(existing.id) };
+  }
+  let learner;
+  try {
+    learner = await insertLearner({ name, email, passcode, mode });
+  } catch (err) {
+    if (err.status === 409) return { status: 'exists' }; // lost a race to the same email
+    throw err;
+  }
+  if (!learner) throw new Error('learner insert returned no row');
+  await logEvent(learner.id, null, 'signup', source ? { mode, source } : { mode });
+  return { status: 'created', learner, token: signToken(learner.id) };
+}
+
 // ---------------------------------------------------------------- actions --
 
 async function actionSignup(body) {
   // Honeypot: real form leaves "website" empty.
   if (clip(body.website, 10)) return json(200, { ok: true });
 
-  const name = clip(body.name, 80);
-  const email = clip(body.email, 160).toLowerCase();
+  const name = clip(body.name, NAME_MAX);
+  const email = clip(body.email, EMAIL_MAX).toLowerCase();
   const passcode = String(body.passcode || '');
   const mode = body.mode === 'guided' ? 'guided' : 'solo';
 
-  if (!name) return json(400, { error: 'Please tell us your name.' });
-  if (!EMAIL_RE.test(email)) return json(400, { error: 'That email doesn’t look right.' });
-  if (passcode.length < 6) {
-    return json(400, { error: 'Pick a passcode of at least 6 characters.' });
-  }
+  const fieldError = learnerFieldError({ name, email, passcode });
+  if (fieldError) return json(400, { error: fieldError });
 
-  const existing = await sb(
-    `/course_learners?email=eq.${encodeURIComponent(email)}&select=id`
-  );
-  if (existing && existing.length) {
+  if (await findLearnerByEmail(email)) {
     return json(409, { error: 'That email already has an account — sign in instead.' });
   }
 
-  const rows = await sb('/course_learners', {
-    method: 'POST',
-    prefer: 'return=representation',
-    body: { name, email, passcode_hash: hashPasscode(passcode), mode },
-  });
-  const learner = rows && rows[0];
+  const learner = await insertLearner({ name, email, passcode, mode });
   if (!learner) return json(500, { error: 'Could not create your account. Try again.' });
 
   await logEvent(learner.id, null, 'signup', { mode });
@@ -486,10 +535,18 @@ async function actionCoach(body) {
 
 // ---------------------------------------------------------------- handler --
 
+exports.COURSE_KEY = COURSE_KEY;
+exports.EMAIL_RE = EMAIL_RE;
+exports.publicLearner = publicLearner;
+exports.openLearnerAccount = openLearnerAccount;
+exports.learnerFieldError = learnerFieldError;
+exports.learnConfigured = learnConfigured;
+exports.LEARNER_LIMITS = { NAME_MAX, EMAIL_MAX, PASSCODE_MIN, PASSCODE_MAX };
+
 exports.handler = async (event) => {
   if (event.httpMethod === 'OPTIONS') return json(204, {});
   if (event.httpMethod !== 'POST') return json(405, { error: 'POST only.' });
-  if (!env('SUPABASE_URL') || !env('SUPABASE_SERVICE_ROLE_KEY')) {
+  if (!learnConfigured()) {
     return json(503, { error: 'Course backend is not configured yet.' });
   }
 
