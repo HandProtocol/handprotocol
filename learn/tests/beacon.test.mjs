@@ -120,6 +120,22 @@ describe('learn-beacon: forwarding to Kohsi', () => {
     assert.ok(h.logs.some(([, line]) => /Kohsi answered 500/.test(line)));
   });
 
+  test('carries an opaque daily visitor value that fits Kohsi\'s pattern and holds no IP', async (t) => {
+    const h = withBeacon(t);
+    await h.send({ events: [view()] });
+    await h.send({ events: [view()] });
+    await h.send({ events: [view()] }, { headers: { 'x-nf-client-connection-ip': '198.51.100.7' } });
+    const [a, b, c] = h.kohsi.map((k) => k.body.visitor);
+    assert.match(a, /^[A-Za-z0-9_-]{8,64}$/);
+    assert.equal(a, b, 'same network and browser, same day: same value');
+    assert.notEqual(a, c, 'another network: another value');
+    assert.ok(!JSON.stringify(h.kohsi[0].body).includes('203.0.113.9'));
+    const { visitorFor } = h.beacon._internal;
+    const today = visitorFor('203.0.113.9', '', KEY, new Date('2026-12-11T12:00:00Z'));
+    const tomorrow = visitorFor('203.0.113.9', '', KEY, new Date('2026-12-12T12:00:00Z'));
+    assert.notEqual(today, tomorrow, 'the value changes every UTC day');
+  });
+
   test('a 200 from Kohsi counts as stored', async (t) => {
     const h = withBeacon(t, { kohsiStatus: 200 });
     assert.equal((await h.send({ events: [view()] })).status, 204);
@@ -127,11 +143,11 @@ describe('learn-beacon: forwarding to Kohsi', () => {
 });
 
 describe('learn-beacon: email only with the opt-in', () => {
-  test('anonymous: no token, no email, no id of any kind', async (t) => {
+  test('anonymous: no token, no email, no lasting id (only the daily one-way visitor value)', async (t) => {
     const h = withBeacon(t);
     await h.send({ events: [view()] });
     const sent = h.kohsi[0].body;
-    assert.deepEqual(Object.keys(sent).sort(), ['events', 'requestId', 'surface']);
+    assert.deepEqual(Object.keys(sent).sort(), ['events', 'requestId', 'surface', 'visitor']);
   });
 
   test('a signed-in learner who did not opt in: no email, even with a token', async (t) => {

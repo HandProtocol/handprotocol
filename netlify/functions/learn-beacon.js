@@ -18,7 +18,11 @@
 // optIn false also carries the email once, so Kohsi knows whose choice it is.
 //
 // Forwarded as POST {KOHSI_HAND_URL}/v1/hand/events, Bearer HAND_SIGNUP_KEY:
-//   { requestId, surface: 'hand-site', events, email?, optIn? }
+//   { requestId, surface: 'hand-site', events, email?, optIn?, visitor? }
+// visitor is an opaque daily hash of the network and browser, keyed by
+// HAND_SIGNUP_KEY and today's UTC date: the same all day on every function
+// instance, different tomorrow, never stored here. Kohsi re-hashes it under
+// its own daily salt for visitor counts and landing alerts.
 // A 200 or 204 from Kohsi means stored.
 //
 // Env vars:
@@ -119,9 +123,17 @@ async function emailFor(beacon) {
   }
 }
 
+// An opaque visitor value for today (see the header). No cookie, no storage.
+function visitorFor(ip, userAgent, key, now = new Date()) {
+  const day = now.toISOString().slice(0, 10);
+  const salt = crypto.createHmac('sha256', key).update(`learn-visitor:${day}`).digest();
+  return crypto.createHmac('sha256', salt).update(`${ip}|${userAgent || ''}`).digest('base64url').slice(0, 32);
+}
+
 // The body Kohsi's door takes (POST /v1/hand/events).
-function kohsiBody({ events, email, optIn }, requestId = crypto.randomUUID()) {
+function kohsiBody({ events, email, optIn, visitor }, requestId = crypto.randomUUID()) {
   const out = { requestId, surface: 'hand-site', events };
+  if (visitor) out.visitor = visitor;
   if (email) out.email = email;
   if (email && typeof optIn === 'boolean') out.optIn = optIn;
   return out;
@@ -163,7 +175,10 @@ exports.handler = async (event) => {
     const res = await fetch(`${base}/v1/hand/events`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(kohsiBody({ events: beacon.events, email, optIn: beacon.optIn })),
+      body: JSON.stringify(kohsiBody({
+        events: beacon.events, email, optIn: beacon.optIn,
+        visitor: visitorFor(clientIp(event), (event.headers || {})['user-agent'], key),
+      })),
       signal: AbortSignal.timeout(KOHSI_TIMEOUT_MS),
     });
     if (res.status === 200 || res.status === 204) return noContent();
@@ -175,6 +190,6 @@ exports.handler = async (event) => {
 };
 
 exports._internal = {
-  cleanEvent, parseBeacon, kohsiBody, MAX_BODY_BYTES, MAX_EVENTS, RATE,
+  cleanEvent, parseBeacon, kohsiBody, visitorFor, MAX_BODY_BYTES, MAX_EVENTS, RATE,
   resetForTests() { hits.clear(); warnedUnconfigured = false; },
 };
