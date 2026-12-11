@@ -1,8 +1,13 @@
 // Renderer for the HAND start journey (see journey.js).
 //
-// Preview build: nothing typed here leaves the device. On "Send to HAND" the renderer builds the
-// submission envelope the onboarding service expects and shows it, instead of posting it.
-// Going live means replacing deliver() and setting MODE to "live".
+// The letter paths (support, contribute, fund, partner, note) are a preview: nothing typed there
+// leaves the device. On "Send to HAND" the renderer builds the submission envelope the onboarding
+// service expects and shows it, instead of posting it. Going live means replacing deliver() and
+// setting MODE to "live".
+//
+// The sign-up paths (learn, business, event) post to /.netlify/functions/start-signup, which saves
+// to Kohsi before it answers ok. While its preview flag is off it answers 503 and nothing is saved.
+// /start/learn, /start/business and /start/event open those paths directly.
 
 (() => {
   "use strict";
@@ -14,6 +19,17 @@
   const MAX_WALK = 60;
   const COUNTER_THRESHOLD = 0.8;
   const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const SIGNUP_API = "/.netlify/functions/start-signup";
+  const SIGNUP_PATHS = ["learn", "business", "event"];
+  const LEARN_STORE_KEY = "hand_learn_v1";
+  const HAND_EMAIL = "hand@handprotocol.org";
+  const NOT_SAVED_FALLBACK = `We couldn't save your sign-up just now, so nothing went through. Your answers are still on this page. Try again in a few minutes, or email ${HAND_EMAIL} and a person will sign you up.`;
+  // Kohsi field names (from start-signup's 400s) to the field on this page.
+  const SERVER_FIELDS = {
+    name: "name", email: "email", passcode: "passcode", timezone: "timezone", question: "event_question", howHeard: "how_heard",
+    "business.name": "biz_name", "business.city": "biz_city", "business.website": "biz_website", "business.line": "biz_line",
+    "business.helpsWith": "biz_helps", "business.ownsDomain": "biz_domain", "business.hasPhotos": "biz_photos", "business.phone": "biz_phone",
+  };
 
   const journey = window.HAND_JOURNEY;
   const app = document.getElementById("app");
@@ -23,18 +39,39 @@
   const fieldsByKey = new Map(journey.nodes.flatMap((node) => (node.fields || []).map((field) => [field.key, field])));
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-  const EMPTY = Object.freeze({ at: journey.startNodeId, answers: {}, returnToReview: false, errors: {}, sent: null, draftFound: null });
+  const EMPTY = Object.freeze({ at: journey.startNodeId, answers: {}, returnToReview: false, errors: {}, sent: null, draftFound: null, requestId: null, sending: false, fallback: false });
   let state = EMPTY;
+  // The event has no date yet. /start/event.json fills this in once it does.
+  let eventConfig = { key: null, title: null, startsAt: null, platform: null };
 
   // ---------- small helpers ----------
 
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>'"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[c]);
   const hasValue = (value) => (Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null && value !== "" && value !== false);
-  const isQuestion = (node) => Boolean(node.fields && node.fields.some((field) => field.input !== "hidden")) && node.type !== "consent";
+  const isQuestion = (node) => Boolean(node.fields && node.fields.some((field) => field.input !== "hidden")) && node.type !== "consent" && node.type !== "review";
   const isTapAdvance = (node) => {
     const visible = (node.fields || []).filter((field) => field.input !== "hidden");
     return visible.length === 1 && visible[0].input === "choice";
   };
+
+  // A field with `when` shows (and counts) only while its predicate, or all of a list of them, match.
+  const shown = (field, answers) => !field.when || matches(field.when, answers);
+  const isSignupPath = (answers) => SIGNUP_PATHS.includes(answers.intent) && !answers.write_instead;
+
+  function eventIsSet() {
+    return Boolean(eventConfig.key && eventConfig.title && eventConfig.startsAt && !Number.isNaN(Date.parse(eventConfig.startsAt)));
+  }
+
+  function eventWhen() {
+    return new Date(eventConfig.startsAt).toLocaleString("en-US", { weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  }
+
+  function eventLine() {
+    if (!eventIsSet()) return "Date coming soon: we'll email you the time and link.";
+    return `${eventConfig.title}: ${eventWhen()}${eventConfig.platform ? `, on ${eventConfig.platform}` : ""}.`;
+  }
+
+  const dynamic = (text) => String(text || "").replace(/\{event\}/g, eventLine());
 
   function emit(event, nodeId) {
     // Names only, never answers. Lets aggregate counting be attached later without touching the flow.
@@ -44,6 +81,7 @@
   // ---------- journey logic (allowlisted predicates only) ----------
 
   function matches(predicate, answers) {
+    if (Array.isArray(predicate)) return predicate.every((one) => matches(one, answers));
     const actual = answers[predicate.field];
     if (predicate.operator === "exists") return actual !== undefined && actual !== null && actual !== "";
     if (predicate.operator === "equals") return actual === predicate.value;
@@ -58,9 +96,11 @@
   }
 
   function fieldError(field, answers) {
+    if (!shown(field, answers)) return "";
     const value = answers[field.key];
     if (field.required && !hasValue(value)) return field.requiredMessage || "Choose an answer to continue.";
     if (field.input === "email" && hasValue(value) && !EMAIL_PATTERN.test(value)) return "That does not look like an email address. It should read like name@example.com.";
+    if (field.minLength && typeof value === "string" && value.length > 0 && value.length < field.minLength) return `Use at least ${field.minLength} characters.`;
     if (field.maxLength && typeof value === "string" && value.length > field.maxLength) return `Shorten this to ${field.maxLength.toLocaleString("en-US")} characters or fewer.`;
     return "";
   }
@@ -91,6 +131,7 @@
   }
 
   function currentPath(answers) {
+    if (isSignupPath(answers)) return answers.intent;
     const route = walk(answers, false);
     const last = [...route].reverse().find((node) => node.path);
     const key = last ? last.path : "triage";
@@ -185,7 +226,7 @@
         window.localStorage.removeItem(DRAFT_KEY);
         return null;
       }
-      return { at: nodesById.has(draft.at) ? draft.at : journey.startNodeId, answers: draft.answers };
+      return { at: nodesById.has(draft.at) ? draft.at : journey.startNodeId, answers: draft.answers, requestId: typeof draft.requestId === "string" ? draft.requestId : null };
     } catch (error) {
       return null; // Storage can be blocked or the draft unreadable. The flow works without it.
     }
@@ -194,8 +235,9 @@
   function writeDraft() {
     if (state.sent || !Object.keys(state.answers).some((key) => hasValue(state.answers[key]))) return;
     try {
-      const { privacy_ack: _ack, updates_opt_in: _updates, ...answers } = state.answers;
-      window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), at: state.at, answers }));
+      // Consent boxes and the passcode are never written to the device.
+      const { privacy_ack: _ack, updates_opt_in: _updates, passcode: _passcode, ...answers } = state.answers;
+      window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt: Date.now(), at: state.at, answers, requestId: state.requestId }));
     } catch (error) {
       // Storage can be full or blocked. Answers stay in memory for this visit.
     }
@@ -240,7 +282,8 @@
 
   function readFields(node) {
     return (node.fields || []).reduce((answers, field) => {
-      if (field.input === "hidden" || field.input === "choice" && isTapAdvance(node)) return answers;
+      if (field.input === "hidden" || field.input === "fixed" || field.input === "choice" && isTapAdvance(node)) return answers;
+      if (!shown(field, answers)) return { ...answers, [field.key]: field.input === "check" ? false : answers[field.key] };
       if (field.input === "multi") {
         return { ...answers, [field.key]: [...app.querySelectorAll(`input[name="${field.key}"]:checked`)].map((input) => input.value) };
       }
@@ -253,6 +296,7 @@
         return { ...answers, [field.key]: Boolean(box && box.checked) };
       }
       const input = app.querySelector(`[name="${field.key}"]`);
+      if (field.input === "password") return { ...answers, [field.key]: input ? input.value : "" };
       return { ...answers, [field.key]: input ? input.value.trim() : "" };
     }, state.answers);
   }
@@ -272,7 +316,13 @@
   }
 
   function choose(key, value) {
-    const answers = { ...state.answers, [key]: value, ...(key === "intent" ? { write_instead: false } : {}) };
+    const answers = {
+      ...state.answers,
+      [key]: value,
+      ...(key === "intent" ? { write_instead: false } : {}),
+      // The website box belongs to "for my small business" only; it never survives a switch to "myself".
+      ...(key === "learn_as" && value !== "business" ? { wants_website: false } : {}),
+    };
     setState({ answers, draftFound: null });
     emit("complete");
     // An answer can be given from a screen other than its own (the gift exit offers one),
@@ -336,6 +386,119 @@
     }
   }
 
+  // ---------- sign-ups (learn, business, event) ----------
+
+  function signupKinds(answers) {
+    const path = answers.intent;
+    const kinds = [];
+    if (path === "learn" || path === "business") kinds.push("course");
+    if (path === "business" || (path === "learn" && answers.learn_as === "business" && answers.wants_website === true)) kinds.push("website_build");
+    if (path === "event" || answers.wants_event === true) kinds.push("event");
+    return kinds;
+  }
+
+  function signupPayload(answers, honeypot) {
+    const path = answers.intent;
+    const kinds = signupKinds(answers);
+    const asBusiness = path === "business" || (path === "learn" && answers.learn_as === "business");
+    const payload = {
+      path,
+      name: answers.name || "",
+      email: answers.email || "",
+      requestId: state.requestId,
+      updatesOptIn: answers.updates_opt_in === true,
+      wantsEvent: kinds.includes("event"),
+      website: honeypot,
+    };
+    if (path !== "event") payload.passcode = answers.passcode || "";
+    if (path === "learn") {
+      payload.asBusiness = asBusiness;
+      payload.wantsWebsite = kinds.includes("website_build");
+    }
+    if (asBusiness) {
+      payload.business = { name: answers.biz_name || "", city: answers.biz_city || "", website: answers.biz_website || "" };
+      if (kinds.includes("website_build")) {
+        Object.assign(payload.business, {
+          line: answers.biz_line || "",
+          helpsWith: answers.biz_helps || [],
+          ownsDomain: answers.biz_domain || "",
+          hasPhotos: answers.biz_photos === "yes" ? true : answers.biz_photos === "no" ? false : null,
+          phone: answers.biz_phone || "",
+        });
+        if (answers.how_heard) payload.howHeard = answers.how_heard;
+      }
+    }
+    if (path === "event") {
+      if (answers.timezone) payload.timezone = answers.timezone;
+      if (answers.event_question) payload.question = answers.event_question;
+    }
+    return payload;
+  }
+
+  // Signs the person in on /learn/ too, the way learn.js keeps its session.
+  function keepLearnSession(learn) {
+    if (!learn || !learn.token || !learn.learner) return;
+    try {
+      const store = JSON.parse(window.localStorage.getItem(LEARN_STORE_KEY) || "{}") || {};
+      window.localStorage.setItem(LEARN_STORE_KEY, JSON.stringify({ ...store, token: learn.token, learner: learn.learner }));
+    } catch (error) {
+      // Storage blocked: they sign in at /learn/ with their email and passcode instead.
+    }
+  }
+
+  async function sendSignup(form) {
+    if (state.sending) return;
+    const node = nodesById.get("signup_review");
+    const answers = readFields(node);
+    const honeypot = (form.querySelector('input[name="website"]') || {}).value || "";
+    const requestId = state.requestId || newIdempotencyKey();
+    setState({ answers, requestId, errors: {}, fallback: false, sending: true });
+    writeDraft();
+    render();
+
+    let response = null;
+    let data = null;
+    try {
+      response = await window.fetch(SIGNUP_API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(signupPayload(answers, honeypot)),
+      });
+      data = await response.json().catch(() => null);
+    } catch (error) {
+      response = null;
+    }
+    setState({ sending: false });
+
+    if (response && response.ok && data && data.ok) {
+      const { passcode: _passcode, ...kept } = state.answers;
+      keepLearnSession(data.learn);
+      setState({ sent: { signup: true, answers: kept, result: data, path: currentPath(kept) } });
+      dropDraft();
+      emit("sent", "signup_done");
+      go("signup_done");
+      return;
+    }
+
+    const status = response ? response.status : 0;
+    if (status === 503 && data && data.error === "preview") {
+      setState({ errors: { send: "Preview: this sign-up was not saved. Sign-ups are saved only when the preview flag is on." } });
+    } else if (status === 400 && data && SERVER_FIELDS[data.field]) {
+      const key = SERVER_FIELDS[data.field];
+      const owner = journey.nodes.find((candidate) => candidate.id !== "signup_review" && (candidate.fields || []).some((field) => field.key === key));
+      if (owner) {
+        go(owner.id, { patch: { returnToReview: true, errors: { [key]: data.message || "Check this answer." } } });
+        return;
+      }
+      setState({ errors: { send: data.message || "One answer needs another look." } });
+    } else if (status === 429) {
+      setState({ errors: { send: (data && data.message) || "Lots of tries right now. Wait a few minutes and send again." } });
+    } else {
+      setState({ errors: { send: (data && data.message) || NOT_SAVED_FALLBACK }, fallback: true });
+    }
+    render({ focusError: true });
+  }
+
   function clearAnswers() {
     dropDraft();
     state = EMPTY;
@@ -377,22 +540,37 @@
     </fieldset>`;
   }
 
+  function browserTimeZone() {
+    try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (error) { return ""; }
+  }
+
+  function renderCheck(field) {
+    const hint = field.description ? `<span class="option__hint">${escapeHtml(dynamic(field.description))}</span>` : "";
+    if (field.input === "fixed") {
+      return `<p class="option option--plain option--fixed"><span class="option__mark" aria-hidden="true">✓</span><span class="option__label">${escapeHtml(field.label)}${hint}</span></p>`;
+    }
+    return `<label class="option option--plain${state.errors[field.key] ? " has-error" : ""}"><input type="checkbox" name="${field.key}"${state.answers[field.key] === true ? " checked" : ""}><span class="option__box" aria-hidden="true"></span><span class="option__label">${escapeHtml(field.label)}${hint}</span></label>${errorHtml(field.key)}`;
+  }
+
   function renderTextField(field, node) {
     const stored = state.answers[field.key];
-    const prefill = !hasValue(stored) && field.prefillFrom ? field.prefillFrom.map((key) => state.answers[key]).find(hasValue) : "";
+    const prefill = hasValue(stored) ? ""
+      : field.prefill === "timezone" ? browserTimeZone()
+      : field.prefillFrom ? field.prefillFrom.map((key) => state.answers[key]).find(hasValue) : "";
     const value = hasValue(stored) ? stored : prefill || "";
-    const soleField = (node.fields || []).filter((item) => item.input !== "hidden").length === 1;
+    const soleField = (node.fields || []).filter((item) => item.input !== "hidden" && shown(item, state.answers)).length === 1;
     const label = `<label class="field__label${soleField ? " sr-only" : ""}" for="f-${field.key}">${escapeHtml(field.label)}${field.required ? "" : ` <span class="field__optional">(optional)</span>`}</label>`;
     const common = `id="f-${field.key}" name="${field.key}"${field.maxLength ? ` maxlength="${field.maxLength}"` : ""}${field.autocomplete ? ` autocomplete="${field.autocomplete}"` : ""}${describedBy(field) ? ` aria-describedby="${describedBy(field)}"` : ""}${state.errors[field.key] ? ` aria-invalid="true"` : ""}`;
     const control = field.input === "textarea"
       ? `<textarea ${common} rows="${field.rows || 4}" data-autosave>${escapeHtml(value)}</textarea>`
-      : `<input ${common} type="${field.input === "tel" ? "tel" : field.input === "email" ? "email" : "text"}"${field.input === "email" ? ` inputmode="email" autocapitalize="none" spellcheck="false"` : ""}${field.input === "tel" ? ` inputmode="tel"` : ""} value="${escapeHtml(value)}" data-autosave>`;
+      : `<input ${common} type="${field.input === "tel" ? "tel" : field.input === "email" ? "email" : field.input === "password" ? "password" : "text"}"${field.input === "email" ? ` inputmode="email" autocapitalize="none" spellcheck="false"` : ""}${field.input === "tel" ? ` inputmode="tel"` : ""}${field.input === "password" ? ` autocapitalize="none" spellcheck="false"${field.minLength ? ` minlength="${field.minLength}"` : ""}` : ""} value="${escapeHtml(value)}" data-autosave>`;
     const counter = field.input === "textarea" && field.maxLength ? `<p class="field__count" data-count-for="${field.key}" hidden></p>` : "";
-    return `<div class="field${state.errors[field.key] ? " has-error" : ""}">${label}${control}${field.hint ? `<p class="field__hint" id="hint-${field.key}">${escapeHtml(field.hint)}</p>` : ""}${counter}${errorHtml(field.key)}</div>`;
+    return `<div class="field${state.errors[field.key] ? " has-error" : ""}">${label}${control}${field.hint ? `<p class="field__hint" id="hint-${field.key}">${escapeHtml(dynamic(field.hint))}</p>` : ""}${counter}${errorHtml(field.key)}</div>`;
   }
 
   function renderFields(node) {
-    return (node.fields || []).filter((field) => field.input !== "hidden").map((field) => {
+    return (node.fields || []).filter((field) => field.input !== "hidden" && shown(field, state.answers)).map((field) => {
+      if (field.input === "check" || field.input === "fixed") return renderCheck(field);
       if (field.input === "choice") return isTapAdvance(node) ? renderChoiceButtons(field) : renderOptionInputs(field, "radio");
       if (field.input === "multi") return renderOptionInputs(field, "checkbox");
       return renderTextField(field, node);
@@ -412,6 +590,19 @@
       <button type="button" class="link" data-action="back">Back</button>
       ${showWrite ? `<button type="button" class="link" data-action="write-instead">Rather just write to us?</button>` : ""}
     </div>`;
+  }
+
+  function renderFreeStarts() {
+    if (!journey.freeStarts || !journey.freeStarts.length) return "";
+    return `<h2 class="links__title">Or start with something free</h2>
+      <div class="choices" role="group" aria-label="Start with something free">${journey.freeStarts.map((option) => `
+      <button type="button" class="choice" data-action="choose" data-key="intent" data-value="${option.value}">
+        <span class="choice__text">
+          <span class="choice__label">${escapeHtml(option.label)}</span>
+          ${option.description ? `<span class="choice__description">${escapeHtml(dynamic(option.description))}</span>` : ""}
+        </span>
+        <span class="choice__mark" aria-hidden="true">→</span>
+      </button>`).join("")}</div>`;
   }
 
   function renderStart() {
@@ -434,6 +625,7 @@
       </ul>
       ${resume}
       ${renderChoiceButtons(node.fields[0])}
+      ${renderFreeStarts()}
       <div class="screen__foot"><button type="button" class="link" data-action="write-instead">Rather just write to us?</button></div>
     </div>`;
   }
@@ -444,10 +636,10 @@
     return `<form class="screen" novalidate data-form="node">
       <p class="kicker" id="kicker">${kickerFor(node)}</p>
       <h1 class="screen__title" tabindex="-1" aria-describedby="kicker">${escapeHtml(node.title)}</h1>
-      ${node.body ? `<p class="screen__body">${escapeHtml(node.body)}</p>` : ""}
+      ${node.body ? `<p class="screen__body">${escapeHtml(dynamic(node.body))}</p>` : ""}
       ${renderFields(node)}
       ${tap ? "" : `<div class="screen__actions"><button type="submit" class="btn btn--primary">${state.returnToReview ? "Save and return to my note" : "Continue"}</button>${optional ? `<span class="screen__skip">Optional. Continue without answering if you like.</span>` : ""}</div>`}
-      ${footerLinks(node.id !== "triage_need" && node.id !== "triage_timing")}
+      ${footerLinks(node.id !== "triage_need" && node.id !== "triage_timing" && !isSignupPath(state.answers))}
     </form>`;
   }
 
@@ -519,9 +711,136 @@
     </div>`;
   }
 
+  const KIND_LABELS = { course: "HAND Learn course", website_build: "Free website build application", event: "A seat at the free online event" };
+
+  function optionLabel(key, value) {
+    const field = fieldsByKey.get(key);
+    const option = field && field.options && field.options.find((candidate) => candidate.value === value);
+    return option ? option.label : String(value || "");
+  }
+
+  // "2026-12-18" is a calendar day (local noon keeps it on that day); anything else is an instant.
+  function formatReplyBy(value) {
+    if (!value) return "";
+    const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00` : value);
+    return Number.isNaN(date.getTime()) ? "" : replyByText(date);
+  }
+
+  function summaryRows(answers) {
+    const kinds = signupKinds(answers);
+    const path = answers.intent;
+    const asBusiness = path === "business" || (path === "learn" && answers.learn_as === "business");
+    const rows = [];
+    if (path === "event") {
+      rows.push({ title: "You", node: "event_details", lines: [`${answers.name || ""} · ${answers.email || ""}`, answers.timezone ? `Time zone: ${answers.timezone}` : "", answers.event_question ? `Your question: ${answers.event_question}` : ""] });
+    } else {
+      rows.push({ title: "HAND Learn course", node: "learn_account", lines: ["Build your first app with Claude Code", `${answers.name || ""} · ${answers.email || ""}`, "Passcode set"] });
+    }
+    if (asBusiness) {
+      rows.push({ title: "Your business", node: "biz_basics", lines: [answers.biz_name, answers.biz_city, answers.biz_website ? `Website: ${answers.biz_website}` : ""] });
+    }
+    if (kinds.includes("website_build")) {
+      rows.push({
+        title: "Free website build application",
+        node: "biz_line",
+        lines: [
+          answers.biz_line,
+          hasValue(answers.biz_helps) ? `Help with: ${answers.biz_helps.map((value) => optionLabel("biz_helps", value).toLowerCase()).join(", ")}` : "",
+          answers.biz_domain ? `Own a domain: ${optionLabel("biz_domain", answers.biz_domain).toLowerCase()}` : "",
+          answers.biz_photos ? `Photos or a logo to share: ${optionLabel("biz_photos", answers.biz_photos).toLowerCase()}` : "",
+          answers.biz_phone ? `Phone: ${answers.biz_phone} (never shown publicly without your permission)` : "",
+          answers.how_heard ? `Heard about HAND: ${answers.how_heard}` : "",
+        ],
+      });
+    }
+    if (kinds.includes("event")) {
+      rows.push({ title: "Free online event", node: path === "event" ? "event_details" : "signup_extras", lines: [eventLine()] });
+    }
+    return rows;
+  }
+
+  function renderSignupReview(node) {
+    const updates = node.fields.find((field) => field.key === "updates_opt_in");
+    return `<form class="screen screen--review" novalidate data-form="signup">
+      <p class="kicker">${escapeHtml(journey.paths[currentPath(state.answers)].label)} <span class="kicker__sep" aria-hidden="true">/</span> Review</p>
+      <h1 class="screen__title" tabindex="-1">${escapeHtml(node.title)}</h1>
+      <ul class="summary">${summaryRows(state.answers).map((row) => `<li class="summary__item">
+        <div class="summary__text"><h2 class="summary__title">${escapeHtml(row.title)}</h2>${row.lines.filter(Boolean).map((line) => `<p class="summary__line">${escapeHtml(line)}</p>`).join("")}</div>
+        <button type="button" class="letter__change" data-action="edit" data-node="${row.node}" aria-label="Change: ${escapeHtml(row.title)}">Change</button>
+      </li>`).join("")}</ul>
+      <div class="consent">
+        <p class="consent__body">${escapeHtml(node.body)}</p>
+        ${renderCheck(updates)}
+      </div>
+      <div class="hp" aria-hidden="true"><label>Leave this empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+      ${errorHtml("send")}
+      ${state.fallback ? `<p class="screen__actions"><a class="btn btn--ghost" href="mailto:${HAND_EMAIL}?subject=${encodeURIComponent("Signing up with HAND")}">Email ${HAND_EMAIL}</a></p>` : ""}
+      <div class="screen__actions"><button type="submit" class="btn btn--primary btn--lg"${state.sending ? " disabled" : ""}>${state.sending ? "Sending…" : "Send"}</button></div>
+      ${footerLinks(false)}
+    </form>`;
+  }
+
+  function renderSignupDone(node) {
+    const sent = state.sent;
+    if (!sent || !sent.signup) return renderStart();
+    const { answers, result } = sent;
+    const kinds = result.kinds && result.kinds.length ? result.kinds : signupKinds(answers);
+    const steps = [];
+    if (result.receiptSent === true) {
+      steps.push({ when: "Now", what: `A copy of this is on its way to ${answers.email}.` });
+    }
+    if (kinds.includes("course")) {
+      const exists = result.learn && result.learn.status === "exists";
+      steps.push({
+        when: "Now",
+        what: exists
+          ? "You already have a HAND Learn account; sign in at /learn/."
+          : "Your HAND Learn account is ready. Sign in at /learn/ with this email and your passcode.",
+      });
+    }
+    if (kinds.includes("website_build")) {
+      const signup = (result.signups || []).find((item) => item.kind === "website_build");
+      const replyBy = formatReplyBy(signup && signup.replyBy);
+      steps.push({ when: replyBy ? `By ${replyBy}` : "Next", what: `A person at HAND reads your website application${answers.biz_name ? ` for ${answers.biz_name}` : ""} and writes back.` });
+    }
+    if (kinds.includes("event")) {
+      steps.push(eventIsSet()
+        ? { when: eventWhen(), what: `${eventConfig.title}${eventConfig.platform ? `, on ${eventConfig.platform}` : ""}. The link comes by email before it starts.` }
+        : { when: "Date coming soon", what: "We'll email you the time and link." });
+    }
+    if (answers.updates_opt_in === true) {
+      steps.push({ when: "Now and then", what: "Occasional updates from HAND." });
+    }
+    return `<div class="screen screen--received">
+      <p class="kicker">${escapeHtml(journey.paths[sent.path].label)} <span class="kicker__sep" aria-hidden="true">/</span> Saved</p>
+      <h1 class="screen__title" tabindex="-1">${escapeHtml(node.title)}</h1>
+      <p class="screen__body screen__body--long">Everything HAND offers is free. Here is what happens next.</p>
+      <ol class="next">${steps.map((step) => `<li><span class="next__when">${escapeHtml(step.when)}</span><span class="next__what">${escapeHtml(step.what)}</span></li>`).join("")}</ol>
+      <div class="screen__actions">
+        ${kinds.includes("course") ? `<a class="btn btn--primary" href="/learn/">Open HAND Learn</a>` : ""}
+        <a class="btn btn--ghost" href="/">Back to the site</a>
+      </div>
+      <p class="aside">Questions? Write to <a href="mailto:${HAND_EMAIL}">${HAND_EMAIL}</a>. A person reads it.</p>
+    </div>`;
+  }
+
+  function renderSignupAside() {
+    const kinds = signupKinds(state.answers);
+    const hasAnswers = Object.keys(state.answers).some((key) => key !== "intent" && hasValue(state.answers[key]));
+    return `<aside class="stage__side" aria-label="Your sign-up so far">
+      <div class="note note--signup">
+        <p class="note__summary"><span>Your sign-up so far</span></p>
+        <ul class="plain">${kinds.map((kind) => `<li>${escapeHtml(KIND_LABELS[kind])}</li>`).join("")}</ul>
+      </div>
+      <p class="saved">${hasAnswers ? `Saved on this device only. Your passcode is never saved. <button type="button" class="link" data-action="clear">Clear my answers</button>` : "Nothing is saved or sent until you answer."}</p>
+    </aside>`;
+  }
+
   function renderScreen() {
     const node = nodesById.get(state.at) || nodesById.get(journey.startNodeId);
     if (node.id === "intent") return renderStart();
+    if (node.signup && node.type === "review") return renderSignupReview(node);
+    if (node.signup && node.type === "completion") return renderSignupDone(node);
     if (node.type === "review" || node.type === "consent") return renderReview(nodesById.get("review"));
     if (node.type === "completion") return renderReceived(node);
     if (node.type === "external_action") return renderExit(node);
@@ -540,7 +859,7 @@
       <div class="progress" aria-hidden="true"><span class="progress__bar" style="transform: scaleX(${step ? step.n / step.total : wide ? 1 : 0})"></span></div>
       <div class="stage${wide ? " stage--wide" : ""}">
         <main class="stage__main" id="main">${renderScreen()}</main>
-        ${wide ? "" : `<aside class="stage__side" aria-label="Your note so far">
+        ${wide ? "" : isSignupPath(state.answers) ? renderSignupAside() : `<aside class="stage__side" aria-label="Your note so far">
           <details class="note" ${window.matchMedia("(min-width: 900px)").matches ? "open" : ""}>
             <summary class="note__summary"><span>Your note so far</span><span class="note__count">${lines === 0 ? "empty" : lines === 1 ? "1 line" : `${lines} lines`}</span></summary>
             <div class="letter">${renderLetter(state.answers, false)}</div>
@@ -596,7 +915,7 @@
       const draft = state.draftFound;
       const route = walk(draft.answers, true);
       const reachable = route.some((node) => node.id === draft.at);
-      setState({ answers: draft.answers, draftFound: null });
+      setState({ answers: draft.answers, requestId: draft.requestId || null, draftFound: null });
       go(reachable ? draft.at : route[route.length - 1].id);
     },
   };
@@ -611,6 +930,7 @@
   app.addEventListener("submit", (event) => {
     event.preventDefault();
     if (event.target.dataset.form === "send") send();
+    else if (event.target.dataset.form === "signup") sendSignup(event.target);
     else submitNode();
   });
 
@@ -628,16 +948,50 @@
   window.addEventListener("popstate", (event) => {
     // Once a note is sent, Back must not bring up a screen that could send it twice.
     const wanted = event.state && nodesById.has(event.state.at) ? event.state.at : journey.startNodeId;
-    const target = state.sent ? "received" : wanted;
-    const reachable = target === "received" ? Boolean(state.sent) : walk(state.answers, true).some((node) => node.id === target);
+    const doneId = state.sent && state.sent.signup ? "signup_done" : "received";
+    const target = state.sent ? doneId : wanted;
+    const reachable = target === doneId ? Boolean(state.sent) : walk(state.answers, true).some((node) => node.id === target);
     setState({ at: reachable ? target : journey.startNodeId, errors: {}, returnToReview: false });
     render({ moveFocus: true });
   });
 
   // ---------- start ----------
 
-  setState({ draftFound: readDraft() });
-  window.history.replaceState({ at: journey.startNodeId }, "");
-  render();
-  emit("view", journey.startNodeId);
+  // /start/learn, /start/business, /start/event (or ?path=) open a sign-up path directly.
+  function entryPath() {
+    const fromPath = window.location.pathname.match(/^\/start\/(learn|business|event)\/?$/);
+    const fromQuery = new URLSearchParams(window.location.search).get("path");
+    const wanted = fromPath ? fromPath[1] : fromQuery;
+    return SIGNUP_PATHS.includes(wanted) ? wanted : null;
+  }
+
+  function loadEvent() {
+    window.fetch("/start/event.json", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((config) => {
+        if (!config || typeof config !== "object") return;
+        eventConfig = { key: config.key || null, title: config.title || null, startsAt: config.startsAt || null, platform: config.platform || null };
+        if (!app.contains(document.activeElement) || document.activeElement === document.body) render();
+      })
+      .catch(() => { /* No config: the event reads "Date coming soon". */ });
+  }
+
+  const entry = entryPath();
+  const draft = readDraft();
+  if (entry) {
+    // Same path as a saved draft: pick it up. Otherwise start the path fresh (the old draft stays until overwritten).
+    const answers = draft && draft.answers.intent === entry ? draft.answers : { intent: entry };
+    const route = walk(answers, true);
+    const at = route.length > 1 ? route[route.length - 1].id : nextId(journey.startNodeId, answers);
+    setState({ answers, requestId: draft && draft.answers.intent === entry ? draft.requestId : null, at });
+    window.history.replaceState({ at }, "");
+    render();
+    emit("view", at);
+  } else {
+    setState({ draftFound: draft });
+    window.history.replaceState({ at: journey.startNodeId }, "");
+    render();
+    emit("view", journey.startNodeId);
+  }
+  loadEvent();
 })();

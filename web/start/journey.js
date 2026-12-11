@@ -8,8 +8,16 @@
 //   node.path     which of the five paths the node belongs to
 //   node.letter   the sentence this answer adds to the letter ({key} is replaced by the answer;
 //                 a [bracketed part] is dropped when a key inside it is empty)
-//   field.input   choice | multi | text | textarea | email | tel | hidden | check
+//   field.input   choice | multi | text | textarea | email | tel | password | hidden | check | fixed
 //   option.says   how the option reads inside a sentence
+//   field.when    show (and keep) the field only when this predicate, or every predicate in a list, matches.
+//                 Edges keep the service's shape: one predicate each.
+//   field.minLength, field.prefill ("timezone"), field.description
+//   node.signup   the review / completion screen of the sign-up paths (posts to start-signup)
+//   "{event}"     in a body or hint is replaced by the event line from /start/event.json
+//
+// The sign-up paths (learn, business, event) end at signup_review / signup_done and post to
+// /.netlify/functions/start-signup. The other paths end at the letter review and send nothing yet.
 
 window.HAND_JOURNEY = {
   key: "hand-start",
@@ -75,7 +83,38 @@ window.HAND_JOURNEY = {
         { label: "Get occasional updates", href: "/#stay-close" },
       ],
     },
+    learn: {
+      label: "HAND Learn",
+      kicker: "Free course",
+      reference: "L",
+      signup: true,
+      note: "",
+      links: [],
+    },
+    business: {
+      label: "Free website build",
+      kicker: "For small businesses",
+      reference: "W",
+      signup: true,
+      note: "",
+      links: [],
+    },
+    event: {
+      label: "Free online event",
+      kicker: "Online",
+      reference: "E",
+      signup: true,
+      note: "",
+      links: [],
+    },
   },
+
+  // Shown under the main choices on the start screen. Each sets intent and opens a sign-up path.
+  freeStarts: [
+    { value: "learn", label: "Take the free HAND Learn course", description: "Build your first app with Claude Code, at your own pace." },
+    { value: "business", label: "Apply for a free website for your small business", description: "Comes with the course." },
+    { value: "event", label: "Save a seat at the free online event", description: "{event}" },
+  ],
 
   nodes: [
     {
@@ -659,6 +698,160 @@ window.HAND_JOURNEY = {
       ],
     },
 
+    // ---------- Sign-up paths: learn, business, event ----------
+    {
+      id: "learn_account",
+      type: "short_text",
+      title: "Make your HAND Learn account.",
+      body: "This opens the free course “Build your first app with Claude Code”. You sign in with your email and a passcode.",
+      fields: [
+        { key: "name", label: "Your name", input: "text", required: true, maxLength: 80, autocomplete: "name", requiredMessage: "Add your name so we know what to call you." },
+        { key: "email", label: "Email", input: "email", required: true, maxLength: 160, autocomplete: "email", requiredMessage: "Enter an email address, like name@example.com." },
+        { key: "passcode", label: "Passcode", input: "password", required: true, minLength: 6, maxLength: 200, autocomplete: "new-password", hint: "At least 6 characters. You use it to sign in at handprotocol.org/learn.", requiredMessage: "Pick a passcode of at least 6 characters." },
+      ],
+    },
+    {
+      id: "learn_as",
+      type: "single_choice",
+      title: "Are you here as yourself, or for a small business?",
+      fields: [
+        {
+          key: "learn_as",
+          label: "Here as",
+          input: "choice",
+          required: true,
+          options: [
+            { value: "self", label: "I'm here as myself" },
+            { value: "business", label: "I'm here for my small business" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "biz_basics",
+      type: "short_text",
+      title: "Tell us about your business.",
+      fields: [
+        { key: "biz_name", label: "Business name", input: "text", required: true, maxLength: 120, autocomplete: "organization", requiredMessage: "Add your business name." },
+        { key: "biz_city", label: "City", input: "text", required: true, maxLength: 80, autocomplete: "address-level2", requiredMessage: "Add the city your business is in." },
+        { key: "biz_website", label: "Current website", input: "text", maxLength: 200, autocomplete: "url", hint: "If you have one. A social media page counts." },
+      ],
+    },
+    {
+      id: "biz_line",
+      type: "short_text",
+      title: "What does your business do, in one line?",
+      fields: [
+        { key: "biz_line", label: "What you do", input: "text", required: true, maxLength: 160, hint: "For example: tacos from a truck on the east side.", requiredMessage: "One line is enough." },
+      ],
+    },
+    {
+      id: "biz_helps",
+      type: "multiple_choice",
+      title: "What should the site help with?",
+      body: "Choose any that fit.",
+      fields: [
+        {
+          key: "biz_helps",
+          label: "What the site should help with",
+          input: "multi",
+          required: true,
+          requiredMessage: "Choose at least one. “Not sure” counts.",
+          options: [
+            { value: "get_found", label: "Get found" },
+            { value: "take_bookings", label: "Take bookings" },
+            { value: "sell", label: "Sell" },
+            { value: "show_work", label: "Show our work" },
+            { value: "not_sure", label: "Not sure" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "biz_domain",
+      type: "single_choice",
+      title: "Do you already own a domain?",
+      body: "A domain is a web address, like yourbusiness.com.",
+      fields: [
+        {
+          key: "biz_domain",
+          label: "Own a domain",
+          input: "choice",
+          required: true,
+          options: [
+            { value: "yes", label: "Yes" },
+            { value: "no", label: "No" },
+            { value: "not_sure", label: "Not sure" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "biz_photos",
+      type: "single_choice",
+      title: "Do you have photos or a logo you can share?",
+      fields: [
+        {
+          key: "biz_photos",
+          label: "Photos or a logo",
+          input: "choice",
+          required: true,
+          options: [
+            { value: "yes", label: "Yes" },
+            { value: "no", label: "No" },
+          ],
+        },
+      ],
+    },
+    {
+      id: "biz_more",
+      type: "short_text",
+      title: "Two optional things.",
+      fields: [
+        { key: "biz_phone", label: "Phone", input: "tel", maxLength: 40, autocomplete: "tel", hint: "Never shown publicly without your permission." },
+        { key: "how_heard", label: "How did you hear about HAND?", input: "text", maxLength: 200 },
+      ],
+    },
+    {
+      id: "signup_extras",
+      type: "multiple_choice",
+      title: "Anything else while you're here?",
+      body: "Both are free. Leave a box empty if it's not for you.",
+      fields: [
+        { key: "website_chosen", label: "Free website build", input: "fixed", description: "Chosen, because you picked this path.", when: { field: "intent", operator: "equals", value: "business" } },
+        { key: "wants_website", label: "Apply for a free website build", input: "check", description: "A few more questions about your business come next.", when: [{ field: "intent", operator: "equals", value: "learn" }, { field: "learn_as", operator: "equals", value: "business" }] },
+        { key: "wants_event", label: "Save me a seat at the free online event", input: "check", description: "{event}" },
+      ],
+    },
+    {
+      id: "event_details",
+      type: "short_text",
+      title: "Save your seat at the free online event.",
+      body: "{event}",
+      fields: [
+        { key: "name", label: "Your name", input: "text", required: true, maxLength: 80, autocomplete: "name", requiredMessage: "Add your name so we know what to call you." },
+        { key: "email", label: "Email", input: "email", required: true, maxLength: 160, autocomplete: "email", requiredMessage: "Enter an email address, like name@example.com." },
+        { key: "timezone", label: "Your time zone", input: "text", maxLength: 64, prefill: "timezone", hint: "Filled in from your device. Change it if it's wrong." },
+        { key: "event_question", label: "A question you'd like answered", input: "textarea", rows: 3, maxLength: 500 },
+      ],
+    },
+    {
+      id: "signup_review",
+      type: "review",
+      signup: true,
+      title: "Check it, then send.",
+      body: "HAND uses this to set up what you chose and to write to you about it. It is not sold or used for advertising. Ask us any time to delete it.",
+      fields: [
+        { key: "updates_opt_in", label: "Send me occasional updates from HAND", input: "check" },
+      ],
+    },
+    {
+      id: "signup_done",
+      type: "completion",
+      signup: true,
+      title: "You're signed up.",
+    },
+
     // ---------- Shared ending ----------
     {
       id: "contact",
@@ -702,6 +895,9 @@ window.HAND_JOURNEY = {
     { from: "intent", to: "profession", when: { field: "intent", operator: "equals", value: "contribute" } },
     { from: "intent", to: "funding_mode", when: { field: "intent", operator: "equals", value: "fund" } },
     { from: "intent", to: "partner_type", when: { field: "intent", operator: "equals", value: "partner" } },
+    { from: "intent", to: "learn_account", when: { field: "intent", operator: "equals", value: "learn" } },
+    { from: "intent", to: "learn_account", when: { field: "intent", operator: "equals", value: "business" } },
+    { from: "intent", to: "event_details", when: { field: "intent", operator: "equals", value: "event" } },
     { from: "intent", to: "sorter" },
 
     { from: "sorter", to: "identity", when: { field: "sorter", operator: "equals", value: "support" } },
@@ -743,6 +939,25 @@ window.HAND_JOURNEY = {
 
     { from: "triage_need", to: "triage_timing" },
     { from: "triage_timing", to: "contact" },
+
+    { from: "learn_account", to: "biz_basics", when: { field: "intent", operator: "equals", value: "business" } },
+    { from: "learn_account", to: "learn_as" },
+    { from: "learn_as", to: "biz_basics", when: { field: "learn_as", operator: "equals", value: "business" } },
+    { from: "learn_as", to: "signup_extras" },
+    { from: "biz_basics", to: "biz_line", when: { field: "intent", operator: "equals", value: "business" } },
+    { from: "biz_basics", to: "signup_extras" },
+    { from: "biz_line", to: "biz_helps" },
+    { from: "biz_helps", to: "biz_domain" },
+    { from: "biz_domain", to: "biz_photos" },
+    { from: "biz_photos", to: "biz_more" },
+    { from: "biz_more", to: "signup_extras", when: { field: "intent", operator: "equals", value: "business" } },
+    { from: "biz_more", to: "signup_review" },
+    { from: "signup_extras", to: "signup_review", when: { field: "intent", operator: "equals", value: "business" } },
+    // wants_website is cleared whenever learn_as is not "business" (app.js), so one predicate is enough here.
+    { from: "signup_extras", to: "biz_line", when: { field: "wants_website", operator: "equals", value: true } },
+    { from: "signup_extras", to: "signup_review" },
+    { from: "event_details", to: "signup_review" },
+    { from: "signup_review", to: "signup_done" },
 
     { from: "contact", to: "review" },
     { from: "review", to: "consent" },
