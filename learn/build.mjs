@@ -22,6 +22,7 @@ import { parseVtt, transcriptParagraphs } from './lib/vtt.mjs';
 import { lessonsData } from './lib/lesson-text.mjs';
 import { validateAgentSetup, AGENT_ENDPOINT_PATH } from './lib/agent-setup.mjs';
 import { chapterSources, modelNamesIn } from './lib/about.mjs';
+import { NUGGETS_FILE, readModule, moduleFragment, nuggetsJson } from './lib/nuggets.mjs';
 import { CHANGES_FILE, checkedDate, withoutChecked, validateChanges, chapterVersions, todayIso } from './lib/versions.mjs';
 import {
   renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderJoinPage, renderJoinStopPage, renderNumbersPage, renderTermsPage, renderAboutPage, renderRegistryJs,
@@ -137,6 +138,10 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
   const achievements = {};
   const reviewBanks = {};
   const versions = {};
+  // Courses written as nuggets: { <course>: { <module>: [nugget] } }, and
+  // the chapter fragments made from them (committed beside the nuggets).
+  const nuggets = {};
+  const madeFragments = new Map();
 
   for (const course of builtCourses(reg)) {
     const ids = new Map();
@@ -178,8 +183,24 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
       known.add(path.basename(rel));
       const vttRel = captionsPath(course, mod);
       known.add(path.basename(vttRel));
-      if (!fs.existsSync(path.join(root, rel))) { errors.push(`${rel}: missing`); continue; }
-      const original = read(root, rel);
+      let original;
+      if (course.nuggets) {
+        // The module's nuggets are the source; its fragment is made from them.
+        const dirRel = `learn/content/${course.key}/${mod.key}`;
+        known.add(mod.key);
+        const dirAbs = path.join(root, dirRel);
+        if (!fs.existsSync(dirAbs)) { errors.push(`${dirRel}/: missing; course ${course.key} has nuggets: true`); continue; }
+        const files = fs.readdirSync(dirAbs).sort().map((name) => ({ name, source: read(root, `${dirRel}/${name}`) }));
+        const r = readModule(files);
+        r.problems.forEach((e) => errors.push(`${dirRel}/${e}`));
+        if (r.problems.length) continue;
+        (nuggets[course.key] ||= {})[mod.key] = r.nuggets;
+        original = moduleFragment(mod, r.nuggets, r.checked);
+        madeFragments.set(rel, original);
+      } else {
+        if (!fs.existsSync(path.join(root, rel))) { errors.push(`${rel}: missing`); continue; }
+        original = read(root, rel);
+      }
       checked[mod.key] = checkedDate(original);
       const source = withoutChecked(original);
       // Module numbers come from the registry: a number typed into a
@@ -343,6 +364,15 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
 
   const outputs = new Map();
   outputs.set(LESSONS_FILE, `${JSON.stringify(lessons)}\n`);
+  // Nugget courses: the nuggets as JSON beside the course home (the app and
+  // Kohsi read it). The fragments made from them ride on outputs.made, not in
+  // the map: they are written and checked like outputs, but are not pages.
+  outputs.made = madeFragments;
+  for (const course of builtCourses(reg)) {
+    if (!course.nuggets) continue;
+    const json = nuggetsJson(course, nuggets[course.key] || {}, versions[course.key]);
+    outputs.set(path.posix.join(path.posix.dirname(courseHomePath(reg, course)), NUGGETS_FILE), `${JSON.stringify(json, null, 2)}\n`);
+  }
   const core = read(root, 'learn/lib/core.js');
   // A retired course is not built: no pages, nothing in registry.js but its
   // key (its old URLs are redirects, see learn/lib/switch.mjs).
@@ -444,7 +474,7 @@ function walk(dir, base, out = []) {
 // Lists what differs between the committed tree and a fresh build.
 export function checkOutputs(root, outputs) {
   const problems = [];
-  for (const [rel, content] of outputs) {
+  for (const [rel, content] of [...outputs, ...(outputs.made || [])]) {
     const abs = path.join(root, rel);
     if (!fs.existsSync(abs)) problems.push(`missing  ${rel}`);
     else if (fs.readFileSync(abs, 'utf8') !== content) problems.push(`stale    ${rel}`);
@@ -457,7 +487,7 @@ export function checkOutputs(root, outputs) {
 
 export function writeOutputs(root, outputs) {
   const written = [];
-  for (const [rel, content] of outputs) {
+  for (const [rel, content] of [...outputs, ...(outputs.made || [])]) {
     const abs = path.join(root, rel);
     if (fs.existsSync(abs) && fs.readFileSync(abs, 'utf8') === content) continue;
     fs.mkdirSync(path.dirname(abs), { recursive: true });

@@ -70,6 +70,9 @@ export function validateRegistry(reg) {
     if (typeof c.baseline !== 'boolean') errors.push(`${where}: baseline must be true or false`);
     // versioned: every module carries a checked date and a change list (lib/versions.mjs).
     if (c.versioned !== undefined && typeof c.versioned !== 'boolean') errors.push(`${where}: versioned must be true or false`);
+    // nuggets: modules are written as bite-size nuggets (lib/nuggets.mjs); needs versioned.
+    if (c.nuggets !== undefined && typeof c.nuggets !== 'boolean') errors.push(`${where}: nuggets must be true or false`);
+    if (c.nuggets === true && c.versioned !== true) errors.push(`${where}: nuggets needs versioned: true (nuggets.json carries the chapter versions)`);
     if (c.doors !== undefined && c.doors !== null) {
       if (!Array.isArray(c.doors) || !c.doors.length) {
         errors.push(`${where}: doors must be a non-empty list of { key, label }, or null`);

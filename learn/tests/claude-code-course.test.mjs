@@ -265,7 +265,9 @@ describe('no model names and no prices in new course content', () => {
       'the claude-code course quotes no prices at all');
     for (const c of nonLegacy) {
       const dir = path.join(REPO, 'learn/content', c.key);
-      for (const f of fs.readdirSync(dir)) {
+      const files = fs.readdirSync(dir).flatMap((f) => (fs.statSync(path.join(dir, f)).isDirectory()
+        ? fs.readdirSync(path.join(dir, f)).map((g) => `${f}/${g}`) : [f]));
+      for (const f of files) {
         const rel = `learn/content/${c.key}/${f}`;
         let text = read(rel);
         assert.doesNotMatch(text, MODEL, `${rel} names a model`);
