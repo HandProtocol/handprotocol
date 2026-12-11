@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { REPO } from './helpers/fake-backend.mjs';
 import { buildOutputs } from '../build.mjs';
 import { loadRegistry, moduleUrl } from '../lib/registry.mjs';
-import { chapterSources, sourceLinks, modelNamesIn, MODEL_NAMES } from '../lib/about.mjs';
+import { chapterSources, sourceLinks, modelNamesIn, MODEL_NAMES, ABOUT_PAGE_NAMES } from '../lib/about.mjs';
 import { checkedDate, withoutChecked, longDate } from '../lib/versions.mjs';
 import { TERMS_DRAFT_NOTE, SHARE_TIME_TEXT, FOOTER_ABOUT } from '../lib/templates.mjs';
 import fs from 'node:fs';
@@ -111,7 +111,7 @@ describe('how these lessons are made', () => {
 
   test('says how a chapter is made, links a way to suggest a fix and the terms', () => {
     const html = asBuilt.get('web/learn/about/index.html');
-    for (const want of ['leading and experimental AI models', 'bleeding edge and sovereign', 'Fact-checked against sources',
+    for (const want of ['Built with Claude', 'leading and experimental', 'bleeding edge and sovereign', 'Fact-checked against sources',
       'Read by a person', 'id="fix"', 'mailto:hand@handprotocol.org', 'href="/learn/terms/"', 'Contributors', 'Reciprocates']) {
       assert.ok(html.includes(want), want);
     }
@@ -139,9 +139,11 @@ describe('no AI model is named', () => {
     assert.ok(MODEL_NAMES.includes('Claude') && MODEL_NAMES.includes('GPT') && MODEL_NAMES.includes('Gemini') && MODEL_NAMES.includes('Llama'));
   });
 
-  test('terms and about name none', () => {
+  test('terms names none; about names only Claude (koH: built with Claude)', () => {
+    assert.deepEqual(ABOUT_PAGE_NAMES, ['Claude']);
     for (const out of [asBuilt, live]) {
-      for (const rel of ['web/learn/terms/index.html', 'web/learn/about/index.html']) assert.deepEqual(modelNamesIn(out.get(rel)), [], rel);
+      assert.deepEqual(modelNamesIn(out.get('web/learn/terms/index.html')), [], 'terms');
+      assert.deepEqual(modelNamesIn(out.get('web/learn/about/index.html')), ['Claude'], 'about');
     }
   });
 
@@ -157,7 +159,8 @@ describe('no AI model is named', () => {
         if (toolPage(rel)) continue;
         let s = html;
         for (const t of toolTitles) s = s.split(t).join(' ');
-        assert.deepEqual(modelNamesIn(s), [], rel);
+        const allowed = rel === 'web/learn/about/index.html' ? ABOUT_PAGE_NAMES : [];
+        assert.deepEqual(modelNamesIn(s).filter((n) => !allowed.includes(n)), [], rel);
       }
     }
   });

@@ -1,7 +1,9 @@
 // What the "How these lessons are made" page (/learn/about/) is built from,
 // and the copy rule it and the terms page keep: no AI model is named (koH
 // 2026-12-11; HAND's stance is "bleeding edge and sovereign", using leading
-// and experimental models, never one by name).
+// and experimental models). One exception, koH the same day: the about page
+// says the lessons are built with Claude (ABOUT_PAGE_NAMES). Add "revised
+// with ChatGPT" (and ChatGPT here) only once a ChatGPT pass has happened.
 
 // Names of AI models and the companies known by them. Matched as whole
 // words, any case. Plain English words that are also model names (opus,
@@ -10,6 +12,8 @@ export const MODEL_NAMES = [
   'Claude', 'Anthropic', 'ChatGPT', 'GPT', 'OpenAI', 'Gemini', 'Gemma', 'Bard',
   'Llama', 'Mistral', 'Mixtral', 'Qwen', 'DeepSeek', 'Grok', 'Copilot', 'Kimi',
 ];
+// The only names the about page may say (see the header). The terms page says none.
+export const ABOUT_PAGE_NAMES = ['Claude'];
 const MODEL_RE = new RegExp(`\\b(?:${MODEL_NAMES.join('|')})(?:[-\\s]?\\d[\\w.]*)?\\b`, 'gi');
 
 // Every model name in the readable parts of a page (text, and the

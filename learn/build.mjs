@@ -21,7 +21,7 @@ import { validateScorecard, scorecardForBrowser, fillScorecard, SCORECARD_SLOT }
 import { parseVtt, transcriptParagraphs } from './lib/vtt.mjs';
 import { lessonsData } from './lib/lesson-text.mjs';
 import { validateAgentSetup, AGENT_ENDPOINT_PATH } from './lib/agent-setup.mjs';
-import { chapterSources, modelNamesIn } from './lib/about.mjs';
+import { chapterSources, modelNamesIn, ABOUT_PAGE_NAMES } from './lib/about.mjs';
 import { NUGGETS_FILE, readModule, moduleFragment, nuggetsJson } from './lib/nuggets.mjs';
 import { CHANGES_FILE, checkedDate, withoutChecked, validateChanges, chapterVersions, todayIso } from './lib/versions.mjs';
 import {
@@ -444,10 +444,12 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
       sources: Object.fromEntries(course.modules.map((m) => [m.key, chapterSources(rawFragments[`${course.key}/${m.key}`])])),
     })),
   }));
-  // These two pages never name an AI model (koH 2026-12-11): the stance is
-  // "leading and experimental models", never one by name.
+  // These two pages name no AI model (koH 2026-12-11): the stance is "leading
+  // and experimental models". The about page alone may say it is built with
+  // Claude (ABOUT_PAGE_NAMES, koH the same day).
   for (const rel of [`${OUT_DIR}/terms/index.html`, `${OUT_DIR}/about/index.html`]) {
-    const names = modelNamesIn(outputs.get(rel));
+    const allowed = rel.endsWith('/about/index.html') ? ABOUT_PAGE_NAMES : [];
+    const names = modelNamesIn(outputs.get(rel)).filter((n) => !allowed.includes(n));
     if (names.length) throw new Error(`HAND Learn build failed:\n  - ${rel} names an AI model (${names.join(', ')}); say "leading and experimental models" instead`);
   }
   // The /learn/* policy allows the pages' inline scripts by hash only
