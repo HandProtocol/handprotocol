@@ -770,6 +770,38 @@
           "video": null
         }
       ]
+    },
+    {
+      "key": "ai-basics",
+      "slug": "ai-basics",
+      "status": "draft",
+      "doors": null,
+      "baseline": false,
+      "versioned": true,
+      "nuggets": true,
+      "title": "Using AI, the basics",
+      "short": "AI basics",
+      "summary": "A free, plain start with AI chat assistants, whichever one you use: how to ask, how to keep a conversation going, how to check what it says and how to keep private things private. Short parts of two or three minutes, and a phone is enough.",
+      "final": "start-talking",
+      "mapTagline": "one real task a day at the end",
+      "homeChips": [
+        "⏱ Each part takes two or three minutes",
+        "📱 A phone is enough",
+        "🧭 Works with any AI chat assistant"
+      ],
+      "modules": [
+        {
+          "key": "start-talking",
+          "title": "Start talking to AI",
+          "desc": "What an AI chat assistant is, how to ask it well, how to check it and how to keep private things private.",
+          "summary": "Seven short parts: what an AI chat assistant is and is not, a good first ask, giving it context, keeping the conversation going, catching its mistakes, keeping private things private, and a small daily habit.",
+          "minutes": 18,
+          "minutesLabel": "About 18 minutes",
+          "tagline": "💬 Seven short parts",
+          "testOut": false,
+          "video": null
+        }
+      ]
     }
   ]
 }

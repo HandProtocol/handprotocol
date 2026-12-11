@@ -48,6 +48,14 @@
 - Readers are anonymous totals (no cookie, no id). A signed-in learner's email goes along only after they tick the unticked box (sign-up, join, signed-in card, review list). The choice lives in the device store (`store.shareTime`, per account) and goes to Kohsi as `optIn` when it changes; no migration.
 - `/learn/terms/` (a draft: a lawyer must read it) and `/learn/about/` (sources, versions and change log built from the chapters, live versioned courses only). Every footer links both. A build check fails if either names an AI model; `about-terms.test.mjs` checks every other page outside the coding-tool courses.
 
+### Using AI, the basics (branch `feat/ai-basics`, 2026-12-11)
+
+- koH: the core course is tool-agnostic and certifies basic use of AI; a Claude route, then a ChatGPT route, come after it. It never names a product or model (the deny list in `lib/about.mjs` applies in full, every mode, source titles too).
+- Written as nuggets: `learn/content/ai-basics/<module>/<n>-<slug>.md`, one idea, 2 to 3 minutes, one Try it and one check each, 5 to 8 per module. Format and rules are in the header of `learn/lib/nuggets.mjs`. Registry flag `nuggets: true` (needs `versioned: true`).
+- The build makes the chapter fragment `learn/content/ai-basics/<module>.html` from the nuggets (Standard text only; committed, on `outputs.made`, checked by `--check`, never edit it by hand) and `web/learn/ai-basics/nuggets.json` (Standard, Simple, Advanced; a missing mode is null and the reader falls back to Standard).
+- Module 1 `start-talking` (7 nuggets) is written and sourced; the course is `draft`. The HTML pages show Standard only: no mode switch in the pages yet.
+- Tests: `learn/tests/ai-basics.test.mjs`.
+
 ## Decisions by koH (2026-12-06)
 
 - HAND is public goods: lessons, practice quizzes, sources and review decisions are open. Through the API: identity, the certification exam, certificates, suggestions, what a learner shows an employer, invites.

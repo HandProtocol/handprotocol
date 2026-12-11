@@ -3996,6 +3996,64 @@ window.HAND_LEARN = {
           ]
         }
       ]
+    },
+    {
+      "key": "ai-basics",
+      "slug": "ai-basics",
+      "title": "Using AI, the basics",
+      "short": "AI basics",
+      "status": "draft",
+      "home": "/learn/ai-basics/",
+      "doors": null,
+      "baseline": false,
+      "baselineDef": null,
+      "final": "start-talking",
+      "modules": [
+        {
+          "key": "start-talking",
+          "num": null,
+          "label": "Welcome",
+          "name": "Welcome · Start talking to AI",
+          "title": "Start talking to AI",
+          "url": "/learn/ai-basics/start-talking/",
+          "testOut": false,
+          "video": null,
+          "sections": [
+            {
+              "id": "what-it-is",
+              "title": "What an AI chat assistant is, and is not"
+            },
+            {
+              "id": "first-ask",
+              "title": "Your first good ask"
+            },
+            {
+              "id": "give-context",
+              "title": "Give it context"
+            },
+            {
+              "id": "keep-talking",
+              "title": "Keep talking"
+            },
+            {
+              "id": "when-wrong",
+              "title": "When it is wrong"
+            },
+            {
+              "id": "keep-private",
+              "title": "Keep private things private"
+            },
+            {
+              "id": "daily-habit",
+              "title": "A small daily habit"
+            },
+            {
+              "id": "sources-start-talking",
+              "title": "Sources"
+            }
+          ]
+        }
+      ]
     }
   ],
   "agent": {

@@ -92,8 +92,8 @@ describe('the rules for a change list', () => {
 });
 
 describe('the committed courses', () => {
-  test('both marketing courses keep versions; the Claude Code courses do not (yet)', () => {
-    assert.deepEqual(VERSIONED.map((c) => c.key), ['marketing-basics', 'marketing-pro']);
+  test('both marketing courses and ai-basics keep versions; the Claude Code courses do not (yet)', () => {
+    assert.deepEqual(VERSIONED.map((c) => c.key), ['marketing-basics', 'marketing-pro', 'ai-basics']);
   });
   test('every versioned chapter has a checked line and a change list', () => {
     for (const c of VERSIONED) {
@@ -178,7 +178,7 @@ describe('the open numbers page', () => {
   });
   test('a live versioned course gets a freshness table linking each chapter\'s changes', (t) => {
     const root = tempRoot(t, (reg) => { reg.courses.find((c) => c.key === 'marketing-pro').status = 'live'; });
-    const html = buildOutputs(root, null, { today: '2026-12-07' }).get('web/learn/numbers/index.html');
+    const html = buildOutputs(root, null, { today: '2026-12-11' }).get('web/learn/numbers/index.html');
     for (const m of PRO.modules) {
       const date = checkedDate(read(`learn/content/marketing-pro/${m.key}.html`));
       assert.ok(html.includes(`<a href="${moduleUrl(PRO, m)}#chapter-changes">`), m.key);
@@ -187,7 +187,7 @@ describe('the open numbers page', () => {
   });
   test('the page does not change with the day it is built', (t) => {
     const root = tempRoot(t);
-    const a = buildOutputs(root, null, { today: '2026-12-07' }).get('web/learn/numbers/index.html');
+    const a = buildOutputs(root, null, { today: '2026-12-11' }).get('web/learn/numbers/index.html');
     const b = buildOutputs(root, null, { today: '2027-01-15' }).get('web/learn/numbers/index.html');
     assert.equal(a, b);
   });

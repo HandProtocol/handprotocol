@@ -371,7 +371,7 @@ describe('coach', () => {
     assert.deepEqual(Object.keys(res.json.lessons), ['start', 'wrap-up']);
     assert.deepEqual(res.json.progress.map((p) => [p.learner_id, p.lesson_key]), [[b.learner.id, 'start']]);
     assert.ok(res.json.events.every((e) => e.course_key === FX));
-    assert.deepEqual(res.json.courses.map((c) => c.key), [LEGACY, 'local-audit', 'claude-code', 'marketing-basics', 'marketing-pro', FX]);
+    assert.deepEqual(res.json.courses.map((c) => c.key), [LEGACY, 'local-audit', 'claude-code', 'marketing-basics', 'marketing-pro', 'ai-basics', FX]);
     // The first module is the welcome, with no number; the rest count from 1.
     assert.deepEqual(res.json.courses.at(-1).modules.map((m) => [m.num, m.label]), [[null, 'Welcome'], [1, 'Module 1']]);
     const fxEnrolled = res.json.enrollments.filter((e) => e.course_key === FX);
@@ -467,7 +467,7 @@ describe('the local-audit course on the API (Phase 4)', () => {
     assert.equal(res.status, 200);
     assert.equal(res.json.course, LA);
     const summaries = Object.fromEntries(res.json.courses.map((c) => [c.key, c]));
-    assert.deepEqual(Object.keys(summaries), [LEGACY, LA, 'claude-code', 'marketing-basics', 'marketing-pro']);
+    assert.deepEqual(Object.keys(summaries), [LEGACY, LA, 'claude-code', 'marketing-basics', 'marketing-pro', 'ai-basics']);
     assert.equal(summaries[LA].status, 'draft');
     assert.equal(summaries[LA].home, '/learn/local-audit/');
     assert.equal(summaries[LEGACY].home, '/learn/');
