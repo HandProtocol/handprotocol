@@ -780,6 +780,7 @@
         if (door) payload.door = door;
         api('signup', payload).then(function (json) {
           afterAuth(json, true);
+          shareFromForm(signupForm);
         }).catch(function (err) {
           showError(signupForm, err.message);
         }).finally(function () { btn.disabled = false; });
@@ -860,6 +861,7 @@
       if (nameNode) nameNode.textContent = store.learner.name;
       renderModeLine();
     }
+    renderShareToggles();
     renderAgentConnect();
   }
 
@@ -1158,6 +1160,7 @@
   // Resolves with where the save went: 'server', 'queued', 'device' or
   // 'refused' (the server said no; its words are in .message).
   function saveLessonComplete(lessonKey, checkpoint) {
+    track.event('goal_done');
     if (signedIn() && !lockedHere(currentCourse)) {
       var learnerId = store.learner.id;
       return api('progress', { lesson: lessonKey, status: 'complete', checkpoint: checkpoint })
@@ -2265,6 +2268,7 @@
     });
 
     function sent() {
+      track.event('stuck');
       show(intro, false); show(textarea, false); show(send, false); show(doneMsg, true);
       renderLessonStatus(lessonKey);
       cancel.focus();
@@ -3272,7 +3276,7 @@
           setSession(json);
           store.lastCourse = info.course.key;
           saveStore(store);
-          window.location.href = info.course.home;
+          shareFromForm(form).then(function () { window.location.href = info.course.home; });
         }, function (err) {
           btn.disabled = false;
           box.textContent = err.message;
@@ -3339,6 +3343,165 @@
       fill(null);
       note.textContent = 'The counts could not be loaded just now. Try again in a minute.';
     });
+  }
+
+  // ---------------------------------------------------------- time beacon --
+  // How long each part of a lesson is on screen, so HAND can make the
+  // lessons better (koH 2026-12-11). Kohsi keeps the numbers; the page posts
+  // them to our own function (netlify/functions/learn-beacon.js) when it is
+  // hidden or left. No cookie, no id, nothing stored for it on this device:
+  // a reader is an anonymous count. Only a signed-in learner who ticked
+  // "Share how long I spend on each part" sends their session token, so
+  // their time is linked to them. The choice is kept per account in the
+  // store (store.shareTime) and sent to Kohsi when it changes.
+  var BEACON = '/.netlify/functions/learn-beacon';
+  var BEACON_MAX_EVENTS = 40;
+  var SECTION_MIN_MS = 1000;
+  var SECTION_MAX_MS = 60 * 60 * 1000;
+
+  function sharingTime() {
+    return signedIn() && !!store.shareTime && store.shareTime.on === true &&
+      store.shareTime.learner === store.learner.id;
+  }
+
+  function beaconBody(extra) {
+    var body = Object.assign({ events: [] }, extra || {});
+    // A change of choice says only the new choice (optIn); a plain batch
+    // from a learner who said yes says share.
+    if (typeof body.optIn === 'boolean') body.token = store.token;
+    else if (sharingTime()) { body.token = store.token; body.share = true; }
+    return JSON.stringify(body);
+  }
+
+  var track = (function () {
+    var queue = [];
+    var times = {};
+    var visible = {};
+    var since = null;
+    var started = false;
+
+    function lang() {
+      var l = document.documentElement && document.documentElement.getAttribute('lang');
+      return l && /^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(l) ? l : undefined;
+    }
+    function event(kind, extra) {
+      if (!started) return;
+      var e = Object.assign({ kind: kind, page: window.location.pathname, at: new Date().toISOString() }, extra || {});
+      var l = lang();
+      if (l) e.lang = l;
+      queue.push(e);
+      if (queue.length >= BEACON_MAX_EVENTS) flush();
+    }
+    function anyVisible() {
+      for (var k in visible) if (visible[k]) return true;
+      return false;
+    }
+    function isHidden() { return document.visibilityState === 'hidden'; }
+    // Adds the time since the last look to every section in the reading band.
+    function commit() {
+      if (since === null) return;
+      var t = Date.now();
+      var d = t - since;
+      since = t;
+      for (var k in visible) if (visible[k]) times[k] = (times[k] || 0) + d;
+    }
+    function resume() { since = !isHidden() && anyVisible() ? Date.now() : null; }
+
+    function send(json) {
+      try {
+        if (navigator.sendBeacon && navigator.sendBeacon(BEACON, new Blob([json], { type: 'application/json' }))) return;
+      } catch (_) { /* a browser that refuses a JSON beacon: fetch below */ }
+      if (window.fetch) {
+        fetch(BEACON, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: json, keepalive: true })
+          .catch(function () {});
+      }
+    }
+    function flush() {
+      commit();
+      for (var k in times) {
+        var ms = Math.min(Math.round(times[k]), SECTION_MAX_MS);
+        if (ms >= SECTION_MIN_MS) queue.push({ kind: 'section_time', page: window.location.pathname, section: k, ms: ms, at: new Date().toISOString() });
+      }
+      times = {};
+      var l = lang();
+      while (queue.length) {
+        var batch = queue.splice(0, BEACON_MAX_EVENTS);
+        if (l) batch.forEach(function (e) { if (!e.lang) e.lang = l; });
+        send(beaconBody({ events: batch }));
+      }
+    }
+
+    // A lesson's sections are timed while they cross a band in the middle of
+    // the screen, so one part counts at a time; a hidden tab counts nothing.
+    function start(lessonKey) {
+      // Never in the way of the page: a browser (or test page) without these
+      // simply sends nothing.
+      if (started || !document.addEventListener || !window.addEventListener ||
+          !window.location || typeof window.location.pathname !== 'string') return;
+      started = true;
+      event('view');
+      if (lessonKey && 'IntersectionObserver' in window) {
+        var nodes = document.querySelectorAll('.lesson section[data-pin][id]');
+        var io = new IntersectionObserver(function (entries) {
+          commit();
+          entries.forEach(function (en) { visible[en.target.id] = en.isIntersecting; });
+          resume();
+        }, { rootMargin: '-45% 0px -45% 0px' });
+        Array.prototype.forEach.call(nodes, function (n) { if (/^[a-z0-9][a-z0-9-]{0,79}$/.test(n.id)) io.observe(n); });
+      }
+      document.addEventListener('visibilitychange', function () {
+        if (isHidden()) { flush(); since = null; } else resume();
+      });
+      window.addEventListener('pagehide', flush);
+    }
+
+    return { start: start, event: event, flush: flush };
+  })();
+
+  // The share-time boxes on the learner's own pages (data-share-toggle).
+  function renderShareToggles() {
+    var on = sharingTime();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-share-toggle]'), function (box) { box.checked = on; });
+  }
+
+  // Saves the learner's choice on this device and tells Kohsi. Turning it
+  // off holds on this device whatever the answer; turning it on holds only
+  // once it is saved. Resolves true when saved.
+  function setShareChoice(on) {
+    if (!signedIn()) return Promise.resolve(false);
+    var prev = store.shareTime || null;
+    var body = beaconBody({ events: [], optIn: !!on });
+    store.shareTime = { learner: store.learner.id, on: !!on };
+    saveStore(store);
+    renderShareToggles();
+    function failed() {
+      if (on) { store.shareTime = prev; saveStore(store); renderShareToggles(); }
+      toast(on
+        ? 'Could not save your choice just now. Try again in a minute.'
+        : 'Turned off on this device. HAND could not be told just now; try again in a minute.');
+      return false;
+    }
+    return fetch(BEACON, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true })
+      .then(function (res) { return res.status === 204 || res.status === 200 ? true : failed(); }, failed);
+  }
+
+  function initShareToggles() {
+    renderShareToggles();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-share-toggle]'), function (box) {
+      box.addEventListener('change', function () {
+        var want = box.checked;
+        setShareChoice(want).then(function (saved) {
+          if (saved) toast(want ? 'Thank you. Your time on each part is now shared with HAND.' : 'Turned off. Your time is no longer linked to you.');
+        });
+      });
+    });
+  }
+
+  // A sign-up form's box (name="share_time"): ticked means yes, sent once
+  // the account exists. Never ticked as built.
+  function shareFromForm(form) {
+    var box = form && form.querySelector('input[name="share_time"]');
+    return box && box.checked ? setShareChoice(true) : Promise.resolve(false);
   }
 
   function withDeps(run) {
@@ -3551,5 +3714,8 @@
     if (document.body.getAttribute('data-page') === 'join') initJoin();
     if (document.body.getAttribute('data-page') === 'join-stop') initJoinStop();
     if (document.body.getAttribute('data-page') === 'numbers') initNumbers();
+    initShareToggles();
+    // The coach page is HAND's own: not counted.
+    if (document.body.getAttribute('data-page') !== 'coach') track.start(lessonKey);
   }
 })();

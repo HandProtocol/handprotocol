@@ -21,9 +21,10 @@ import { validateScorecard, scorecardForBrowser, fillScorecard, SCORECARD_SLOT }
 import { parseVtt, transcriptParagraphs } from './lib/vtt.mjs';
 import { lessonsData } from './lib/lesson-text.mjs';
 import { validateAgentSetup, AGENT_ENDPOINT_PATH } from './lib/agent-setup.mjs';
+import { chapterSources, modelNamesIn } from './lib/about.mjs';
 import { CHANGES_FILE, checkedDate, withoutChecked, validateChanges, chapterVersions, todayIso } from './lib/versions.mjs';
 import {
-  renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderJoinPage, renderJoinStopPage, renderNumbersPage, renderRegistryJs,
+  renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderJoinPage, renderJoinStopPage, renderNumbersPage, renderTermsPage, renderAboutPage, renderRegistryJs,
 } from './lib/templates.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -402,6 +403,23 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
     stamps, homeUrl: defaultHome,
     courses: liveCourses(reg).map((course) => ({ course, homeUrl: homeUrls[course.key], versions: versions[course.key] || null })),
   }));
+  // Terms and privacy, and how the lessons are made: the second lists every
+  // live versioned course's chapters with their sources (the chapter's own
+  // Sources section), version and last-checked date, and the change log.
+  outputs.set(`${OUT_DIR}/terms/index.html`, renderTermsPage({ stamps, homeUrl: defaultHome }));
+  outputs.set(`${OUT_DIR}/about/index.html`, renderAboutPage({
+    stamps, homeUrl: defaultHome,
+    courses: liveCourses(reg).filter((course) => versions[course.key]).map((course) => ({
+      course, homeUrl: homeUrls[course.key], versions: versions[course.key],
+      sources: Object.fromEntries(course.modules.map((m) => [m.key, chapterSources(rawFragments[`${course.key}/${m.key}`])])),
+    })),
+  }));
+  // These two pages never name an AI model (koH 2026-12-11): the stance is
+  // "leading and experimental models", never one by name.
+  for (const rel of [`${OUT_DIR}/terms/index.html`, `${OUT_DIR}/about/index.html`]) {
+    const names = modelNamesIn(outputs.get(rel));
+    if (names.length) throw new Error(`HAND Learn build failed:\n  - ${rel} names an AI model (${names.join(', ')}); say "leading and experimental models" instead`);
+  }
   // The /learn/* policy allows the pages' inline scripts by hash only
   // (learn/lib/csp.mjs): a changed script with a stale hash fails the build.
   const tomlAbs = path.join(root, 'netlify.toml');

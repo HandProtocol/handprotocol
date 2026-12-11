@@ -42,6 +42,12 @@
 - The fake PostgREST now answers HEAD + `count=exact` with `Content-Range`. Tests: `learn/tests/versions.test.mjs` (23), plus 2 in `client.test.mjs`.
 - Seen in a browser at 1280 and 390 (served `web/` by hand, not the full stack).
 
+### Analytics, terms and about (branch `feat/learn-analytics-site`, 2026-12-11)
+
+- Time per lesson section (IntersectionObserver, paused when hidden) plus view, goal_done and stuck go by `sendBeacon` to `netlify/functions/learn-beacon.js`, which forwards to Kohsi `POST {KOHSI_HAND_URL}/v1/hand/events` (Bearer `HAND_SIGNUP_KEY`) and stores nothing. Either env unset: 204, logged once.
+- Readers are anonymous totals (no cookie, no id). A signed-in learner's email goes along only after they tick the unticked box (sign-up, join, signed-in card, review list). The choice lives in the device store (`store.shareTime`, per account) and goes to Kohsi as `optIn` when it changes; no migration.
+- `/learn/terms/` (a draft: a lawyer must read it) and `/learn/about/` (sources, versions and change log built from the chapters, live versioned courses only). Every footer links both. A build check fails if either names an AI model; `about-terms.test.mjs` checks every other page outside the coding-tool courses.
+
 ## Decisions by koH (2026-12-06)
 
 - HAND is public goods: lessons, practice quizzes, sources and review decisions are open. Through the API: identity, the certification exam, certificates, suggestions, what a learner shows an employer, invites.

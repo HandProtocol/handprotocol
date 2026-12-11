@@ -78,6 +78,10 @@ export const DECLARED_DIFFERENCES = [
     ] },
   { what: 'M8: the course home footer links the open numbers page',
     strip: / · <a href="\/learn\/numbers\/">Open numbers<\/a>/g },
+  { what: '2026-12-11: every footer links How these lessons are made and Terms and privacy',
+    strip: /\n {6}<span><a href="\/learn\/about\/">How these lessons are made<\/a> · <a href="\/learn\/terms\/">Terms and privacy<\/a><\/span>/g },
+  { what: '2026-12-11: the unticked "share how long I spend on each part" box at sign-up and on the learner\'s own pages',
+    strip: /\n[ \t]*<div class="share-choice" data-share-choice>[\s\S]*?\n {6}<\/div>(?=\n)|\n[ \t]*<div class="field field--check">[\s\S]*?<\/p>\n[ \t]*<\/div>/g },
   { what: 'coach password hint removed (Phase 0, already on this branch)',
     fix: [['<p class="field__hint">Same operator credentials as the demos portfolio, unless a dedicated LEARN_COACH_PASSWORD is set.</p>', '']] },
   { what: 'coach summary is a <dl class="key-value"> instead of a stat-tile grid',
@@ -210,8 +214,8 @@ describe('generated chrome', () => {
       'registry.js': stamp(outputs.get('web/learn/registry.js')),
     };
     const pages = [...outputs.keys()].filter((k) => k.endsWith('.html'));
-    // Each course's modules and home, plus review, coach, the two invite pages (join, join/stop) and numbers.
-    assert.equal(pages.length, reg.courses.reduce((n, c) => n + c.modules.length + 1, 0) + 5);
+    // Each course's modules and home, plus review, coach, the two invite pages (join, join/stop), numbers, terms and about.
+    assert.equal(pages.length, reg.courses.reduce((n, c) => n + c.modules.length + 1, 0) + 7);
     for (const rel of pages) {
       const html = outputs.get(rel);
       for (const [name, hash] of Object.entries(want)) {

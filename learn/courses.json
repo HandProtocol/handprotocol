@@ -4,7 +4,7 @@
     "coach",
     "media",
     "join",
-    "numbers"
+    "numbers", "terms", "about"
   ],
   "defaultCourse": "claude-code-101",
   "legacyDefaultCourse": "claude-code-101",

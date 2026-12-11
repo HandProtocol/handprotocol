@@ -1649,3 +1649,33 @@ html[data-door] .door-tag { display: none; }
 .numbers__table td { font-variant-numeric: tabular-nums; }
 .numbers__note { font-size: var(--text-sm); color: var(--color-text-muted); }
 [data-numbers] { padding-bottom: var(--space-16); }
+
+/* The share-time choice (unticked as built), and the two plain pages:
+   Terms and privacy, and How these lessons are made (2026-12-11). */
+.field--check label { display: flex; gap: var(--space-3); align-items: flex-start; font-weight: 400; font-size: var(--text-ui); line-height: 1.45; cursor: pointer; margin-bottom: 0; }
+.field .field--check input[type="checkbox"], .field--check input[type="checkbox"] {
+  flex: none; width: 1.25rem; height: 1.25rem; min-height: 0; padding: 0; margin: 0.12em 0 0;
+  accent-color: var(--color-accent-action);
+}
+.share-choice { display: none; margin: 0 0 var(--space-16); max-width: var(--measure); }
+html.signed-in .share-choice { display: block; }
+.share-choice h2 { margin-bottom: var(--space-3); }
+.auth-card__signed .field--check { margin-top: var(--space-4); }
+.doc-page { padding-bottom: var(--space-16); }
+.doc-page h2 { margin-top: var(--space-12); }
+.doc-page h3 { margin-top: var(--space-6); }
+.doc-page > p:not(.page-lede), .doc-page > ul, .doc-page > ol { margin-top: var(--space-3); max-width: var(--measure); }
+.doc-page > ul, .doc-page > ol { padding-left: var(--space-6); }
+.doc-page li + li { margin-top: var(--space-2); }
+.doc-page :where(p, li, summary) a { color: inherit; text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; overflow-wrap: anywhere; }
+.doc-page__also { font-size: var(--text-ui); color: var(--color-text-secondary); }
+.about__chapter { border-top: 1px solid var(--color-border-light); max-width: var(--measure); }
+.about__chapter:last-of-type { border-bottom: 1px solid var(--color-border-light); }
+.about__chapter summary { cursor: pointer; padding: var(--space-3) 0; min-height: var(--tap); }
+.about__chapter-title { font-weight: 600; }
+.about__chapter-meta { display: block; font-size: var(--text-sm); color: var(--color-text-muted); }
+.about__chapter-body { padding-bottom: var(--space-4); font-size: var(--text-ui); }
+.about__sources { padding-left: var(--space-6); }
+.about__sources li + li { margin-top: var(--space-2); }
+.about__log { padding-left: var(--space-6); font-size: var(--text-ui); max-width: var(--measure); }
+.about__log li + li { margin-top: var(--space-2); }

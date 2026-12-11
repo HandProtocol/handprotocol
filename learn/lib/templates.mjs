@@ -4,7 +4,7 @@
 
 import { moduleNumber, moduleLabel, moduleName, numberedCount, numberWord, moduleUrl } from './registry.mjs';
 import { helpSpans } from './help-switch.mjs';
-import { longDate, FRESH_MONTHS } from './versions.mjs';
+import { longDate, FRESH_MONTHS, HISTORY_BASE } from './versions.mjs';
 
 // The "I'm stuck" form says one of two things, by the help switch (M2b):
 // open (a module may say it its own way: stuckIntro, stuckDone) or paused
@@ -234,10 +234,14 @@ const FOOTER_RIGHT = {
   coach: '<a href="/learn/review/">My review list</a>',
 };
 
+// On every Learn page: how the lessons are made, and the terms.
+export const FOOTER_ABOUT = '<span><a href="/learn/about/">How these lessons are made</a> · <a href="/learn/terms/">Terms and privacy</a></span>';
+
 function footer(kind, stamps) {
   return `  <footer class="footer">
     <div class="footer__inner container">
       <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      ${FOOTER_ABOUT}
       <span>${FOOTER_RIGHT[kind]}</span>
     </div>
   </footer>
@@ -248,6 +252,19 @@ function footer(kind, stamps) {
 </body>
 </html>
 `;
+}
+
+// Per-person time (koH 2026-12-11): only a signed-in learner who ticks
+// the box, never ticked as built. Sign-up forms send it with the form
+// (name="share_time"); the toggle on the learner's own pages saves at once
+// (data-share-toggle). Everyone else is counted only in anonymous totals.
+export const SHARE_TIME_TEXT = 'Share how long I spend on each part, so HAND can make the lessons better.';
+export function shareTimeBox(id, { toggle = false, indent = '            ' } = {}) {
+  const hook = toggle ? ' data-share-toggle' : '';
+  return `${indent}<div class="field field--check">
+${indent}  <label for="${id}"><input id="${id}" name="share_time" type="checkbox"${hook}> <span>${SHARE_TIME_TEXT}</span></label>
+${indent}  <p class="field__hint">Off unless you tick it. You can change it any time. <a href="/learn/terms/#what-we-collect">What HAND collects</a></p>
+${indent}</div>`;
 }
 
 // course: { short, home } or null. The first crumb goes to the course home
@@ -511,6 +528,7 @@ function authCard(course) {
                 ${helpSpans('A HAND guide works through it with you while help is open, as it is now.', "Guided help runs only while HAND&#39;s help is open. It is paused right now, so the course works on your own until it reopens.")}
               </p>
             </div>
+${shareTimeBox('su-share')}
             <div class="hp" aria-hidden="true">
               <label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
             </div>
@@ -545,6 +563,7 @@ function authCard(course) {
           <h3>Welcome back, <span data-signed-name>friend</span></h3>
           <p class="auth-card__mode" data-signed-mode></p>
           <a class="btn btn--primary btn--block" data-resume-link href="${moduleUrl(course, course.modules[0])}">Start the course →</a>
+${shareTimeBox('signed-share', { toggle: true, indent: '          ' })}
           <div class="auth-card__out">
             <button class="btn btn--quiet" data-signout type="button">Sign out</button>
             <button class="btn btn--quiet" data-signout-all type="button">Sign out on every device</button>
@@ -761,6 +780,10 @@ ${crumbs('My review list')}
       <div class="pin-list" data-pin-list>
         <div class="empty-note"><p>Loading your pins.</p></div>
       </div>
+      <div class="share-choice" data-share-choice>
+        <h2>Your choice</h2>
+${shareTimeBox('review-share', { toggle: true, indent: '        ' })}
+      </div>
     </div>
   </main>
 
@@ -913,6 +936,7 @@ ${crumbs('Join')}
               ${helpSpans('A HAND guide works through it with you while help is open, as it is now.', "Guided help runs only while HAND&#39;s help is open. It is paused right now, so the course works on your own until it reopens.")}
             </p>
           </div>
+${shareTimeBox('join-share', { indent: '          ' })}
           <div class="hp" aria-hidden="true">
             <label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
           </div>
@@ -1029,6 +1053,241 @@ ${people}
         changed at its foot.
       </p>
 ${fresh || '      <p>No course on this list keeps chapter versions yet.</p>'}
+    </div>
+  </main>
+
+${footer('review', stamps)}`;
+}
+
+// Terms and privacy (/learn/terms/). A draft until a lawyer has read it:
+// the HTML comment under <body> says so, and the page itself does not.
+export const TERMS_UPDATED = '2026-12-11';
+export const TERMS_DRAFT_NOTE = '<!-- Draft, not legal advice. A lawyer should read it before it is final. -->';
+export const HAND_EMAIL = 'hand@handprotocol.org';
+
+export function renderTermsPage({ stamps, homeUrl = '/learn/' }) {
+  const mail = `<a href="mailto:${HAND_EMAIL}">${HAND_EMAIL}</a>`;
+  return `${head({
+    title: 'Terms and privacy · HAND Learn',
+    description: 'The terms for HAND Learn and what it collects: free lessons, no ads, anonymous counts for visitors, and per-person time only if you opt in. Data is never sold.',
+    stamps,
+    path: '/learn/terms/',
+  })}
+<body data-page="terms">
+  ${TERMS_DRAFT_NOTE}
+${nav('review', homeUrl)}
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+${crumbs('Terms and privacy')}
+      <h1>Terms and privacy</h1>
+      <div class="lesson-header__meta">
+        <span>Last updated <time datetime="${TERMS_UPDATED}">${longDate(TERMS_UPDATED)}</time></span>
+      </div>
+    </header>
+
+    <div class="container container--doc doc-page" data-doc-page>
+      <p class="page-lede">
+        These are the rules for using HAND Learn, and what HAND does with what you tell it.
+        We kept them short and plain. If anything is unclear, email ${mail}.
+      </p>
+
+      <h2 id="who">Who we are</h2>
+      <p>
+        HAND Learn is run by HAND Protocol, a nonprofit in Austin, Texas. HAND Protocol is
+        filing for 501(c)(3) status. You can reach us at ${mail}.
+      </p>
+
+      <h2 id="lessons">What the lessons are</h2>
+      <ul>
+        <li>The lessons are free information. There is no fee and there are no ads.</li>
+        <li>They are not professional, legal or financial advice. For a decision that matters,
+          check the rules that apply to you or ask someone qualified.</li>
+        <li>You use them at your own risk. We work hard to keep them right, but we cannot
+          promise they are complete, current or right for your situation.</li>
+      </ul>
+
+      <h2 id="accuracy">How we keep them accurate</h2>
+      <ul>
+        <li>Each chapter lists its sources and the date a person last checked it against them.</li>
+        <li>Changes are made in the open. Each chapter keeps a list of what changed and when,
+          and the full history is public.</li>
+        <li>Anyone can report an error. <a href="/learn/about/#fix">How to suggest a fix</a>.</li>
+      </ul>
+
+      <h2 id="what-we-collect">What HAND collects</h2>
+      <h3>If you just read</h3>
+      <p>
+        We count visits as anonymous totals: which pages are opened, how long each part of a
+        lesson stays on screen, and when a lesson is finished. There is no cookie and no ID,
+        and nothing ties these counts to you. If you mark progress without an account, it stays
+        in your own browser and is not sent to us.
+      </p>
+      <h3>If you make an account</h3>
+      <p>
+        We keep the basics we need to run the course: your name, your email, a scrambled copy
+        of your passcode (never the passcode itself), how you are taking the course, your
+        progress, what you pin, and any note you send us.
+      </p>
+      <h3>Time per part, only if you say yes</h3>
+      <p>
+        Signed-in learners can tick a box: "${SHARE_TIME_TEXT}" It is never ticked for you.
+        Only then is the time you spend on each part linked to your account. You can turn it
+        off at any time on your review list or the course page.
+      </p>
+      <h3>What we never do</h3>
+      <ul>
+        <li>We never sell your data.</li>
+        <li>We do not use it for ads, and there are no third-party trackers on these pages.</li>
+        <li>We share it only with the services that host the site, store the data and send
+          email for us, and only so the course works, or when the law requires it.</li>
+      </ul>
+      <p>
+        Like every website, our host sees your internet address when a page loads. We use it
+        only to stop abuse, and we do not keep it with the counts.
+      </p>
+
+      <h2 id="your-data">See, export or delete your data</h2>
+      <p>
+        Email ${mail} from the address on your account and tell us what you want: a copy of
+        your data, or your account and its data deleted. We act on each request within 45 days.
+      </p>
+
+      <h2 id="use">Using HAND Learn fairly</h2>
+      <ul>
+        <li>Do not try to break the site, overload it, or get into an account that is not yours.</li>
+        <li>Do not use it to send spam or to harm anyone.</li>
+        <li>Notes you send us should be your own words and not break anyone's rights.</li>
+        <li>HAND may close an account that breaks these rules.</li>
+        <li>HAND Learn is for people 13 and older.</li>
+      </ul>
+
+      <h2 id="changes">Changes to these terms</h2>
+      <p>
+        When we change these terms, we change the date at the top of this page. Every change
+        is public: <a href="${HISTORY_BASE}web/learn/terms/index.html">the history of this page on GitHub</a>.
+        If you keep using HAND Learn after a change, the new terms apply.
+      </p>
+
+      <h2 id="law">Governing law</h2>
+      <p>
+        These terms are governed by the laws of the State of Texas, USA.
+      </p>
+
+      <p class="doc-page__also">
+        <a href="/learn/about/">How these lessons are made</a> · <a href="/learn/numbers/">Open numbers</a>
+      </p>
+    </div>
+  </main>
+
+${footer('review', stamps)}`;
+}
+
+// How these lessons are made (/learn/about/). The sources, versions and
+// change log come from the chapters and changes.json at build time, so the
+// page cannot drift from them.
+// courses: [{ course, homeUrl, versions, sources: { <module key>: [<li> inner HTML] } }]
+// of the live courses that keep chapter versions.
+export function renderAboutPage({ stamps, homeUrl = '/learn/', courses = [] }) {
+  const mail = `<a href="mailto:${HAND_EMAIL}">${HAND_EMAIL}</a>`;
+  const sourceLists = courses.map(({ course, versions, sources }) => `      <h3>${esc(course.title)}</h3>
+${course.modules.map((m) => {
+    const v = versions[m.key];
+    const list = sources[m.key] || [];
+    const body = list.length
+      ? `          <ul class="about__sources">
+${list.map((item) => `            <li>${item}</li>`).join('\n')}
+          </ul>`
+      : '          <p>This chapter does not list its sources on its page yet.</p>';
+    return `      <details class="about__chapter" id="sources-of-${esc(course.key)}-${esc(m.key)}">
+        <summary><span class="about__chapter-title">${esc(m.title)}</span> <span class="about__chapter-meta">Version ${v.version} · checked <time datetime="${esc(v.checked)}">${longDate(v.checked)}</time> · ${list.length} source${list.length === 1 ? '' : 's'}</span></summary>
+        <div class="about__chapter-body">
+          <p><a href="${esc(moduleUrl(course, m))}">Read the chapter</a> · <a href="${esc(moduleUrl(course, m))}#chapter-changes">What changed</a></p>
+${body}
+        </div>
+      </details>`;
+  }).join('\n')}`).join('\n');
+  const log = courses.flatMap(({ course, versions }) => course.modules.flatMap((m) => versions[m.key].changes.map((c) => ({ course, m, c }))))
+    .sort((a, b) => (a.c.date < b.c.date ? 1 : a.c.date > b.c.date ? -1 : 0));
+  const logItems = log.map(({ course, m, c }) => `          <li><time datetime="${esc(c.date)}">${longDate(c.date)}</time>: <a href="${esc(moduleUrl(course, m))}#chapter-changes">${esc(m.title)}</a> (${esc(course.short)}), version ${c.version}. ${esc(c.what)}</li>`).join('\n');
+  return `${head({
+    title: 'How these lessons are made · HAND Learn',
+    description: 'Why HAND Learn is free, where its facts come from, how each chapter is checked, every change in the open, and how to suggest a fix.',
+    stamps,
+    path: '/learn/about/',
+  })}
+<body data-page="about">
+${nav('review', homeUrl)}
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+${crumbs('How these lessons are made')}
+      <h1>How these lessons are made</h1>
+      <div class="lesson-header__meta">
+        <span>Free, sourced, and changed in the open</span>
+      </div>
+    </header>
+
+    <div class="container container--doc doc-page" data-doc-page>
+      <p class="page-lede">
+        HAND Learn is free. This page says why, where the facts come from, how each chapter
+        is checked, and how to tell us when something is wrong.
+      </p>
+
+      <h2 id="free">Free, and why</h2>
+      <p>
+        HAND Protocol is a nonprofit in Austin, Texas, filing for 501(c)(3) status. Its mission
+        is a skill-exchange pool: Contributors give what they know and can do, and Reciprocates,
+        the people and groups HAND serves, draw on the pool and give back in kind. These lessons
+        are part of that pool. That is why they cost nothing and carry no ads.
+      </p>
+
+      <h2 id="process">How a chapter is made</h2>
+      <ol>
+        <li><strong>Drafted with help from AI.</strong> We use leading and experimental AI models.
+          Our stance is bleeding edge and sovereign: the strongest tools where they help, and
+          open models we can run ourselves where control matters.</li>
+        <li><strong>Fact-checked against sources.</strong> Each claim is checked against the
+          sources listed at the foot of the chapter. A claim we cannot check is softened or cut.</li>
+        <li><strong>Read by a person.</strong> A person reads every chapter before it is published.</li>
+        <li><strong>Checked again.</strong> A person reads each chapter against its sources at
+          least every ${FRESH_MONTHS} months. The site will not build with a chapter older than that.</li>
+      </ol>
+
+      <h2 id="sources">Where the facts come from</h2>
+${courses.length ? `      <p>Every chapter, its sources, its version and the day it was last checked. Open a chapter to see its list.</p>
+${sourceLists}` : '      <p>No course on this list keeps chapter sources and versions yet. Each one is listed here the day it goes live.</p>'}
+
+      <h2 id="changes">Changes, in the open</h2>
+      <p>
+        Every change to a chapter gets a new version number and a line saying what changed.
+        The <a href="/learn/numbers/">open numbers page</a> shows each chapter's version and the
+        day it was last checked.
+      </p>
+${log.length ? `      <ol class="about__log" reversed>
+${logItems}
+      </ol>` : '      <p>No changes are listed yet.</p>'}
+
+      <h2 id="fix">Found a mistake?</h2>
+      <p>Tell us what is wrong and where you saw the right answer. Two ways:</p>
+      <ul>
+        <li>On any lesson, press <strong>I'm stuck</strong> (it needs a free account) and say what
+          the lesson gets wrong.</li>
+        <li>Or email ${mail} with the page, what it says, what it should say, and a link to
+          your source.</li>
+      </ul>
+      <p>
+        If the fix holds up against the source, it lands as a new version of the chapter and
+        shows in its list of changes.
+      </p>
+
+      <h2 id="terms">Terms and privacy</h2>
+      <p>
+        <a href="/learn/terms/">Terms and privacy</a>: the rules, and
+        <a href="/learn/terms/#what-we-collect">what HAND collects</a>. In short: anonymous counts
+        for visitors, the basics for learners, and time per part only if you say yes. Data is
+        never sold.
+      </p>
     </div>
   </main>
 

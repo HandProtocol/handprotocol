@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://handprotocol.org/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/learn/style.css?v=61c0cb3f">
+  <link rel="stylesheet" href="/learn/style.css?v=3982cd48">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
@@ -137,6 +137,10 @@
                 <span data-help="open" hidden>A HAND guide works through it with you while help is open, as it is now.</span><span data-help="paused">Guided help runs only while HAND&#39;s help is open. It is paused right now, so the course works on your own until it reopens.</span>
               </p>
             </div>
+            <div class="field field--check">
+              <label for="su-share"><input id="su-share" name="share_time" type="checkbox"> <span>Share how long I spend on each part, so HAND can make the lessons better.</span></label>
+              <p class="field__hint">Off unless you tick it. You can change it any time. <a href="/learn/terms/#what-we-collect">What HAND collects</a></p>
+            </div>
             <div class="hp" aria-hidden="true">
               <label>Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
             </div>
@@ -171,6 +175,10 @@
           <h3>Welcome back, <span data-signed-name>friend</span></h3>
           <p class="auth-card__mode" data-signed-mode></p>
           <a class="btn btn--primary btn--block" data-resume-link href="/learn/marketing-basics/start-here/">Start the course →</a>
+          <div class="field field--check">
+            <label for="signed-share"><input id="signed-share" name="share_time" type="checkbox" data-share-toggle> <span>Share how long I spend on each part, so HAND can make the lessons better.</span></label>
+            <p class="field__hint">Off unless you tick it. You can change it any time. <a href="/learn/terms/#what-we-collect">What HAND collects</a></p>
+          </div>
           <div class="auth-card__out">
             <button class="btn btn--quiet" data-signout type="button">Sign out</button>
             <button class="btn btn--quiet" data-signout-all type="button">Sign out on every device</button>
@@ -332,12 +340,13 @@
   <footer class="footer">
     <div class="footer__inner container">
       <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/about/">How these lessons are made</a> · <a href="/learn/terms/">Terms and privacy</a></span>
       <span><a href="/learn/review/">My review list</a> · <a href="/learn/numbers/">Open numbers</a> · <a href="/learn/coach/">Coach view</a></span>
     </div>
   </footer>
 
   <script src="/learn/registry.js?v=ea188eec" defer></script>
-  <script src="/learn/learn-core.js?v=55e2f018" defer></script>
-  <script src="/learn/learn.js?v=32e4be13" defer></script>
+  <script src="/learn/learn-core.js?v=2c597b1d" defer></script>
+  <script src="/learn/learn.js?v=cc4c230f" defer></script>
 </body>
 </html>

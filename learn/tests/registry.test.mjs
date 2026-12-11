@@ -31,7 +31,7 @@ describe('the committed registry', () => {
     assert.equal(c.legacyFlatUrls, true);
     assert.equal(c.final, '08-level-up');
     assert.deepEqual(c.modules.map((m) => m.key), LEGACY_KEYS);
-    assert.deepEqual(REAL.reservedSlugs, ['review', 'coach', 'media', 'join', 'numbers']);
+    assert.deepEqual(REAL.reservedSlugs, ['review', 'coach', 'media', 'join', 'numbers', 'terms', 'about']);
   });
   test('the one course is live, has no doors or baseline yet, and is also the legacy default', () => {
     const c = defaultCourse(REAL);

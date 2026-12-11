@@ -926,6 +926,10 @@
     if (Array.isArray(s.clearances)) out.clearances = s.clearances;
     // The account this device's progress was synced into (learn.js).
     if (typeof s.localOwner === 'string' && s.localOwner) out.localOwner = s.localOwner;
+    // The account's "share how long I spend on each part" choice (learn.js).
+    if (isPlainObject(s.shareTime) && typeof s.shareTime.learner === 'string' && s.shareTime.learner) {
+      out.shareTime = { learner: s.shareTime.learner, on: s.shareTime.on === true };
+    }
     return out;
   }
 

@@ -115,7 +115,7 @@ function bootPage({
   if (withCore) vm.runInContext(CORE_JS, ctx);
   vm.runInContext(LEARN_JS, ctx);
   docHandlers.DOMContentLoaded();
-  return { ctx, calls, created, toasts, headScripts, store: () => JSON.parse(storage[STORE_KEY] || '{}') };
+  return { ctx, calls, created, toasts, headScripts, docHandlers, store: () => JSON.parse(storage[STORE_KEY] || '{}') };
 }
 
 function signedInStore(extra = {}) {
@@ -2165,5 +2165,157 @@ describe('the open numbers page (M8)', () => {
     await settle();
     assert.ok(dom.cells.every((c) => c.textContent === 'not available'));
     assert.match(dom.note.textContent, /could not be loaded just now/);
+  });
+});
+
+// The time beacon (2026-12-11): a lesson's sections are timed while on
+// screen, a hidden tab counts nothing, and only a learner who ticked the
+// box sends their token. sendBeacon, the observer and the clock are stubs.
+describe('time beacon', () => {
+  const BEACON = '/.netlify/functions/learn-beacon';
+  function lessonWithTracker({ storage = {}, respond = () => okState(), selectors = {}, selectorsAll = {}, bodyAttrs = { 'data-lesson': '02-set-up' } } = {}) {
+    const clock = { now: 1_700_000_000_000 };
+    class FakeDate extends Date { static now() { return clock.now; } }
+    const beacons = [];
+    const fetches = [];
+    const winHandlers = {};
+    const observers = [];
+    const sections = [{ id: 'what-you-need' }, { id: 'install-it' }];
+    const doc = { visibilityState: 'visible', documentElement: stubEl({ getAttribute: (k) => (k === 'lang' ? 'en' : null) }) };
+    const page = bootPage({
+      storage, bodyAttrs, respond,
+      selectors,
+      selectorsAll: { '.lesson section[data-pin][id]': sections, ...selectorsAll },
+      docExtra: doc,
+      windowExtra: {
+        Date: FakeDate,
+        Blob,
+        location: { pathname: '/learn/02-set-up/', hash: '' },
+        addEventListener(type, fn) { winHandlers[type] = fn; },
+        navigator: { sendBeacon(url, blob) { beacons.push({ url, blob }); return true; } },
+        IntersectionObserver: class { constructor(cb) { this.cb = cb; this.nodes = []; observers.push(this); } observe(n) { this.nodes.push(n); } disconnect() {} },
+        fetch: async (url, init) => {
+          const b = JSON.parse(init.body);
+          if (url === BEACON) { fetches.push(b); return { status: respondBeacon.status, ok: respondBeacon.status < 300, json: async () => ({}) }; }
+          page.calls.push(b);
+          const r = respond(b);
+          return { status: r.status, ok: r.status >= 200 && r.status < 300, json: async () => r.json || {} };
+        },
+      },
+    });
+    const respondBeacon = { status: 204 };
+    const io = observers.find((o) => o.nodes.length === sections.length);
+    const see = (i, on) => io.cb([{ target: sections[i], isIntersecting: on }]);
+    const bodies = () => Promise.all(beacons.map(async (b) => ({ url: b.url, type: b.blob.type, ...JSON.parse(await b.blob.text()) })));
+    const hide = () => { doc.visibilityState = 'hidden'; page.ctx.document.visibilityState = 'hidden'; page.docHandlers.visibilitychange(); };
+    const show = () => { doc.visibilityState = 'visible'; page.ctx.document.visibilityState = 'visible'; page.docHandlers.visibilitychange(); };
+    return { page, clock, see, bodies, winHandlers, hide, show, fetches, respondBeacon, io };
+  }
+
+  test('a reader: the view and the time on each part go in one JSON beacon, with no token and no id', async () => {
+    const t = lessonWithTracker();
+    await settle();
+    t.see(0, true);
+    t.clock.now += 4000;
+    t.see(0, false); t.see(1, true);
+    t.clock.now += 500;          // under a second: not counted
+    t.winHandlers.pagehide();
+    const [b] = await t.bodies();
+    assert.equal(b.url, BEACON);
+    assert.equal(b.type, 'application/json');
+    assert.equal(b.token, undefined);
+    assert.equal(b.share, undefined);
+    assert.deepEqual(b.events.map((e) => [e.kind, e.page, e.section, e.ms, e.lang]), [
+      ['view', '/learn/02-set-up/', undefined, undefined, 'en'],
+      ['section_time', '/learn/02-set-up/', 'what-you-need', 4000, 'en'],
+    ]);
+  });
+
+  test('a hidden tab counts nothing, and hiding it sends what was counted', async () => {
+    const t = lessonWithTracker();
+    await settle();
+    t.see(0, true);
+    t.clock.now += 3000;
+    t.hide();
+    t.clock.now += 60000;        // away: not counted
+    t.show();
+    t.clock.now += 2000;
+    t.winHandlers.pagehide();
+    const sent = await t.bodies();
+    assert.equal(sent.length, 2);
+    assert.deepEqual(sent[0].events.filter((e) => e.kind === 'section_time').map((e) => e.ms), [3000]);
+    assert.deepEqual(sent[1].events.map((e) => [e.kind, e.ms]), [['section_time', 2000]]);
+  });
+
+  test('finishing a lesson is logged as goal_done', async () => {
+    const btn = stubEl();
+    const t = lessonWithTracker({ selectors: { '[data-mark-complete]': btn } });
+    await settle();
+    btn.handlers.click();
+    await settle();
+    t.winHandlers.pagehide();
+    const [b] = await t.bodies();
+    assert.deepEqual(b.events.map((e) => e.kind), ['view', 'goal_done']);
+  });
+
+  test('a signed-in learner who did not tick the box: still anonymous', async () => {
+    const t = lessonWithTracker({ storage: signedInStore() });
+    await settle();
+    t.winHandlers.pagehide();
+    const [b] = await t.bodies();
+    assert.equal(b.token, undefined);
+  });
+
+  test('a learner who ticked it sends their token; a choice made by another account on this device does not count', async () => {
+    const mine = lessonWithTracker({ storage: signedInStore({ shareTime: { learner: 'learner-1', on: true } }) });
+    await settle();
+    mine.winHandlers.pagehide();
+    const [a] = await mine.bodies();
+    assert.equal(a.token, 'fake-token');
+    assert.equal(a.share, true);
+
+    const theirs = lessonWithTracker({ storage: signedInStore({ shareTime: { learner: 'someone-else', on: true } }) });
+    await settle();
+    theirs.winHandlers.pagehide();
+    const [b] = await theirs.bodies();
+    assert.equal(b.token, undefined);
+  });
+
+  test('the toggle on the learner\'s page saves the choice and tells Kohsi (optIn); a failed opt-in is undone', async () => {
+    const box = stubEl({ checked: false });
+    const t = lessonWithTracker({
+      storage: signedInStore(), bodyAttrs: { 'data-page': 'review' },
+      selectorsAll: { '[data-share-toggle]': [box] },
+    });
+    await settle();
+    assert.equal(box.checked, false, 'never ticked for them');
+    box.checked = true;
+    box.handlers.change();
+    await settle();
+    assert.deepEqual(t.fetches.at(-1), { events: [], optIn: true, token: 'fake-token' });
+    assert.deepEqual(t.page.store().shareTime, { learner: 'learner-1', on: true });
+
+    box.checked = false;
+    box.handlers.change();
+    await settle();
+    assert.deepEqual(t.fetches.at(-1), { events: [], optIn: false, token: 'fake-token' });
+    assert.equal(t.page.store().shareTime.on, false);
+
+    t.respondBeacon.status = 502;
+    box.checked = true;
+    box.handlers.change();
+    await settle();
+    assert.equal(t.page.store().shareTime.on, false, 'not saved, so not on');
+    assert.equal(box.checked, false);
+  });
+
+  test('signing out forgets the choice', async () => {
+    const storage = signedInStore({ shareTime: { learner: 'learner-1', on: true } });
+    const ctx = vm.createContext({});
+    vm.runInContext(CORE_JS, ctx);
+    const core = ctx.HandLearnCore;
+    const kept = core.normalizeStore(JSON.parse(storage[STORE_KEY]));
+    assert.deepEqual(JSON.parse(JSON.stringify(kept.shareTime)), { learner: 'learner-1', on: true });
+    assert.equal(core.emptyStore().shareTime, undefined);
   });
 });
