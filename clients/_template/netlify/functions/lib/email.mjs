@@ -94,9 +94,17 @@ export async function ownerReplyTo({ also = [] } = {}) {
 //   kind 'owner'    notices to the owner: counted; held back once the cap is
 //                   reached; sent anyway when the counter cannot be read
 //                   (they only reach the owner's own inbox).
-//   kind 'customer' mail to a typed-in address (confirmations, booking mail):
+//   kind 'customer' mail to a typed-in address the public can trigger (form
+//                   confirmations, the "request received" booking mail):
 //                   counted; held back at the cap AND when the counter cannot
 //                   be read (fails closed).
+//   kind 'booking'  mail to a customer who already booked, sent because the
+//                   owner acted or the customer used their own manage link
+//                   (confirmed, proposed, declined, cancelled, reminder):
+//                   counted when there is room, NEVER held back. The public
+//                   cannot trigger it, and a held-back reminder is marked as
+//                   done and lost, so a spam run elsewhere on the shared
+//                   account must not cost a real customer their booking mail.
 // Every counted mail also takes a slot of the shared HAND-account ceiling
 // (bucket email:hand-account, key all, EMAIL_ACCOUNT_DAILY_CAP, default 70,
 // "off" for a site that sends through its own Resend account): HAND's site,
@@ -136,14 +144,18 @@ export async function takeMailBudget(kind = 'customer') {
       allowed = await rateTake(bucket, key, limit);
     } catch (err) {
       const msg = err && err.message ? err.message.slice(0, 160) : String(err);
-      if (kind === 'owner') {
-        console.warn(`[email] ${bucket} counter unreadable, owner notice sent anyway: ${msg}`);
+      if (kind === 'owner' || kind === 'booking') {
+        console.warn(`[email] ${bucket} counter unreadable, ${kind} mail sent anyway: ${msg}`);
         return { ok: true };
       }
       console.warn(`[email] ${bucket} counter unreadable, ${kind} mail held back: ${msg}`);
       return { ok: false, reason: 'email-budget-unknown' };
     }
     if (!allowed) {
+      if (kind === 'booking') {
+        console.warn(`[email] ${bucket} cap ${limit} reached, booking mail sent anyway`);
+        continue;
+      }
       console.warn(`[email] ${bucket} cap ${limit} reached, ${kind} mail held back`);
       return { ok: false, reason };
     }
@@ -158,7 +170,7 @@ export function oneLine(value, max = 200) {
 }
 
 // payload: { to: [], subject, html, text, reply_to?, attachments?: [{ filename, content (base64) }] }
-// opts.kind: 'signin' | 'owner' | 'customer' (default: the strictest).
+// opts.kind: 'signin' | 'owner' | 'booking' | 'customer' (default: the strictest).
 export async function sendEmail(payload, { kind = 'customer' } = {}) {
   if (!emailConfigured()) return { ok: false, reason: 'email-unconfigured' };
   const budget = await takeMailBudget(kind);

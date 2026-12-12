@@ -6,6 +6,8 @@ import assert from 'node:assert/strict';
 import { config, TABLES } from '../netlify/functions/lib/config.mjs';
 import { _resetReplyToCache, maskEmails, ownerReplyTo, sendEmail, sendEmailWithRetry, sendLoginEmail, takeMailBudget } from '../netlify/functions/lib/email.mjs';
 import { handleSubmission } from '../netlify/functions/lib/forms.mjs';
+import { sendBookingEmail } from '../netlify/functions/lib/booking-email.mjs';
+import { ENGINE_DEFAULTS, SECTION_KEY, settingsFrom } from '../netlify/functions/lib/booking.mjs';
 
 const P = config.envPrefix;
 const ENV_KEYS = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RESEND_API_KEY', 'EMAIL_FROM', 'EMAIL_REPLY_TO', 'EMAIL_DAILY_CAP', 'EMAIL_ACCOUNT_DAILY_CAP', `${P}_BOOKING_NOTIFY`, `${P}_FORM_NOTIFY`, `${P}_OWNER_EMAILS`];
@@ -159,3 +161,31 @@ test('maskEmails keeps the first letter and the domain only', () => {
   assert.equal(maskEmails('to agentkoh010@gmail.com and x.y+z@handprotocol.org'), 'to a***@gmail.com and x***@handprotocol.org');
   assert.equal(maskEmails('no address here'), 'no address here');
 });
+
+// Review 2026-12-12: a customer who already booked never loses the owner's
+// confirmation or a reminder to the caps (the reminder job marks a reminder
+// done whether or not it went). Only "request received", which anyone can
+// trigger by typing an address, is held back.
+const SETTINGS = settingsFrom({ [SECTION_KEY]: ENGINE_DEFAULTS });
+const BOOKED = {
+  id: 'b1', status: 'confirmed', service_key: 'brakes', service_label: 'Brakes', starts_at: '2026-09-17T13:00:00Z', ends_at: '2026-09-17T17:00:00Z', tz: 'America/Chicago', window: 'Morning',
+  name: 'Ana', phone: '', email: 'agentkoh010@gmail.com', lang: 'en', contact_pref: 'email', address: '', city: '', intake: {}, notes: '', created_at: '2026-09-16T15:00:00Z', updated_at: '2026-09-16T15:00:00Z',
+};
+for (const [label, budget] of [['full', false], ['unreadable', 'error'], ['account ceiling full', { 'email:hand-account': false }]]) {
+  test(`caps ${label}: booking mail after the owner acts still goes; "received" is held back`, async () => {
+    const f = fake({ budget, contact: 'owner-public@handprotocol.org' });
+    const realWarn = console.warn; console.warn = () => {};
+    try {
+      const ctx = { booking: BOOKED, origin: 'https://s', manageUrl: 'https://s/m', settings: SETTINGS, intake: [], expect: '' };
+      for (const kind of ['confirmed', 'proposed', 'declined', 'cancelled', 'reminder']) {
+        const r = await sendBookingEmail(kind, ctx);
+        assert.equal(r.ok, true, kind);
+      }
+      assert.equal(f.sends.length, 5);
+      assert.equal(f.sends.every((m) => m.reply_to === 'owner-public@handprotocol.org'), true);
+      const received = await sendBookingEmail('received', { ...ctx, booking: { ...BOOKED, status: 'requested' } });
+      assert.equal(received.ok, false);
+      assert.equal(f.sends.length, 5);
+    } finally { console.warn = realWarn; f.restore(); }
+  });
+}

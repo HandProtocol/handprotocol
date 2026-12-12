@@ -367,5 +367,8 @@ export async function sendBookingEmail(kind, ctx) {
   // Reply-To the owner (see ownerReplyTo): a customer's reply reaches the
   // business, not the shared sender's inbox.
   const replyTo = rest.reply_to || (await ownerReplyTo());
-  return sendEmail({ to: [b.email.toLowerCase()], ...rest, ...(replyTo ? { reply_to: replyTo } : {}), ...(attachments && attachments.length ? { attachments } : {}) }, { kind: 'customer' });
+  // Only "received" answers a public request; everything else follows the
+  // owner's action or the customer's own manage link and is never held back
+  // by the daily caps (kind 'booking', see takeMailBudget in email.mjs).
+  return sendEmail({ to: [b.email.toLowerCase()], ...rest, ...(replyTo ? { reply_to: replyTo } : {}), ...(attachments && attachments.length ? { attachments } : {}) }, { kind: kind === 'received' ? 'customer' : 'booking' });
 }
