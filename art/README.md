@@ -71,5 +71,11 @@ shell files into `VERSION` in `public/sw.js`, so installed copies update.
 
 art.handprotocol.org is its own Netlify site, deployed by CLI from this folder
 (`art/netlify.toml` publishes `public/` and sets the security headers, so the
-repo root `netlify.toml` does not apply). Site ID and DNS details: to be filled
-in at the first deploy.
+repo root `netlify.toml` does not apply).
+
+- Netlify site `hand-watercolour`, id `3ab439d4-9c38-4499-9c20-8dfb59b4f2fe`,
+  custom domain art.handprotocol.org (a NETLIFY record in the handprotocol.org
+  zone). It is not linked to the repo, so pushing to main does not deploy it.
+- To deploy, from `art/` with the Netlify token in `NETLIFY_AUTH_TOKEN`:
+  `npx netlify-cli deploy --prod --dir public --site 3ab439d4-9c38-4499-9c20-8dfb59b4f2fe`
+- After refreshing the data or changing the app, run `npm run stamp` and `npm test` first.
