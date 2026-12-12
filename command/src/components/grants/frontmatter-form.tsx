@@ -95,7 +95,7 @@ export function FrontmatterForm({ slug, initial }: Props) {
     <section className="panel overflow-hidden">
       <header className="flex items-center justify-between px-4 py-3 border-b border-[rgba(245,239,225,0.06)]">
         <div className="flex items-center gap-3">
-          <p className="eyebrow">FRONTMATTER · EDITABLE</p>
+          <p className="eyebrow">Frontmatter · editable</p>
           <StatusChip status={(form.status as GrantStatus) ?? "discovery"} />
           {(savingStatus || savingFit || pending) && (
             <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--amber-soft)]">

@@ -55,7 +55,7 @@ export async function InvitesSection() {
       <InviteForm />
 
       <div className="space-y-2 border-t border-[rgba(245,239,225,0.06)] pt-4">
-        <p className="display-eyebrow">ISSUED</p>
+        <p className="display-eyebrow">Issued</p>
         {invites.length === 0 ? (
           <p className="text-xs text-[var(--ink-dim)]">
             No invites yet. Create one above to onboard a teammate.

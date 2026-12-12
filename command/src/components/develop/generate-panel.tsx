@@ -110,7 +110,7 @@ export function GeneratePanel({
       {result?.html && (
         <div className="panel overflow-hidden p-0">
           <div className="border-b border-[rgba(245,239,225,0.06)] px-3 py-2">
-            <span className="display-eyebrow">PREVIEW</span>
+            <span className="display-eyebrow">Preview</span>
           </div>
           <iframe
             title="Demo site preview"

@@ -179,7 +179,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
                 className="h-4 w-4 text-[var(--amber-soft)]"
                 aria-hidden
               />
-              <p className="eyebrow">PASTE RFP · EXTRACT CHECKLIST</p>
+              <p className="eyebrow">Paste RFP · extract checklist</p>
             </div>
             <button
               type="button"
@@ -237,7 +237,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
             {stub && (
               <div className="rounded-md border border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.04)] p-3">
                 <p className="eyebrow text-[var(--amber-soft)]">
-                  EXTRACTOR · OFFLINE
+                  Extractor · offline
                 </p>
                 <p className="mt-1 text-xs text-[var(--ink-dim)]">
                   {note ??
@@ -249,7 +249,7 @@ export function RfpModal({ open, onClose, slug }: RfpModalProps) {
             {checklist && checklist.length > 0 && (
               <div ref={previewRef} className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <p className="eyebrow">PREVIEW · {checklist.length} ITEMS</p>
+                  <p className="eyebrow">Preview · {checklist.length} items</p>
                   <p className="text-xs font-mono uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                     SECTION · {SECTION_HEADING.toUpperCase()}
                   </p>

@@ -3,6 +3,8 @@ import { ArrowRight, Building2, ExternalLink } from "lucide-react";
 import { listFunders, listGrants } from "@/lib/grants/queries";
 import { FitScoreChip } from "@/components/kanban/fit-score-chip";
 import { buttonVariants } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { Notice, NoticeCode } from "@/components/states/notice";
 
 /*
   Funder library. PRD section 7.3 N1 (Nurture pillar).
@@ -47,44 +49,36 @@ export default async function FundersPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <p className="eyebrow">
-            <span className="amber">N</span> · NURTURE · RELATIONSHIPS &amp; VOICE
-          </p>
-          <h1 className="text-2xl font-medium tracking-tight">Funder library</h1>
-          <p className="text-sm text-[var(--ink-dim)] max-w-2xl">
-            The curated list of who funds the work. Touchpoints tie to the
-            funder, not the grant, so the relationship history carries across
-            every application. Highest-fit funders sit up top.
-          </p>
-        </div>
-        <Link
-          href="/grants/new"
-          className={buttonVariants({ variant: "ghost", size: "md" })}
-        >
-          New grant
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden />
-        </Link>
-      </header>
+      <PageHeader
+        lead="Funding"
+        eyebrow="relationships and voice"
+        title="Funder library"
+        intro="Who funds the work. Touchpoints tie to the funder, not the grant, so the history carries across every application. Highest fit sits on top."
+        actions={
+          <Link
+            href="/grants/new"
+            className={buttonVariants({ variant: "ghost", size: "md" })}
+          >
+            New grant
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </Link>
+        }
+      />
 
       {!configured && (
-        <div className="panel border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.04)] p-4">
-          <p className="eyebrow text-[var(--amber-soft)]">CONFIG · PENDING</p>
-          <p className="mt-2 text-sm text-[var(--ink)]">
+        <Notice label="Configuration pending">
             Supabase env vars are not set, so the library is empty in the
             preview. Funders are curated directly in{" "}
-            <code className="font-mono text-xs">command.funders</code>, or
+            <NoticeCode>command.funders</NoticeCode>, or
             auto-created the first time a grant names them on{" "}
-            <code className="font-mono text-xs">/grants/new</code>.
-          </p>
-        </div>
+            <NoticeCode>/grants/new</NoticeCode>.
+          </Notice>
       )}
 
       {configured && sorted.length === 0 && (
         <div className="panel p-6 text-center space-y-3">
           <Building2 className="mx-auto h-5 w-5 text-[var(--ink-dim)]" />
-          <p className="eyebrow">LIBRARY · EMPTY</p>
+          <p className="eyebrow">Library · empty</p>
           <p className="text-sm text-[var(--ink-dim)] max-w-md mx-auto">
             No funders yet. They populate as you scaffold grants, or curate
             them directly in the funders table.

@@ -119,7 +119,7 @@ export async function ApplicationsSection() {
       </div>
 
       <div className="space-y-2">
-        <p className="display-eyebrow">PENDING</p>
+        <p className="display-eyebrow">Pending</p>
         {pending.length === 0 ? (
           <p className="text-xs text-[var(--ink-dim)]">
             No pending requests. New applications from{" "}
@@ -136,7 +136,7 @@ export async function ApplicationsSection() {
 
       {reviewed.length > 0 ? (
         <div className="space-y-2 border-t border-[rgba(245,239,225,0.06)] pt-4">
-          <p className="display-eyebrow">RECENTLY REVIEWED</p>
+          <p className="display-eyebrow">Recently reviewed</p>
           <ul className="divide-y divide-[rgba(245,239,225,0.06)]">
             {reviewed.map((app) => (
               <ReviewedRow key={app.id} app={app} />

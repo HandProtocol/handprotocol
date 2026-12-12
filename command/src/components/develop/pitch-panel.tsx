@@ -88,7 +88,7 @@ export function PitchPanel({
       {html && (
         <div className="panel overflow-hidden p-0">
           <div className="border-b border-[rgba(245,239,225,0.06)] px-3 py-2">
-            <span className="display-eyebrow">PITCH PREVIEW</span>
+            <span className="display-eyebrow">Pitch preview</span>
           </div>
           <iframe
             title="Pitch page preview"

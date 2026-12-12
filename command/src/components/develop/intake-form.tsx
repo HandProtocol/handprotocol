@@ -42,7 +42,7 @@ export function IntakeForm() {
   return (
     <form action={createBizLead} className="space-y-6 max-w-2xl">
       <div className="panel p-5 space-y-4">
-        <p className="eyebrow">BUSINESS</p>
+        <p className="eyebrow">Business</p>
         <div>
           <label className={label} htmlFor="name">
             Name *
@@ -84,7 +84,7 @@ export function IntakeForm() {
       </div>
 
       <div className="panel p-5 space-y-4">
-        <p className="eyebrow">SIGNAL</p>
+        <p className="eyebrow">Signal</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className={label} htmlFor="google_rating">
@@ -136,7 +136,7 @@ export function IntakeForm() {
       </div>
 
       <div className="panel p-5 space-y-3">
-        <p className="eyebrow">REVIEWS · CONTENT SEED</p>
+        <p className="eyebrow">Reviews · content seed</p>
         <p className="text-xs text-[var(--ink-dim)]">
           Paste the best Google reviews, one per line. Optional format:
           {" "}

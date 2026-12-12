@@ -182,7 +182,7 @@ export function SnippetForm({
         )}
         {flags.length > 0 && (
           <div className="rounded-md border border-[color-mix(in_oklab,var(--danger)_30%,transparent)] bg-[color-mix(in_oklab,var(--danger)_4%,transparent)] p-3">
-            <p className="eyebrow text-[var(--danger-ink)]">VOICE · FLAGS</p>
+            <p className="eyebrow text-[var(--danger-ink)]">Voice · flags</p>
             <ul className="mt-2 space-y-1 text-xs text-[var(--ink-dim)]">
               {flags.slice(0, 6).map((f, i) => (
                 <li key={i}>

@@ -170,7 +170,7 @@ export default async function BizLeadDetailPage({
 
       {/* Demo site generator + preview */}
       <section className="space-y-3">
-        <p className="display-eyebrow">DEMO SITE</p>
+        <p className="display-eyebrow">Demo site</p>
         <GeneratePanel
           slug={lead.slug}
           initialDemoUrl={lead.demo_url}
@@ -242,7 +242,7 @@ export default async function BizLeadDetailPage({
 
       {/* Pitch page generator + preview */}
       <section className="space-y-3">
-        <p className="display-eyebrow">PITCH PAGE · HAND-OFF</p>
+        <p className="display-eyebrow">Pitch page · HAND-off</p>
         <PitchPanel slug={lead.slug} initialPitchUrl={null} />
       </section>
 

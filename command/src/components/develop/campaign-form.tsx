@@ -38,7 +38,7 @@ function SubmitButton() {
 export function CampaignForm() {
   return (
     <form action={createBizCampaign} className="panel p-5 space-y-4">
-      <p className="eyebrow">NEW CAMPAIGN</p>
+      <p className="eyebrow">New campaign</p>
       <div>
         <label className={label} htmlFor="name">
           Name *

@@ -76,7 +76,7 @@ export function SectionEditor({
   if (sections.length === 0) {
     return (
       <section className="panel p-5">
-        <p className="eyebrow">DRAFT · EMPTY</p>
+        <p className="eyebrow">Draft · empty</p>
         <p className="mt-2 text-sm text-[var(--ink-dim)]">
           This grant has no H2 sections yet. Edit the markdown file at
           <code className="font-mono text-xs ml-1">funding/grants/{slug}.md</code>{" "}
@@ -107,7 +107,7 @@ export function SectionEditor({
     <section className="panel overflow-hidden">
       <header className="border-b border-[rgba(245,239,225,0.06)]">
         <div className="flex items-center justify-between px-4 py-2.5">
-          <p className="eyebrow">DRAFT · SECTIONS · AUTOSAVE 1s</p>
+          <p className="eyebrow">Draft · sections · autosave 1s</p>
           <div className="flex items-center gap-2">
             {savedAt && (
               <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">

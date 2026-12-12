@@ -125,7 +125,7 @@ export default async function FunderDetailPage({
 
       {funder.mission_alignment_notes && (
         <section className="panel p-5 space-y-2">
-          <h2 className="display-eyebrow">MISSION · ALIGNMENT</h2>
+          <h2 className="display-eyebrow">Mission · alignment</h2>
           <p className="text-sm leading-relaxed text-[var(--ink-dim)] whitespace-pre-line">
             {funder.mission_alignment_notes}
           </p>
@@ -136,7 +136,7 @@ export default async function FunderDetailPage({
         {/* Attached grants */}
         <section aria-labelledby="grants-heading" className="panel p-5 space-y-3">
           <h2 id="grants-heading" className="display-eyebrow">
-            GRANTS · {attached.length}
+            Grants · {attached.length}
           </h2>
           {attached.length === 0 ? (
             <p className="py-6 text-center text-sm text-[var(--ink-dim)]">

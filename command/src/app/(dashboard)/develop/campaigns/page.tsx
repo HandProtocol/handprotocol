@@ -2,6 +2,7 @@ import { Layers, Target } from "lucide-react";
 import { listCampaignsWithRollups } from "@/lib/develop/queries";
 import { DevelopNav } from "@/components/develop/develop-nav";
 import { CampaignForm } from "@/components/develop/campaign-form";
+import { Notice } from "@/components/states/notice";
 
 /*
   Campaigns index. A campaign is the batch a set of leads is worked in. This
@@ -35,15 +36,10 @@ export default async function DevelopCampaignsPage() {
       <DevelopNav />
 
       {!configured && (
-        <div className="panel border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.04)] p-4">
-          <p className="display-eyebrow text-[var(--amber-soft)]">
-            Configuration pending
-          </p>
-          <p className="mt-2 text-sm text-[var(--ink)]">
+        <Notice label="Configuration pending">
             Supabase env vars are not set, so campaigns cannot be created or
             listed in the preview.
-          </p>
-        </div>
+          </Notice>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[24rem_1fr] items-start">

@@ -6,7 +6,7 @@ import {
   CATEGORY_LABELS,
 } from "@/lib/boilerplate/types";
 import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
 
 /*
   Boilerplate library, list view. PRD section 7.2 A2.
@@ -34,28 +34,20 @@ export default async function BoilerplatePage({
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div className="space-y-1">
-          <p className="eyebrow">
-            APPROACH · BOILERPLATE · A<span className="amber">2</span>
-          </p>
-          <h1 className="text-2xl font-medium tracking-tight">
-            Boilerplate library
-          </h1>
-          <p className="text-sm text-[var(--ink-dim)] max-w-prose">
-            Curated snippets the drafting assistant pulls from. The mission
-            paragraph, the three communities, the foundation tiers, the
-            voice cheat-sheet. Version controlled. Insert into any grant
-            draft.
-          </p>
-        </div>
-        <Link
-          href="/boilerplate/new"
-          className={cn(buttonVariants({ variant: "secondary", size: "md" }), "self-start")}
-        >
-          <Plus className="h-4 w-4" /> New snippet
-        </Link>
-      </header>
+      <PageHeader
+        lead="Tools"
+        eyebrow="copy the assistant drafts from"
+        title="Templates"
+        intro="Curated snippets: the mission paragraph, the three communities, the foundation tiers, the voice cheat-sheet. Version controlled; insert into any grant draft."
+        actions={
+          <Link
+            href="/boilerplate/new"
+            className={buttonVariants({ variant: "secondary", size: "md" })}
+          >
+            <Plus className="h-4 w-4" /> New snippet
+          </Link>
+        }
+      />
 
       {/* Filters */}
       <form
@@ -108,7 +100,7 @@ export default async function BoilerplatePage({
       {/* Results */}
       {snippets.length === 0 ? (
         <div className="panel p-6 text-sm">
-          <p className="eyebrow">LIBRARY · EMPTY</p>
+          <p className="eyebrow">Library · empty</p>
           <p className="mt-2 text-[var(--ink)]">
             No snippets match the filters.
           </p>

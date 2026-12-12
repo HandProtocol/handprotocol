@@ -2,6 +2,7 @@ import { CaptureForm } from "@/components/inbox/capture-form";
 import { InboxList } from "@/components/inbox/inbox-list";
 import { listInboxItems, getInboxCounts } from "@/lib/inbox/queries";
 import { INBOX_STATUSES, type InboxStatus } from "@/lib/inbox/types";
+import { PageHeader } from "@/components/ui/page-header";
 
 /*
   Inbox page. Quick-capture form on top, filter chips + list below.
@@ -30,17 +31,12 @@ export default async function InboxPage({
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <p className="eyebrow">
-          HOLISTIC · INBOX · H<span className="amber">4</span>
-        </p>
-        <h1 className="text-2xl font-medium tracking-tight">Quick capture</h1>
-        <p className="text-sm text-[var(--ink-dim)] max-w-prose">
-          Paste a funder URL, an RFP excerpt, or a quick note. Triage
-          later into a grant, a funder, or discard with a reason. The
-          browser extension and an email-forward address land here too.
-        </p>
-      </header>
+      <PageHeader
+        lead="Desk"
+        eyebrow="capture now, sort later"
+        title="Quick capture"
+        intro="Paste a funder URL, an RFP excerpt or a note. Triage it later into a grant or a funder, or discard it with a reason."
+      />
 
       <CaptureForm />
 

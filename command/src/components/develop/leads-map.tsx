@@ -162,7 +162,7 @@ export function LeadsMap({ leads }: { leads: BizLead[] }) {
 
       {/* Legend: status -> color swatch, floated over the map's lower-left. */}
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 rounded-md border border-[rgba(245,239,225,0.1)] bg-[rgba(7,9,15,0.82)] px-3 py-2.5 backdrop-blur">
-        <p className="eyebrow mb-1.5">PIPELINE</p>
+        <p className="eyebrow mb-1.5">Pipeline</p>
         <ul className="space-y-1">
           {LEGEND.map((row) => (
             <li

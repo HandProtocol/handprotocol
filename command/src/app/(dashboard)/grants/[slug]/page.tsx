@@ -12,6 +12,7 @@ import { StatusChip } from "@/components/kanban/status-chip";
 import { FitScoreChip } from "@/components/kanban/fit-score-chip";
 import { DeadlineChip } from "@/components/kanban/deadline-chip";
 import type { GrantRecord, GrantStatus } from "@/lib/grants/types";
+import { Notice, NoticeCode } from "@/components/states/notice";
 
 /*
   Grant detail view. PRD section 7.1 H2.
@@ -141,14 +142,11 @@ export default async function GrantDetailPage({
       </header>
 
       {!supaRow && (
-        <div className="panel border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.04)] p-4">
-          <p className="eyebrow text-[var(--amber-soft)]">SYNC · PENDING</p>
-          <p className="mt-2 text-sm text-[var(--ink)]">
+        <Notice label="Sync pending">
             Reading from the canonical markdown file. The Supabase row is
-            either missing or unreachable. Run <code className="font-mono text-xs">npm run ingest:grants</code>{" "}
+            either missing or unreachable. Run <NoticeCode>npm run ingest:grants</NoticeCode>{" "}
             to sync.
-          </p>
-        </div>
+          </Notice>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
@@ -160,7 +158,7 @@ export default async function GrantDetailPage({
           <ActivityPanel entries={activity} />
 
           <aside className="panel p-4 space-y-2">
-            <p className="eyebrow">FILE · CANONICAL</p>
+            <p className="eyebrow">File · canonical</p>
             <code className="block font-mono text-xs text-[var(--ink-dim)] break-all">
               funding/grants/{slug}.md
             </code>

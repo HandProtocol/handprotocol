@@ -61,7 +61,7 @@ export default async function AttachmentVaultPage({
       <AttachmentList slug={slug} attachments={attachments} />
 
       <aside className="panel p-4">
-        <p className="eyebrow">FILE · CANONICAL</p>
+        <p className="eyebrow">File · canonical</p>
         <code className="mt-2 block font-mono text-xs text-[var(--ink-dim)] break-all">
           funding/grants/{slug}.md
         </code>

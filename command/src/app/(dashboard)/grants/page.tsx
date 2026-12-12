@@ -3,6 +3,8 @@ import { Plus, RefreshCw } from "lucide-react";
 import { listGrants } from "@/lib/grants/queries";
 import { KanbanBoard } from "@/components/kanban/kanban-board";
 import { buttonVariants } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { Notice, NoticeCode } from "@/components/states/notice";
 
 /*
   Pipeline kanban. PRD section 7.1 H1.
@@ -22,43 +24,35 @@ export default async function GrantsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <p className="eyebrow">
-            <span className="amber">H</span> · HOLISTIC · ONE SOURCE OF TRUTH
-          </p>
-          <h1 className="text-2xl font-medium tracking-tight">Grant pipeline</h1>
-          <p className="text-sm text-[var(--ink-dim)] max-w-2xl">
-            Markdown is canonical. Drag a card to change status, the
-            frontmatter and Supabase row stay in sync. Sort by deadline or by
-            fit score.
-          </p>
-        </div>
-        <Link
-          href="/grants/new"
-          className={buttonVariants({ variant: "primary", size: "md" })}
-        >
-          <Plus className="h-4 w-4" aria-hidden />
-          New grant
-        </Link>
-      </header>
+      <PageHeader
+        lead="Funding"
+        eyebrow="the grant pipeline"
+        title="Grant pipeline"
+        intro="Markdown is canonical. Drag a card to change status; the frontmatter and the Supabase row stay in sync. Sort by deadline or by fit."
+        actions={
+          <Link
+            href="/grants/new"
+            className={buttonVariants({ variant: "primary", size: "md" })}
+          >
+            <Plus className="h-4 w-4" aria-hidden />
+            New grant
+          </Link>
+        }
+      />
 
       {!configured && (
-        <div className="panel border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.04)] p-4">
-          <p className="eyebrow text-[var(--amber-soft)]">CONFIG · PENDING</p>
-          <p className="mt-2 text-sm text-[var(--ink)]">
+        <Notice label="Configuration pending">
             Supabase env vars are not set, so the pipeline is empty in the
-            preview. Apply migrations from <code className="font-mono text-xs">command/supabase/migrations/README.md</code>,
-            then run <code className="font-mono text-xs">npm run ingest:grants</code> to load every
-            file under <code className="font-mono text-xs">funding/grants/*.md</code>.
-          </p>
-        </div>
+            preview. Apply migrations from <NoticeCode>command/supabase/migrations/README.md</NoticeCode>,
+            then run <NoticeCode>npm run ingest:grants</NoticeCode> to load every
+            file under <NoticeCode>funding/grants/*.md</NoticeCode>.
+          </Notice>
       )}
 
       {configured && grants.length === 0 && (
         <div className="panel p-6 text-center space-y-3">
           <RefreshCw className="mx-auto h-5 w-5 text-[var(--ink-dim)]" />
-          <p className="eyebrow">PIPELINE · EMPTY</p>
+          <p className="eyebrow">Pipeline · empty</p>
           <p className="text-sm text-[var(--ink-dim)] max-w-md mx-auto">
             No grants in the read replica yet. Run the ingest to populate
             from the canonical markdown files.

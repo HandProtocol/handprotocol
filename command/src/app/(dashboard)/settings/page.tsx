@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Settings as SettingsIcon, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { getCurrentUser, getCurrentProfile, can } from "@/lib/supabase/profile";
 import { InvitesSection } from "@/components/settings/invites-section";
 import { ApplicationsSection } from "@/components/settings/applications-section";
 import { ReplayOrientation } from "@/components/onboarding/replay-orientation";
+import { PageHeader } from "@/components/ui/page-header";
 
 /*
   Settings. Operator identity + a read-only system status board.
@@ -91,22 +92,17 @@ export default async function SettingsPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <header className="space-y-2">
-        <p className="eyebrow">ADMIN · SETTINGS</p>
-        <h1 className="text-2xl font-medium tracking-tight">
-          <SettingsIcon className="mr-2 -mt-1 inline-block h-5 w-5" aria-hidden />
-          Settings
-        </h1>
-        <p className="text-sm text-[var(--ink-dim)] max-w-2xl">
-          Who&apos;s signed in, and what the bridge is wired to. Identity and
-          access live in Supabase; this board reflects the live environment.
-        </p>
-      </header>
+      <PageHeader
+        lead="Tools"
+        eyebrow="access and wiring"
+        title="Settings"
+        intro="Who is signed in and what the desk is wired to. Identity and access live in Supabase; this page reflects the live environment."
+      />
 
       {/* Operator identity */}
       <section aria-labelledby="identity-heading" className="panel p-5 space-y-4">
         <h2 id="identity-heading" className="display-eyebrow">
-          OPERATOR
+          Operator
         </h2>
         <div className="flex items-center gap-4">
           <div className="grid h-12 w-12 place-items-center rounded-xl border border-[rgba(245,239,225,0.12)] bg-[rgba(245,239,225,0.04)] font-mono text-lg uppercase text-[var(--ink)]">
@@ -138,7 +134,7 @@ export default async function SettingsPage() {
       {/* System status */}
       <section aria-labelledby="status-heading" className="panel p-5 space-y-1">
         <h2 id="status-heading" className="display-eyebrow pb-1">
-          SYSTEM · STATUS
+          System · status
         </h2>
         <div className="divide-y divide-[rgba(245,239,225,0.06)]">
           <StatusRow
@@ -176,19 +172,19 @@ export default async function SettingsPage() {
       {/* Build */}
       <section aria-labelledby="build-heading" className="panel p-5 space-y-3">
         <h2 id="build-heading" className="display-eyebrow">
-          BUILD
+          Build
         </h2>
         <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
           <div>
-            <dt className="display-eyebrow">VERSION</dt>
+            <dt className="display-eyebrow">Version</dt>
             <dd className="display-stat mt-1 text-[var(--ink)]">0.1.0</dd>
           </div>
           <div>
-            <dt className="display-eyebrow">NODE</dt>
+            <dt className="display-eyebrow">Node</dt>
             <dd className="display-stat mt-1">01</dd>
           </div>
           <div>
-            <dt className="display-eyebrow">CANON</dt>
+            <dt className="display-eyebrow">Canon</dt>
             <dd className="mt-1 text-xs text-[var(--ink-dim)]">
               Markdown is canonical · Git is the audit log
             </dd>

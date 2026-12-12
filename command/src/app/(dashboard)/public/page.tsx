@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { ArrowUpRight, Eye } from "lucide-react";
 import { listPublicVisits } from "@/lib/public/queries";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -47,25 +48,24 @@ export default async function PublicPage() {
 
   return (
     <div className="space-y-8">
-      <header className="space-y-2">
-        <p className="display-eyebrow">
-          <span className="amber">Public</span> site activity
-        </p>
-        <h1 className="text-2xl font-medium tracking-tight">
-          Public-site signals
-        </h1>
-        <p className="max-w-2xl text-sm text-[var(--ink-dim)]">
-          Foundation campaign visits, campaign-adjacent page views, and public
-          feedback converge here. Notes still triage through{" "}
-          <Link
-            href="/feedback"
-            className="text-[var(--amber-soft)] hover:underline"
-          >
-            Feedback
-          </Link>
-          .
-        </p>
-      </header>
+      <PageHeader
+        lead="Signals"
+        eyebrow="public site activity"
+        title="Site activity"
+        intro={
+          <>
+            Visits to the campaign and its neighbouring pages. Notes still
+            triage through{" "}
+            <Link
+              href="/feedback"
+              className="text-[var(--amber-soft)] hover:underline"
+            >
+              Feedback
+            </Link>
+            .
+          </>
+        }
+      />
 
       <section
         className="grid gap-4 lg:grid-cols-3"

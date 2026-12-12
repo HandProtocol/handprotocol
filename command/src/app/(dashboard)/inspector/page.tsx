@@ -1,5 +1,7 @@
 import { Inspector } from "@/components/inspector/inspector";
 import { listPins } from "@/lib/inspector/queries";
+import { PageHeader } from "@/components/ui/page-header";
+import { Notice, NoticeCode } from "@/components/states/notice";
 
 /*
   Page review route. Server component shell that loads the operator's
@@ -26,33 +28,22 @@ export default async function InspectorPage() {
 
   return (
     <div className="space-y-4">
-      <header className="space-y-1">
-        <p className="display-eyebrow">
-          <span className="amber">Page review</span> across HAND surfaces
-        </p>
-        <h1 className="text-2xl font-medium tracking-tight">Page review</h1>
-        <p className="text-sm text-[var(--ink-dim)] max-w-2xl">
-          Load a HAND surface in the iframe, click an element, and leave a
-          comment with priority. Notes land in Supabase and show in Feedback
-          for triage. The Telegram notifier posts a one-line summary when a new
-          note is created.
-        </p>
-      </header>
+      <PageHeader
+        lead="Signals"
+        eyebrow="leave notes on a live page"
+        title="Page review"
+        intro="Load a HAND page, click an element and leave a note with a priority. Notes land in Feedback for triage, with a one-line alert to the team chat."
+      />
 
       {!configured && (
-        <div className="panel border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.04)] p-4">
-          <p className="display-eyebrow text-[var(--amber-soft)]">
-            Configuration pending
-          </p>
-          <p className="mt-2 text-sm text-[var(--ink)]">
+        <Notice label="Configuration pending">
             Supabase env vars are not set. Page review is read-only
-            until <code className="font-mono text-xs">NEXT_PUBLIC_SUPABASE_URL</code>{" "}
-            and <code className="font-mono text-xs">SUPABASE_SERVICE_ROLE_KEY</code>{" "}
-            land in <code className="font-mono text-xs">.env.local</code> and
-            migration <code className="font-mono text-xs">015_feedback_pins.sql</code>{" "}
+            until <NoticeCode>NEXT_PUBLIC_SUPABASE_URL</NoticeCode>{" "}
+            and <NoticeCode>SUPABASE_SERVICE_ROLE_KEY</NoticeCode>{" "}
+            land in <NoticeCode>.env.local</NoticeCode> and
+            migration <NoticeCode>015_feedback_pins.sql</NoticeCode>{" "}
             is applied.
-          </p>
-        </div>
+          </Notice>
       )}
 
       <Inspector initialPins={pins} />

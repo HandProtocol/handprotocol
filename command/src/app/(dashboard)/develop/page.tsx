@@ -8,6 +8,8 @@ import {
 import { BizBoard } from "@/components/develop/biz-board";
 import { DevelopNav } from "@/components/develop/develop-nav";
 import { buttonVariants } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { Notice, NoticeCode } from "@/components/states/notice";
 
 /*
   Projects pipeline. Local-business outreach is the first populated lane, but
@@ -29,37 +31,30 @@ export default async function DevelopPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-2">
-          <p className="display-eyebrow">
-            <span className="amber">Projects</span> across HAND
-          </p>
-          <h1 className="text-2xl font-medium tracking-tight">
-            Projects
-          </h1>
-          <p className="text-sm text-[var(--ink-dim)] max-w-2xl">
-            The active project desk starts with local-business outreach,
-            generated demos, and live sites. Reciprocate group work belongs here
-            too as soon as those projects get their own table.
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <Link
-            href="/projects/scripts"
-            className={buttonVariants({ variant: "ghost", size: "sm" })}
-          >
-            <ScrollText className="h-3.5 w-3.5" aria-hidden />
-            Cold scripts
-          </Link>
-          <Link
-            href="/projects/new"
-            className={buttonVariants({ variant: "primary", size: "md" })}
-          >
-            <Plus className="h-4 w-4" aria-hidden />
-            New outreach lead
-          </Link>
-        </div>
-      </header>
+      <PageHeader
+        lead="Work"
+        eyebrow="projects across HAND"
+        title="Projects"
+        intro="Local-business outreach, generated demos and live sites. Reciprocate group work joins here once those projects get their own table."
+        actions={
+          <>
+            <Link
+              href="/projects/scripts"
+              className={buttonVariants({ variant: "ghost", size: "md" })}
+            >
+              <ScrollText className="h-3.5 w-3.5" aria-hidden />
+              Cold scripts
+            </Link>
+            <Link
+              href="/projects/new"
+              className={buttonVariants({ variant: "primary", size: "md" })}
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+              New outreach lead
+            </Link>
+          </>
+        }
+      />
 
       <section
         className="grid gap-3 lg:grid-cols-3"
@@ -110,20 +105,15 @@ export default async function DevelopPage() {
       <DevelopNav />
 
       {!configured && (
-        <div className="panel border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.04)] p-4">
-          <p className="display-eyebrow text-[var(--amber-soft)]">
-            Configuration pending
-          </p>
-          <p className="mt-2 text-sm text-[var(--ink)]">
+        <Notice label="Configuration pending">
             Supabase env vars are not set, so the pipeline is empty in the
             preview. Apply migrations from{" "}
-            <code className="font-mono text-xs">
+            <NoticeCode>
               command/supabase/migrations/README.md
-            </code>
+            </NoticeCode>
             , including{" "}
-            <code className="font-mono text-xs">016_biz_leads.sql</code>.
-          </p>
-        </div>
+            <NoticeCode>016_biz_leads.sql</NoticeCode>.
+          </Notice>
       )}
 
       {configured && leads.length === 0 && (
