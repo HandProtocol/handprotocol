@@ -17,7 +17,7 @@
 //                                   but still counts against it.
 
 const { take, hashKey } = require('./_ratelimit.js');
-const { dailyCap, headerSafe, DAY_SECONDS } = require('./_email.js');
+const { dailyCap, headerSafe, DAY_SECONDS, takeAccountBudget, maskEmails } = require('./_email.js');
 
 // Per-IP intakes per hour. Fails open if the counter is unreachable.
 const IP_LIMIT = 5;
@@ -126,9 +126,11 @@ async function sendNotification(apiKey, payload) {
   const variantLabel = VARIANT_LABELS[payload.variant] || payload.variant || 'Reciprocate';
 
   const budget = await take('email:day', 'site', DAY_SECONDS, dailyCap());
-  if (!budget.ok || !budget.allowed) {
-    // Keep enough in the function log to reply by hand.
-    console.warn('Notification email skipped (daily cap)', { budget, name: payload.name, email: payload.email });
+  const account = budget.ok && budget.allowed ? await takeAccountBudget() : budget;
+  if (!budget.ok || !budget.allowed || !account.ok || !account.allowed) {
+    // The applicant is still in the Resend audience (added below), so the log
+    // carries no address: a masked hint is enough to find them there.
+    console.warn('Notification email skipped (daily cap)', { budget, account, name: String(payload.name || '').slice(0, 40), email: maskEmails(payload.email) });
     return false;
   }
 
@@ -149,7 +151,7 @@ async function sendNotification(apiKey, payload) {
 
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    console.error('Notification email failed', { status: res.status, data });
+    console.error('Notification email failed', { status: res.status, data: maskEmails(data) });
   }
   return res.ok;
 }
@@ -187,7 +189,7 @@ async function addToAudience(apiKey, audienceId, payload) {
     return { status: 'duplicate' };
   }
 
-  console.error('Audience add failed', { status: res.status, data });
+  console.error('Audience add failed', { status: res.status, data: maskEmails(data) });
   return { status: 'error' };
 }
 

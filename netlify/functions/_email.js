@@ -14,6 +14,15 @@
 //                      one public form must not be able to eat the quota.
 //                      Counted in command.rate_hits (migration 057); if the
 //                      counter can't be reached we skip the email (fail closed).
+//   EMAIL_ACCOUNT_DAILY_CAP — ceiling for everything EXCEPT sign-in mail that goes
+//                      out through HAND's Resend account in a rolling 24h
+//                      (default 70; "off" skips it). This site, the inbound
+//                      forwarder, Command Center and the client sites all take
+//                      from the same counter (bucket email:hand-account), so the
+//                      rest of the account's daily quota stays free for sign-in
+//                      mail (Supabase Auth for yuhm and Command, the client
+//                      sites' sign-in links), which never counts here. Set the
+//                      same value on every site that uses the account.
 //
 // Best-effort: never throws. Underscore prefix keeps Netlify from deploying
 // this helper as its own function endpoint.
@@ -26,6 +35,28 @@ const DAY_SECONDS = 24 * 60 * 60;
 function dailyCap() {
   const n = Number.parseInt(process.env.EMAIL_DAILY_CAP || '', 10);
   return Number.isFinite(n) && n >= 0 ? n : DEFAULT_DAILY_CAP;
+}
+
+// The shared account ceiling (see EMAIL_ACCOUNT_DAILY_CAP above).
+const DEFAULT_ACCOUNT_DAILY_CAP = 70;
+function accountCap() {
+  const raw = String(process.env.EMAIL_ACCOUNT_DAILY_CAP || '').trim().toLowerCase();
+  if (raw === 'off') return null;
+  const n = Number.parseInt(raw, 10);
+  return Number.isFinite(n) && n >= 0 ? n : DEFAULT_ACCOUNT_DAILY_CAP;
+}
+// { ok, allowed } like take(); always allowed when the ceiling is off.
+async function takeAccountBudget() {
+  const cap = accountCap();
+  if (cap === null) return { ok: true, allowed: true };
+  return take('email:hand-account', 'all', DAY_SECONDS, cap);
+}
+
+// For logs: "ana@example.com" -> "a***@example.com". Accepts any value
+// (objects are JSON-encoded first). Addresses never land in logs whole.
+function maskEmails(value) {
+  const s = typeof value === 'string' ? value : (() => { try { return JSON.stringify(value); } catch { return String(value); } })();
+  return String(s == null ? '' : s).replace(/([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g, '$1***@$2');
 }
 
 function escapeHtml(input) {
@@ -70,6 +101,11 @@ async function sendEmail({ to, subject, html, text, replyTo } = {}) {
     console.warn(`[email] skipped, daily cap ${dailyCap()} reached: ${String(subject || '').slice(0, 80)}`);
     return { ok: false, reason: 'email-daily-cap' };
   }
+  const account = await takeAccountBudget();
+  if (!account.ok || !account.allowed) {
+    console.warn(`[email] skipped, ${account.ok ? 'account ceiling reached' : `account budget unreadable (${account.reason})`}: ${String(subject || '').slice(0, 80)}`);
+    return { ok: false, reason: account.ok ? 'email-account-cap' : 'email-budget-unknown' };
+  }
 
   const body = {
     from,
@@ -91,7 +127,7 @@ async function sendEmail({ to, subject, html, text, replyTo } = {}) {
     });
     if (!res.ok) {
       const errBody = await res.text();
-      console.warn(`[email] resend send failed ${res.status}: ${errBody.slice(0, 200)}`);
+      console.warn(`[email] resend send failed ${res.status}: ${maskEmails(errBody.slice(0, 200))}`);
       return { ok: false, reason: `email-${res.status}` };
     }
     return { ok: true };
@@ -101,4 +137,4 @@ async function sendEmail({ to, subject, html, text, replyTo } = {}) {
   }
 }
 
-module.exports = { sendEmail, escapeHtml, headerSafe, dailyCap, DAY_SECONDS };
+module.exports = { sendEmail, escapeHtml, headerSafe, dailyCap, DAY_SECONDS, takeAccountBudget, accountCap, maskEmails };
