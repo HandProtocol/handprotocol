@@ -260,12 +260,12 @@ export function CommandPalette() {
       {/* Backdrop */}
       <div
         aria-hidden
-        className="absolute inset-0 bg-[rgba(7,9,15,0.72)] backdrop-blur-sm"
+        className="fade-in absolute inset-0 bg-[rgba(7,9,15,0.72)] backdrop-blur-sm"
       />
 
       <div
         onKeyDown={handleKey}
-        className="relative w-full max-w-xl overflow-hidden rounded-lg border border-[rgba(245,239,225,0.1)] bg-[var(--bg-3)] shadow-[0_24px_60px_rgba(0,0,0,0.5)]"
+        className="pop-in relative w-full max-w-xl overflow-hidden rounded-[10px] border border-[var(--hairline-strong)] bg-[var(--bg-3)] shadow-[0_24px_60px_rgba(0,0,0,0.5)]"
       >
         {/* Input row */}
         <div className="flex items-center gap-3 border-b border-[rgba(245,239,225,0.06)] px-4">

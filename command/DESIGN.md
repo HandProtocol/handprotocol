@@ -77,7 +77,10 @@ components:
   status-chip:      { radius: "{rounded.pill}", height: 20px, padding: "0 8px", font: "{typography.chip}", fill: "status hue at 12%", border: "status hue at 45%", dot: 6px }
   data-table:       { header: "{typography.label} in {colors.ink-dim}", row-height: 36px, cell-padding: "0 12px", font: "{typography.body-dense}", divider: "1px {colors.hairline}", hover: "{colors.hover}", selected: "{colors.amber-wash}" }
   nav-item:         { height: 32px, radius: "{rounded.sm}", active: "{colors.amber-wash} + {colors.ink}", idle: "{colors.ink-dim}" }
-  notice:           { tones: "info | pending | danger", background: "{colors.surface}", border-left: "2px tone", radius: "{rounded.md}" }
+  notice:           { tones: "info | pending | danger", background: "tone wash", border: "1px tone line", icon: "leading 16px", radius: "{rounded.md}" }
+  page-header:      { eyebrow: "amber area word + italic context", title: "{typography.heading-1}", intro: "{colors.ink-2}, 68ch", actions: "right; own row under 640px, primary full width", divider: "1px {colors.hairline}" }
+  empty-state:      { border: "1px dashed {colors.hairline-strong}", radius: "{rounded.md}", icon: "16px in a 36px ring", copy: "what is here, how to fill it, one button" }
+  scrollbar:        { width: thin, thumb: "rgba(245,239,225,0.14)", thumb-hover: "rgba(245,239,225,0.28)", thumb-active: "rgba(217,119,6,0.6)", track: transparent }
 ---
 
 # Design system, HAND Command Center
@@ -318,8 +321,8 @@ Where the prose above and the code disagree today, this section says which way t
 
 Wave 1 (2026-12-02, branch `fix/command-design-wave-1`) brought the code in line for the mono face,
 `submitted`, `declined`/`withdrawn`, success and `--bg-3`, and set the 12px / `ink-dim` text floor.
-Still open: the two label languages (uppercase labels now 12px tracked 0.08em, not yet italic) and
-the one table style.
+Wave 2 (2026-12-12, branch `feat/command-design-wave-2`) closed both: labels are italic sentence
+case outside status chips and `kbd`, and `.data-table` is the one table style. See "Wave 2" below.
 
 ### One grey ladder
 
@@ -438,3 +441,104 @@ These are screens. Each has one component, used everywhere:
   apply form, role labels). Date ranges keep the en dash.
 - Evidence: `~/design-library/_hand/command/2026-12-02/` (screens, `census.json`) and the scout
   capture `~/design-library/127.0.0.1:3311/2026-12-02/` (`tokens-1440.json`). Not in the repo.
+
+## Wave 2 (2026-12-12, measured on `feat/command-design-wave-2`)
+
+What changed in the system, and the rule each change sets. Before/after screens at 1440 and 390
+were taken locally and are not in the repo.
+
+### Tokens are CSS now
+The front-matter ladder exists as variables in `globals.css` and as Tailwind colours:
+`--ink-2`, `--well`, `--scrim`, `--hover`, `--hairline`, `--hairline-strong`, `--amber-wash`,
+`--amber-line`, plus motion tokens `--ease-out`, `--ease-expo`, `--dur-fast 120ms`,
+`--dur-base 200ms`, `--dur-slow 320ms`. New code uses `var(--hairline)`, never
+`rgba(245,239,225,0.06)` in a className. Older files still carry the literals; convert them when
+you touch them.
+
+### Scrollbars
+Thin everywhere, no track, a cream thumb at 0.14 that rises to 0.28 on hover and turns amber while
+dragged. `scrollbar-color` for Firefox and current Chromium, `::-webkit-scrollbar` for Safari.
+`color-scheme: dark` so native controls match.
+
+### Focus, selection, reduced motion
+- One focus ring for every interactive element: `amber-soft` 2px, offset 2px, instant, keyboard only
+  (`:focus-visible`). Inputs keep their own amber border focus.
+- Text selection is amber at 0.35.
+- `prefers-reduced-motion: reduce` stops every animation and transition app-wide; components do
+  not need their own guard (anime.js helpers keep theirs).
+
+### Shell
+- **Sidebar** 240px, five groups: Desk (Dashboard, Inbox), Funding (Grants, Deadlines, Funders),
+  Work (Projects, Call desk, Reciprocates), Signals (Feedback, Site activity, Page review), Tools
+  (Templates, Resend, Settings). Group labels replace the per-row meta tags. Active row:
+  `amber-wash` fill, amber icon, a 6px amber dot; never a side stripe. Legacy routes (`/develop`,
+  `/pins`, `/inspector`, `/boilerplate`) light their area.
+- The operator can **fold** the sidebar to a 64px icon rail (labels move to tooltips and
+  aria-labels). The choice is the `hand_cc_sidebar` cookie, read by the server layout, so there is
+  no flash.
+- **Search** is a button (sidebar, and the phone header) that opens the palette; cmd/ctrl+K still
+  works. Event: `hand:command-palette-open`.
+- **Top bar** says where you are: `Command / Group / Area`, only the area in ink. Both bars stick
+  and blur the content under them.
+- Content max width 1440px; the footer tagline is an italic caption, not uppercase.
+
+### Page header
+`components/ui/page-header.tsx` on every list page: amber area word (the sidebar group) plus an
+italic context phrase, the title (24px/600, tracking -0.02em), one or two lines of intro in
+`ink-2` capped at 68ch, actions at the right, a hairline under the block. Under 640px the actions
+take their own row and the last (primary) stretches. The H-A-N-D pillar codes
+(`H · HOLISTIC · ...`) are gone from eyebrows; they stay in the docs.
+
+### Notice, empty, loading
+- **Notice** (`components/states/notice.tsx`): pending (amber), info (neutral), danger (red, errors
+  only). Tinted fill, a full 1px line in the tone and a leading icon. No side stripe: a coloured
+  `border-left` reads as decoration and is banned by the design kit. Commands go in `NoticeCode`.
+- **EmptyState** (`components/states/empty-state.tsx`): dashed `hairline-strong` frame, an icon in
+  a ring, the line, the hint, at most one button. Kanban columns use the same dashed slot ("Nothing
+  in Submitted."), which turns amber under a dragged card.
+- **Loading** skeletons use `.skeleton` (hover fill, slow breathe) in the PageHeader shape and 36px
+  rows.
+
+### Home desk (dashboard)
+Read order: **Needs you** (the operator's moves, ranked: deadlines inside a week, feedback to
+triage with high/critical called out, projects at our step, drafting grants, access requests),
+then **Deadlines** as rows with the status chip and a right-aligned day count, then **At a glance**
+(four counts in one block, not four cards), then **Funding** (counts and money with every dollar)
+with a stacked **status bar** per pipeline whose legend pairs each hue with its word, then the
+three streams (feedback, projects with their status chip, public visits). The logic lives in
+`lib/dashboard/summary.ts` (pure, tested); the page only fetches.
+
+### Boards and tables
+- Kanban columns keep a 15rem minimum and scroll sideways with snap on md+ instead of squeezing six
+  columns into the content width. Phone: one column, stacked.
+- Toolbars are a sentence ("9 grants · $134K expected · Drag a card to move it"); "Syncing" is a
+  live-tone chip with the halo.
+- Card meta is sentence case: `Fit 4`, `Rolling`, `Found 40d ago`, `No site`, `155 reviews`.
+- `.data-table` in `globals.css` is the one table: sticky italic header on `surface`, 36px rows,
+  13px, hairline dividers, hover fill, `aria-selected` rows in `amber-wash`, `.num` cells right
+  aligned with tabular figures. `.row-link` is the one-column version for dashboard lists (44px on
+  phones).
+
+### Motion vocabulary (CSS, all transform/opacity)
+| Class | Use | Timing |
+|---|---|---|
+| `.page-enter` | every dashboard screen (`template.tsx`) | 4px rise, 320ms ease-out |
+| `.rise-in` + `--i` | dashboard modules, staggered | 6px rise, 420ms expo, 45ms step |
+| `.meter-in` + `--i` | status bar segments | scaleX from 0, 700ms expo |
+| `.live-dot` | something happening now (status-live) | 2.4s halo |
+| `.pop-in` / `.fade-in` | palette panel / backdrops | 200ms |
+| `.drawer-in` | phone nav drawer | 16px slide, 200ms expo |
+| `.skeleton` | loading blocks | 1.6s breathe |
+
+### Dev-only design preview
+`/dev/design` (`?view=kanban|projects|sites`) renders the dashboard, both kanbans and the live-sites
+table on invented fixtures (`lib/dashboard/fixtures.ts`). It is a 404 unless the build is not
+production AND `COMMAND_DESIGN_PREVIEW=1` (`lib/dev/design-preview.ts`, tested). Do not drag cards
+there: the server actions are real.
+
+### Still open after wave 2
+- Older components still carry literal `rgba(...)` greys and amber alphas; convert on touch.
+- Detail pages (grant, funder, project) and forms did not get a layout pass.
+- Empty states inside configured-but-empty pages (grants, funders, templates) still use their own
+  centred panels; move them to `EmptyState`.
+- The palette does not list pages yet ("Go to Grants"); it searches records only.
