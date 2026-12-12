@@ -248,12 +248,12 @@ describe('build: the access note', () => {
     const page = (suffix) => [...out].find(([rel]) => rel.endsWith(suffix))[1];
     const bLesson = page(`/${B}/start/index.html`);
     assert.match(bLesson, new RegExp(`data-access-note="${B}"`));
-    assert.match(bLesson, /Anyone can read this course\. Saved progress, the graded quiz and the certificate open when you finish <a href="[^"]+">Build your first app with Claude Code<\/a> or have an invite\./);
+    assert.match(bLesson, /A free account opens every lesson\. Saved progress, the graded quiz and the certificate open when you finish <a href="[^"]+">Build your first app with Claude Code<\/a> or have an invite\./);
     assert.ok(bLesson.indexOf('data-access-note') < bLesson.indexOf('<article'), 'above the lesson, which stays whole');
     assert.match(page(`/${B}/index.html`), /data-access-note/);
     assert.doesNotMatch(page('/00-welcome/index.html'), /data-access-note/);
     const picker = out.get('web/learn/index.html');
-    if (picker) assert.match(picker, new RegExp(`data-access-note="${B}">Open to read`));
+    if (picker) assert.match(picker, new RegExp(`data-access-note="${B}">Free account to read`));
     assert.match(out.get('web/learn/registry.js'), /"requires": "claude-code-101"/);
   });
 });

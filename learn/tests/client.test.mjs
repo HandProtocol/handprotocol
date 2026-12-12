@@ -2319,3 +2319,74 @@ describe('time beacon', () => {
     assert.equal(core.emptyStore().shareTime, undefined);
   });
 });
+
+describe('the lesson account wall: who is signed in, on a lesson page', () => {
+  const rootEl = (...has) => { const r = stubEl(); has.forEach((c) => r.classList.add(c)); return r; };
+  const lastToast = (page) => (page.toasts.length ? page.toasts[page.toasts.length - 1].textContent : '');
+  const wallPage = ({ storage, root, session = {}, winHandlers = {}, reloads = [] }) => bootPage({
+    storage, bodyAttrs: { 'data-lesson': '01-install', 'data-course': LEGACY, 'data-gated': '' },
+    selectors: { '[data-lesson-wall]': stubEl() }, respond: () => okState(),
+    docExtra: { documentElement: root },
+    windowExtra: {
+      addEventListener(type, fn) { winHandlers[type] = fn; },
+      location: { pathname: '/learn/x/01-install/', reload: () => reloads.push(1) },
+      sessionStorage: {
+        getItem: (k) => (k in session ? session[k] : null),
+        setItem: (k, v) => { session[k] = String(v); },
+        removeItem: (k) => { delete session[k]; },
+      },
+    },
+  });
+
+  test('the class the wall goes by is set from the real session at boot, not left at the head script\'s guess', async () => {
+    const stale = rootEl('js'); // the head script found no session it could read
+    wallPage({ storage: signedInStore(), root: stale });
+    await settle();
+    assert.equal(stale.classList.contains('signed-in'), true, 'signed in: the wall comes down');
+
+    const wrong = rootEl('js', 'signed-in'); // the head script guessed signed in
+    wallPage({ storage: {}, root: wrong });
+    await settle();
+    assert.equal(wrong.classList.contains('signed-in'), false, 'signed out: the wall shows');
+  });
+
+  test('a walled page loads again once this browser has signed in elsewhere (another tab, or Back from the sign-in page)', async () => {
+    const storage = {};
+    const winHandlers = {};
+    const reloads = [];
+    wallPage({ storage, root: rootEl('js'), winHandlers, reloads });
+    await settle();
+    winHandlers.pageshow({ persisted: true });
+    winHandlers.storage({ key: STORE_KEY });
+    assert.equal(reloads.length, 0, 'still signed out: nothing happens');
+    Object.assign(storage, signedInStore());
+    winHandlers.storage({ key: 'something-else' });
+    winHandlers.pageshow({ persisted: false });
+    assert.equal(reloads.length, 0, 'another key, or an ordinary page load: nothing happens');
+    winHandlers.storage({ key: STORE_KEY });
+    winHandlers.pageshow({ persisted: true });
+    assert.equal(reloads.length, 2);
+  });
+
+  test('a signed-in reader gets no watcher: a sign-out elsewhere never reloads a page they may be typing on', async () => {
+    const winHandlers = {};
+    wallPage({ storage: signedInStore(), root: rootEl('js', 'signed-in'), winHandlers });
+    await settle();
+    assert.equal(winHandlers.storage, undefined);
+    assert.equal(winHandlers.pageshow, undefined);
+  });
+
+  test('the welcome carried over from the sign-in page is said once, and only to a signed-in reader', async () => {
+    const session = { hand_learn_toast: 'Welcome aboard, Test Learner! Your progress now saves automatically.' };
+    const page = wallPage({ storage: signedInStore(), root: rootEl('js'), session });
+    await settle();
+    assert.match(lastToast(page), /^Welcome aboard, Test Learner!/);
+    assert.equal('hand_learn_toast' in session, false, 'read once');
+
+    const left = { hand_learn_toast: 'Welcome back, Test Learner.' };
+    const out = wallPage({ storage: {}, root: rootEl('js'), session: left });
+    await settle();
+    assert.equal(out.toasts.some((n) => /Welcome back/.test(n.textContent)), false);
+    assert.equal('hand_learn_toast' in left, false);
+  });
+});

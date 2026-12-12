@@ -348,6 +348,30 @@ a:hover { color: var(--color-accent-action-hover); }
   background: var(--color-accent); transform: translateY(-3px);
 }
 @media (max-width: 400px) { .hero__meta { grid-template-columns: minmax(0, 1fr); } }
+/* Lessons after the welcome need an account (koH 2026-12-12). Only when
+   JavaScript runs: with it off nobody could sign in, and the lessons are
+   open source anyway. html.signed-in is set before first paint. */
+.lesson-wall { display: none; }
+html.js:not(.signed-in) body[data-gated] .lesson-wall { display: block; margin-top: var(--space-8); margin-bottom: var(--space-16); }
+html.js:not(.signed-in) body[data-gated] .lesson-body,
+html.js:not(.signed-in) body[data-gated] .lesson-header__changes,
+html.js:not(.signed-in) body[data-gated] [data-stuck-fab] { display: none; }
+.lesson-wall__card {
+  padding: var(--space-8); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
+  background: var(--color-bg-alt);
+}
+.lesson-wall__title { margin-top: var(--space-2); font-size: var(--text-xl, 1.5rem); }
+.lesson-wall__text { margin-top: var(--space-3); color: var(--color-text-secondary); max-width: var(--measure); }
+.lesson-wall__actions { margin-top: var(--space-6); display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.lesson-wall__actions .btn { min-height: 44px; }
+.lesson-wall__open { margin-top: var(--space-6); font-size: var(--text-sm); color: var(--color-text-muted); }
+.hero__open-note a, .lesson-wall__open a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* A way in from the hero: read now, or make an account to save progress. */
+.hero__actions { margin-top: var(--space-6); display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.hero__actions .btn { min-height: 44px; }
+.hero__open-note { margin-top: var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); max-width: var(--measure); }
+.auth-card__tab { min-height: 44px; }
 @media (min-width: 960px) {
   .hero--split {
     display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);

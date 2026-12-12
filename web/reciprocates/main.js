@@ -139,6 +139,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const initialVariant = VARIANTS.includes(initialHash) ? initialHash : 'business';
   activateVariant(initialVariant, { updateHash: false });
 
+  // Arriving on /reciprocates/#local_business etc. (the homepage's per-path
+  // "Start here" links): the tab is picked, now bring the form into view.
+  if (VARIANTS.includes(initialHash)) {
+    const scrollToIntake = () => {
+      const intake = document.getElementById('intake');
+      if (!intake) return;
+      const offset = (nav?.offsetHeight || 0) + 16;
+      const top = intake.getBoundingClientRect().top + window.scrollY - offset;
+      window.scrollTo({ top, behavior: 'auto' });
+    };
+    if (document.readyState === 'complete') requestAnimationFrame(scrollToIntake);
+    else window.addEventListener('load', () => requestAnimationFrame(scrollToIntake), { once: true });
+  }
+
   /* ---- Character counter for the story textarea ---- */
   const story = document.getElementById('i-story');
   const storyCount = document.getElementById('i-story-count');
@@ -241,11 +255,15 @@ document.addEventListener('DOMContentLoaded', () => {
     return tab ? tab.dataset.variant : 'business';
   }
 
-  function showSuccess() {
+  function showSuccess({ followUp = false, receipt = false } = {}) {
     if (!successTpl || !intakeCard) return;
     const node = successTpl.content.firstElementChild.cloneNode(true);
     const dateEl = node.querySelector('[data-success-date]');
     if (dateEl) dateEl.textContent = formatReplyDate(replyByDate());
+    const followEl = node.querySelector('[data-success-followup]');
+    if (followEl) followEl.hidden = !followUp;
+    const receiptEl = node.querySelector('[data-success-receipt]');
+    if (receiptEl) receiptEl.hidden = !receipt;
 
     // Replace form + tabs with success node
     const tabsEl = intakeCard.querySelector('.intake-tabs');
@@ -309,12 +327,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = await res.json().catch(() => ({}));
 
       if (res.ok && (data.status === 'received' || data.status === 'already_received')) {
-        if (data.status === 'already_received') {
-          setFeedback('info', `<p class="intake-msg intake-msg--info">We already have a note from this email. Koh's reply is in the works, or check your spam folder. If your situation changed, email <a href="mailto:hand@handprotocol.org">hand@handprotocol.org</a> directly.</p>`);
-          setSubmitting(false);
-          return;
-        }
-        showSuccess();
+        // A repeat sender's note was delivered too: it's a follow-up, not a no-op.
+        showSuccess({ followUp: data.status === 'already_received', receipt: data.receipt === true });
+        return;
+      }
+
+      if (res.status === 429) {
+        setFeedback('error', `<p class="intake-msg intake-msg--error">Too many notes from this connection for now. Email <a href="mailto:hand@handprotocol.org?subject=Reaching%20out%20about%20HAND">hand@handprotocol.org</a> and we'll pick up from there.</p>`);
         return;
       }
 

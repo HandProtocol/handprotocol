@@ -243,6 +243,7 @@ function footer(kind, stamps) {
       <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
       ${FOOTER_ABOUT}
       <span>${FOOTER_RIGHT[kind]}</span>
+      <span>Building something for your community? <a href="/reciprocates/">Tell us about it</a></span>
     </div>
   </footer>
 
@@ -292,7 +293,7 @@ function versionLine(version) {
   if (!version) return '';
   return `
       <p class="lesson-header__version">Version ${version.version} · Checked against its sources on ` +
-    `<time datetime="${esc(version.checked)}">${longDate(version.checked)}</time> · <a href="#chapter-changes">What changed</a></p>`;
+    `<time datetime="${esc(version.checked)}">${longDate(version.checked)}</time><span class="lesson-header__changes"> · <a href="#chapter-changes">What changed</a></span></p>`;
 }
 
 // The change list at the foot of a versioned chapter, newest first.
@@ -463,7 +464,7 @@ const hasDoors = (course) => !!(course.doors && course.doors.length);
 function accessNote(course, gate, indent = '    ') {
   if (!gate) return '';
   return `${indent}<div class="container container--doc"><p class="access-note" role="note" data-access-note="${esc(course.key)}">` +
-    `Anyone can read this course. Saved progress, the graded quiz and the certificate open when you finish ` +
+    `A free account opens every lesson. Saved progress, the graded quiz and the certificate open when you finish ` +
     `<a href="${esc(gate.home)}">${esc(gate.title)}</a> or have an invite.</p></div>\n`;
 }
 
@@ -479,11 +480,11 @@ export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/
     path: moduleUrl(course, mod),
     extra: doorExtra(course),
   })}
-<body${hasDoors(course) && index === 0 ? ' class="has-door-picker"' : ''} data-lesson="${esc(mod.key)}" data-course="${esc(course.key)}">
+<body${hasDoors(course) && index === 0 ? ' class="has-door-picker"' : ''} data-lesson="${esc(mod.key)}" data-course="${esc(course.key)}"${index > 0 ? ' data-gated' : ''}>
 ${nav('lesson', homeUrl)}
 
   <main id="main">
-${lessonHeader(course, index, homeUrl, version)}${accessNote(course, gate)}${hasDoors(course) ? doorSwitch(course) : ''}
+${lessonHeader(course, index, homeUrl, version)}${index > 0 ? lessonWall(course, homeUrl) : ''}${accessNote(course, gate)}${hasDoors(course) ? doorSwitch(course) : ''}
     <div class="lesson-body">${hasDoors(course) && index === 0 ? doorPicker(course, true) : ''}
 ${lessonTools(mod, sections)}${sectionRail(sections)}${videoSlot(video)}
     <article class="lesson container container--doc">${fragment}${changesSection(version)}${lessonNav(course, index, homeUrl)}
@@ -494,6 +495,27 @@ ${lessonTools(mod, sections)}${sectionRail(sections)}${videoSlot(video)}
 ${stuckModal(mod)}
 
 ${footer('lesson', stamps)}`;
+}
+
+// Every lesson after the welcome needs a free account to read on the site
+// (koH 2026-12-12). The lessons stay open source on GitHub, so this is a way
+// in, not a lock: shown only when JavaScript runs and nobody is signed in
+// (html.js:not(.signed-in), set before first paint by BOOT_SCRIPT).
+export const LESSONS_ON_GITHUB = 'https://github.com/HandProtocol/handprotocol/tree/main/learn/content/';
+function lessonWall(course, homeUrl) {
+  return `
+    <section class="lesson-wall container container--doc" data-lesson-wall aria-labelledby="lesson-wall-title">
+      <div class="lesson-wall__card">
+        <p class="eyebrow eyebrow--accent">Free account</p>
+        <h2 class="lesson-wall__title" id="lesson-wall-title">Make a free account to read this lesson</h2>
+        <p class="lesson-wall__text">It takes a minute and costs nothing. Your progress saves as you go, and the "I'm stuck" button on every lesson sends your note to HAND.</p>
+        <div class="lesson-wall__actions">
+          <a class="btn btn--primary" href="${homeUrl}#join" data-wall-link>Create a free account</a>
+          <a class="btn btn--quiet" href="${homeUrl}#sign-in" data-wall-link>Sign in</a>
+        </div>
+        <p class="lesson-wall__open">Rather not make an account? Every lesson is open source: <a href="${LESSONS_ON_GITHUB}${esc(course.key)}">read it on GitHub</a>.</p>
+      </div>
+    </section>`;
 }
 
 function authCard(course) {
@@ -517,13 +539,13 @@ function authCard(course) {
             <div class="field">
               <label for="su-pass">Choose a passcode</label>
               <input id="su-pass" aria-label="Choose a passcode" name="passcode" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
-              <p class="field__hint">Just for this course. Don't reuse an important password.</p>
+              <p class="field__hint">Just for this course. A few words together work well, like river-otter-42. Avoid your name, or one word with numbers added.</p>
             </div>
             <div class="field">
               <label for="su-mode">How are you taking the course?</label>
               <select id="su-mode" aria-label="How are you taking the course?" name="mode">
-                <option value="guided">With a HAND guide (someone is helping me)</option>
                 <option value="solo">On my own, at my own pace</option>
+                <option value="guided">With a HAND guide (someone is helping me)</option>
               </select>
               <p class="field__hint">
                 ${helpSpans('A HAND guide works through it with you while help is open, as it is now.', "Guided help runs only while HAND&#39;s help is open. It is paused right now, so the course works on your own until it reopens.")}
@@ -552,9 +574,9 @@ ${shareTimeBox('su-share')}
             </div>
             <button class="btn btn--primary btn--block" type="submit">Sign in</button>
             <p class="field__hint">
-              Forgot your passcode? Press "I'm stuck" on any lesson or email
-              <a href="mailto:team@handprotocol.org">team@handprotocol.org</a>.
-              ${helpSpans('A person at HAND will get back to you.', 'Help is paused right now, so a person reads it when help reopens.')}
+              Forgot your passcode? Write to
+              <a href="mailto:hand@handprotocol.org?subject=Learn%20with%20HAND%3A%20forgot%20my%20passcode">hand@handprotocol.org</a>
+              from the address you signed up with, and a person at HAND will help you back in.
             </p>
           </form>
         </div>
@@ -693,7 +715,12 @@ ${nav('home')}
       <div class="hero__text">
 ${home.hero}      <ul class="hero__meta">
 ${chips.map((c) => `        <li>${c}</li>`).join('\n')}
-      </ul>
+      </ul>${gate ? '' : `
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="#join">Create a free account</a>
+        <a class="btn btn--quiet" href="${moduleUrl(course, course.modules[0])}">Read the welcome first</a>
+      </div>
+      <p class="hero__open-note">A free account opens every lesson, saves your progress and lets you send notes to HAND. Rather not? Every lesson is open source <a href="${LESSONS_ON_GITHUB}${esc(course.key)}">on GitHub</a>.</p>`}
       </div>${lessonFigure(sample)}
     </header>
 ${accessNote(course, gate)}${hasDoors(course) ? doorPicker(course, false) : ''}
@@ -718,7 +745,7 @@ export function renderPickerPage({ courses, stamps }) {
           <span>
             <span class="module-card__title">${esc(course.title)}</span>
             <span class="module-card__desc">${esc(course.summary)}</span>${gate ? `
-            <span class="module-card__access" data-access-note="${esc(course.key)}">Open to read. Saved progress and the certificate open after ${esc(gate.title)} or with an invite.</span>` : ''}
+            <span class="module-card__access" data-access-note="${esc(course.key)}">Free account to read. Saved progress and the certificate open after ${esc(gate.title)} or with an invite.</span>` : ''}
           </span>
           <span class="module-card__state">A welcome and ${modulesCount(course)}</span>
         </a>`).join('\n');
@@ -925,7 +952,7 @@ ${crumbs('Join')}
           <div class="field">
             <label for="join-pass">Choose a passcode</label>
             <input id="join-pass" aria-label="Choose a passcode" name="passcode" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
-            <p class="field__hint">Just for this course. Don't reuse an important password.</p>
+            <p class="field__hint">Just for this course. A few words together work well, like river-otter-42. Avoid your name, or one word with numbers added.</p>
           </div>
           <div class="field">
             <label for="join-mode">How are you taking the course?</label>

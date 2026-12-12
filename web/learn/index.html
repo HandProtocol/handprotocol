@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://handprotocol.org/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/learn/style.css?v=3982cd48">
+  <link rel="stylesheet" href="/learn/style.css?v=2e8e808f">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
@@ -55,6 +55,11 @@
         <li><span data-help="open" hidden>A real human has your back</span><span data-help="paused">Human help paused for now</span></li>
         <li>Pin anything to review later</li>
       </ul>
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="#join">Create a free account</a>
+        <a class="btn btn--quiet" href="/learn/claude-code/start-here/">Read the welcome first</a>
+      </div>
+      <p class="hero__open-note">A free account opens every lesson, saves your progress and lets you send notes to HAND. Rather not? Every lesson is open source <a href="https://github.com/HandProtocol/handprotocol/tree/main/learn/content/claude-code">on GitHub</a>.</p>
       </div>
       <figure class="lesson-figure" aria-labelledby="lesson-figure-key">
         <div class="lesson-figure__page" aria-hidden="true">
@@ -141,13 +146,13 @@
             <div class="field">
               <label for="su-pass">Choose a passcode</label>
               <input id="su-pass" aria-label="Choose a passcode" name="passcode" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
-              <p class="field__hint">Just for this course. Don't reuse an important password.</p>
+              <p class="field__hint">Just for this course. A few words together work well, like river-otter-42. Avoid your name, or one word with numbers added.</p>
             </div>
             <div class="field">
               <label for="su-mode">How are you taking the course?</label>
               <select id="su-mode" aria-label="How are you taking the course?" name="mode">
-                <option value="guided">With a HAND guide (someone is helping me)</option>
                 <option value="solo">On my own, at my own pace</option>
+                <option value="guided">With a HAND guide (someone is helping me)</option>
               </select>
               <p class="field__hint">
                 <span data-help="open" hidden>A HAND guide works through it with you while help is open, as it is now.</span><span data-help="paused">Guided help runs only while HAND&#39;s help is open. It is paused right now, so the course works on your own until it reopens.</span>
@@ -179,9 +184,9 @@
             </div>
             <button class="btn btn--primary btn--block" type="submit">Sign in</button>
             <p class="field__hint">
-              Forgot your passcode? Press "I'm stuck" on any lesson or email
-              <a href="mailto:team@handprotocol.org">team@handprotocol.org</a>.
-              <span data-help="open" hidden>A person at HAND will get back to you.</span><span data-help="paused">Help is paused right now, so a person reads it when help reopens.</span>
+              Forgot your passcode? Write to
+              <a href="mailto:hand@handprotocol.org?subject=Learn%20with%20HAND%3A%20forgot%20my%20passcode">hand@handprotocol.org</a>
+              from the address you signed up with, and a person at HAND will help you back in.
             </p>
           </form>
         </div>
@@ -378,12 +383,13 @@
       <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
       <span><a href="/learn/about/">How these lessons are made</a> · <a href="/learn/terms/">Terms and privacy</a></span>
       <span><a href="/learn/review/">My review list</a> · <a href="/learn/numbers/">Open numbers</a> · <a href="/learn/coach/">Coach view</a></span>
+      <span>Building something for your community? <a href="/reciprocates/">Tell us about it</a></span>
     </div>
   </footer>
 
   <script src="/learn/registry.js?v=b0b836fa" defer></script>
   <script src="/learn/learn-core.js?v=9b365c96" defer></script>
-  <script src="/learn/learn.js?v=cc4c230f" defer></script>
+  <script src="/learn/learn.js?v=68357ee4" defer></script>
   <script defer src="/assets/visit-beacon.js"></script>
 </body>
 </html>

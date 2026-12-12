@@ -26,6 +26,7 @@
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="mask-icon" href="/assets/favicon.svg" color="#D97706">
   <meta name="theme-color" content="#D97706">
+  <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -62,6 +63,7 @@
             </svg>
           </div>
           <a href="#about" class="nav__link">About</a>
+          <a href="/learn/" class="nav__link">Learn <span class="nav__free">Free</span></a>
           <a href="#problem" class="nav__link">Approach</a>
           <a href="/discovery/" class="nav__link">Discovery</a>
           <a href="/reciprocates/" class="nav__link">Reciprocates</a>
@@ -70,7 +72,7 @@
           <a href="/fiscal/" class="nav__link">Giving</a>
         </div>
       </div>
-      <a href="#funding" class="nav__cta btn btn--sm">Support</a>
+      <a href="#contact" class="nav__cta btn btn--sm">Get in touch</a>
       <button class="nav__toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="navLinks">
         <span></span><span></span><span></span>
       </button>
@@ -99,24 +101,57 @@
           We support impact entrepreneurs, community-rooted small businesses, and grassroots organizations with branding, marketing, and long-term development, without walking away once the work is done. Now we're becoming a nonprofit foundation in Austin, Texas.
         </p>
         <div class="hero__actions animate-in">
-          <a href="#tiers" class="btn btn--primary btn--lg">
-            Support the Mission
+          <a href="/reciprocates/" class="btn btn--primary btn--lg">
+            Tell us what you're building
             <svg width="16" height="16" aria-hidden="true"><use href="/assets/icons.svg#arrow-right"/></svg>
           </a>
-          <a href="#about" class="btn btn--ghost btn--lg">Learn More</a>
+          <a href="/learn/" class="btn btn--ghost btn--lg">Take the free AI course</a>
         </div>
+        <p class="hero__support animate-in">
+          Run a local shop? <a href="/reciprocates/#local_business">Start here</a>
+          <span class="hero__provenance-sep" aria-hidden="true">·</span>
+          Want to back the work instead? <a href="#tiers">Support the mission</a>
+        </p>
         <p class="hero__provenance animate-in">
           Austin, Texas
           <span class="hero__provenance-sep" aria-hidden="true">·</span>
           Participated in <a class="qf-link" href="https://en.wikipedia.org/wiki/Quadratic_funding" target="_blank" rel="noopener noreferrer">quadratic-funding rounds<span class="qf-link__tip" role="tooltip"><strong>Quadratic Funding</strong>: a matching-pool mechanism that amplifies many small donations to better reflect broad public-good demand.<span class="qf-link__tip-meta">Buterin, Hitzig &amp; Weyl, 2018 &middot; Wikipedia</span></span></a>
           <span class="hero__provenance-sep" aria-hidden="true">·</span>
-          Multiple Reciprocates supported
+          Multiple businesses and groups supported
           <span class="hero__provenance-sep" aria-hidden="true">·</span>
           Working toward 501(c)(3) status
         </p>
       </div>
       <div class="hero__scroll">
         <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 4v12m0 0l-4-4m4 4l4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+    </section>
+
+    <!-- Learn with HAND -->
+    <section class="learn-band" id="learn" aria-labelledby="learn-band-title">
+      <div class="container">
+        <div class="learn-band__card reveal">
+          <div class="learn-band__text">
+            <span class="learn-band__eyebrow">Learn with HAND <span class="learn-band__free">Free</span></span>
+            <h2 class="learn-band__title" id="learn-band-title">Learn to build with AI, at your own pace.</h2>
+            <p class="learn-band__lede">
+              You don't need to be a programmer. Our free course walks you from your first conversation with an AI tool to a real app on the internet. Go it alone, or with a person from HAND when guided help is open.
+            </p>
+          </div>
+          <div class="learn-band__side">
+            <ul class="learn-band__facts">
+              <li><strong>A welcome and 9 modules</strong>, about 8 hours in all</li>
+              <li><strong>A free account</strong> opens every lesson, saves your progress and adds an "I'm stuck" button that sends your note to HAND</li>
+              <li><strong>Open source</strong>: every lesson is also <a href="https://github.com/HandProtocol/handprotocol/tree/main/learn/content/claude-code">on GitHub</a></li>
+            </ul>
+            <a href="/learn/" class="btn btn--primary btn--lg learn-band__cta">
+              Start the free course
+              <svg width="16" height="16" aria-hidden="true"><use href="/assets/icons.svg#arrow-right"/></svg>
+            </a>
+            <a href="/learn/claude-code/start-here/" class="learn-band__secondary">Or read the welcome lesson now (15 min) &rarr;</a>
+            <p class="learn-band__note">The course is free, no card needed. You'll need a Mac or Windows computer and a paid plan for the AI coding tool it teaches. <a href="#contact">If cost is a barrier, tell us.</a></p>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -175,7 +210,7 @@
         <div class="section__header reveal">
           <span class="section__label">The Problem</span>
           <h2 class="section__title">Transformative work,<br>inadequate support.</h2>
-          <p class="section__subtitle">HAND serves three connected communities: founders building for impact, local businesses rooted in place, and grassroots organizations stewarding community work. The lines between them are porous; many Reciprocates live in two of these worlds at once.</p>
+          <p class="section__subtitle">HAND serves three connected communities: founders building for impact, local businesses rooted in place, and grassroots organizations stewarding community work. The lines between them are porous; many of the people we walk alongside live in two of these worlds at once.</p>
         </div>
         <ol class="problem__list">
           <li class="problem__item reveal">
@@ -335,6 +370,7 @@
               <div class="serve__panel-text">
                 <h3>Founders building products, services, and systems for public benefit</h3>
                 <p>Mission leads the model. They need practical infrastructure that can support revenue, resilience, and measurable community impact together.</p>
+                <a class="serve__cta" href="/reciprocates/#business">Building for impact? Start here <span aria-hidden="true">&rarr;</span></a>
               </div>
               <div class="serve__panel-tags">
                 <span class="tag">Social Enterprises</span>
@@ -353,6 +389,7 @@
               <div class="serve__panel-text">
                 <h3>Owner-operated businesses that make a place more livable</h3>
                 <p>They create jobs, keep money circulating locally, and serve real neighborhood needs. Many need a credible digital presence and systems that do not add more overhead.</p>
+                <a class="serve__cta" href="/reciprocates/#local_business">Run a local business? Start here <span aria-hidden="true">&rarr;</span></a>
               </div>
               <div class="serve__panel-tags">
                 <span class="tag">Restaurants & Food Trucks</span>
@@ -371,6 +408,7 @@
               <div class="serve__panel-text">
                 <h3>Nonprofits, collectives, and grassroots groups</h3>
                 <p>Doing community-centered work directly. Often more established structurally but still under-resourced for sustained outreach.</p>
+                <a class="serve__cta" href="/reciprocates/#grassroots">Part of a community group? Start here <span aria-hidden="true">&rarr;</span></a>
               </div>
               <div class="serve__panel-tags">
                 <span class="tag">Harm Reduction</span>
@@ -461,9 +499,6 @@
                 <div class="funding-tier__label">Filing floor</div>
                 <div class="funding-tier__amount">$22,777</div>
                 <div class="funding-tier__name">Legal existence plus a real beginning</div>
-                <div class="funding-tier__bar">
-                  <div class="funding-tier__fill" data-width="100"></div>
-                </div>
                 <ul class="funding-tier__list">
                   <li>Federal 501(c)(3) filing fee &amp; Texas state registration: $1,875</li>
                   <li>Legal counsel &amp; bylaws: $7,200</li>
@@ -477,9 +512,6 @@
                 <div class="funding-tier__label">Operating minimum</div>
                 <div class="funding-tier__amount">$77,444</div>
                 <div class="funding-tier__name">Filing + websites + 6 months of work</div>
-                <div class="funding-tier__bar">
-                  <div class="funding-tier__fill" data-width="100"></div>
-                </div>
                 <ul class="funding-tier__list">
                   <li>Filing &amp; nonprofit formation (rolls in floor tier): $22,777</li>
                   <li>Ongoing legal &amp; compliance: $7,777</li>
@@ -493,9 +525,6 @@
                 <div class="funding-tier__label">The real ask</div>
                 <div class="funding-tier__amount">$222,222</div>
                 <div class="funding-tier__name">Full launch, 12 months of accompaniment</div>
-                <div class="funding-tier__bar">
-                  <div class="funding-tier__fill" data-width="100"></div>
-                </div>
                 <ul class="funding-tier__list">
                   <li>501(c)(3) filing, compliance &amp; legal: $22,777</li>
                   <li>Pilot Reciprocate websites, branding &amp; ongoing support: $33,333</li>
@@ -519,11 +548,8 @@
                 <div class="funding-tier__label">POC, months 1&ndash;3</div>
                 <div class="funding-tier__amount">$11,113</div>
                 <div class="funding-tier__name">Prototype agent system, one Reciprocate group</div>
-                <div class="funding-tier__bar">
-                  <div class="funding-tier__fill" data-width="100"></div>
-                </div>
                 <ul class="funding-tier__list">
-                  <li>Claude API + RAG over discovery docs</li>
+                  <li>Leading frontier models + retrieval over our discovery research</li>
                   <li>One Reciprocate-group pilot scaffolded</li>
                   <li>Evaluation report &amp; Gate 1 decision</li>
                   <li>Folded into the $222,222 filing raise</li>
@@ -533,14 +559,11 @@
                 <div class="funding-tier__label">Pilot, months 4&ndash;15</div>
                 <div class="funding-tier__amount">$99,777</div>
                 <div class="funding-tier__name">Three sovereign agent systems, open-base</div>
-                <div class="funding-tier__bar">
-                  <div class="funding-tier__fill" data-width="100"></div>
-                </div>
                 <ul class="funding-tier__list">
                   <li>Open-base fine-tune, per-group adapters</li>
                   <li>Self-hosted inference</li>
                   <li>Quarterly participatory eval, sovereignty drills</li>
-                  <li>Dedicated AI-funder ask (McGovern / Mozilla)</li>
+                  <li>A dedicated ask to AI-focused funders</li>
                 </ul>
               </div>
               <div class="funding-tier funding-tier--featured reveal">
@@ -548,9 +571,6 @@
                 <div class="funding-tier__label">Production &amp; release, months 16&ndash;18</div>
                 <div class="funding-tier__amount">$333,223</div>
                 <div class="funding-tier__name">Forkable stack, methodology paper, open release</div>
-                <div class="funding-tier__bar">
-                  <div class="funding-tier__fill" data-width="100"></div>
-                </div>
                 <ul class="funding-tier__list">
                   <li>Per-group adapter productionization</li>
                   <li>The HAND coordination agent</li>
@@ -737,7 +757,7 @@
           <p class="section__subtitle">All contributors receive transparent reporting on how funds are used and what outcomes are achieved.</p>
         </div>
         <p class="tiers__open reveal">
-          <a href="https://giveth.io/project/hand-protocol" target="_blank" rel="noopener noreferrer">Give any amount on Giveth</a>, or pick a tier below.
+          <a href="https://giveth.io/project/hand-protocol" target="_blank" rel="noopener noreferrer">Give any amount on Giveth</a>, or give at one of the tiers below and <a href="#contact">tell us which one</a> so we can say thank you properly.
         </p>
         <div class="tiers__grid">
           <div class="tier-card reveal">
@@ -803,9 +823,11 @@
             <span class="sr-only">(opens in new tab)</span>
             <svg width="16" height="16" aria-hidden="true"><use href="/assets/icons.svg#arrow-external"/></svg>
           </a>
+          <p class="tiers__cta-note tiers__cta-note--tax">
+            HAND is working toward 501(c)(3) status. Gifts aren't tax-deductible yet. <a href="/fiscal/">Why, and when that changes</a>.
+          </p>
           <p class="tiers__cta-note">
-            Indiegogo crowdfund launching soon.
-            <a href="mailto:hand@handprotocol.org?subject=Notify%20me%20when%20Indiegogo%20launches">Get notified</a>
+            Want to hear when new ways to give open up? <a href="#contact">Join the list</a>,
             or <a href="/donate-crypto/">send crypto directly</a>.
           </p>
           <p class="tiers__cta-note tiers__cta-note--major">
@@ -815,19 +837,22 @@
       </div>
     </section>
 
-    <!-- Stay close: mailing list -->
+    <!-- Stay close / get in touch: mailing list + optional note -->
     <section class="section section--alt section--stay-close" id="stay-close" aria-labelledby="stay-close-heading">
+      <span class="anchor-target" id="contact" aria-hidden="true"></span>
       <div class="container">
         <div class="stay-close__grid">
           <div class="stay-close__intro reveal">
-            <span class="stay-close__eyebrow">Stay close</span>
-            <h2 class="stay-close__title" id="stay-close-heading">Walk alongside the work.</h2>
+            <span class="stay-close__eyebrow">Get in touch · Stay close</span>
+            <h2 class="stay-close__title" id="stay-close-heading">Say hello. A real person writes back.</h2>
             <p class="stay-close__lede">
-              No fixed cadence. We write when there's something worth saying: a milestone, a new Reciprocate, a question we're sitting with, a way to plug in.
+              A question, an idea, a business we should meet? Leave a note and someone at HAND will reply. Or just join the list: we write when there's something worth saying, with no fixed cadence.
             </p>
-            <p class="stay-close__note">
-              We'll never share your email. Unsubscribe in any message.
-            </p>
+            <ul class="stay-close__promises">
+              <li>You'll see right here that it landed, and we usually email a confirmation too.</li>
+              <li>Notes get a personal reply within five business days, not a template.</li>
+              <li>We'll never share your email. Unsubscribe in any message.</li>
+            </ul>
           </div>
 
           <form class="stay-close__form reveal" id="subscribeForm" novalidate>
@@ -885,6 +910,28 @@
               <p class="stay-close__err" id="sc-audience-err" aria-live="polite"></p>
             </fieldset>
 
+            <div class="stay-close__field">
+              <label class="stay-close__label" for="sc-message">Note <span class="stay-close__optional">optional</span></label>
+              <textarea
+                class="stay-close__input stay-close__textarea"
+                id="sc-message"
+                name="message"
+                rows="3"
+                maxlength="1000"
+                placeholder="Anything you'd like us to know or answer"
+                aria-describedby="sc-message-err"
+              ></textarea>
+              <p class="stay-close__err" id="sc-message-err" aria-live="polite"></p>
+            </div>
+
+            <!-- Shown once there's a note: a note alone doesn't join the list. Never pre-ticked. -->
+            <div class="stay-close__optin" id="sc-optin-wrap" hidden>
+              <label class="stay-close__check" for="sc-optin">
+                <input type="checkbox" id="sc-optin" name="subscribe">
+                <span>Also send me occasional updates from HAND</span>
+              </label>
+            </div>
+
             <!-- Honeypot: bots fill this, humans don't see it -->
             <div class="stay-close__honeypot" aria-hidden="true">
               <label for="sc-website">Website (leave blank)</label>
@@ -912,19 +959,28 @@
           <p class="cta__text">
             We've already supported projects across sectors, participated in funding rounds, tracked milestones publicly, and maintained long-term relationships with our Reciprocates. Now we're formalizing that work as a nonprofit foundation.
           </p>
-          <div class="cta__actions">
-            <a href="https://giveth.io/project/hand-protocol" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--lg">
-              Donate on Giveth
-              <span class="sr-only">(opens in new tab)</span>
-              <svg width="16" height="16" aria-hidden="true"><use href="/assets/icons.svg#arrow-external"/></svg>
-            </a>
-            <a href="/reciprocates/" class="btn btn--ghost btn--lg">
-              Reach out as a Reciprocate
-            </a>
+          <div class="cta__doors">
+            <div class="cta__door">
+              <h3 class="cta__door-title">Learn to build with AI</h3>
+              <p class="cta__door-text">A free course at your own pace. With a free account, press "I'm stuck" on any lesson and a person at HAND reads your note.</p>
+              <a href="/learn/" class="btn btn--ghost cta__door-btn">Start the free course</a>
+            </div>
+            <div class="cta__door">
+              <h3 class="cta__door-title">Get support for your work</h3>
+              <p class="cta__door-text">Tell us what you're building. We read every note and reply within five business days.</p>
+              <a href="/reciprocates/" class="btn btn--ghost cta__door-btn">Tell us about it</a>
+            </div>
+            <div class="cta__door cta__door--give">
+              <h3 class="cta__door-title">Help us put down roots</h3>
+              <p class="cta__door-text">Give any amount on Giveth. Crypto-native? <a href="/donate-crypto/">Send directly to our wallets</a>.</p>
+              <p class="cta__door-note">Gifts aren't tax-deductible yet while HAND works toward 501(c)(3) status. <a href="/fiscal/">Why</a></p>
+              <a href="https://giveth.io/project/hand-protocol" target="_blank" rel="noopener noreferrer" class="btn btn--primary cta__door-btn">
+                Donate on Giveth
+                <span class="sr-only">(opens in new tab)</span>
+                <svg width="16" height="16" aria-hidden="true"><use href="/assets/icons.svg#arrow-external"/></svg>
+              </a>
+            </div>
           </div>
-          <p class="cta__crypto-note">
-            Crypto-native? <a href="/donate-crypto/">Send directly to our wallets</a>.
-          </p>
           <div class="cta__alt">
             <p>Even if you can't contribute financially:</p>
             <div class="cta__alt-actions">
@@ -944,6 +1000,10 @@
             <div class="cta__contact">
               <p class="cta__contact-label">Or get in touch:</p>
               <div class="cta__contact-actions">
+                <a class="cta__contact-link cta__contact-link--primary" href="#contact">
+                  <svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 4h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+                  Send us a note
+                </a>
                 <a class="cta__contact-link" href="mailto:hand@handprotocol.org">
                   <svg width="16" height="16" viewBox="0 0 20 20" fill="none"><path d="M3 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 6.5 10 11l7.5-4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                   hand@handprotocol.org
@@ -981,6 +1041,7 @@
           <div class="footer__col">
             <h4>Navigate</h4>
             <a href="#about">About</a>
+            <a href="/learn/">Learn (free course)</a>
             <a href="#problem">Approach</a>
             <a href="#track-record">Track record</a>
             <a href="/discovery/">Discovery</a>
@@ -997,6 +1058,8 @@
           </div>
           <div class="footer__col">
             <h4>Connect</h4>
+            <a href="#contact">Send us a note</a>
+            <a href="/reciprocates/">Get support for your work</a>
             <a href="mailto:hand@handprotocol.org">hand@handprotocol.org</a>
             <a href="https://discord.handprotocol.org" target="_blank" rel="noopener noreferrer">Discord</a>
             <a href="https://x.com/hand_protocol" target="_blank" rel="noopener noreferrer">@hand_protocol</a>

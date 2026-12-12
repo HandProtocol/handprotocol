@@ -25,6 +25,7 @@
 const crypto = require('crypto');
 const { take } = require('./_ratelimit.js');
 const { takeAccountBudget, DAY_SECONDS } = require('./_email.js');
+const { notify } = require('./_telegram.js');
 
 const DEFAULT_FORWARD_DAILY_CAP = 25;
 function forwardCap() {
@@ -209,6 +210,17 @@ exports.handler = async (event) => {
 
   if ((await forwardBudget()) === 'capped') {
     console.warn('[resend-inbound-forward] daily forward cap reached; the mail stays in Resend received', { sources });
+    // Say so once a day, so someone knows to look in Resend's received list.
+    const first = await take('email:forward-held-alert', 'all', DAY_SECONDS, 1);
+    if (first.ok && first.allowed) {
+      await notify('alerts', {
+        title: '📭 Inbound mail held',
+        lines: [
+          `The forwarder hit its daily cap (${forwardCap()}). Later mail to routed addresses is not forwarded today.`,
+          'Nothing is lost: it stays in Resend → Emails → Receiving.',
+        ],
+      }).catch(() => {});
+    }
     return json(200, { status: 'capped' });
   }
 
