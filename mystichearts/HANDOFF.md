@@ -1,11 +1,36 @@
 # Mystic Hearts site: handoff
 
-*Updated 2026-12-09. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
+*Updated 2026-12-12. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
 
 **State in one line:** the site is live at https://mysticheartshealing.com. Booking is at
 https://book.mysticheartshealing.com/ and the collective's admin at
 https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
 board is built in Kohsi but not landed.
+
+## 2026-12-12: the landing page as three stops, ending on the almanac (BRANCH ONLY, not live)
+
+Branch `feat/mh-book-landing` (worktree `~/Documents/handprotocol-mh-book`). Not merged, not published.
+koH asked for a landing page that feels like "coming soon" and leads into reading the book: scroll
+twice and the almanac opens.
+- **What it is:** the page is three screens tall and the stage stays pinned. Stop 0 is the hero as it
+  was. Stop 1 is coming soon: the opening date (the line `GATHERINGS.note` already gives) and the
+  newsletter as one line (same list, same consent words as Maria's box, shown in full). Stop 2 is the
+  closed almanac, drawn in CSS, beside its contents; arriving there lifts the cover and opens the sheet at
+  Our vision. Closing leaves the closed book on stage.
+- **Code:** `components/book-stage.tsx` (the scroll hook `useBeats`, the rail, the two new stops, the
+  book) and `components/book-stage.css`; `mystic-hearts-page.tsx` wraps the stage in `.run`. The scroll
+  writes one number, `--p` (0 to 2), and CSS moves everything from it. A wheel or trackpad moves one stop
+  per gesture (the browser's own snapping sprang back on a single notch); touch and keys use scroll snap.
+- **Kept safe:** reduced motion never opens the book by itself; the stops that are not on show are inert;
+  without scripts, or on a screen under 480px tall, the page is the one plain screen it was.
+- **New words, waiting on a read:** `COMING_SOON` and `THE_BOOK` in `components/copy.ts`, the cover
+  ("The Almanac", "Ten acres in East Austin"), and the rail names (Welcome, Coming soon, The almanac).
+  "Almanac" was never a public word before. "First gatherings open fall 2027" now leads a whole screen,
+  and the Fairy Ball has already happened: Maria may want that line reworded.
+- **Checked** in headless Chromium at 1440x900, 1280x720, 820x1180, 390x844, 375x667 and 844x390, with
+  and without reduced motion: no console errors; lint, typecheck and `next build` pass. **Not checked:** a
+  real phone (touch snapping, the address bar collapsing), Safari, Firefox, and a real newsletter sign-up
+  from the new field (local dev has no Kohsi key).
 
 ## 2026-12-09: a Content-Security-Policy header; publishes now name their commit (LIVE)
 

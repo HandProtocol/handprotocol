@@ -109,6 +109,25 @@ export const GATHERINGS = {
   note: "First gatherings open fall 2027. The calendar fills from bookings on the land.",
 };
 
+// The two stops under the arrival on the landing page (2026-12-12; components/book-stage.tsx).
+// New words, waiting on the collective's read. The opening date is the one GATHERINGS.note gives;
+// change them together.
+export const COMING_SOON = {
+  kicker: "Coming soon",
+  title: ["First gatherings open", "fall 2027."],
+  body: "Until then, the story of the land is kept in an almanac. Scroll once more and it opens.",
+  next: "On to the almanac",
+};
+
+export const THE_BOOK = {
+  kicker: "The almanac",
+  title: ["Until then,", "read the book."],
+  cover: { over: "Mystic Hearts Healing Collective", title: "The Almanac", under: "Ten acres in East Austin" },
+  calendar: "The calendar",
+  hello: "Say hello",
+  open: "Open the almanac",
+};
+
 // The What's on tab of the get-in-touch sheet, led by Kohsi's breathing calendar.
 export const WHATS_ON = {
   lede: "Days that glow gold hold a gathering; softly lit days are open to walk the land. Tap one to see it.",
