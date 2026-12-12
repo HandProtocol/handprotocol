@@ -2956,3 +2956,247 @@ strong {
 @media (prefers-reduced-motion: reduce) {
   .stay-close__submit-spinner svg { animation: none; }
 }
+
+/* ========================================
+   Conversion pass (2026-12-12): Learn band, path CTAs, contact note,
+   three doors in the closing CTA
+   ======================================== */
+
+/* Nav: "Free" tag on the Learn link */
+.nav__free {
+  display: inline-block;
+  margin-left: 0.3em;
+  padding: 0.05em 0.45em;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-teal);
+  background: var(--color-teal-light);
+  border-radius: var(--radius-full);
+  vertical-align: 0.1em;
+}
+
+/* Hero: the quiet third option */
+.hero__support {
+  margin: calc(-1 * var(--space-4xl) + var(--space-lg)) 0 var(--space-4xl);
+  font-size: 0.9375rem;
+  color: var(--color-text-on-dark-secondary);
+}
+.hero__support a {
+  color: var(--color-accent-warm);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.hero__support a:hover { color: #FCD34D; }
+
+/* Learn band: sits right under the hero */
+.learn-band {
+  padding: var(--space-2xl) 0 0;
+  background: var(--color-bg);
+}
+.learn-band__card {
+  display: grid;
+  gap: var(--space-xl);
+  padding: var(--space-xl);
+  background: var(--color-bg-warm);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 1px 2px var(--color-card-shadow);
+}
+@media (min-width: 900px) {
+  .learn-band { padding-top: var(--space-3xl); }
+  .learn-band__card {
+    grid-template-columns: 1.25fr 1fr;
+    align-items: center;
+    gap: var(--space-3xl);
+    padding: var(--space-2xl) var(--space-3xl);
+  }
+}
+.learn-band__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-accent-action);
+  margin-bottom: var(--space-md);
+}
+.learn-band__free {
+  padding: 0.15em 0.6em;
+  font-family: var(--font-sans);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--color-teal);
+  background: var(--color-teal-light);
+  border-radius: var(--radius-full);
+}
+.learn-band__title {
+  font-size: clamp(1.625rem, 3.2vw, 2.25rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin: 0 0 var(--space-md);
+}
+.learn-band__lede {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+.learn-band__facts {
+  list-style: none;
+  margin: 0 0 var(--space-lg);
+  padding: 0;
+  display: grid;
+  gap: 0.625rem;
+}
+.learn-band__facts li {
+  position: relative;
+  padding-left: 1.5rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.learn-band__facts li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.45em;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+.learn-band__facts strong { color: var(--color-text); }
+.learn-band__cta { width: 100%; }
+@media (min-width: 900px) { .learn-band__cta { width: auto; } }
+.learn-band__note {
+  margin: var(--space-sm) 0 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+}
+
+/* Our Reciprocates: one way in per path */
+.serve__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  margin-top: var(--space-lg);
+  font-weight: 600;
+  color: var(--color-accent-action);
+  text-decoration: none;
+  border-bottom: 1.5px solid currentColor;
+  padding-bottom: 2px;
+}
+.serve__cta:hover { color: var(--color-accent-action-hover); }
+
+/* Get in touch: #contact lands below the fixed nav */
+.section--stay-close { position: relative; }
+.anchor-target {
+  position: absolute;
+  top: 0;
+  scroll-margin-top: 80px;
+}
+.stay-close__promises {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.stay-close__promises li {
+  position: relative;
+  padding-left: 1.4rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+.stay-close__promises li::before {
+  content: "";
+  position: absolute;
+  left: 0.15rem;
+  top: 0.35em;
+  width: 0.4rem;
+  height: 0.7rem;
+  border: solid var(--color-teal);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.stay-close__optional {
+  margin-left: 0.35em;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+.stay-close__textarea {
+  min-height: 6rem;
+  resize: vertical;
+  line-height: 1.5;
+  font-family: inherit;
+}
+.stay-close__next {
+  margin: var(--space-md) 0 0;
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+}
+.stay-close__next a {
+  font-weight: 600;
+  color: var(--color-accent-action);
+}
+
+/* Closing CTA: three doors */
+.cta__doors {
+  display: grid;
+  gap: var(--space-md);
+  margin: 0 auto var(--space-2xl);
+  text-align: left;
+}
+@media (min-width: 900px) {
+  .cta__content:has(.cta__doors) { max-width: 1040px; }
+  .cta__doors { grid-template-columns: repeat(3, 1fr); }
+}
+.cta__door {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-lg);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--radius-lg);
+}
+.cta__door--give {
+  background: rgba(217, 119, 6, 0.08);
+  border-color: rgba(245, 158, 11, 0.3);
+}
+.cta__door-title {
+  font-size: 1.125rem;
+  color: var(--color-text-on-dark);
+  margin: 0 0 var(--space-sm);
+}
+.cta__door-text {
+  flex: 1;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  color: var(--color-text-on-dark-secondary);
+  margin: 0 0 var(--space-lg);
+}
+.cta__door-text a {
+  color: var(--color-accent-warm);
+  text-underline-offset: 3px;
+}
+.cta__door-btn { align-self: flex-start; }
+.cta__contact-link--primary {
+  background: rgba(217, 119, 6, 0.16);
+  border-color: rgba(245, 158, 11, 0.4);
+}
+.cta__content:has(.cta__doors) .cta__title,
+.cta__content:has(.cta__doors) .cta__text,
+.cta__content:has(.cta__doors) .cta__alt > p { max-width: 700px; margin-left: auto; margin-right: auto; }
+.cta__content:has(.cta__doors) .cta__contact-actions { justify-content: center; }
+/* Nav with the Learn link: keep labels on one line between 900px and 1200px */
+.nav__link { white-space: nowrap; }
+@media (min-width: 900px) and (max-width: 1199px) {
+  .nav__free { display: none; }
+  .nav__links { gap: 1.1rem; }
+}

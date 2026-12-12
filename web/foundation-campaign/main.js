@@ -201,6 +201,28 @@ document.addEventListener('DOMContentLoaded', () => {
     const nameErr = document.getElementById('sc-name-err');
     const audienceErr = document.getElementById('sc-audience-err');
     const honeypot = document.getElementById('sc-website');
+    const messageInput = document.getElementById('sc-message');
+    const messageErr = document.getElementById('sc-message-err');
+    const submitLabel = submitBtn.querySelector('.stay-close__submit-label');
+
+    // The button says what will happen: a note gets sent, or you join the list.
+    function syncSubmitLabel() {
+      const hasNote = messageInput && messageInput.value.trim().length > 0;
+      submitLabel.textContent = hasNote ? 'Send note' : 'Join the list';
+    }
+    if (messageInput) messageInput.addEventListener('input', syncSubmitLabel);
+
+    // One next step after success, matching the confirmation email.
+    const NEXT_STEP = {
+      business: { href: '/reciprocates/', label: 'Tell us more about your work' },
+      contributor: { href: '#tiers', label: 'See the ways to give' },
+      builder: { href: '/learn/', label: 'Start the free AI course' },
+      curious: { href: '/learn/', label: 'Start the free AI course' }
+    };
+    function nextStepHtml(audienceValue) {
+      const step = NEXT_STEP[audienceValue] || NEXT_STEP.curious;
+      return `<p class="stay-close__next"><span>While you're here:</span> <a href="${step.href}">${step.label} &rarr;</a></p>`;
+    }
 
     function setFeedback(state, html) {
       feedback.dataset.state = state || '';
@@ -211,6 +233,8 @@ document.addEventListener('DOMContentLoaded', () => {
       emailErr.textContent = '';
       nameErr.textContent = '';
       audienceErr.textContent = '';
+      if (messageErr) messageErr.textContent = '';
+      if (messageInput) messageInput.removeAttribute('aria-invalid');
       emailInput.removeAttribute('aria-invalid');
       nameInput.removeAttribute('aria-invalid');
     }
@@ -229,6 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const email = emailInput.value.trim();
       const name = nameInput.value.trim();
       const audience = subscribeForm.querySelector('input[name="audience"]:checked');
+      const message = messageInput ? messageInput.value.trim() : '';
 
       let hasError = false;
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -243,6 +268,11 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (!audience) {
         audienceErr.textContent = 'Pick the one that fits best.';
+        hasError = true;
+      }
+      if (message.length > 1000) {
+        messageErr.textContent = 'A bit shorter, please. Under 1000 characters.';
+        messageInput.setAttribute('aria-invalid', 'true');
         hasError = true;
       }
 
@@ -264,21 +294,33 @@ document.addEventListener('DOMContentLoaded', () => {
             email,
             name,
             audience: audience.value,
+            message,
             website: honeypot ? honeypot.value : ''
           })
         });
         const data = await res.json().catch(() => ({}));
+        const inbox = data.receipt ? ' A confirmation is on its way to your inbox.' : '';
+        const next = nextStepHtml(audience.value);
 
-        if (res.ok && data.status === 'subscribed') {
+        if (res.ok && data.note) {
           subscribeForm.reset();
-          setFeedback('success', `<p class="stay-close__msg stay-close__msg--success">You're on the list. We'll be in touch when there's something worth saying.</p>`);
+          syncSubmitLabel();
+          setFeedback('success', `<p class="stay-close__msg stay-close__msg--success">Got it. Your note is with a real person at HAND, and we'll write back.${inbox}</p>${next}`);
+        } else if (res.ok && data.status === 'subscribed') {
+          subscribeForm.reset();
+          syncSubmitLabel();
+          setFeedback('success', `<p class="stay-close__msg stay-close__msg--success">You're on the list.${inbox || " We'll be in touch when there's something worth saying."}</p>${next}`);
         } else if (res.ok && data.status === 'already_subscribed') {
-          setFeedback('info', `<p class="stay-close__msg stay-close__msg--info">You're already on the list. Thanks for staying close.</p>`);
+          setFeedback('info', `<p class="stay-close__msg stay-close__msg--info">You're already on the list. Thanks for staying close. Want to say something? Add a note above and send it.</p>`);
         } else if (res.status === 422 && data.field) {
           if (data.field === 'email') {
             emailErr.textContent = data.message || 'That email looks off.';
             emailInput.setAttribute('aria-invalid', 'true');
             emailInput.focus();
+          } else if (data.field === 'message' && messageErr) {
+            messageErr.textContent = data.message || 'Please shorten your note.';
+            messageInput.setAttribute('aria-invalid', 'true');
+            messageInput.focus();
           } else {
             setFeedback('error', `<p class="stay-close__msg stay-close__msg--error">${data.message || 'Please check the form and try again.'}</p>`);
           }

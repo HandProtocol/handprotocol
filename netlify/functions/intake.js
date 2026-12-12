@@ -17,7 +17,7 @@
 //                                   but still counts against it.
 
 const { take, hashKey } = require('./_ratelimit.js');
-const { dailyCap, headerSafe, DAY_SECONDS } = require('./_email.js');
+const { dailyCap, headerSafe, DAY_SECONDS, sendReceipt, safeFirstName, receiptHtml, receiptText } = require('./_email.js');
 
 // Per-IP intakes per hour. Fails open if the counter is unreachable.
 const IP_LIMIT = 5;
@@ -191,6 +191,21 @@ async function addToAudience(apiKey, audienceId, payload) {
   return { status: 'error' };
 }
 
+// Receipt to the person who sent the intake. Repeats the promises the
+// /reciprocates/ page already makes; never quotes what they typed.
+function intakeReceipt(name) {
+  const blocks = [
+    { text: `Hi ${safeFirstName(name)},` },
+    { text: "Thanks for telling us about your work. This note is automatic; the reply won't be. A real person at HAND reads every one." },
+    { text: "What happens next: we read it and write back within five business days. If there's something to build on, we set up a 30-minute call within about two weeks. It's a conversation, not a sales meeting. If we're not a fit right now, you'll still get a reply that says so and points you somewhere useful." },
+    { text: "While you wait, our free course on building with AI is open to everyone.", label: 'Start the free course', href: 'https://handprotocol.org/learn/' },
+    { text: 'Want to add something? Just reply to this email.' },
+    { text: 'HAND Protocol · Austin, Texas · handprotocol.org' },
+    { small: true, text: "You got this because this address was entered on handprotocol.org/reciprocates. If that wasn't you, reply and we'll delete it." }
+  ];
+  return { subject: 'We got your note · HAND Protocol', text: receiptText(blocks), html: receiptHtml(blocks) };
+}
+
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return json(405, { error: 'Method not allowed' });
@@ -273,9 +288,12 @@ exports.handler = async (event) => {
     return json(502, { error: 'Could not record your intake. Please email hand@handprotocol.org.' });
   }
 
+  const receipt = await sendReceipt('intake', normalized.email, intakeReceipt(normalized.name));
+  if (!receipt.ok) console.warn('[intake] receipt not sent:', receipt.reason);
+
   if (audienceResult.status === 'duplicate') {
-    return json(200, { status: 'already_received' });
+    return json(200, { status: 'already_received', receipt: receipt.ok });
   }
 
-  return json(200, { status: 'received' });
+  return json(200, { status: 'received', receipt: receipt.ok });
 };

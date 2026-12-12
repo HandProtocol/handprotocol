@@ -18,7 +18,7 @@
 // Best-effort: never throws. Underscore prefix keeps Netlify from deploying
 // this helper as its own function endpoint.
 
-const { take } = require('./_ratelimit.js');
+const { take, hashKey } = require('./_ratelimit.js');
 
 const DEFAULT_DAILY_CAP = 50;
 const DAY_SECONDS = 24 * 60 * 60;
@@ -101,4 +101,59 @@ async function sendEmail({ to, subject, html, text, replyTo } = {}) {
   }
 }
 
-module.exports = { sendEmail, escapeHtml, headerSafe, dailyCap, DAY_SECONDS };
+// A first name that is safe to put in mail to an address someone typed into a
+// public form: the first word only, letters / apostrophes / hyphens, short.
+// No dots, slashes or colons survive, so it can't carry a link.
+function safeFirstName(name) {
+  const first = String(name == null ? '' : name).trim().split(/\s+/)[0] || '';
+  const clean = first.normalize('NFC').replace(/[^\p{L}\p{M}'’-]/gu, '').slice(0, 24);
+  return clean || 'there';
+}
+
+// Receipt to the person who filled in a public form. Anyone can type anyone's
+// address into a form, so: at most one receipt per address per bucket per 24h,
+// and callers must not echo anything the visitor typed except safeFirstName().
+// Counts against the site-wide daily cap like every other send.
+async function sendReceipt(bucket, email, { subject, text, html } = {}) {
+  const once = await take(`receipt:${bucket}`, hashKey(`to:${String(email).toLowerCase()}`), DAY_SECONDS, 1);
+  if (!once.ok) return { ok: false, reason: 'receipt-budget-unknown' };
+  if (!once.allowed) return { ok: false, reason: 'receipt-already-sent' };
+  return sendEmail({ to: email, subject, text, html });
+}
+
+// Plain, light HTML for receipts: paragraphs and links only.
+// `blocks` is a list of { text } or { text, href, label } items; every string
+// here is ours (never user-typed), but it is still escaped.
+function receiptHtml(blocks) {
+  const p = 'margin:0 0 16px;font:16px/1.6 -apple-system,Segoe UI,Inter,Helvetica,Arial,sans-serif;color:#111827;';
+  const small = 'margin:24px 0 0;font:13px/1.5 -apple-system,Segoe UI,Inter,Helvetica,Arial,sans-serif;color:#6B7280;';
+  const body = blocks
+    .map((b) => {
+      if (b.href) {
+        const lead = b.text ? `${escapeHtml(b.text)}<br>` : '';
+        return `<p style="${p}">${lead}<a href="${escapeHtml(b.href)}" style="color:#B45309;font-weight:600;">${escapeHtml(b.label || b.href)} &rarr;</a></p>`;
+      }
+      return `<p style="${b.small ? small : p}">${escapeHtml(b.text)}</p>`;
+    })
+    .join('\n');
+  return `<!doctype html><html><body style="margin:0;padding:24px;background:#FBF8F1;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:28px;">${body}</div></body></html>`;
+}
+
+// The same blocks as plain text.
+function receiptText(blocks) {
+  return blocks
+    .map((b) => (b.href ? `${b.text ? b.text + '\n' : ''}${b.label ? b.label + ': ' : ''}${b.href}` : b.text))
+    .join('\n\n') + '\n';
+}
+
+module.exports = {
+  sendEmail,
+  sendReceipt,
+  safeFirstName,
+  receiptHtml,
+  receiptText,
+  escapeHtml,
+  headerSafe,
+  dailyCap,
+  DAY_SECONDS,
+};
