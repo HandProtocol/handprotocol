@@ -3,37 +3,7 @@
     {
       "version": 1,
       "date": "2026-12-11",
-      "what": "First published, every claim read against its sources."
-    },
-    {
-      "version": 2,
-      "date": "2026-12-11",
-      "what": "Facts brought up to date: web search can switch on by itself, memory can carry over between chats, people at the company may read some chats, a thumbs up or down can send a chat even with training off, and retention and deletion take weeks or can last years."
-    },
-    {
-      "version": 3,
-      "date": "2026-12-11",
-      "what": "Settings told straight: training, history, memory and deletion are not always separate switches; share links are open to anyone with the link; health, money and legal checks go to an official site or someone whose job it is to know. Sources added and one mislabelled source fixed."
-    },
-    {
-      "version": 4,
-      "date": "2026-12-11",
-      "what": "Answer key spread across positions with choices of similar length, real misconceptions in place of throwaway wrong answers, and a build check that keeps it that way."
-    },
-    {
-      "version": 5,
-      "date": "2026-12-11",
-      "what": "Keeping private things private moves to part 3, before any part asks you to paste real text. Simple now carries the voice-scam step and the warning not to trust its explanation of itself; \"Why did you say that?\" carries a caveat."
-    },
-    {
-      "version": 6,
-      "date": "2026-12-11",
-      "what": "Written for first-timers: part 1 says how to get a free app, every Try it works without one, jargon is explained in a line, and Simple and Standard agree on every fact."
-    },
-    {
-      "version": 7,
-      "date": "2026-12-11",
-      "what": "Every part ends with a one-line takeaway and a \"You did it well if\" line; part 7 has a do-it-now Try it and a check that pulls the module together; overstated lines in parts 2, 6 and 7 toned down."
+      "what": "First version. Every claim read against its sources, then revised after four AI reviews: facts, teaching, first-time readers and design."
     }
   ]
 }
