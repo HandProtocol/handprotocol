@@ -24,7 +24,6 @@ A working list of what's next for the public website. Items added at the bottom;
 
 - [ ] **Kohsi: custom booking themes for owners** (koH, 2026-12-05, "later"): on the console Looks page, an owner sets 3 basic colours (background, accent, text) and picks one of the styles we already have (Kohsi glass, Soft steps night/day, Candlelight, Plain), with contrast checked so text stays readable. Builds on the named looks (records 0189, 0190) and Kohsi glass (record 0205, branch `feat/kohsi-glass-look`).
 - [ ] Pull a few of the strongest pieces of evidence from discovery INTO campaign sections inline. The research-pointer cross-links land readers in the right doc; consider also lifting 1–2 specific worked examples (Marcus the roofer, Anya the reiki practitioner, named peer orgs) directly into campaign so the proof shows up where funders actually read.
-- [ ] Consider scroll-spy `aria-current` on the campaign's anchor-link nav so screen-reader users get the same "you are here" signal that the discovery subnav pills already provide.
 - [ ] PrecisionFix: turn on reply-by-email for customer questions once Resend receiving is set up on the shop's domain; delete the old interim Netlify site when koH says; lift the booking email polish into `clients/_template`. (The owner's Stripe connection is done.)
 - [ ] Sync the engine's password sign-in (2026-10-23) to Three Hands Healing and Legacy Care: apply `gen-migration.mjs --passwords` on each live site first, then sync. Check first that it still applies to Three Hands Healing, whose booking moved to Kohsi on 2026-11-15.
 - [ ] SolarPunk driver portal (plan and seven open questions in `solarpunk/PLAN-driver-portal.md`).
@@ -39,6 +38,7 @@ A working list of what's next for the public website. Items added at the bottom;
 - **Mailing list plumbing finished**: the Resend audience and `RESEND_AUDIENCE_ID` are set and the live form works (checked 2026-12-12 with a note; a plain signup was not re-checked in the audience that day). `hand@handprotocol.org` is forwarded and read, with a daily mail-routes check.
 - **GoFundMe fundraiser is live** at gofundme.handprotocol.org (redirects to the campaign).
 - **Copy: "operating for over a year" now says since August 2024** on the homepage and discovery pages (2026-12-12).
+- **Scroll-spy `aria-current`** on the homepage's anchor links, so screen-reader users get the same "you are here" as the highlight (2026-12-12).
 - **GitHub repo Website field** points at https://handprotocol.org (2026-12-12).
 - **Form abuse limits on `main`** (26c87d484, 2026-10-24); migration 057 applied.
 - **Form abuse limits built** (2026-10-23): durable counter (migration 057, applied), per-visitor and site-wide limits on feedback, daily caps on feedback emails and on all site email. Code waiting on its push (see Now).
