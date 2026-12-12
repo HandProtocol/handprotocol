@@ -178,7 +178,8 @@ export async function getResendControlSnapshot(): Promise<ResendControlSnapshot>
     forwarding: {
       endpoint: RESEND_INBOUND_ENDPOINT,
       webhookSecretSet: Boolean(process.env.RESEND_WEBHOOK_SECRET),
-      forwardTo: process.env.RESEND_FORWARD_TO || "handprotocol@gmail.com",
+      // Legacy: the forwarder reads RESEND_FORWARD_ROUTES on the public site now.
+      forwardTo: process.env.RESEND_FORWARD_TO || "RESEND_FORWARD_ROUTES (public site)",
       forwardFrom:
         process.env.RESEND_FORWARD_FROM ||
         "HAND Protocol <reachout@handprotocol.org>",

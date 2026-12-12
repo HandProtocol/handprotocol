@@ -10,8 +10,14 @@
     RESEND_API_KEY   — Resend API key (server env only, never in the browser bundle)
     EMAIL_FROM       — verified sender, e.g. "HAND Protocol <team@handprotocol.org>"
 
+  Every send takes one slot of the Command cap and of the shared HAND-account
+  ceiling first (mail-guard.ts); when either is full or unreadable the mail is
+  held back (fails closed). Subjects are made one line. Addresses are masked
+  in logs.
+
   Best-effort: a failed send must never break the surrounding action.
 */
+import { maskEmails, oneLine, takeMailBudget } from "./mail-guard";
 
 type SendEmailArgs = {
   to: string | string[];
@@ -23,7 +29,11 @@ type SendEmailArgs = {
 
 type SendEmailResult =
   | { ok: true; id: string | null }
-  | { ok: false; reason: "email-unconfigured" | "send-failed"; detail?: string };
+  | {
+      ok: false;
+      reason: "email-unconfigured" | "send-failed" | "email-daily-cap" | "email-account-cap" | "email-budget-unknown";
+      detail?: string;
+    };
 
 export async function sendEmail({
   to,
@@ -42,6 +52,12 @@ export async function sendEmail({
     return { ok: false, reason: "email-unconfigured" };
   }
 
+  const budget = await takeMailBudget();
+  if (!budget.ok) {
+    console.warn(`[email] held back (${budget.reason}): ${oneLine(subject, 80)}`);
+    return { ok: false, reason: budget.reason };
+  }
+
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -52,7 +68,7 @@ export async function sendEmail({
       body: JSON.stringify({
         from,
         to,
-        subject,
+        subject: oneLine(subject),
         html,
         ...(text ? { text } : {}),
         ...(replyTo ? { reply_to: replyTo } : {}),
@@ -61,7 +77,7 @@ export async function sendEmail({
 
     if (!res.ok) {
       const body = await res.text();
-      console.warn(`[email] send failed ${res.status}: ${body.slice(0, 200)}`);
+      console.warn(`[email] send failed ${res.status}: ${maskEmails(body.slice(0, 200))}`);
       return { ok: false, reason: "send-failed", detail: `${res.status}` };
     }
 
@@ -69,7 +85,7 @@ export async function sendEmail({
     return { ok: true, id: data?.id ?? null };
   } catch (err) {
     const detail = err instanceof Error ? err.message : String(err);
-    console.warn(`[email] send threw: ${detail}`);
+    console.warn(`[email] send threw: ${maskEmails(detail)}`);
     return { ok: false, reason: "send-failed", detail };
   }
 }
