@@ -69,6 +69,8 @@ The email-only yuhm updates form uses `RESEND_API_KEY` and `YUHM_RESEND_AUDIENCE
 
 The feedback panel posts to `https://handprotocol.org/.netlify/functions/feedback` by default. That HAND site function writes the durable Command Center record and sends the operations notification. Keep `EMAIL_TO_OPS=handprotocol@gmail.com` on the HAND Netlify site. `VITE_FEEDBACK_ENDPOINT` may override the shared endpoint for local or staging tests.
 
+`VITE_YUHM_RUNS_OPEN=1` shows the links to the pickup-run sheet (`/app/?mode=run`). Leave it unset until the run-sheet migration (`050_yuhm_food_runs.sql`, renumbered at apply time) is applied to the database: migrate first, then build with the flag, then deploy.
+
 If yuhm does not have its own Resend variables, the function forwards the authenticated alert to HAND's shared feedback endpoint. That endpoint provides the existing Command Center, Telegram, and Resend notification fan-out without exposing a key to yuhm.
 
 ## Routing

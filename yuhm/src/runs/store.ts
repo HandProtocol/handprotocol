@@ -7,7 +7,7 @@
  */
 import { applyChange, replay } from './engine'
 import { EMPTY_STATE, newId, type Change, type CompleteOutput, type Op, type Rules, type RunEvent, type RunsState } from './model'
-import { RunsUnreachable, boardToState, type NetworkPayload, type RunsRepository } from './repository'
+import { RunsNotReady, RunsUnreachable, boardToState, type NetworkPayload, type RunsRepository } from './repository'
 import { snapshotToOps } from './snapshot'
 
 export type StoreMode = 'guest' | 'account'
@@ -27,6 +27,12 @@ export type StoreSnapshot = {
   outputs: Record<string, CompleteOutput>
   /** A run sheet built on this phone before signing in, waiting to be brought into the account. */
   guestWaiting: { runs: number; families: number } | null
+  /**
+   * Signed in, but the database has no run sheet yet (its migration is not
+   * applied). Nothing is sent and the screens stay closed until a later load
+   * finds it.
+   */
+  closed: boolean
 }
 
 type KeyValue = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -46,6 +52,7 @@ const GUEST_KEY = 'yuhm:runs:guest'
 const accountKey = (userId: string): string => `yuhm:runs:u:${userId}`
 const RETRY_MS = [3000, 8000, 20000, 60000]
 const BATCH = 100
+const NOT_OPEN = 'Pickup runs are not open yet'
 
 export type DispatchResult = { error?: string; output?: CompleteOutput }
 
@@ -67,6 +74,7 @@ export class RunsStore {
   private status: SyncStatus = 'idle'
   private notice: StoreNotice | null = null
   private guestWaiting: StoreSnapshot['guestWaiting'] = null
+  private closed = false
   private flushing = false
   private flushQueued = false
   private retryStep = 0
@@ -104,6 +112,7 @@ export class RunsStore {
     this.notice = null
     this.retryStep = 0
     this.guestWaiting = null
+    this.closed = false
 
     if (!userId) {
       const cached = this.read<GuestCache>(GUEST_KEY)
@@ -131,6 +140,7 @@ export class RunsStore {
 
   /** Applies one change, or several as a unit: if any is refused, none is kept. */
   dispatch(ops: Op | Op[], at?: string): DispatchResult {
+    if (this.mode === 'account' && this.closed) return { error: NOT_OPEN }
     const stamp = at ?? this.now().toISOString()
     const changes: Change[] = (Array.isArray(ops) ? ops : [ops]).map((op) => ({ ...op, key: newId(), at: stamp }))
     let working = this.view
@@ -172,6 +182,7 @@ export class RunsStore {
       }
       if (answer.failed?.length) this.raise('refused', answer.failed[0].error)
       this.retryStep = 0
+      this.closed = false
       this.ready = true
       this.lastRefresh = this.now().getTime()
       this.status = this.queue.length ? 'saving' : 'idle'
@@ -183,6 +194,9 @@ export class RunsStore {
         const wait = RETRY_MS[Math.min(this.retryStep, RETRY_MS.length - 1)]
         this.retryStep += 1
         this.schedule(() => { void this.flush() }, wait)
+      } else if (error instanceof RunsNotReady) {
+        // The changes stay queued on this phone; nothing is retried until the run sheet opens.
+        this.closeUp()
       } else {
         this.status = 'error'
         this.raise('refused', error instanceof Error ? error.message : 'Unknown error')
@@ -207,6 +221,7 @@ export class RunsStore {
       if (this.userId !== user) return
       // A change made while the board was loading stays on top of it.
       this.base = boardToState(board)
+      this.closed = false
       this.ready = true
       this.lastRefresh = this.now().getTime()
       this.status = this.queue.length ? 'saving' : 'idle'
@@ -217,6 +232,8 @@ export class RunsStore {
       this.ready = true
       if (error instanceof RunsUnreachable) {
         this.setStatus('offline')
+      } else if (error instanceof RunsNotReady) {
+        this.closeUp()
       } else {
         this.status = 'error'
         this.raise('load', error instanceof Error ? error.message : 'Unknown error')
@@ -314,6 +331,14 @@ export class RunsStore {
     }
   }
 
+  private closeUp(): void {
+    this.closed = true
+    this.ready = true
+    this.status = 'idle'
+    this.lastRefresh = this.now().getTime()
+    this.commit()
+  }
+
   private requestFlush(): void {
     if (this.flushQueued) return
     this.flushQueued = true
@@ -345,6 +370,7 @@ export class RunsStore {
       notice: this.notice,
       outputs: this.outputs,
       guestWaiting: this.guestWaiting,
+      closed: this.closed,
     }
   }
 
