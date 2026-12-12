@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HAND, in watercolour</title>
+<meta name="description" content="A generative watercolour painting of the HAND Protocol code. Each pool of pigment is one folder, sized by its lines of code, with real lines of that code written faintly in the wash. Watch it grow month by month.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#e6dfd2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d1b18" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="HAND, in watercolour">
+<meta property="og:description" content="The HAND Protocol code, painted: one pool of pigment per folder.">
+<meta property="og:image" content="https://art.handprotocol.org/icons/icon-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preload" href="/fonts/caveat-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/app.css">
+<script type="module" src="/js/app.js"></script>
+</head>
+<body>
+<a class="skip" href="#map">Skip to the colour map</a>
+<main>
+  <header class="top">
+    <div class="title">
+      <h1>HAND, in watercolour</h1>
+      <p id="totals">The HAND Protocol code, painted from its main branch.</p>
+    </div>
+    <div class="actions">
+      <button id="repaint" type="button">Repaint</button>
+      <button id="share" type="button" class="ghost">Share</button>
+      <button id="save" type="button" class="ghost">Save image</button>
+      <p id="toast" class="toast" role="status" aria-live="polite"></p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="stage-wrap" aria-label="The painting">
+      <div class="stage" id="stage">
+        <figure class="sheet">
+          <canvas id="art" width="2400" height="1560" role="img" aria-label="A watercolour painting of the HAND code: one pool of pigment per folder. The colour map lists every folder."></canvas>
+          <canvas id="overlay" width="2400" height="1560" aria-hidden="true"></canvas>
+        </figure>
+        <div id="card" class="card" role="region" aria-labelledby="card-title" hidden>
+          <div class="card-head">
+            <span class="swatch" id="card-swatch" aria-hidden="true"></span>
+            <h2 id="card-title">web</h2>
+            <button type="button" class="close" id="card-close" aria-label="Close">×</button>
+          </div>
+          <dl id="card-body"></dl>
+        </div>
+      </div>
+      <div class="caption">
+        <p><i id="caption-title">The HAND code, today</i><span id="caption-line">Wetting the paper…</span></p>
+        <button id="larger" type="button" class="ghost small">View larger</button>
+      </div>
+      <p id="status" class="vh" aria-live="polite">Wetting the paper…</p>
+
+      <div class="time">
+        <label for="month" class="time-label">Paint the code as it was in <output id="month-out" for="month">today</output></label>
+        <div class="time-row">
+          <input type="range" id="month" min="0" max="0" step="1" value="0">
+          <button id="play" type="button" class="ghost" aria-pressed="false">Watch it grow</button>
+        </div>
+        <p id="motion-note" class="hint" hidden>Watching it grow is off because your device asks for reduced motion. Move the slider to step through the months.</p>
+      </div>
+    </section>
+
+    <aside id="map" class="map" aria-labelledby="map-title" tabindex="-1">
+      <h2 id="map-title">The colour map</h2>
+      <p class="hint">Each pool is one folder. Point at a row to circle its pool; press it for more.</p>
+      <ul id="key" class="key"></ul>
+    </aside>
+  </div>
+
+  <section class="notes" aria-label="How it is made">
+    <p>Each pool of pigment is one folder of the HAND code, sized by its lines. The writing in each wash is that folder's own code, with anything personal taken out; a few pools are left as plain wash.</p>
+    <p>Faint channels join folders whose code names each other. The swatches along the bottom are commits by month. Repaint picks a new seed: the same code, a different afternoon.</p>
+  </section>
+
+  <footer class="foot">
+    <p>Painted in your browser from the public code of HAND Protocol. <a href="https://github.com/HandProtocol/handprotocol">The code on GitHub</a> · <a href="https://handprotocol.org">handprotocol.org</a></p>
+  </footer>
+</main>
+<dialog id="big" class="big" aria-label="The painting, larger">
+  <button id="big-close" type="button" class="close" aria-label="Close">×</button>
+  <div class="big-scroll"><canvas id="big-art" width="1" height="1" role="img" aria-label="The painting at a larger size. Drag to move around it."></canvas></div>
+</dialog>
+</body>
+</html>

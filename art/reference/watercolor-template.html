@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Reference only: the single-file original the app's engine came from. It is not published
+     on the site, and unlike the app it loads its fonts from an outside font service. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The HAND codebase in watercolour</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=JetBrains+Mono:wght@400&family=Inter+Tight:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e6dfd2,#1d1b18);--ink:light-dark(#22201c,#efe9de);--soft:light-dark(#5e574d,#b5ab9b);--btn:light-dark(#22201c,#efe9de);--btnink:light-dark(#f6f1e6,#1d1b18)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:28px 16px 48px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;margin-bottom:18px}
+h1{font-weight:600;font-size:clamp(28px,4.4vw,46px);line-height:1.05;margin:0;letter-spacing:-.01em}
+header p{margin:6px 0 0;color:var(--soft);max-width:62ch}
+button{font:600 16px/1 "Inter Tight",system-ui,sans-serif;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--btn);color:var(--btnink);cursor:pointer}
+button:focus-visible{outline:3px solid #2f86b8;outline-offset:3px}
+button:disabled{opacity:.5;cursor:progress}
+figure{margin:0;background:#f6f1e6;border-radius:3px;box-shadow:0 1px 2px rgba(0,0,0,.18),0 18px 40px -18px rgba(0,0,0,.45);overflow:hidden}
+canvas{display:block;width:100%;height:auto}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px 28px;margin-top:22px;color:var(--soft)}
+.notes b{display:block;color:var(--ink);font-weight:600}
+.notes p{margin:0}
+#status{font-size:14px;color:var(--soft);margin-top:10px;min-height:1.5em}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div>
+<h1>The HAND codebase, in watercolour</h1>
+<p>426,558 lines of code across 23 folders and 495 commits, painted from the main branch on 12 December 2026.</p>
+</div>
+<button id="again" type="button">Repaint</button>
+</header>
+<figure><canvas id="c" width="2400" height="1560" role="img" aria-label="A watercolour painting: overlapping pools of pigment, one per code folder, with lines of source code written faintly inside each pool, thin channels between them, and a row of test swatches along the bottom edge."></canvas></figure>
+<div id="status" aria-live="polite">Wetting the paper…</div>
+<div class="notes">
+<p><b>Each pool is a folder</b>Its size follows the folder's lines of code. web is the largest at 197,610 lines; the five smallest folders fall as a few drops.</p>
+<p><b>The writing is real code</b>Every line written into a wash comes from that folder's own source, layered between glazes of paint.</p>
+<p><b>Channels and test strip</b>Faint channels join folders whose code names each other's paths. The swatches along the bottom are commits by month, from August 2025 to now.</p>
+</div>
+</main>
+<script>
+{
+const CODE = __CODE__;
+const FOLDERS = [
+ ["web",197610,1471,"#c47f22","raw sienna"],
+ ["clients",52437,508,"#b04a26","burnt sienna"],
+ ["kohdotlol",45982,188,"#5a3d91","dioxazine violet"],
+ ["command",37758,277,"#2c3d6e","indanthrone blue"],
+ ["yuhm",26758,192,"#5d7d27","sap green"],
+ ["sweetspot",14753,172,"#b02f69","quinacridone magenta"],
+ ["waterdrop",12940,123,"#2a86bb","cerulean"],
+ ["mystichearts",11115,82,"#c84d68","rose madder"],
+ ["projects",6343,34,"#4b5661","payne's grey"],
+ [".claude",5972,78,"#6d6a66","neutral tint"],
+ ["netlify",3963,26,"#17857f","phthalo turquoise"],
+ ["kc-collective",2456,27,"#dfae22","hansa yellow"],
+ ["rr",2178,53,"#7b5532","raw umber"],
+ ["accispace",1928,7,"#35999c","cobalt teal"],
+ ["docs",1435,6,"#5f6a73","davy's grey"],
+ ["3handshealing",1007,32,"#8571b6","ultramarine violet"],
+ ["governance",716,41,"#6b4a33","sepia"],
+ ["solarpunk",681,16,"#e0921a","new gamboge"],
+ ["five small folders",526,19,"#9a4d3a","light red"]
+];
+const LINKS = [["clients","netlify",312],["governance","web",59],["command","web",23],["docs","web",18],["command","yuhm",17],["command","projects",13],[".claude","clients",12],["mystichearts","netlify",12],["3handshealing","web",10],["docs","sweetspot",9],["kc-collective","netlify",8],[".claude","command",7],["kc-collective","web",7],["clients","command",6],["rr","web",6],["netlify","solarpunk",4],["netlify","yuhm",4],["sweetspot","web",3],["command","mystichearts",2]];
+const MONTHS = [["Aug 25",64],["Sep",0],["Oct",0],["Nov",0],["Dec",0],["Jan 26",0],["Feb",1],["Mar",1],["Apr",0],["May",61],["Jun",127],["Jul",52],["Aug",24],["Sep",32],["Oct",17],["Nov",67],["Dec",49]];
+
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height, ZONE = {x0:90,x1:W-90,y0:90,y1:1250};
+const statusEl = document.getElementById('status'), btn = document.getElementById('again');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let rnd, gauss, run = 0;
+
+function seedRng(s){
+  rnd = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+}
+const rgb = h => [1,3,5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgba = (h, a, k = 1) => { const [r,g,b] = rgb(h); return `rgba(${r*k|0},${g*k|0},${b*k|0},${a})`; };
+
+function circle(x, y, r, n){
+  const p = [];
+  for (let i = 0; i < n; i++){ const a = i / n * Math.PI * 2, rr = r * (0.88 + rnd() * 0.24); p.push({x: x + Math.cos(a) * rr, y: y + Math.sin(a) * rr, v: 0.25 + rnd() * 0.7}); }
+  return p;
+}
+function deform(poly, depth, k){
+  for (let d = 0; d < depth; d++){
+    const out = [];
+    for (let i = 0; i < poly.length; i++){
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      const len = Math.hypot(b.x - a.x, b.y - a.y), v = (a.v + b.v) / 2;
+      out.push(a, {x: (a.x + b.x) / 2 + gauss() * len * v * k, y: (a.y + b.y) / 2 + gauss() * len * v * k, v: v * (0.55 + rnd() * 0.3)});
+    }
+    poly = out;
+  }
+  return poly;
+}
+function path(poly){ ctx.beginPath(); ctx.moveTo(poly[0].x, poly[0].y); for (const p of poly) ctx.lineTo(p.x, p.y); ctx.closePath(); }
+
+function paper(){
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#f6f1e6'; ctx.fillRect(0, 0, W, H);
+  for (let i = 0; i < 26000; i++){
+    const x = rnd() * W, y = rnd() * H, s = rnd() * 2.2 + .4;
+    ctx.fillStyle = rnd() < .5 ? `rgba(120,100,70,${rnd() * .05})` : `rgba(255,255,255,${rnd() * .5})`;
+    ctx.fillRect(x, y, s, s);
+  }
+  ctx.strokeStyle = 'rgba(140,120,90,.035)'; ctx.lineWidth = 1;
+  for (let i = 0; i < 900; i++){
+    const x = rnd() * W, y = rnd() * H, a = rnd() * Math.PI, l = 8 + rnd() * 26;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.cos(a) * l * .5 + gauss() * 3, y + Math.sin(a) * l * .5 + gauss() * 3, x + Math.cos(a) * l, y + Math.sin(a) * l); ctx.stroke();
+  }
+}
+
+function layout(){
+  const k = 0.9, items = FOLDERS.map(([name, lines, files, color, pig]) => ({name, lines, files, color, pig, r: Math.max(16, k * Math.sqrt(lines))}));
+  const cx = (ZONE.x0 + ZONE.x1) / 2, cy = (ZONE.y0 + ZONE.y1) / 2;
+  const placed = [];
+  for (const it of items){
+    let best = null, bs = Infinity;
+    for (let t = 0; t < 700; t++){
+      const m = it.r * 0.9 + 20;
+      const x = ZONE.x0 + m + rnd() * (ZONE.x1 - ZONE.x0 - 2 * m), y = ZONE.y0 + m + rnd() * (ZONE.y1 - ZONE.y0 - 2 * m);
+      let s = Math.hypot((x - cx) * .5, y - cy) * 0.08;
+      for (const p of placed){ const d = Math.hypot(p.x - x, p.y - y), want = (p.r + it.r) * 0.98 + 60; if (d < want) s += (want - d) ** 2 * 0.6; }
+      if (!placed.length) s = Math.hypot(x - cx + 260 * (rnd() - .5), y - cy) * 0.5;
+      if (s < bs){ bs = s; best = {x, y}; }
+    }
+    Object.assign(it, best); placed.push(it);
+  }
+  return items;
+}
+
+function drops(it){
+  const n = Math.min(70, 6 + it.files / 5);
+  ctx.globalCompositeOperation = 'multiply';
+  for (let i = 0; i < n; i++){
+    const a = rnd() * Math.PI * 2, d = it.r * (1.05 + Math.abs(gauss()) * 0.45), s = rnd() ** 3 * 9 + 1.2;
+    ctx.fillStyle = rgba(it.color, .25 + rnd() * .45);
+    ctx.beginPath(); ctx.arc(it.x + Math.cos(a) * d, it.y + Math.sin(a) * d, s, 0, 7); ctx.fill();
+  }
+}
+
+function writeCode(it, base){
+  const lines = CODE[it.name] || CODE['web'];
+  const fs = Math.max(11, Math.min(22, it.r / 9)), lh = fs * 1.5;
+  ctx.save(); path(base); ctx.clip();
+  ctx.translate(it.x, it.y); ctx.rotate((rnd() - .5) * 0.22);
+  ctx.font = `400 ${fs}px "JetBrains Mono", ui-monospace, monospace`;
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = rgba(it.color, .3, .5);
+  const span = it.r * 1.35; let i = Math.floor(rnd() * lines.length);
+  for (let y = -span; y < span; y += lh){
+    let x = -span + (rnd() * 3 | 0) * fs * 1.2;
+    while (x < span){ const s = lines[i++ % lines.length]; ctx.fillText(s, x, y); x += ctx.measureText(s).width + fs * 2.5; }
+  }
+  ctx.restore();
+}
+
+function granulate(it, base){
+  ctx.save(); path(base); ctx.clip(); ctx.globalCompositeOperation = 'multiply';
+  const n = it.r * it.r / 30;
+  for (let i = 0; i < n; i++){
+    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * it.r * 1.3, s = rnd() * 2 + .5;
+    ctx.fillStyle = rgba(it.color, rnd() * .14, .8); ctx.fillRect(it.x + Math.cos(a) * d, it.y + Math.sin(a) * d, s, s);
+  }
+  ctx.restore();
+}
+
+function backruns(it){
+  ctx.globalCompositeOperation = 'source-over';
+  const n = 1 + (rnd() * 3 | 0);
+  for (let i = 0; i < n; i++){
+    const a = rnd() * Math.PI * 2, d = rnd() * it.r * .55, r = it.r * (.12 + rnd() * .2);
+    const base = deform(circle(it.x + Math.cos(a) * d, it.y + Math.sin(a) * d, r, 9), 3, .45);
+    for (let l = 0; l < 7; l++){ const p = deform(base.map(q => ({...q})), 2, .35); path(p); ctx.fillStyle = 'rgba(246,241,230,.035)'; ctx.fill(); }
+    ctx.globalCompositeOperation = 'multiply'; path(base); ctx.strokeStyle = rgba(it.color, .1, .7); ctx.lineWidth = 1.2; ctx.stroke(); ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.globalCompositeOperation = 'multiply';
+}
+
+function* bloom(it){
+  ctx.globalCompositeOperation = 'multiply';
+  const base = deform(circle(it.x, it.y, it.r, 11), 3, 0.42);
+  const L = 64;
+  for (let l = 0; l < L; l++){
+    const p = deform(base.map(q => ({...q})), 3, 0.4);
+    path(p); ctx.fillStyle = rgba(it.color, 0.019); ctx.fill();
+    ctx.strokeStyle = rgba(it.color, 0.022, .75); ctx.lineWidth = 1.4; ctx.stroke();
+    if (l === 30){ writeCode(it, base); ctx.globalCompositeOperation = 'multiply'; }
+    if (l % 9 === 0) yield;
+  }
+  granulate(it, base);
+  backruns(it);
+  drops(it);
+}
+
+function channel(a, b, w){
+  const mx = (a.x + b.x) / 2 + gauss() * 170, my = (a.y + b.y) / 2 + gauss() * 170;
+  const passes = 3 + Math.min(5, Math.log2(w + 1));
+  ctx.globalCompositeOperation = 'multiply';
+  for (let p = 0; p < passes; p++){
+    ctx.beginPath();
+    for (let i = 0; i <= 80; i++){
+      const t = i / 80, u = 1 - t;
+      const x = u * u * a.x + 2 * u * t * mx + t * t * b.x + gauss() * 1.6, y = u * u * a.y + 2 * u * t * my + t * t * b.y + gauss() * 1.6;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.strokeStyle = `rgba(70,96,130,${0.025 + rnd() * .03})`; ctx.lineWidth = 1 + rnd() * (2 + Math.log2(w + 1));
+    ctx.lineCap = 'round'; ctx.stroke();
+  }
+}
+
+function pencil(text, x, y, size, rot, a = .8){
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.translate(x, y); ctx.rotate(rot);
+  ctx.font = `500 ${size}px Caveat, "Comic Sans MS", cursive`; ctx.fillStyle = `rgba(60,56,50,${a})`; ctx.fillText(text, 0, 0); ctx.restore();
+}
+
+function labels(items){
+  const boxes = [];
+  for (const it of items){
+    const size = Math.max(30, Math.min(48, 22 + it.r / 12));
+    ctx.font = `500 ${size}px Caveat, cursive`;
+    const t1 = it.name, t2 = it.lines.toLocaleString('en-US') + ' lines · ' + it.pig;
+    const w = Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width * .62) + 10, h = size * 1.7;
+    let best = null, bs = Infinity;
+    for (let k = 0; k < 48; k++){
+      const a = (k % 16) / 16 * Math.PI * 2, d = it.r * 1.02 + 14 + (k >> 4) * 40;
+      let x = it.x + Math.cos(a) * d, y = it.y + Math.sin(a) * d;
+      if (Math.cos(a) < -.3) x -= w; else if (Math.abs(Math.cos(a)) <= .3) x -= w / 2;
+      if (Math.sin(a) < -.3) y -= h * .3; else y += size * .6;
+      const bx = {x, y: y - size, w, h};
+      let s = 0;
+      if (bx.x < 30 || bx.x + w > W - 30 || bx.y < 30 || bx.y + h > ZONE.y1 + 60) s += 1e6;
+      for (const o of items){ const cx = Math.max(bx.x, Math.min(o.x, bx.x + w)), cy = Math.max(bx.y, Math.min(o.y, bx.y + h)); const dd = Math.hypot(o.x - cx, o.y - cy); if (dd < o.r * (o === it ? .98 : 1.05)) s += (o.r * 1.05 - dd) * 8; }
+      for (const o of boxes) if (bx.x < o.x + o.w && bx.x + w > o.x && bx.y < o.y + o.h && bx.y + h > o.y) s += 5e4;
+      s += (k >> 4) * 160 + (k % 2 ? 5 : 0);
+      if (s < bs){ bs = s; best = bx; }
+    }
+    boxes.push(best);
+    const rot = (rnd() - .5) * .05;
+    pencil(t1, best.x, best.y + size, size, rot, .85);
+    pencil(t2, best.x + 2, best.y + size * 1.62, size * .62, rot, .6);
+  }
+}
+
+function* strip(){
+  const y0 = 1300, x0 = 120, step = (W - 240) / MONTHS.length, max = 127;
+  pencil('commits by month', x0, y0 - 14, 34, -.01, .7);
+  ctx.strokeStyle = 'rgba(70,64,56,.18)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x0, 1478); ctx.lineTo(W - 120, 1478); ctx.stroke();
+  for (let i = 0; i < MONTHS.length; i++){
+    const [m, n] = MONTHS[i], x = x0 + step * i + step * .12, w = step * .76;
+    if (n){
+      const h = 26 + (n / max) * 130, t = i / (MONTHS.length - 1);
+      const col = t < .5 ? '#c47f22' : t < .8 ? '#2a86bb' : '#2c3d6e';
+      const base = deform([{x, y: 1474 - h, v: .3}, {x: x + w, y: 1474 - h, v: .3}, {x: x + w, y: 1474, v: .15}, {x, y: 1474, v: .15}], 3, .2);
+      ctx.globalCompositeOperation = 'multiply';
+      for (let l = 0; l < 30; l++){ const p = deform(base.map(q => ({...q})), 3, .3); path(p); ctx.fillStyle = rgba(col, .026); ctx.fill(); ctx.strokeStyle = rgba(col, .02, .75); ctx.stroke(); }
+      pencil(String(n), x + 4, 1474 - h - 10, 28, 0, .7);
+    } else {
+      ctx.strokeStyle = 'rgba(70,64,56,.25)'; ctx.beginPath(); ctx.moveTo(x + w / 2, 1468); ctx.lineTo(x + w / 2, 1478); ctx.stroke();
+    }
+    pencil(m, x + 2, 1520, 28, 0, .65);
+    if (i % 3 === 2) yield;
+  }
+}
+
+function* paint(seed){
+  seedRng(seed);
+  paper(); yield;
+  const items = layout(), byName = Object.fromEntries(items.map(i => [i.name, i]));
+  for (const [a, b, w] of LINKS) channel(byName[a], byName[b], w);
+  yield;
+  for (const it of items){ statusEl.textContent = 'Laying down ' + it.name + ' in ' + it.pig + '…'; yield* bloom(it); }
+  labels(items);
+  yield* strip();
+  pencil('HAND Protocol · main · 2026-12-12 · seed ' + seed, W - 720, 62, 30, -.004, .55);
+}
+
+async function start(seed){
+  const mine = ++run; btn.disabled = true;
+  const g = paint(seed);
+  if (still){ for (const _ of g); }
+  else await new Promise(done => { const step = () => { if (mine !== run) return done(); const t = performance.now(); while (performance.now() - t < 14){ if (g.next().done) return done(); } requestAnimationFrame(step); }; step(); });
+  if (mine === run){ statusEl.textContent = 'Dry. Seed ' + seed + '.'; btn.disabled = false; }
+}
+
+btn.addEventListener('click', () => start((Math.random() * 1e6) | 0));
+const fontsReady = Promise.all(['500 40px Caveat', '400 16px "JetBrains Mono"'].map(f => document.fonts.load(f))).catch(() => {});
+Promise.race([fontsReady, new Promise(r => setTimeout(r, 2500))]).then(() => start(426558));
+}
+</script>
+</body>
+</html>
