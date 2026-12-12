@@ -4,32 +4,30 @@ A working list of what's next for the public website. Items added at the bottom;
 
 ## Now
 
-- [ ] **Today (2026-11-22): register Google Postmaster Tools** for `kohsi.net` and `arvamobility.com` (postmaster.google.com, verify each by a DNS TXT record: kohsi.net and arvamobility.com DNS are in Netlify, cryptokoh). It shows our sending reputation at Gmail before we send directly from our own mail server. Blocklists checked 2026-11-22: clean on Spamhaus, SpamCop, Barracuda, SORBS, PSBL, Mailspike; only UCEPROTECT L2/L3 (OVH's whole range, rarely used); reverse DNS is mail.kohsi.net. kohsi.net mail relays through Resend again since 2026-11-22 (it had been going out direct and unsigned). The plan is Resend now, our own server for person-to-person mail as it proves itself, SES later (`kohsi/deploy/mail/arvamobility-koh.md`).
-- [x] **Push the form abuse limits to `main`** (landed 26c87d484, 2026-10-24) (feedback, intake, `_email.js`, `_ratelimit.js`, the feedback widget at `?v=2`). Migration 057 is already applied. After the deploy, send one real note from a page with the widget and confirm it lands on `/pins`.
-- [ ] **Decide the auth email limit.** Supabase sends yuhm auth mail through Resend at up to 30 per hour, enough to use up Resend's 100-a-day quota on its own. Lowering it protects the quota but can slow real sign-ups.
-- [ ] **Act on the internal findings from the docs program** (`docs/closed/HANDOFF.md`, kept out of git on purpose).
-- [ ] **yuhm pickup runs:** screen tests, entry links, then koH's go to apply migration 050 and deploy.
-- [ ] **Set up the GoFundMe fundraiser.** Working doc at `docs/closed/funding/gofundme-setup.md` (kept out of git) covers mechanics, the pre-501(c)(3) non-deductibility disclosure, organizer identity (default: Russell Herod), and the setup checklist. Nothing is live yet; this is documentation of the process so setup can proceed deliberately.
-- [ ] **Create the Resend audience** (via `POST /audiences` or dashboard), copy the UUID, and `netlify env:set RESEND_AUDIENCE_ID <uuid>` in production scope. Single opt-in: contacts join immediately, no confirmation email. Resend still adds the unsubscribe link to every audience send.
-- [ ] **Rotate the Resend API key.** The key was sent through chat (twice) and is now in conversation logs + this session's bash command history. The current key works and is set in Netlify env vars (`RESEND_API_KEY`, production scope). After rotating at resend.com/api-keys, update the Netlify env var via `netlify env:set RESEND_API_KEY <new-key>` from this directory (already linked), then trigger a redeploy.
-- [ ] **Smoke-test the live subscribe flow** after redeploy: submit on `/foundation-campaign/#stay-close`, confirm the contact appears in the Resend audience with `unsubscribed: false`.
-- [ ] **Update GitHub `Website` field** on the repo About panel to the live URL once domain is final.
+- [ ] **Make Kohsi booking onboarding seamless** for everything built so far (koH, 2026-12-04): one easy rollout of a customer's booking and website, whether they embed Kohsi in their own custom site or use our template. Plan: `docs/plans/2026-12-04-customer-rollout.md` on Kohsi branch `docs/customer-rollout-plan` (slices R1-R7; first R1, R3, R2). Waits on koH's answers to its 9 open questions.
+- [ ] **Final impeccable audit pass against the live site**, now that the homepage has its Learn and get-in-touch calls to action (2026-12-12). Includes making the nav button the same on every page: the homepage says "Get in touch", the discovery, governance, sovereign-reciprocates and donate-crypto pages still say "Support". koH picks the wording.
 - [ ] **More discovery iteration.** Audit each doc for v0.1-sounding language; fold resolved questions into prose; mark genuinely-open ones with a consistent "Open question →" pattern so they read as deliberately-public unknowns rather than "we don't know what we're doing."
-- [ ] **Final impeccable audit pass against the live site.** Cohesion work (nav unification, footer, cross-links, qf-link visibility) + new `/donate-crypto/` page + `#stay-close` form verified at desktop, tablet, mobile.
+- [ ] **yuhm pickup runs:** screen tests, entry links, then koH's go to apply migration 050 (take a fresh number first) and deploy.
+
+## Waiting on koH (a decision, a dashboard or a key)
+
+- [ ] **Rotate the Resend API key.** The key was sent through chat (twice) and is in conversation logs. After rotating at resend.com/api-keys, update `RESEND_API_KEY` in Netlify (production scope) and redeploy. Nothing on record says this was done.
+- [ ] **Register Google Postmaster Tools** for `kohsi.net` and `arvamobility.com` (postmaster.google.com, verify each by a DNS TXT record; both zones are in Netlify). It shows our sending reputation at Gmail. Open since 2026-11-22.
+- [ ] **Decide the auth email limit.** Supabase sends yuhm auth mail through Resend at up to 30 per hour, enough to use up Resend's 100-a-day quota on its own. Lowering it protects the quota but can slow real sign-ups.
+- [ ] **Verify handprotocol.org in Google Search Console and submit `sitemap.xml`.** The sitemap was refreshed 2026-12-12 (real last-changed dates, `/donate-crypto/` added, the redirected Three Hands Healing path removed).
+- [ ] **Pick privacy-respecting analytics** (Plausible or Fathom, hosted or self-hosted), covered in `DEPLOY.md`. Nothing is installed on the main site today; Learn has its own anonymous visit counts.
+- [ ] **Act on the internal findings from the docs program** (`docs/closed/HANDOFF.md`, kept out of git on purpose).
+- [ ] **yuhm THE MISSION and gatherings:** koH's open decisions at the end of `plans/004` and `plans/005`.
+- [ ] **Kohsi: authenticator app (later, koH 2026-12-05)**: the sign-in hardening branch `feat/signin-hardening` (record 0204) is built and tested but waits: it signs everyone out once and makes platform-admin pages need koH's authenticator app (TOTP). When picked up: koH sets up the app under Sign-in steps first; the branch then needs a rebase and a fresh migration number before the deploy.
 
 ## Soon
 
+- [ ] **Kohsi: custom booking themes for owners** (koH, 2026-12-05, "later"): on the console Looks page, an owner sets 3 basic colours (background, accent, text) and picks one of the styles we already have (Kohsi glass, Soft steps night/day, Candlelight, Plain), with contrast checked so text stays readable. Builds on the named looks (records 0189, 0190) and Kohsi glass (record 0205, branch `feat/kohsi-glass-look`).
 - [ ] Pull a few of the strongest pieces of evidence from discovery INTO campaign sections inline. The research-pointer cross-links land readers in the right doc; consider also lifting 1–2 specific worked examples (Marcus the roofer, Anya the reiki practitioner, named peer orgs) directly into campaign so the proof shows up where funders actually read.
-- [ ] Tighten copy that says "operating for over a year" to reflect the actual August 2024 start (≈21 months as of May 2026). Hero badge, About section, Discovery hub lede, Backstory section, and the new `/donate-crypto/` page all carry this phrasing.
 - [ ] Consider scroll-spy `aria-current` on the campaign's anchor-link nav so screen-reader users get the same "you are here" signal that the discovery subnav pills already provide.
-- [ ] Submit `sitemap.xml` to Google Search Console after the canonical domain is live.
-- [ ] PrecisionFix: the owner connects Stripe on the Payments screen; turn on reply-by-email for customer questions once Resend receiving is set up on the shop's domain; delete the old interim Netlify site when koH says; lift the booking email polish into `clients/_template`.
-- [ ] Sync the engine's password sign-in (2026-10-23) to Three Hands Healing and Legacy Care: apply `gen-migration.mjs --passwords` on each live site first, then sync.
+- [ ] PrecisionFix: turn on reply-by-email for customer questions once Resend receiving is set up on the shop's domain; delete the old interim Netlify site when koH says; lift the booking email polish into `clients/_template`. (The owner's Stripe connection is done.)
+- [ ] Sync the engine's password sign-in (2026-10-23) to Three Hands Healing and Legacy Care: apply `gen-migration.mjs --passwords` on each live site first, then sync. Check first that it still applies to Three Hands Healing, whose booking moved to Kohsi on 2026-11-15.
 - [ ] SolarPunk driver portal (plan and seven open questions in `solarpunk/PLAN-driver-portal.md`).
-- [x] Kohsi (ex koordi) before a real tenant: database logins, production mode with its own send-only email key, heartbeat alert (done by 2026-11-04) (`kohsi/docs/ops/vps-deployment.md`).
-- [ ] yuhm THE MISSION and gatherings: koH's open decisions at the end of `plans/004` and `plans/005`.
-- [ ] Set up `hand@handprotocol.org` email forwarding (ImprovMX / ForwardEmail / registrar forwarding).
-- [ ] Install privacy-respecting analytics (Plausible Community Edition or Fathom), covered in `DEPLOY.md`.
 
 ## Later (held: not for this cycle)
 
@@ -37,6 +35,12 @@ A working list of what's next for the public website. Items added at the bottom;
 
 ## Done (recent)
 
+- **Homepage calls to action, confirmation emails, a free account for lessons** (2026-12-12, PR #49). The keep-in-touch and intake forms email the person a confirmation (one per mailbox per form per day); the homepage links to Learn and takes a note; lessons after the welcome ask for a free account. A live note was sent and its confirmation arrived.
+- **Mailing list plumbing finished**: the Resend audience and `RESEND_AUDIENCE_ID` are set and the live form works (checked 2026-12-12 with a note; a plain signup was not re-checked in the audience that day). `hand@handprotocol.org` is forwarded and read, with a daily mail-routes check.
+- **GoFundMe fundraiser is live** at gofundme.handprotocol.org (redirects to the campaign).
+- **Copy: "operating for over a year" now says since August 2024** on the homepage and discovery pages (2026-12-12).
+- **GitHub repo Website field** points at https://handprotocol.org (2026-12-12).
+- **Form abuse limits on `main`** (26c87d484, 2026-10-24); migration 057 applied.
 - **Form abuse limits built** (2026-10-23): durable counter (migration 057, applied), per-visitor and site-wide limits on feedback, daily caps on feedback emails and on all site email. Code waiting on its push (see Now).
 - **Legacy Care: babysitting and childcare live** (2026-10-23) at legacycare.llc.
 - **PrecisionFix**: moved to the owner's own Netlify, domain and auto-deploying public repo (2026-10-14); admin portal and Payments screen (2026-10-15, migration 054); shop-domain email, customer questions (migration 056) and editor passwords (migration 055) (2026-10-23).
