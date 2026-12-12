@@ -8,7 +8,7 @@ import { _resetReplyToCache, maskEmails, ownerReplyTo, sendEmail, sendEmailWithR
 import { handleSubmission } from '../netlify/functions/lib/forms.mjs';
 
 const P = config.envPrefix;
-const ENV_KEYS = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RESEND_API_KEY', 'EMAIL_FROM', 'EMAIL_REPLY_TO', 'EMAIL_DAILY_CAP', `${P}_BOOKING_NOTIFY`, `${P}_FORM_NOTIFY`, `${P}_OWNER_EMAILS`];
+const ENV_KEYS = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RESEND_API_KEY', 'EMAIL_FROM', 'EMAIL_REPLY_TO', 'EMAIL_DAILY_CAP', 'EMAIL_ACCOUNT_DAILY_CAP', `${P}_BOOKING_NOTIFY`, `${P}_FORM_NOTIFY`, `${P}_OWNER_EMAILS`];
 
 // A fake database + Resend. budget: true | false | 'error'; contact: the
 // published contact.email (or null for no content row).
@@ -20,9 +20,11 @@ function fake({ budget = true, contact = null, db = true } = {}) {
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
     if (u.includes('/rpc/rate_take')) {
-      takes.push(JSON.parse(init.body));
-      if (budget === 'error') return { ok: false, status: 503, text: async () => 'down' };
-      return { ok: true, status: 200, json: async () => budget };
+      const b = JSON.parse(init.body);
+      takes.push(b);
+      const v = budget && typeof budget === 'object' ? (b.p_bucket in budget ? budget[b.p_bucket] : true) : budget;
+      if (v === 'error') return { ok: false, status: 503, text: async () => 'down' };
+      return { ok: true, status: 200, json: async () => v };
     }
     if (u.includes(`/${TABLES.content}?`)) {
       reads.push(u);
@@ -79,8 +81,9 @@ test('form confirmation to a visitor replies to the owner; the owner notice repl
     assert.equal(f.sends[0].reply_to, 'agentkoh010@gmail.com');
     assert.deepEqual(f.sends[1].to, ['agentkoh010@gmail.com']);
     assert.equal(f.sends[1].reply_to, 'owner-public@handprotocol.org');
-    assert.equal(f.takes.length, 2);
+    assert.equal(f.takes.length, 4); // two mails × (site cap + account ceiling)
     assert.deepEqual(f.takes[0], { p_bucket: 'site-mail', p_key: config.slug, p_window_seconds: 86400, p_limit: 30 });
+    assert.deepEqual(f.takes[1], { p_bucket: 'email:hand-account', p_key: 'all', p_window_seconds: 86400, p_limit: 70 });
   } finally { f.restore(); }
 });
 
@@ -117,7 +120,21 @@ test('EMAIL_DAILY_CAP sets the limit; retries take one budget hit per mail, not 
     assert.equal(f.takes[0].p_limit, 7);
     const r = await sendEmailWithRetry({ to: ['owner@handprotocol.org'], subject: 's', text: 't' }, { kind: 'owner', sleep: async () => {} });
     assert.equal(r.ok, true);
-    assert.equal(f.takes.length, 2);
+    assert.equal(f.takes.length, 4); // (site cap + account ceiling) for the direct take, then once more for the mail
+  } finally { f.restore(); }
+});
+
+test('the shared account ceiling: full holds customer mail back; "off" skips it for a site on its own Resend account', async () => {
+  let f = fake({ budget: { 'email:hand-account': false } });
+  const realWarn = console.warn; console.warn = () => {};
+  try {
+    assert.deepEqual(await sendEmail({ to: ['agentkoh010@gmail.com'], subject: 's', text: 't' }), { ok: false, reason: 'email-account-cap' });
+  } finally { console.warn = realWarn; f.restore(); }
+  f = fake({ budget: { 'email:hand-account': false } });
+  try {
+    process.env.EMAIL_ACCOUNT_DAILY_CAP = 'off';
+    assert.equal((await sendEmail({ to: ['agentkoh010@gmail.com'], subject: 's', text: 't' })).ok, true);
+    assert.deepEqual(f.takes.map((t) => t.p_bucket), ['site-mail']);
   } finally { f.restore(); }
 });
 

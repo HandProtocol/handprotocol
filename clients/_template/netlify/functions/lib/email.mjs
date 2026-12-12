@@ -93,6 +93,11 @@ export async function ownerReplyTo() {
 //   kind 'customer' mail to a typed-in address (confirmations, booking mail):
 //                   counted; held back at the cap AND when the counter cannot
 //                   be read (fails closed).
+// Every counted mail also takes a slot of the shared HAND-account ceiling
+// (bucket email:hand-account, key all, EMAIL_ACCOUNT_DAILY_CAP, default 70,
+// "off" for a site that sends through its own Resend account): HAND's site,
+// its inbound forwarder and Command Center take from it too, so the rest of
+// the account's daily quota stays free for sign-in mail.
 // With no database configured at all (local dev, tests) there is no counter
 // and nothing is held back; every live site has one.
 const DEFAULT_DAILY_CAP = 30;
@@ -102,28 +107,42 @@ export function dailyCap() {
   return Number.isFinite(n) && n >= 0 ? n : DEFAULT_DAILY_CAP;
 }
 
+const DEFAULT_ACCOUNT_DAILY_CAP = 70;
+export function accountCap() {
+  const raw = String(process.env.EMAIL_ACCOUNT_DAILY_CAP || '').trim().toLowerCase();
+  if (raw === 'off') return null;
+  const n = Number.parseInt(raw, 10);
+  return Number.isFinite(n) && n >= 0 ? n : DEFAULT_ACCOUNT_DAILY_CAP;
+}
+
+// true / false, or throws when the counter cannot be read.
+async function rateTake(bucket, key, limit) {
+  const r = await sb('/rpc/rate_take', { method: 'POST', body: { p_bucket: bucket, p_key: key, p_window_seconds: DAY_SECONDS, p_limit: limit } });
+  return r === true;
+}
+
 // { ok:true } to send, or { ok:false, reason } to hold back. Never throws.
 export async function takeMailBudget(kind = 'customer') {
   if (kind === 'signin' || !dbConfigured()) return { ok: true };
-  let allowed;
-  try {
-    const r = await sb('/rpc/rate_take', {
-      method: 'POST',
-      body: { p_bucket: 'site-mail', p_key: config.slug, p_window_seconds: DAY_SECONDS, p_limit: dailyCap() },
-    });
-    allowed = r === true;
-  } catch (err) {
-    const msg = err && err.message ? err.message.slice(0, 160) : String(err);
-    if (kind === 'owner') {
-      console.warn(`[email] daily counter unreadable, owner notice sent anyway: ${msg}`);
-      return { ok: true };
+  const account = accountCap();
+  const steps = [['site-mail', config.slug, dailyCap(), 'email-daily-cap'], ...(account === null ? [] : [['email:hand-account', 'all', account, 'email-account-cap']])];
+  for (const [bucket, key, limit, reason] of steps) {
+    let allowed;
+    try {
+      allowed = await rateTake(bucket, key, limit);
+    } catch (err) {
+      const msg = err && err.message ? err.message.slice(0, 160) : String(err);
+      if (kind === 'owner') {
+        console.warn(`[email] ${bucket} counter unreadable, owner notice sent anyway: ${msg}`);
+        return { ok: true };
+      }
+      console.warn(`[email] ${bucket} counter unreadable, ${kind} mail held back: ${msg}`);
+      return { ok: false, reason: 'email-budget-unknown' };
     }
-    console.warn(`[email] daily counter unreadable, ${kind} mail held back: ${msg}`);
-    return { ok: false, reason: 'email-budget-unknown' };
-  }
-  if (!allowed) {
-    console.warn(`[email] daily cap ${dailyCap()} reached, ${kind} mail held back`);
-    return { ok: false, reason: 'email-daily-cap' };
+    if (!allowed) {
+      console.warn(`[email] ${bucket} cap ${limit} reached, ${kind} mail held back`);
+      return { ok: false, reason };
+    }
   }
   return { ok: true };
 }
