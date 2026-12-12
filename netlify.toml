@@ -536,6 +536,108 @@ status = 301
   to = "/learn/"
   status = 301
 
+# learn:retired BEGIN (written by learn/scripts/switch-to-rebuilt-course.mjs from learn/courses.json; do not edit by hand)
+[[redirects]]
+  from = "/learn/00-welcome"
+  to = "/learn/claude-code/start-here/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/00-welcome/"
+  to = "/learn/claude-code/start-here/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/01-what-is-claude-code"
+  to = "/learn/claude-code/start-here/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/01-what-is-claude-code/"
+  to = "/learn/claude-code/start-here/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/02-set-up"
+  to = "/learn/claude-code/setup/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/02-set-up/"
+  to = "/learn/claude-code/setup/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/03-first-conversation"
+  to = "/learn/claude-code/prompting/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/03-first-conversation/"
+  to = "/learn/claude-code/prompting/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/04-core-skills"
+  to = "/learn/claude-code/prompting/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/04-core-skills/"
+  to = "/learn/claude-code/prompting/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/05-plan-your-app"
+  to = "/learn/claude-code/build-the-app/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/05-plan-your-app/"
+  to = "/learn/claude-code/build-the-app/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/06-build-and-iterate"
+  to = "/learn/claude-code/build-the-app/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/06-build-and-iterate/"
+  to = "/learn/claude-code/build-the-app/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/07-put-it-online"
+  to = "/learn/claude-code/build-the-app/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/07-put-it-online/"
+  to = "/learn/claude-code/build-the-app/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/08-level-up"
+  to = "/learn/claude-code/loop-engineering/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/08-level-up/"
+  to = "/learn/claude-code/loop-engineering/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/claude-code"
+  to = "/learn/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/claude-code/"
+  to = "/learn/"
+  status = 301
+# learn:retired END
+
 # 404 fallback → branded compass page with radial sitemap (3D hand pointing to sections).
 # Serves /404.html with HTTP 404. The previous rule pointed at /foundation-campaign/, which
 # broke relative CSS/JS paths because the browser kept the original (missing) URL as base.

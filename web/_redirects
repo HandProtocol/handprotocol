@@ -117,5 +117,29 @@ http://fund.handprotocol.org/   /fund/index.html  200!
 /project/subculture-audio /project/subculture-audio/           301
 /subculture-audio       /project/subculture-audio/             301
 
+# learn:retired BEGIN (written by learn/scripts/switch-to-rebuilt-course.mjs from learn/courses.json; do not edit by hand)
+/learn/00-welcome       /learn/claude-code/start-here/         301
+/learn/00-welcome/      /learn/claude-code/start-here/         301
+/learn/01-what-is-claude-code /learn/claude-code/start-here/         301
+/learn/01-what-is-claude-code/ /learn/claude-code/start-here/         301
+/learn/02-set-up        /learn/claude-code/setup/              301
+/learn/02-set-up/       /learn/claude-code/setup/              301
+/learn/03-first-conversation /learn/claude-code/prompting/          301
+/learn/03-first-conversation/ /learn/claude-code/prompting/          301
+/learn/04-core-skills   /learn/claude-code/prompting/          301
+/learn/04-core-skills/  /learn/claude-code/prompting/          301
+/learn/05-plan-your-app /learn/claude-code/build-the-app/      301
+/learn/05-plan-your-app/ /learn/claude-code/build-the-app/      301
+/learn/06-build-and-iterate /learn/claude-code/build-the-app/      301
+/learn/06-build-and-iterate/ /learn/claude-code/build-the-app/      301
+/learn/07-put-it-online /learn/claude-code/build-the-app/      301
+/learn/07-put-it-online/ /learn/claude-code/build-the-app/      301
+/learn/08-level-up      /learn/claude-code/loop-engineering/   301
+/learn/08-level-up/     /learn/claude-code/loop-engineering/   301
+/learn/claude-code      /learn/                                301
+/learn/claude-code/     /learn/                                301
+
+# learn:retired END
+
 # 404 fallback — branded compass page with radial sitemap (keep last; matches anything else)
 /*                      /404.html                              404

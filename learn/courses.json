@@ -4,10 +4,12 @@
     "coach",
     "media",
     "join",
-    "numbers", "terms", "about"
+    "numbers",
+    "terms",
+    "about"
   ],
-  "defaultCourse": "claude-code-101",
-  "legacyDefaultCourse": "claude-code-101",
+  "defaultCourse": "claude-code",
+  "legacyDefaultCourse": "claude-code",
   "media": {
     "base": "https://vconmgerblqbworcqkvr.supabase.co/storage/v1/object/public/learn-media/"
   },
@@ -16,7 +18,7 @@
       "key": "claude-code-101",
       "slug": "claude-code-101",
       "legacyFlatUrls": true,
-      "status": "live",
+      "status": "retired",
       "doors": null,
       "baseline": false,
       "title": "Build your first app with Claude Code",
@@ -273,7 +275,7 @@
     {
       "key": "claude-code",
       "slug": "claude-code",
-      "status": "draft",
+      "status": "live",
       "doors": null,
       "baseline": true,
       "title": "Build your first app with Claude Code",
