@@ -63,6 +63,15 @@ test('ownerReplyTo: EMAIL_REPLY_TO, then config, then the published contact emai
   try { assert.equal(await ownerReplyTo(), (config.booking && config.booking.notify && config.booking.notify[0]) || ''); } finally { f.restore(); }
 });
 
+test('a form with no contact email set replies to that form\'s own recipients', async () => {
+  const f = fake({ contact: null });
+  const FORM = { label: 'Contact', notify: ['form-owner@handprotocol.org'], replyField: 'email', confirm: { subject: 'Thanks', body: 'Got it.' } };
+  try {
+    await handleSubmission({ formName: 'contact', data: { name: 'Ana', email: 'agentkoh010@gmail.com' }, form: FORM });
+    assert.equal(f.sends[1].reply_to, 'form-owner@handprotocol.org');
+  } finally { f.restore(); }
+});
+
 test('the published contact email is read once and cached', async () => {
   const f = fake({ contact: 'owner-public@handprotocol.org' });
   try {

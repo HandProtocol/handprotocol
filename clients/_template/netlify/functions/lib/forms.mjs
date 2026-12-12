@@ -143,7 +143,7 @@ export async function handleSubmission({ formName, data, form = formConfig(formN
     const { subject } = confirmationText(form, data);
     // Reply-To the owner: a visitor who answers the confirmation must reach
     // the business, not the shared sender's inbox.
-    const replyTo = await ownerReplyTo();
+    const replyTo = await ownerReplyTo({ also: to });
     const r = await resend({ to: [visitor], subject, html: confirmationHtml(form, data), text: confirmationText(form, data).body, ...(replyTo ? { reply_to: replyTo } : {}) }, { kind: 'customer' }).catch(() => ({ ok: false }));
     out.confirmed = Boolean(r.ok);
     if (!r.ok && r.reason) out.confirmReason = r.reason;

@@ -42,7 +42,8 @@ export function defaultReplyTo() {
 //   2. config.email.replyTo (site.config.mjs)
 //   3. the published contact email (content doc: contact.email, the address
 //      the owner already shows on the site)
-//   4. the owner's notice list (<PREFIX>_BOOKING_NOTIFY → _FORM_NOTIFY →
+//   4. for a form, that form's own recipients (forms.<name>.notify)
+//   5. the owner's notice list (<PREFIX>_BOOKING_NOTIFY → _FORM_NOTIFY →
 //      booking.notify → _OWNER_EMAILS)
 // '' when none is set: the mail goes without a Reply-To, as before.
 const CONTACT_TTL_MS = 5 * 60 * 1000;
@@ -72,10 +73,13 @@ function noticeListFirst() {
   return '';
 }
 
-export async function ownerReplyTo() {
+// `also`: addresses to try after the contact email, before the site-wide
+// notice list (forms pass that form's own notify list).
+export async function ownerReplyTo({ also = [] } = {}) {
   return plainEmail(process.env.EMAIL_REPLY_TO)
     || plainEmail(config.email && config.email.replyTo)
     || (await publishedContactEmail())
+    || (Array.isArray(also) ? also : []).map(plainEmail).find(Boolean)
     || noticeListFirst();
 }
 
