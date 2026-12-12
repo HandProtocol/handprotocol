@@ -1,11 +1,75 @@
 # Mystic Hearts site: handoff
 
-*Updated 2026-11-30. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
+*Updated 2026-12-09. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
 
 **State in one line:** the site is live at https://mysticheartshealing.com. Booking is at
 https://book.mysticheartshealing.com/ and the collective's admin at
 https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
 board is built in Kohsi but not landed.
+
+## 2026-12-09: a Content-Security-Policy header; publishes now name their commit (LIVE)
+
+Kohsi HQ warned that the site had no Content-Security-Policy and that live was a deploy with no commit.
+- **Republished from a clean main** with `publish-mhh.sh` (deploy `6b19a26f1baa990f7f0e6eca`, `main@7a60e08d3`).
+  Before it went out, every built page was compared with live: same visible text, same asset names; only the
+  sitemap's dates differed.
+- **The header** is in `public/_headers`, commit `39e802a74`, deploy `6b19a339628fa7f5b1ed124f`. It allows the
+  site itself, `book.mysticheartshealing.com` (widget.js and its API), `handprotocol.org` (the Say hello
+  function) and `link.waterwealthtribe.com` (the waiver form's script and frame). Checked in a browser on a
+  draft and then on live: every page, the booking sheet through its day step, the calendar, the contact form
+  and the waiver embed, with no blocked request.
+- **Trap:** a new outside address (a script, a frame, an API the browser calls, a font or stylesheet from
+  elsewhere) is blocked until it is added to that header. Change `.env.production` and `_headers` together,
+  and watch the browser console for "Content Security Policy" after a publish. Images from any https address
+  are allowed. **Not tested:** sending a form for real (the contact form, feedback, a booking request).
+
+## 2026-12-04: the sheet at phone width (LIVE)
+
+koH found three faults at about 500px. All in `components/almanac/almanac.css`, phone only except the
+scroll padding; commit `e050054c5`, Netlify deploy `6b12d0727ac84226f35dbfa6`.
+- **Close over the "Come out to the land" way:** the window the words scroll in started at the leaf's top,
+  so scrolled words slid under Close. Below 960px it now starts 56px down, under Close.
+- **"Pick a time" cut off:** the booking widget scrolls its step to the window's very top (under the fade).
+  `.al-scroll` and `.al-page` carry `scroll-padding-top: 48px`.
+- **A stray "x" by "IV. Gatherings":** the calendar leaf's folio (page x), alone on the one-page phone view.
+  Folios no longer show below 960px; the open book on a wide screen keeps them.
+
+## 2026-12-03: holes check; live work committed; privacy line held back (LIVE)
+
+- **Committed:** the edits that were live but uncommitted since 2026-11-30 (the h1, the quiet open day,
+  the Fairy Ball after-the-night state, /privacy Open Graph, `public/_redirects`) are now on `main`, and
+  `fix/mh-single-h1`, `fix/mh-calendar-quiet-day` are merged. A publish from `main` now matches the live site.
+- **/privacy** no longer says reflections and sign-ups are copied to a spreadsheet: the Google Sheet
+  mirror is not connected yet. The sentence is kept as a comment in `components/feedback-copy.ts`; put it
+  back when `kohsi sheet connect` has run. Published 2026-12-03 (deploy `6b11be60cc450e31e3e60548`).
+- **handprotocol.org/threehandshealing/styles/** looped (a 301 to itself) since the THH rename. The rename's
+  redirects (`netlify.toml`, `web/_redirects`: old paths to 3handshealing.com, the gallery to
+  `/3handshealing/styles/`) are committed with this.
+- **Already done, the notes below were stale:** the first publishable keys (`koordi_pk_*`) were all
+  revoked 2026-11-06; the test visit request `bkg_01M82G9HYHZDMV5RX0VNFX1EP0` expired on its own.
+- **Contact flow confirmed (koH):** booking and letter replies go to Maria; no hello@ inbox needed.
+- **Still open, needs people:** no upcoming gatherings are listed in Kohsi (the calendar is empty); the
+  Fairy Ball letter (61) waits on koH's word; Workspace DKIM is off (no `google._domainkey` TXT; Admin
+  console, Gmail, Authenticate email, then add the TXT to the Netlify zone); the Google Sheet mirror.
+
+## 2026-12-02: one h1 in the hero; an open day answers quietly (LIVE)
+
+Published 2026-12-02 (Netlify deploy `6b103d06e0af548c65351209`), from a clean copy of this checkout's
+state: local `main` (`eba8d3016`, the optional visit date, live for the first time) plus the uncommitted
+edits already live since 2026-11-30, plus two fixes:
+
+- **The hero `<h1>` holds the headline once.** The glint copy sat inside the heading, so search engines read
+  the words twice on all five pages. Now a `motion.div.headline` wraps the real `<h1 className="headline-text">`
+  and the glint beside it; looks the same. Branch `fix/mh-single-h1` (`19ebc8253`), pushed.
+- **An open day on the calendar no longer raises a card over the month** (koH: too eager, it took away the
+  feeling of checking the calendar). A day with no gathering adds one line under the month (date, open, hours,
+  a link to come out to the land); a day that holds a gathering still rises as the card. Site-side styles in
+  `DAY_OVERLAY_CSS`, `components/kohsi-calendar.tsx`. Branch `fix/mh-calendar-quiet-day` (`844f068d7`), pushed.
+
+Both fixes are also in this working tree, uncommitted like the rest, so a publish from here keeps them.
+Neither branch is merged to `main` yet: merge them when the uncommitted edits here are committed.
+koH decided the landing page stays as it is; the scroll world and the three hero concepts in `design/`
+are kept as ideas only (`design/index.html`).
 
 ## 2026-11-30: feedback page, newsletter, letters and the Fairy Ball thank-you (RESUME HERE)
 
@@ -150,7 +214,7 @@ live as of 2026-11-28.
 **Left alone on purpose:**
 - **Untracked:** `Mystic Hearts Voice Review.pdf`, the Fairy Ball outreach `.docx`, and
   `mystichearts-siteplan.png`. The site plan stays out because it could show where the land is.
-- **Still broken:** `/threehandshealing/styles/*` links 404. Waits on koH.
+- **Fixed 2026-12-03:** `/threehandshealing/styles/*` now forwards to `/3handshealing/styles/`.
 
 ## 2026-11-26: the collective's offerings board, built with switches (still open)
 
@@ -368,7 +432,8 @@ Facts to start from:
   is the sender). If koordi refuses or is unreachable the form falls back to HAND's feedback
   function as before.
 - The page's contact email is mysticheartshealing@gmail.com (it was koH's personal address).
-- `public/_headers` sets nosniff, SAMEORIGIN framing and a strict referrer policy on every path.
+- `public/_headers` sets nosniff, SAMEORIGIN framing, a strict referrer policy and (since 2026-12-09) a
+  Content-Security-Policy on every path.
 - Published 2026-11-04. koordi side: `80088a2` and `40fe0ae` on koordi main, deployed; HQ 53 pass.
 - **Not sent on purpose:** no real note or visit request was sent, so the collective's inbox got
   nothing from the checks. Send one of each yourself to see the mail arrive.
@@ -382,7 +447,11 @@ Facts to start from:
   not deploy from git.
 - **DNS** is Netlify DNS: zone `6ae7a47204d00ea8f7726dbe`, nameservers `dns1-4.p05.nsone.net`,
   switched at Namecheap by koH. Let's Encrypt covers the apex and `*.mysticheartshealing.com`.
-- **Publish:** `./scripts/publish-mhh.sh "what changed"`. It builds at the root path with
+- **Publish:** `./scripts/publish-mhh.sh "what changed"`, from a clean checkout of main only.
+  It first runs the repo's `scripts/publish-guard.sh`, which refuses on uncommitted changes in
+  `mystichearts/`, on any branch but `main` (so a parked feature worktree can never go live),
+  or when HEAD is not `origin/main` after a fetch. `PUBLISH_ANYWAY=1` overrides it for an
+  emergency (loud warning); merge the published state to main right after. Then it builds at the root path with
   `.env.production` and the site address https://mysticheartshealing.com. It refuses an export
   that points at a local koordi, copies `out/` outside the repo and runs
   `netlify deploy --prod --no-build --site <id>` from there.

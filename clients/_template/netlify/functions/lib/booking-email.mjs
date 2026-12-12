@@ -5,7 +5,7 @@
 // customer, the owner, and the site).
 
 import { BOOKING, config, siteEnv, siteName } from './config.mjs';
-import { emailShell, sendEmail, sendEmailWithRetry } from './email.mjs';
+import { emailShell, ownerReplyTo, sendEmail, sendEmailWithRetry } from './email.mjs';
 import { escapeHtml as e } from './html.mjs';
 import { fmtWhen, icsCalendar, icsEvent } from './booking.mjs';
 
@@ -348,7 +348,7 @@ export async function sendBookingEmail(kind, ctx) {
     const mail = kind === 'owner_new' ? ownerNewRequestEmail(ctx) : ownerCancelledEmail(ctx);
     // Reply-To only for an address that passes the strict check: a provider
     // that refuses a bad Reply-To would refuse the owner's notice with it.
-    const r = await sendEmailWithRetry({ to, ...mail, ...(customerOk(b) ? { reply_to: b.email } : {}) }, ctx.retry || {});
+    const r = await sendEmailWithRetry({ to, ...mail, ...(customerOk(b) ? { reply_to: b.email } : {}) }, { ...(ctx.retry || {}), kind: 'owner' });
     if (!r.ok) console.error(`[${config.slug} booking] owner ${kind} NOT sent after ${r.tries} tries: ${r.reason}`);
     return r;
   }
@@ -364,5 +364,11 @@ export async function sendBookingEmail(kind, ctx) {
     : null;
   if (!mail) return { ok: false, reason: 'unknown-kind' };
   const { attachments, ...rest } = mail;
-  return sendEmail({ to: [b.email.toLowerCase()], ...rest, ...(attachments && attachments.length ? { attachments } : {}) });
+  // Reply-To the owner (see ownerReplyTo): a customer's reply reaches the
+  // business, not the shared sender's inbox.
+  const replyTo = rest.reply_to || (await ownerReplyTo());
+  // Only "received" answers a public request; everything else follows the
+  // owner's action or the customer's own manage link and is never held back
+  // by the daily caps (kind 'booking', see takeMailBudget in email.mjs).
+  return sendEmail({ to: [b.email.toLowerCase()], ...rest, ...(replyTo ? { reply_to: replyTo } : {}), ...(attachments && attachments.length ? { attachments } : {}) }, { kind: kind === 'received' ? 'customer' : 'booking' });
 }

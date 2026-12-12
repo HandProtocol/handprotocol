@@ -13,6 +13,7 @@
   but this route does not require it.
 */
 import { NextResponse, type NextRequest } from "next/server";
+import { guardApi } from "@/lib/supabase/api-guard";
 import { getAIRouter } from "@/lib/ai-router";
 import { autoFixEmDashes } from "@/lib/ai-router/voice";
 import { logAssistantRun } from "@/lib/assistant/log";
@@ -46,6 +47,8 @@ function cleanScript(s: PitchScript): PitchScript {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await guardApi("develop.manage");
+  if (denied) return denied;
   let body: { slug?: string };
   try {
     body = (await request.json()) as { slug?: string };

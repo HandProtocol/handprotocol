@@ -1,0 +1,71 @@
+/* The picture layer: z-index 0 inside .flow. Opacities are set by the engine. */
+
+.flow .flow-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: #050908;
+  pointer-events: none;
+  user-select: none;
+  contain: strict;
+}
+
+.flow .flow-stage__poster,
+.flow .flow-stage__video,
+.flow .flow-stage__film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.flow .flow-stage__poster,
+.flow .flow-stage__video {
+  display: block;
+  object-fit: cover;
+  object-position: 50% 50%;
+  opacity: 0;
+  border: 0;
+  /* the crop glides to each state's focal point instead of snapping */
+  transition: object-position 1600ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Posters cross-dissolve with CSS; keep 700ms in step with POSTER_FADE_MS in engine.ts. */
+.flow .flow-stage__poster {
+  transition:
+    opacity 700ms ease,
+    object-position 1600ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.flow .flow-stage__poster:not([src]) {
+  visibility: hidden;
+}
+
+/* The film's presence over the posters: fades in once ready, out if it fails. */
+.flow .flow-stage__film {
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 600ms ease;
+  isolation: isolate;
+}
+
+/* Video opacity is driven per frame by the engine: no transition here. */
+.flow .flow-stage__video {
+  will-change: opacity;
+  backface-visibility: hidden;
+}
+
+.flow .flow-stage__video::-webkit-media-controls {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow .flow-stage__poster,
+  .flow .flow-stage__video {
+    transition-duration: 900ms, 1ms;
+  }
+  .flow .flow-stage__video {
+    transition: none;
+  }
+}

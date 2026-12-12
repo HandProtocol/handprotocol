@@ -1,0 +1,29 @@
+{
+  "start-here": [
+    { "key": "picked-a-business", "title": "Picked a real business", "how": "You chose one real local business to follow through the course and wrote its name, town, what it sells and its best customer in a note." }
+  ],
+  "customer-path": [
+    { "key": "walked-the-path", "title": "Walked the customer path", "how": "You wrote what the business does at each of the six steps and marked the weakest one." }
+  ],
+  "who-and-why": [
+    { "key": "wrote-the-why-sentence", "title": "Wrote the why-you sentence", "how": "You wrote the best customer, the offer and a true one-sentence reason to choose the business, and said it out loud to one other person." }
+  ],
+  "home-base": [
+    { "key": "checked-home-base", "title": "Checked the home base like a customer", "how": "You searched the business on a phone, checked its Google profile and website against the truth, and noted one thing to fix on each." }
+  ],
+  "getting-found": [
+    { "key": "searched-without-the-name", "title": "Searched without the name", "how": "You searched for what the business does plus its town, noted whether it showed up and where, and wrote one thing a competitor shows that it does not." }
+  ],
+  "showing-up": [
+    { "key": "planned-a-week", "title": "Planned a posting week", "how": "You chose one place to show up, wrote three post ideas with a next step, and put a weekly posting time in your calendar." }
+  ],
+  "staying-in-touch": [
+    { "key": "wrote-the-ask", "title": "Wrote the ask", "how": "You wrote a permission sentence that lets a customer say no, and a review request with a place for the real review link." }
+  ],
+  "paying-for-attention": [
+    { "key": "wrote-a-test-plan", "title": "Wrote an ad test plan", "how": "You wrote one goal, a spending limit, a stop date and a stop rule for a small ad test." }
+  ],
+  "what-works": [
+    { "key": "wrote-the-one-page-plan", "title": "Wrote the one-page plan", "how": "You wrote a one-page marketing plan for the business, marked two actions for this week, and set a monthly day to check your numbers." }
+  ]
+}

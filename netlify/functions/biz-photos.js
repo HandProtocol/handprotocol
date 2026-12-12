@@ -107,3 +107,8 @@ async function fetchPlacePhotos(placeId, key, limit) {
     };
   });
 }
+
+// Unauthenticated proxy that spends the Google Maps key: cap it per IP.
+export const config = {
+  rateLimit: { windowLimit: 30, windowSize: 60, aggregateBy: ["ip", "domain"] },
+};

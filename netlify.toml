@@ -27,17 +27,37 @@
   function = "kitties-subdomain-auth"
   path = "/"
 
+# Bare path too: "/grants/*" does not match "/grants" itself.
+[[edge_functions]]
+  function = "grants-auth"
+  path = "/grants"
+
 [[edge_functions]]
   function = "grants-auth"
   path = "/grants/*"
+
+# Bare path too: "/fiscal/decision/*" does not match "/fiscal/decision" itself.
+[[edge_functions]]
+  function = "fiscal-auth"
+  path = "/fiscal/decision"
 
 [[edge_functions]]
   function = "fiscal-auth"
   path = "/fiscal/decision/*"
 
+# Bare path too: "/mystichearts/airstreamstudio/*" does not match "/mystichearts/airstreamstudio" itself.
+[[edge_functions]]
+  function = "airstreamstudio-auth"
+  path = "/mystichearts/airstreamstudio"
+
 [[edge_functions]]
   function = "airstreamstudio-auth"
   path = "/mystichearts/airstreamstudio/*"
+
+# Bare path too: "/mystichearts/brief/*" does not match "/mystichearts/brief" itself.
+[[edge_functions]]
+  function = "mystichearts-brief-auth"
+  path = "/mystichearts/brief"
 
 [[edge_functions]]
   function = "mystichearts-brief-auth"
@@ -76,14 +96,40 @@
 # rules below (which would otherwise capture requests to this subdomain).
 [[redirects]]
   from = "https://gofundme.handprotocol.org/*"
-  to = "https://www.gofundme.com/f/help-hand-protocol-grow"
+  to = "https://www.gofundme.com/f/handprotocol"
   status = 301
   force = true
 
 [[redirects]]
   from = "http://gofundme.handprotocol.org/*"
-  to = "https://www.gofundme.com/f/help-hand-protocol-grow"
+  to = "https://www.gofundme.com/f/handprotocol"
   status = 301
+  force = true
+
+# Vanity subdomain: discord.handprotocol.org → the HAND Discord invite (host-scoped, stays near the top).
+[[redirects]]
+  from = "https://discord.handprotocol.org/*"
+  to = "https://discord.gg/Qfb9cpAaR8"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://discord.handprotocol.org/*"
+  to = "https://discord.gg/Qfb9cpAaR8"
+  status = 301
+  force = true
+
+# Serve the "Fund HAND Protocol" link page at the root of its vanity subdomain.
+[[redirects]]
+  from = "https://fund.handprotocol.org/"
+  to = "/fund/index.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "http://fund.handprotocol.org/"
+  to = "/fund/index.html"
+  status = 200
   force = true
 
 # Serve Kitty Express at the root of its vanity subdomain.
@@ -118,13 +164,56 @@ to = "/legacy/"
 status = 301
 
 [[redirects]]
+  from = "/fund"
+  to = "/fund/"
+  status = 301
+
+# Three Hands Healing lives on 3handshealing.com (old path renamed 2026-11-15; gallery stays at /3handshealing/styles/)
+[[redirects]]
 from = "/threehandshealing"
-to = "/threehandshealing/"
+to = "https://3handshealing.com/"
 status = 301
+force = true
 
 [[redirects]]
-from = "/threehandshealing/styles"
-to = "/threehandshealing/styles/"
+from = "/threehandshealing/"
+to = "https://3handshealing.com/"
+status = 301
+force = true
+
+[[redirects]]
+from = "/threehandshealing/index.html"
+to = "https://3handshealing.com/"
+status = 301
+force = true
+
+[[redirects]]
+from = "/threehandshealing/*"
+to = "/3handshealing/:splat"
+status = 301
+force = true
+
+[[redirects]]
+from = "/3handshealing"
+to = "https://3handshealing.com/"
+status = 301
+force = true
+
+[[redirects]]
+from = "/3handshealing/"
+to = "https://3handshealing.com/"
+status = 301
+force = true
+
+[[redirects]]
+from = "/3handshealing/index.html"
+to = "https://3handshealing.com/"
+status = 301
+force = true
+
+[[redirects]]
+from = "/3handshealing/styles"
+to = "/3handshealing/styles/"
 status = 301
 
 # KC Collective (Kimberly): client site + design directions (web/kc-collective/)
@@ -447,6 +536,108 @@ status = 301
   to = "/learn/"
   status = 301
 
+# learn:retired BEGIN (written by learn/scripts/switch-to-rebuilt-course.mjs from learn/courses.json; do not edit by hand)
+[[redirects]]
+  from = "/learn/00-welcome"
+  to = "/learn/claude-code/start-here/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/00-welcome/"
+  to = "/learn/claude-code/start-here/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/01-what-is-claude-code"
+  to = "/learn/claude-code/start-here/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/01-what-is-claude-code/"
+  to = "/learn/claude-code/start-here/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/02-set-up"
+  to = "/learn/claude-code/setup/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/02-set-up/"
+  to = "/learn/claude-code/setup/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/03-first-conversation"
+  to = "/learn/claude-code/prompting/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/03-first-conversation/"
+  to = "/learn/claude-code/prompting/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/04-core-skills"
+  to = "/learn/claude-code/prompting/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/04-core-skills/"
+  to = "/learn/claude-code/prompting/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/05-plan-your-app"
+  to = "/learn/claude-code/build-the-app/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/05-plan-your-app/"
+  to = "/learn/claude-code/build-the-app/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/06-build-and-iterate"
+  to = "/learn/claude-code/build-the-app/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/06-build-and-iterate/"
+  to = "/learn/claude-code/build-the-app/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/07-put-it-online"
+  to = "/learn/claude-code/build-the-app/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/07-put-it-online/"
+  to = "/learn/claude-code/build-the-app/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/08-level-up"
+  to = "/learn/claude-code/loop-engineering/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/08-level-up/"
+  to = "/learn/claude-code/loop-engineering/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/claude-code"
+  to = "/learn/"
+  status = 301
+
+[[redirects]]
+  from = "/learn/claude-code/"
+  to = "/learn/"
+  status = 301
+# learn:retired END
+
 # 404 fallback → branded compass page with radial sitemap (3D hand pointing to sections).
 # Serves /404.html with HTTP 404. The previous rule pointed at /foundation-campaign/, which
 # broke relative CSS/JS paths because the browser kept the original (missing) URL as base.
@@ -469,7 +660,7 @@ status = 301
 
 # Three Hands Healing design-style portfolio — client preview, keep out of search.
 [[headers]]
-  for = "/threehandshealing/styles/*"
+  for = "/3handshealing/styles/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
 
@@ -522,6 +713,21 @@ status = 301
   [headers.values]
     Content-Security-Policy = "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com; worker-src blob:;"
 
+# HAND Learn: an override replaces the global CSP, so this restates it and
+# tightens it. Module videos (and their posters) come from the public
+# learn-media bucket (Supabase storage); captions stay same-origin. Learn
+# serves its own fonts from /learn/fonts/, so styles and fonts are
+# same-origin only. Scripts: our own files plus the pages' two inline head
+# scripts by their hashes (learn/lib/csp.mjs; the build fails when a
+# template's script changes and its hash here is stale). No plugins, no
+# <base>, no framing by other sites, forms post only here. The other headers
+# come from the "/*" block.
+# learn/tests/csp.test.mjs keeps the two in step.
+[[headers]]
+  for = "/learn/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; img-src 'self' https://vconmgerblqbworcqkvr.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'sha256-MqTkUHJXJdeSMAwU4tXh+cLtOQvG3oUVkV8El1Iqcl8=' 'sha256-zix4Yto/38Cb4/FQKFViDT9AwuzCYzF4RVY9BgP9AN4='; connect-src 'self'; media-src 'self' https://vconmgerblqbworcqkvr.supabase.co; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self';"
+
 # Cache static assets aggressively, HTML lightly
 [[headers]]
   for = "/assets/*"
@@ -548,7 +754,7 @@ status = 301
 # holding the day-long *.js/*.css cache above (seen 2026-09-04: fresh HTML said
 # twenty-seven styles, cached gallery.js still rendered seventeen).
 [[headers]]
-  for = "/threehandshealing/styles/*"
+  for = "/3handshealing/styles/*"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
 

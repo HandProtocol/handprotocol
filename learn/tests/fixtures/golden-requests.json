@@ -1,0 +1,85 @@
+{
+  "about": "Request bodies exactly as web/learn/learn.js sent them before the Phase 0 change (branch feat/learn-engine, base 31d2e485f). Key order follows api(): Object.assign({ action }, data), then token appended for signed-in actions. <TOKEN>, <EMAIL>, <PASSCODE> and <COACH_PASSWORD> are filled in by the replay test. Later phases replay these against the new handler to prove a tab left open on the old client still works.",
+  "requests": [
+    {
+      "name": "signup form",
+      "source": "learn.js initAuthCard signupForm submit",
+      "body": { "action": "signup", "name": "Golden Learner", "email": "<EMAIL>", "passcode": "<PASSCODE>", "mode": "guided", "website": "" }
+    },
+    {
+      "name": "login form",
+      "source": "learn.js initAuthCard loginForm submit",
+      "body": { "action": "login", "email": "<EMAIL>", "passcode": "<PASSCODE>" }
+    },
+    {
+      "name": "me on boot",
+      "source": "learn.js boot (lesson + home), initReview",
+      "body": { "action": "me", "token": "<TOKEN>" }
+    },
+    {
+      "name": "view on lesson boot",
+      "source": "learn.js boot lesson page",
+      "body": { "action": "view", "lesson": "03-first-conversation", "token": "<TOKEN>" }
+    },
+    {
+      "name": "checkpoint passed with quiz and checklist",
+      "source": "learn.js initCheckpoint -> saveLessonComplete",
+      "body": { "action": "progress", "lesson": "03-first-conversation", "status": "complete", "checkpoint": { "quiz": { "q1": "c" }, "tasks_done": 4 }, "token": "<TOKEN>" }
+    },
+    {
+      "name": "checkpoint passed, quiz only",
+      "source": "learn.js initCheckpoint -> saveLessonComplete",
+      "body": { "action": "progress", "lesson": "01-what-is-claude-code", "status": "complete", "checkpoint": { "quiz": { "q1": "b", "q2": "c", "q3": "b" }, "tasks_done": 0 }, "token": "<TOKEN>" }
+    },
+    {
+      "name": "checkpoint passed, checklist only",
+      "source": "learn.js initCheckpoint -> saveLessonComplete",
+      "body": { "action": "progress", "lesson": "00-welcome", "status": "complete", "checkpoint": { "quiz": {}, "tasks_done": 4 }, "token": "<TOKEN>" }
+    },
+    {
+      "name": "mark complete button",
+      "source": "learn.js boot data-mark-complete -> saveLessonComplete",
+      "body": { "action": "progress", "lesson": "02-set-up", "status": "complete", "checkpoint": { "manual": true }, "token": "<TOKEN>" }
+    },
+    {
+      "name": "sync anonymous progress after auth",
+      "source": "learn.js syncLocalProgress",
+      "body": { "action": "progress", "lesson": "04-core-skills", "status": "complete", "token": "<TOKEN>" }
+    },
+    {
+      "name": "stuck with note",
+      "source": "learn.js initStuck send",
+      "body": { "action": "stuck", "lesson": "05-plan-your-app", "note": "The plan template confuses me.", "token": "<TOKEN>" }
+    },
+    {
+      "name": "stuck with empty note",
+      "source": "learn.js initStuck send",
+      "body": { "action": "stuck", "lesson": "06-build-and-iterate", "note": "", "token": "<TOKEN>" }
+    },
+    {
+      "name": "pin a section",
+      "source": "learn.js initPins pin click",
+      "body": { "action": "pin", "lesson": "03-first-conversation", "anchor": "say-no", "title": "Saying no", "token": "<TOKEN>" }
+    },
+    {
+      "name": "pin note",
+      "source": "learn.js initPins saveNote",
+      "body": { "action": "pin", "lesson": "03-first-conversation", "anchor": "say-no", "title": "Saying no", "note": "Why does reject keep the file?", "token": "<TOKEN>" }
+    },
+    {
+      "name": "unpin",
+      "source": "learn.js initPins unpin click, initReview resolve",
+      "body": { "action": "unpin", "lesson": "03-first-conversation", "anchor": "say-no", "token": "<TOKEN>" }
+    },
+    {
+      "name": "final module complete (graduates)",
+      "source": "learn.js initCheckpoint -> saveLessonComplete",
+      "body": { "action": "progress", "lesson": "08-level-up", "status": "complete", "checkpoint": { "quiz": { "q1": "a", "q2": "b", "q3": "c" }, "tasks_done": 3 }, "token": "<TOKEN>" }
+    },
+    {
+      "name": "coach dashboard",
+      "source": "learn.js initCoach load",
+      "body": { "action": "coach", "password": "<COACH_PASSWORD>" }
+    }
+  ]
+}

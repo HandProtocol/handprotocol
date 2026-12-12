@@ -11,6 +11,9 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "type-check": "tsc --noEmit",
+    "type-check:flow": "tsc --noEmit -p tsconfig.flow.json",
+    "test:flow": "node --experimental-strip-types --test \"src/flow/**/*.test.ts\"",
+    "media": "node scripts/prepare-media.mjs",
     "clean": "rm -rf dist node_modules/.vite"
   },
   "dependencies": {

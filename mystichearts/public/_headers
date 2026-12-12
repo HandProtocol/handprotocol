@@ -1,7 +1,12 @@
+# Content-Security-Policy (Kohsi HQ's header check, 2026-12-09). The outside addresses are the ones
+# .env.production names: the booking address (widget.js and its API), HAND's Say hello function,
+# and the waiver form's embed. Change one there and change it here too. 'unsafe-inline' stays for
+# scripts and styles: a static export has inline hydration scripts and no per-request nonce.
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://book.mysticheartshealing.com https://link.waterwealthtribe.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://book.mysticheartshealing.com https://handprotocol.org; frame-src 'self' https://book.mysticheartshealing.com https://link.waterwealthtribe.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'
 /assets/*
   Cache-Control: public, max-age=604800
 /_next/static/*

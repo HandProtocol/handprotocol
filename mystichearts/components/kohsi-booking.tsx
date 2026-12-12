@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useEffect, useState } from "react";
+import { createElement, useEffect, useRef, useState } from "react";
 
 // Kohsi's <kohsi-booking> element (see ../kohsi/docs/connect.md). The script is loaded
 // once, from the Kohsi address in NEXT_PUBLIC_KOHSI_URL, and the business's publishable
@@ -27,8 +27,25 @@ export function loadWidget(): Promise<void> {
 
 // date: a day to open on (from the calendar's visit day), passed as data-date with the visit
 // service; the element opens on it when it is offered and on the first open day otherwise.
-export function KohsiBooking({ fallbackEmail, date = null }: { fallbackEmail: string; date?: string | null }) {
+// onHello: someone who already sent a request pressed "Get in touch" on it; the element's
+// `kohsi-hello` event carries the service and the time in words, so Say hello opens with a first
+// line about that visit (data-hello tells the element the page answers it).
+export type KohsiHello = { service: string; when: string };
+export function KohsiBooking({ fallbackEmail, date = null, onHello }: { fallbackEmail: string; date?: string | null; onHello?: (about: KohsiHello) => void }) {
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const shell = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = shell.current;
+    if (!el || !onHello) return;
+    const answer = (event: Event) => {
+      event.preventDefault();
+      const detail = (event as CustomEvent<Partial<KohsiHello>>).detail ?? {};
+      onHello({ service: detail.service ?? "", when: detail.when ?? "" });
+    };
+    el.addEventListener("kohsi-hello", answer);
+    return () => el.removeEventListener("kohsi-hello", answer);
+  }, [onHello, status]);
 
   useEffect(() => {
     let alive = true;
@@ -51,9 +68,9 @@ export function KohsiBooking({ fallbackEmail, date = null }: { fallbackEmail: st
   }
 
   return (
-    <div className="kohsi-shell" data-status={status}>
+    <div className="kohsi-shell" data-status={status} ref={shell}>
       {status === "loading" && <p className="door-fallback">Opening the calendar…</p>}
-      {createElement("kohsi-booking", { key: date ?? "any", "data-key": KOHSI_KEY, "data-api": KOHSI_URL, "data-lang": "en", "data-heading": "3", "data-email": fallbackEmail, ...(date ? { "data-service": "visit", "data-date": date } : {}) })}
+      {createElement("kohsi-booking", { key: date ?? "any", "data-key": KOHSI_KEY, "data-api": KOHSI_URL, "data-lang": "en", "data-heading": "3", "data-email": fallbackEmail, ...(onHello ? { "data-hello": "" } : {}), ...(date ? { "data-service": "visit", "data-date": date } : {}) })}
     </div>
   );
 }

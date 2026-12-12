@@ -60,9 +60,13 @@ account **cryptokoh**). Not git-linked — deploy from the CLI:
 
 ```bash
 cd clients/zeroblur
+../../scripts/publish-guard.sh . && \
 NETLIFY_AUTH_TOKEN=<cryptokoh token> netlify deploy --prod --build \
   --site 6cd7a853-09f9-4d8d-9a06-ee5e12304392 --message "…"
 ```
+
+The guard refuses unless this folder is clean and HEAD is `origin/main`
+(`PUBLISH_ANYWAY=1` for emergencies; merge to main right after).
 
 Add `--skip-functions-cache` when a function or `lib/` file changed.
 Bump `ASSET_VERSION` in `lib/page.mjs` (and the `?v=` in `admin/index.html`)

@@ -215,12 +215,20 @@ node scripts/render-static.mjs && python3 -m http.server 8787 -d dist-preview
 ## Deploy
 
 Own Netlify site per client, **not git-linked**; deploy from the CLI from
-inside the client dir with the **cryptokoh** token:
+inside the client dir with the **cryptokoh** token, from a clean checkout of
+main. Run the publish guard first; it refuses unless this folder is clean and HEAD
+is `origin/main` (live must never drift ahead of main or ship a branch):
 
 ```bash
 cd clients/<slug>
+../../scripts/publish-guard.sh . && \
 NETLIFY_AUTH_TOKEN=<cryptokoh token> netlify deploy --prod --build --site <site-id> --message "…"
 ```
+
+`PUBLISH_ANYWAY=1` overrides it for an emergency (loud warning); merge the
+published state to main right after.
+Clients with a publish script (`clients/3handshealing/scripts/publish-thh.sh`)
+use it instead; it runs the guard itself.
 
 `--skip-functions-cache` when anything under `netlify/` changed. Bump
 `assetVersion` in `site.config.mjs` when CSS/JS change (site and admin

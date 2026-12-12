@@ -20,7 +20,7 @@
 // as for the sign-in email.
 
 import { config, siteEnv, siteName } from './config.mjs';
-import { emailConfigured, sendEmail as resend } from './email.mjs';
+import { emailConfigured, ownerReplyTo, sendEmail as resend } from './email.mjs';
 import { escapeHtml } from './html.mjs';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -133,7 +133,7 @@ export async function handleSubmission({ formName, data, form = formConfig(formN
       html: notificationHtml(form, data),
       text: notificationText(form, data),
       ...(visitorOk ? { reply_to: visitor } : {}),
-    }).catch((err) => ({ ok: false, reason: err && err.message }));
+    }, { kind: 'owner' }).catch((err) => ({ ok: false, reason: err && err.message }));
     out.notified = r.ok ? to : [];
     if (!r.ok) out.ok = false;
   } else {
@@ -141,8 +141,12 @@ export async function handleSubmission({ formName, data, form = formConfig(formN
   }
   if (visitorOk && form.confirm !== false) {
     const { subject } = confirmationText(form, data);
-    const r = await resend({ to: [visitor], subject, html: confirmationHtml(form, data), text: confirmationText(form, data).body }).catch(() => ({ ok: false }));
+    // Reply-To the owner: a visitor who answers the confirmation must reach
+    // the business, not the shared sender's inbox.
+    const replyTo = await ownerReplyTo({ also: to });
+    const r = await resend({ to: [visitor], subject, html: confirmationHtml(form, data), text: confirmationText(form, data).body, ...(replyTo ? { reply_to: replyTo } : {}) }, { kind: 'customer' }).catch(() => ({ ok: false }));
     out.confirmed = Boolean(r.ok);
+    if (!r.ok && r.reason) out.confirmReason = r.reason;
   }
   return out;
 }

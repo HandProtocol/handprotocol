@@ -44,6 +44,37 @@ const STATIC_PHOTOS = {
   'maria-arch-reach': { width: 682, height: 1024, alt: 'Maria under a stone arch, smiling and reaching one open hand toward you' },
 };
 
+// The booking sheet: one native <dialog> per page that site.js fills with
+// her <kohsi-booking> on the first Book click (widget.js loads then, never
+// on first paint). Empty when there is no key: Book links stay plain links.
+function bookSheet(c) {
+  const k = kohsiEmbed(c);
+  if (!k) return '';
+  const mail = String(c.contact.email || '').trim();
+  const phone = String(c.contact.phone || '').trim();
+  return `<dialog class="booksheet" id="booksheet" aria-labelledby="booksheet-title" data-key="${e(k.key)}" data-api="${e(k.api)}"${mail ? ` data-email="${e(mail)}"` : ''}${phone ? ` data-phone="${e(phone)}"` : ''}>
+    <div class="booksheet__bar">
+      <p class="eyebrow booksheet__title" id="booksheet-title">${e(c.brand.name)}</p>
+      <button class="booksheet__close" type="button" data-booksheet-close aria-label="Close booking">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3l12 12M15 3 3 15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg>
+      </button>
+    </div>
+    <div class="booksheet__body" data-booksheet-body>
+      <p class="booksheet__wait" data-booksheet-wait>Opening the calendar…</p>
+    </div>
+    <div class="booksheet__leave" data-booksheet-leave role="alertdialog" aria-modal="true" aria-labelledby="booksheet-leave-title" aria-describedby="booksheet-leave-body" hidden>
+      <div class="booksheet__leave-card">
+        <p class="booksheet__leave-title" id="booksheet-leave-title">Leave your booking?</p>
+        <p class="booksheet__leave-body" id="booksheet-leave-body">You have not sent it yet.</p>
+        <div class="booksheet__leave-actions">
+          <button class="btn btn--gold btn--sm" type="button" data-booksheet-stay>Keep booking</button>
+          <button class="btn btn--sm" type="button" data-booksheet-go>Leave</button>
+        </div>
+      </div>
+    </div>
+  </dialog>`;
+}
+
 // --- small pieces ------------------------------------------------------------
 
 function plumb() {
@@ -69,8 +100,13 @@ function arch(view, { cls = '', sizes = ARCH_SIZES, eager = false, glow = false,
         </figure>`;
 }
 
-function link(href, cls, label, external) {
-  return `<a class="${cls}" href="${e(href)}"${external ? ' target="_blank" rel="noopener"' : ''}>${label}</a>`;
+// Booking links stay in this tab (koH, 2026-11-22: "it shouldnt open a
+// completely new page and new window"). A link to her Kohsi page carries
+// data-kohsi (the service key, or empty for no preselection): site.js opens
+// it in the booking sheet on this page, and the href is the no-JS way in.
+function link(href, cls, label, kohsi) {
+  const sheet = typeof kohsi === 'string' ? ` data-kohsi="${e(kohsi)}"` : '';
+  return `<a class="${cls}" href="${e(href)}"${sheet}>${label}</a>`;
 }
 
 const isUrl = (u) => /^https?:\/\//i.test(String(u || '').trim());
@@ -89,7 +125,31 @@ const KOHSI_SERVICES = Object.freeze({
   'spiritual counseling & practice': 'spiritual-counseling',
   'distance healing session for your pet': 'pet-distance',
 });
+// A session she offers at more than one length in Kohsi gets one Book button
+// per length, so the visitor never lands on the wrong one (2026-11-23).
+const KOHSI_LENGTHS = Object.freeze({
+  'integrated bodywork': [['bodywork', '60 min'], ['bodywork-90', '90 min']],
+});
 const INTRO_SERVICE = 'intro-call';
+
+// Her publishable Kohsi key and the address its widget is served from
+// (site.config.mjs kohsi). Without a key every Book link is a plain link.
+function kohsiEmbed(c) {
+  const key = String((B.config.kohsi && B.config.kohsi.key) || '').trim();
+  const base = String(c.contact.kohsi_url || '').trim();
+  if (!key || !isUrl(base)) return null;
+  return { key, api: new URL(base).origin };
+}
+
+// The service a link opens in the booking sheet ('' = she picks), or null
+// when the link is not her Kohsi page (an older link field, an anchor).
+function kohsiOf(c, href) {
+  if (!kohsiEmbed(c) || !isUrl(href)) return null;
+  const base = new URL(String(c.contact.kohsi_url).trim());
+  const u = new URL(href);
+  if (u.origin !== base.origin || u.pathname !== base.pathname) return null;
+  return u.searchParams.get('service') || '';
+}
 
 function kohsiLink(c, service) {
   const base = String(c.contact.kohsi_url || '').trim();
@@ -129,15 +189,28 @@ function comingSoon(c, cls) {
 // general next step.
 function introCall(c, cta) {
   const url = String(c.contact.intro_call_url || '').trim() || kohsiLink(c, INTRO_SERVICE);
-  if (isUrl(url)) return { href: url, external: true };
-  return { href: cta.href, external: cta.external };
+  if (isUrl(url)) return { href: url, external: true, kohsi: kohsiOf(c, url) };
+  return cta;
 }
 
 // A session's own link, else Kohsi on that session, else the general next step.
 function sessionHref(s, cta, c) {
-  if (isUrl(s.book_url)) return { href: s.book_url.trim(), external: true };
+  if (isUrl(s.book_url)) return { href: s.book_url.trim(), external: true, kohsi: c ? kohsiOf(c, s.book_url.trim()) : null };
   const kohsi = c ? kohsiLink(c, serviceFor(s)) : '';
-  return kohsi ? { href: kohsi, external: true } : { href: cta.href, external: cta.external };
+  return kohsi ? { href: kohsi, external: true, kohsi: kohsiOf(c, kohsi) } : cta;
+}
+
+// The lengths a session books at, each with its own way in, or null when it
+// books one way (its own link, or a single Kohsi service).
+function sessionLengths(s, c) {
+  if (!c || isUrl(s.book_url)) return null;
+  const lengths = KOHSI_LENGTHS[String(s.name || '').trim().toLowerCase()];
+  if (!lengths) return null;
+  const out = lengths.map(([key, label]) => {
+    const href = kohsiLink(c, key);
+    return href ? { label, href, external: true, kohsi: kohsiOf(c, href) } : null;
+  });
+  return out.every(Boolean) ? out : null;
 }
 
 function tags(text) {
@@ -178,10 +251,16 @@ const ICONS = [
 
 // --- shared chrome ------------------------------------------------------------
 
+// Three Hands Healing is a business in the Mystic Hearts collective, run by Maria (koH, 2026-11-30).
+// mysticheartshealing.com names it as a `member`; this is the link back, both in the structured
+// data (pointing at the collective's own @id) and as a quiet line in the footer.
+const COLLECTIVE = { name: 'Mystic Hearts Healing Collective', url: 'https://mysticheartshealing.com/' };
+const MEMBER_OF = { '@type': 'Organization', '@id': `${COLLECTIVE.url}#organization`, name: COLLECTIVE.name, url: COLLECTIVE.url };
+
 function head({ c, featured, origin, route, title, description }) {
   const hold = NEW_PAGES.includes(route) && !signedOff(c) ? '<meta name="robots" content="noindex">\n' : '';
   return `${hold}${B.headTags({ content: c, featured, origin, path: route, title, description })}
-${B.jsonLd(c, origin, featured)}`;
+${B.jsonLd(c, origin, featured, { memberOf: MEMBER_OF })}`;
 }
 
 function header({ c, route, cta, intro }) {
@@ -202,7 +281,7 @@ function header({ c, route, cta, intro }) {
     ...items.map((n) => `<a href="${pre}#${n.id}">${e(n.label)}</a>`),
     ...pages.map((n) => `<a href="${n.href}"${route === n.href ? ' aria-current="page"' : ''}>${e(n.label)}</a>`),
   ].join('\n      ');
-  const book = home || !PAGES[route] ? cta : { ...cta, href: '#sessions', external: false };
+  const book = home || !PAGES[route] ? cta : { ...cta, href: '#sessions', external: false, kohsi: null };
   return `<a class="skip" href="#main">Skip to content</a>
 
   <header class="site-head">
@@ -213,8 +292,8 @@ function header({ c, route, cta, intro }) {
     <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav" data-menu>Menu</button>
     <nav class="nav" id="nav" aria-label="Main">
       ${navLinks}
-      ${link(intro.href, 'nav__intro', 'Intro call', intro.external)}
-      ${link(book.href, 'nav__cta', e(home ? c.hero.cta_primary : 'Book now'), book.external)}
+      ${link(intro.href, 'nav__intro', 'Intro call', intro.kohsi)}
+      ${link(book.href, 'nav__cta', e(home ? c.hero.cta_primary : 'Book now'), book.kohsi)}
     </nav>
   </header>`;
 }
@@ -234,6 +313,7 @@ function footer(c, route) {
     ${c.footer.tagline ? `<p class="tagline foot__tag">${e(c.footer.tagline)}</p>` : ''}
     ${c.footer.disclaimer ? `<p class="foot__disc">${e(c.footer.disclaimer)}</p>` : ''}
     ${signedOff(c) ? '<p class="foot__links foot__pages"><a href="/services">All services</a><a href="/faq">FAQ</a></p>' : ''}
+    <p class="foot__links foot__family"><a href="${COLLECTIVE.url}">Part of ${COLLECTIVE.name}</a></p>
     <p class="foot__meta">${e(c.footer.note.replace('{year}', B.year()))}</p>
     ${madeBy()}
   </footer>`;
@@ -267,7 +347,7 @@ function renderHome({ c, views, featured, origin, cta, intro, pick }) {
   const pathPhoto = pick('path');
   const aboutPhoto = pick('about', 'maria-meadow-smile', rest[0] || featured);
   const bookPhoto = pick('book', 'maria-arch-open-hand', rest[1] || featured);
-  const ctaLink = (cls, label) => link(cta.href, cls, e(label || cta.label), cta.external);
+  const ctaLink = (cls, label) => link(cta.href, cls, e(label || cta.label), cta.kohsi);
   const teasers = Object.keys(PAGES)
     .map((r, i) => teaser(c, r, pick(PAGES[r].category, PAGES[r].homeFile || PAGES[r].file, featured), i % 2 === 1, c.ways.more_label))
     .filter(Boolean);
@@ -355,7 +435,7 @@ ${head({ c, featured, origin, route: '/' })}
             <h3>${e(c.ways.intro_call_heading)}</h3>
             ${c.ways.intro_call_body ? `<p>${e(c.ways.intro_call_body)}</p>` : ''}
           </div>
-          ${link(intro.href, 'btn', e(c.contact.intro_call_label || 'Book an intro call'), intro.external)}
+          ${link(intro.href, 'btn', e(c.contact.intro_call_label || 'Book an intro call'), intro.kohsi)}
         </aside>`
             : ''
         }
@@ -415,7 +495,7 @@ ${head({ c, featured, origin, route: '/' })}
         ${!bookingLive(c) && c.contact.coming_soon ? `<p class="book__body">${e(c.contact.coming_soon)}</p>` : c.contact.body ? `<p class="book__body">${e(c.contact.body)}</p>` : ''}
         <div class="book__actions">
           ${cta.kind !== 'anchor' ? ctaLink('btn btn--gold', c.contact.cta_label || cta.label) : ''}
-          ${isUrl(c.contact.intro_call_url) ? link(intro.href, 'btn', e(c.contact.intro_call_label || 'Book an intro call'), true) : ''}
+          ${isUrl(c.contact.intro_call_url) ? link(intro.href, 'btn', e(c.contact.intro_call_label || 'Book an intro call'), intro.kohsi) : ''}
           ${cta.kind !== 'call' && tel ? `<a class="btn" href="${e(tel)}">Call ${e(c.contact.phone)}</a>` : ''}
           ${sms ? `<a class="btn" href="${e(sms)}">Text me</a>` : ''}
           ${mail ? `<a class="btn${cta.kind === 'anchor' ? ' btn--gold' : ''}" href="${e(mail)}">${cta.kind === 'anchor' ? 'Email to book' : 'Email'}</a>` : ''}
@@ -432,6 +512,7 @@ ${head({ c, featured, origin, route: '/' })}
 
   ${footer(c, '/')}
 
+  ${bookSheet(c)}
   ${B.siteScript()}
 </body>
 </html>`;
@@ -441,6 +522,7 @@ ${head({ c, featured, origin, route: '/' })}
 
 function offer(s, i, cta, c, pre = '') {
   const go = sessionHref(s, cta, c);
+  const lengths = sessionLengths(s, c);
   const chips = [s.length, s.where].filter(Boolean);
   const id = `${pre}${i}`;
   return `<article class="offer" aria-labelledby="o-${id}">
@@ -455,7 +537,11 @@ function offer(s, i, cta, c, pre = '') {
             }
             <div class="offer__foot">
               ${s.price ? `<span class="price">${e(s.price)}</span>` : '<span></span>'}
-              ${link(go.href, 'btn btn--gold btn--sm', 'Book now', go.external)}
+              ${
+                lengths
+                  ? `<span class="offer__books">${lengths.map((l) => link(l.href, 'btn btn--gold btn--sm', `Book ${e(l.label)}`, l.kohsi)).join('')}</span>`
+                  : link(go.href, 'btn btn--gold btn--sm', 'Book now', go.kohsi)
+              }
             </div>
           </article>`;
 }
@@ -491,8 +577,8 @@ ${head({ c, featured: photo || featured, origin, route, title: p.seo_title || `$
             <h1 id="page-title">${e(p.title)}</h1>
             ${p.tagline ? `<p class="tagline phero__line">${e(p.tagline)}</p>` : ''}
             <div class="phero__cta">
-              ${one ? link(oneGo.href, 'btn btn--gold', 'Book now', oneGo.external) : '<a class="btn btn--gold" href="#sessions">See sessions &amp; book</a>'}
-              ${link(intro.href, 'btn', e(introLabel), intro.external)}
+              ${one ? link(oneGo.href, 'btn btn--gold', 'Book now', oneGo.kohsi) : '<a class="btn btn--gold" href="#sessions">See sessions &amp; book</a>'}
+              ${link(intro.href, 'btn', e(introLabel), intro.kohsi)}
             </div>
             ${prices.length === 1 && one ? `<p class="phero__fine">Intro call is free · ${e(one.price)} per session</p>` : '<p class="phero__fine">The intro call is free</p>'}
           </div>
@@ -589,7 +675,7 @@ ${head({ c, featured: photo || featured, origin, route, title: p.seo_title || `$
             <h3>${e(c.contact.intro_call_heading || 'A free intro call')}</h3>
             ${p.intro_call_body ? `<p class="pcard__body">${e(p.intro_call_body)}</p>` : ''}
             ${c.contact.intro_call_meta ? `<p class="pcard__meta">${e(c.contact.intro_call_meta)}</p>` : ''}
-            ${link(intro.href, 'btn btn--block', e(introLabel), intro.external)}
+            ${link(intro.href, 'btn btn--block', e(introLabel), intro.kohsi)}
           </div>
           <div class="pcard pcard--now">
             <p class="eyebrow">Ready now</p>
@@ -598,14 +684,20 @@ ${head({ c, featured: photo || featured, origin, route, title: p.seo_title || `$
                 ? `<h3>${e(one.name)}</h3>
             ${one.summary ? `<p class="pcard__body">${e(one.summary)}</p>` : ''}
             <div class="pcard__price">${one.price ? `<span class="price">${e(one.price)}</span>` : '<span></span>'}<span>${e([one.length, one.where].filter(Boolean).join(' · '))}</span></div>
-            ${link(oneGo.href, 'btn btn--gold btn--block', 'Book now', oneGo.external)}`
+            ${link(oneGo.href, 'btn btn--gold btn--block', 'Book now', oneGo.kohsi)}`
                 : `<h3>Book a session</h3>
             <ul class="menu" role="list">
               ${sessions
                 .map((s) => {
+                  const lengths = sessionLengths(s, c);
+                  if (lengths) {
+                    return lengths
+                      .map((l) => `<li>${link(l.href, '', `<span>${e(s.name)}</span><span class="menu__meta">${e([s.price, l.label].filter(Boolean).join(' · '))}</span>`, l.kohsi)}</li>`)
+                      .join('\n              ');
+                  }
                   const go = sessionHref(s, cta, c);
                   const meta = [s.price, s.length].filter(Boolean).join(' · ');
-                  return `<li>${link(go.href, '', `<span>${e(s.name)}</span>${meta ? `<span class="menu__meta">${e(meta)}</span>` : '<span class="menu__meta" aria-hidden="true">→</span>'}`, go.external)}</li>`;
+                  return `<li>${link(go.href, '', `<span>${e(s.name)}</span>${meta ? `<span class="menu__meta">${e(meta)}</span>` : '<span class="menu__meta" aria-hidden="true">→</span>'}`, go.kohsi)}</li>`;
                 })
                 .join('\n              ')}
             </ul>`
@@ -635,10 +727,11 @@ ${head({ c, featured: photo || featured, origin, route, title: p.seo_title || `$
   ${footer(c, route)}
 
   <nav class="stickybar" aria-label="Book">
-    ${link(intro.href, 'btn', 'Intro call', intro.external)}
-    ${one ? link(oneGo.href, 'btn btn--gold', 'Book now', oneGo.external) : '<a class="btn btn--gold" href="#sessions">Book now</a>'}
+    ${link(intro.href, 'btn', 'Intro call', intro.kohsi)}
+    ${one ? link(oneGo.href, 'btn btn--gold', 'Book now', oneGo.kohsi) : '<a class="btn btn--gold" href="#sessions">Book now</a>'}
   </nav>
 
+  ${bookSheet(c)}
   ${B.siteScript()}
 </body>
 </html>`;
@@ -672,7 +765,7 @@ function askBand(c, intro, { heading, lede, other }) {
           <p class="pbook__lede">${e(lede)}</p>
         </header>
         <div class="askband__actions">
-          ${link(intro.href, 'btn btn--gold', e(introLabel), intro.external)}
+          ${link(intro.href, 'btn btn--gold', e(introLabel), intro.kohsi)}
           ${other}
         </div>
         ${c.contact.email ? `<p class="pbook__fine">Or write to me: <a href="mailto:${e(c.contact.email)}">${e(c.contact.email)}</a></p>` : ''}
@@ -682,8 +775,8 @@ function askBand(c, intro, { heading, lede, other }) {
 
 function stickybar(intro, book) {
   return `<nav class="stickybar" aria-label="Book">
-    ${link(intro.href, 'btn', 'Intro call', intro.external)}
-    ${link(book.href, 'btn btn--gold', 'Book now', book.external)}
+    ${link(intro.href, 'btn', 'Intro call', intro.kohsi)}
+    ${link(book.href, 'btn btn--gold', 'Book now', book.kohsi)}
   </nav>`;
 }
 
@@ -742,6 +835,7 @@ ${head({ c, featured, origin, route: '/services', title: `All services | ${c.bra
 
   ${stickybar(intro, cta)}
 
+  ${bookSheet(c)}
   ${B.siteScript()}
 </body>
 </html>`;
@@ -808,6 +902,7 @@ ${faqLd(items)}
 
   ${stickybar(intro, cta)}
 
+  ${bookSheet(c)}
   ${B.siteScript()}
 </body>
 </html>`;
@@ -822,7 +917,8 @@ export function renderPage({ content, media, origin = '', route = '/' }) {
   // Book buttons never open email (koH, 2026-10-06): booking link → phone →
   // the Book block. The email is shown inside the Book block instead.
   const booking = String(c.contact.booking_url || '').trim() || kohsiLink(c, '');
-  const cta = B.primaryCta({ ...c, contact: { ...c.contact, booking_url: booking, email: '' } }, { anchor: route === '/' ? '#book' : '/#book' });
+  const base = B.primaryCta({ ...c, contact: { ...c.contact, booking_url: booking, email: '' } }, { anchor: route === '/' ? '#book' : '/#book' });
+  const cta = { ...base, kohsi: kohsiOf(c, base.href) };
   const intro = introCall(c, cta);
   const pick = photoPicker(views);
   if (PAGES[route]) return renderPractice({ c, route, featured, origin, cta, intro, pick });

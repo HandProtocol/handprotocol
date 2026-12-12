@@ -6,7 +6,7 @@
 // this index and its data endpoint (/demos/portfolio.json) are gated.
 //
 // Reuses the pitch-gate credentials:
-//   DEMOS_PITCH_PASSWORD  — required. The shared password (e.g. "handme").
+//   DEMOS_PITCH_PASSWORD  — required. The shared password (kept in Netlify env, never in the repo).
 //   DEMOS_PITCH_USER      — optional. Defaults to "hand".
 
 import { notify, describeVisitor, escapeHtml } from "./lib/_telegram.js";

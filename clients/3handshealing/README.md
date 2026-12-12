@@ -91,15 +91,22 @@ node scripts/render-static.mjs && python3 -m http.server 8787 -d dist-preview
 
 ## Deploy
 
-Own Netlify site per client, **not git-linked**; deploy from the CLI from
-inside the client dir with the **cryptokoh** token:
+Own Netlify site, **not git-linked**. Publish only with the script, from a
+clean checkout of `main` that equals `origin/main`:
 
 ```bash
-cd clients/<slug>
-NETLIFY_AUTH_TOKEN=<cryptokoh token> netlify deploy --prod --build --site <site-id> --message "…"
+cd clients/3handshealing
+./scripts/publish-thh.sh "what changed"
 ```
 
-`--skip-functions-cache` when anything under `netlify/` changed. Bump
+It runs `scripts/publish-guard.sh` (repo root) first and refuses on
+uncommitted changes in this folder, on any branch but `main`, or when HEAD is
+behind or ahead of `origin/main` (2026-12: a bare `netlify deploy` from a
+branch let live drift ahead of main). Then it checks the site id, runs
+`npm test` and deploys with the **cryptokoh** token,
+`--build --skip-functions-cache`. `PUBLISH_ANYWAY=1` is the emergency
+override (loud warning); merge the published state to main right after.
+Never run a bare `netlify deploy` here. Bump
 `assetVersion` in `site.config.mjs` (and the `?v=` in `public/admin/index.html`)
 when CSS/JS change.
 

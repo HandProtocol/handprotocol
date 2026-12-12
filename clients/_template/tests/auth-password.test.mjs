@@ -34,13 +34,17 @@ test('sessionIssuedAt: the signing time of a good cookie, 0 for a bad one', () =
 // --- the endpoints against an in-memory editors table -----------------------
 
 const T = config.tables;
+// PostgREST ilike: * and % match any run, _ one char, \ escapes the next.
+const likeRe = (pat) => new RegExp(`^${[...pat.matchAll(/\\(.)|([*%])|(_)|(.)/gs)].map(([, esc, many, one, ch]) =>
+  esc !== undefined ? esc.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : many ? '.*' : one ? '.' : ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('')}$`, 'is');
 function fakeDb(editors) {
   const db = { [T.editors]: editors, [T.login_tokens]: [] };
   const filt = (rows, qs) => rows.filter((r) => [...qs].every(([k, v]) => {
     if (['select', 'order', 'limit'].includes(k)) return true;
     const [op, val] = [v.slice(0, v.indexOf('.')), decodeURIComponent(v.slice(v.indexOf('.') + 1))];
     if (op === 'eq') return String(r[k]) === val;
-    if (op === 'ilike') return String(r[k]).toLowerCase() === val.toLowerCase();
+    if (op === 'ilike') return likeRe(val).test(String(r[k]));
+    if (op === 'is') return val === 'null' ? r[k] == null : String(r[k]) === val;
     if (op === 'gte') return String(r[k]) >= val;
     return true;
   }));
@@ -54,7 +58,9 @@ function fakeDb(editors) {
       const sel = (u.searchParams.get('select') || '*').split(',');
       out = filt(rows, u.searchParams).map((r) => (sel[0] === '*' ? r : Object.fromEntries(sel.map((c) => [c, r[c] ?? null]))));
     } else if (method === 'PATCH') {
-      for (const r of filt(rows, u.searchParams)) Object.assign(r, body);
+      out = filt(rows, u.searchParams);
+      for (const r of out) Object.assign(r, body);
+      if (/return=representation/.test(init.headers?.Prefer || '')) return { ok: true, status: 200, json: async () => out, text: async () => '' };
     } else if (method === 'POST') {
       rows.push({ id: `row${rows.length + 1}`, ...body });
     }
@@ -155,5 +161,35 @@ test('a magic link lifts a password lock', async () => {
     assert.equal(r.status, 200);
     assert.equal(ed.locked_until, null);
     assert.equal(ed.failed_logins, 0);
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('wildcards in the email never match an editor (sign-in or link)', async () => {
+  const realFetch = globalThis.fetch;
+  const ed = { id: 'e1', email: 'alex_b@x.io', role: 'owner', password_hash: await hashPassword('brakes and rotors'), password_set_at: '2026-10-23T00:00:00Z', failed_logins: 0, locked_until: null };
+  const db = fakeDb([ed]);
+  try {
+    for (const email of ['*@*.io', '%@x.io', 'alex*@x.io', 'alexxb@x.io']) {
+      const r = await call('password', { email, password: 'brakes and rotors' });
+      assert.equal(r.status, 401, email);
+      assert.equal(r.cookie, '', email);
+      await call('request', { email });
+    }
+    assert.equal(ed.failed_logins, 0, 'no guess counted against the real editor');
+    assert.equal(db[T.login_tokens].length, 0, 'no link minted for a pattern');
+    const ok = await call('password', { email: 'ALEX_B@x.io', password: 'brakes and rotors' });
+    assert.equal(ok.status, 200, 'the real email, any case, with its underscore, still works');
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test('a sign-in link works once, even when clicked twice at the same moment', async () => {
+  const realFetch = globalThis.fetch;
+  const db = fakeDb([{ id: 'e1', email: 'alex@x.io', role: 'owner', failed_logins: 0 }]);
+  const { hashToken } = await import('../netlify/functions/lib/session.mjs');
+  db[T.login_tokens].push({ id: 't1', editor_id: 'e1', token_hash: hashToken('B'.repeat(43)), expires_at: new Date(Date.now() + 600000).toISOString(), used_at: null });
+  try {
+    const [a, b] = await Promise.all([call('verify', { token: 'B'.repeat(43) }), call('verify', { token: 'B'.repeat(43) })]);
+    assert.deepEqual([a.status, b.status].sort(), [200, 400]);
+    assert.equal([a, b].filter((r) => r.cookie).length, 1);
   } finally { globalThis.fetch = realFetch; }
 });

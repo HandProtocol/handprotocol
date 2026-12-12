@@ -300,7 +300,14 @@ export function DoorLeaf({
                       </button>
                     </p>
                   )}
-                  <KohsiBooking fallbackEmail={fallbackEmail} date={visitDate} />
+                  <KohsiBooking
+                    fallbackEmail={fallbackEmail}
+                    date={visitDate}
+                    onHello={({ when }) => {
+                      setHelloSeed(when ? `About my visit request for ${when}: ` : "About my visit request: ");
+                      onSwitch("hello");
+                    }}
+                  />
                 </>
               )}
             </div>

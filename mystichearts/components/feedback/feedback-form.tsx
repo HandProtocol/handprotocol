@@ -166,6 +166,16 @@ export function FeedbackForm() {
     setProblem(null);
   };
 
+  // A month alone is enough: the year fills in as the most recent one that month has passed in,
+  // so nobody meets "choose both" for leaving the year to us. Clearing the month clears the year.
+  const pickMonth = (month: string) => {
+    const now = new Date();
+    const year = !month ? "" : draft.year || String(Number(month) > now.getMonth() + 1 ? now.getFullYear() - 1 : now.getFullYear());
+    setEdits((d) => ({ ...(d ?? initial), month, year }));
+    keyRef.current = null;
+    setProblem(null);
+  };
+
   const focusField = (field: Field) => {
     const form = formRef.current;
     if (!form) return;
@@ -290,7 +300,7 @@ export function FeedbackForm() {
         <div className="fb-pair fb-pair--tight">
           <div className="fb-sub">
             <label htmlFor="fb-month">{FEEDBACK.visitMonth.month}</label>
-            <select id="fb-month" name="month" value={draft.month} onChange={(e) => update("month", e.target.value)} aria-invalid={problem?.field === "month" || undefined}>
+            <select id="fb-month" name="month" value={draft.month} onChange={(e) => pickMonth(e.target.value)} aria-invalid={problem?.field === "month" || undefined}>
               <option value="">{FEEDBACK.visitMonth.month}</option>
               {MONTHS.map((m, i) => (
                 <option key={m} value={String(i + 1).padStart(2, "0")}>

@@ -1,26 +1,34 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Coach view — HAND Learn</title>
+  <script>(function(d,w){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}function q(e){var v=e&&e.viewTransition;if(v)[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){if(p&&p.catch)p.catch(function(){})})}if(w.addEventListener){w.addEventListener("pagereveal",q);w.addEventListener("pageswap",q);w.addEventListener("unhandledrejection",function(e){var r=e.reason;if(r&&r.name==="AbortError"&&/Transition was skipped/.test(r.message))e.preventDefault()})}})(document.documentElement,window);</script>
+  <title>Coach view · Learn with HAND</title>
   <meta name="description" content="HAND-side view of course learners: where they are, who's stuck, and what they've pinned.">
   <meta name="robots" content="noindex">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Source+Serif+4:ital,wght@1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/learn/style.css">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/coach/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Learn with HAND">
+  <meta property="og:title" content="Coach view · Learn with HAND">
+  <meta property="og:description" content="HAND-side view of course learners: where they are, who's stuck, and what they've pinned.">
+  <meta property="og:url" content="https://handprotocol.org/learn/coach/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/learn/style.css?v=2e8e808f">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
 <body data-page="coach">
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <nav class="nav">
+  <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
       <a href="/learn/" class="nav__logo">
-        <img src="/assets/logo.png" alt="" width="30" height="30" decoding="async">
-        <span>HAND<span class="nav__logo-suffix">·learn</span></span>
+        <img src="/learn/img/logo-60.webp" srcset="/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x" alt="" width="30" height="30" decoding="async" fetchpriority="low">
+        <span>Learn with HAND</span>
       </a>
       <div class="nav__right">
         <a class="nav__link" href="/learn/">Course home</a>
@@ -30,35 +38,80 @@
 
   <main id="main" data-coach>
     <header class="lesson-header container">
-      <div class="lesson-header__crumbs">
-        <a href="/learn/">HAND Learn</a> <span>/</span> <span>Coach view</span>
-      </div>
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/">Learn with HAND</a> <span aria-hidden="true">/</span> <span>Coach view</span>
+      </nav>
       <h1>Coach view</h1>
       <div class="lesson-header__meta">
-        <span>🧑‍🏫 Who's where, who's stuck, who needs a nudge</span>
+        <span>Who's where, who's stuck, who needs a nudge</span>
       </div>
     </header>
 
     <div class="container">
-      <form data-coach-form style="max-width:380px; margin:20px 0 60px">
-        <div class="form-error" role="alert"></div>
-        <div class="field">
-          <label for="coach-pass">Coach password</label>
-          <input id="coach-pass" name="password" type="password" autocomplete="current-password" required>
-          <p class="field__hint">Same operator credentials as the demos portfolio, unless a
-          dedicated LEARN_COACH_PASSWORD is set.</p>
+      <div class="coach-gate">
+        <div class="about">
+          <p class="about__p">
+            The dashboard shows every learner in a course, so a HAND guide can see who
+            needs a hand first.
+          </p>
+          <p class="eyebrow">What you will see</p>
+          <ol class="empty-key">
+            <li>Which module each learner is on</li>
+            <li>Who pressed "I'm stuck", at the top: start with them</li>
+            <li>What they pinned to come back to</li>
+            <li>How their Start here check and scorecard went</li>
+          </ol>
+          <p class="about__p">
+            Taking the course yourself? Your progress is on the <a href="/learn/">course home</a>.
+          </p>
         </div>
-        <button class="btn btn--primary" type="submit">Open dashboard</button>
-      </form>
+        <form class="coach-form" data-coach-form>
+          <p class="eyebrow eyebrow--accent">For HAND guides</p>
+          <h2 class="coach-form__title">Open the coach dashboard</h2>
+          <p class="coach-form__lead">This page is for the HAND guides who support learners.</p>
+          <div class="form-error" role="alert"></div>
+          <div class="field">
+            <label for="coach-pass">Coach password</label>
+            <input id="coach-pass" aria-label="Coach password" name="password" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="btn btn--primary btn--block" type="submit">Open dashboard</button>
+        </form>
+      </div>
 
-      <div data-coach-dash style="display:none">
-        <div class="coach-summary" data-coach-summary></div>
+      <div data-coach-dash hidden>
+        <div class="coach-dash__bar">
+          <button type="button" class="btn btn--ghost coach-signout" data-coach-signout>Sign out</button>
+        </div>
+        <section class="coach-help" data-coach-help aria-labelledby="coach-help-title"></section>
+        <dl class="key-value" data-coach-summary></dl>
 
-        <p class="eyebrow" style="margin:26px 0 12px">Learners</p>
+        <h2 class="eyebrow coach-section-title">Learners</h2>
         <div data-coach-learners></div>
 
-        <p class="eyebrow" style="margin:34px 0 4px">Recent activity</p>
+        <h2 class="eyebrow coach-section-title">Recent activity</h2>
         <div class="event-feed" data-coach-events></div>
+
+        <h2 class="eyebrow coach-section-title" id="invite-title">Invite</h2>
+        <form class="coach-invite" data-coach-invite aria-labelledby="invite-title" novalidate>
+          <div class="form-error" role="alert"></div>
+          <div class="field">
+            <label for="invite-emails">Email addresses</label>
+            <textarea id="invite-emails" aria-label="Email addresses" name="emails" rows="4" required aria-describedby="invite-emails-hint"></textarea>
+            <p class="field__hint" id="invite-emails-hint">Up to 20, one per line. A first name after a comma is optional: name@example.com, Pat</p>
+          </div>
+          <div class="field">
+            <label for="invite-course">Course the link opens</label>
+            <select id="invite-course" aria-label="Course the link opens" name="course" data-invite-course></select>
+          </div>
+          <div class="field" data-invite-clears></div>
+          <button class="btn btn--primary" type="submit">Send invites</button>
+          <p class="field__hint">
+            HAND writes the email: who invited them, what the course is, the join link, and how to stop
+            emails. One invite email per address in 30 days, and a few a day in all.
+          </p>
+          <p class="coach-invite__result" data-invite-result role="status"></p>
+        </form>
+        <div data-coach-invites></div>
       </div>
     </div>
   </main>
@@ -66,10 +119,15 @@
   <footer class="footer">
     <div class="footer__inner container">
       <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
-      <span>Internal — do not share this page</span>
+      <span><a href="/learn/about/">How these lessons are made</a> · <a href="/learn/terms/">Terms and privacy</a></span>
+      <span><a href="/learn/review/">My review list</a></span>
+      <span>Building something for your community? <a href="/reciprocates/">Tell us about it</a></span>
     </div>
   </footer>
 
-  <script src="/learn/learn.js" defer></script>
+  <script src="/learn/registry.js?v=b0b836fa" defer></script>
+  <script src="/learn/learn-core.js?v=9b365c96" defer></script>
+  <script src="/learn/learn.js?v=68357ee4" defer></script>
+  <script defer src="/assets/visit-beacon.js"></script>
 </body>
 </html>

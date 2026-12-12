@@ -9,14 +9,16 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#f6f0e7" />
+    <meta name="theme-color" content="#050908" />
     
     <!-- PWA Meta -->
-    <meta name="application-name" content="koH · Love of Life" />
+    <meta name="application-name" content="koh.lol" />
     <meta name="apple-mobile-web-app-title" content="koH" />
-    <meta name="description" content="koH · Love of Life. Russell Herod's professional profile, selected work, and contact path." />
+    <meta name="description" content="Make time with koH. Pick a moment, and a stone cube unfolds into a world of water." />
+    <meta property="og:title" content="koh.lol · Everything flows" />
+    <meta property="og:description" content="Make time with koH. Pick a moment, and a stone cube unfolds into a world of water." />
     
-    <title>koH · Love of Life | Russell Herod</title>
+    <title>koh.lol · Make time</title>
     
     <!-- Safe Area CSS Variables -->
     <style>
@@ -33,6 +35,8 @@
       }
     </style>
     
+    <!-- The homepage is dark from the first paint; other routes keep their own colour. -->
+    <script>if (location.pathname === '/') document.documentElement.style.background = '#050908'</script>
     <script src="/cleanup-sw.js"></script>
   </head>
   <body>
@@ -41,16 +45,16 @@
     <noscript>
       <div style="
         min-height: 100vh;
-        background: #f6f0e7;
+        background: #050908;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-direction: column;
-        color: #22201d;
+        color: #e9e4d6;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       ">
-        <h1 style="font-size: 3rem; margin: 0;">koH · Love of Life</h1>
-        <p style="font-size: 1.2rem; margin-top: 1rem;">JavaScript is required</p>
+        <h1 style="font-size: 2rem; font-weight: 400; margin: 0;">koh.lol</h1>
+        <p style="font-size: 1.1rem; margin-top: 1rem;">This page needs JavaScript. You can still <a style="color: #a9e6e0;" href="https://kohsi.net/book/kohdotlol">book a time here</a>.</p>
       </div>
     </noscript>
   </body>

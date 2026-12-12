@@ -5,8 +5,14 @@
 # passing them on the command line keeps .env.local (the local Kohsi) out of the export.
 # Always --site scoped: the hand repo is linked to the handprotocol site, so a bare deploy
 # would overwrite handprotocol.org.
+# Refuses unless this folder is clean and HEAD is origin/main (scripts/publish-guard.sh at the
+# repo root), so a feature branch or a parked worktree can never go live. PUBLISH_ANYWAY=1 is
+# the emergency override; merge the published state to main right after.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+"$(git rev-parse --show-toplevel)/scripts/publish-guard.sh" .
+# The live-vs-main health check reads the commit from the deploy message (main@<sha>).
+SHA="$(git rev-parse --short HEAD)"
 SITE_ID=42024948-6847-476f-9878-ef1dd6601261
 set -a; . ./.env.production; set +a
 export NEXT_PUBLIC_SITE_URL="${NEXT_PUBLIC_SITE_URL:-https://mysticheartshealing.com}"
@@ -20,6 +26,6 @@ STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
 cp -a out "$STAGE/site"
 # The team list's API (/api/todo, netlify/functions/todo.mjs): zero dependencies, so a plain copy bundles.
 cp -a netlify/functions "$STAGE/functions"
-(cd "$STAGE" && NETLIFY_AUTH_TOKEN="$TOKEN" timeout 600 netlify deploy --prod --no-build --dir site --functions functions --site "$SITE_ID" --message "${1:-publish}")
+(cd "$STAGE" && NETLIFY_AUTH_TOKEN="$TOKEN" timeout 600 netlify deploy --prod --no-build --dir site --functions functions --site "$SITE_ID" --message "${1:-publish} (main@$SHA)")
 # Tell Bing about the pages (IndexNow). A failure here never undoes the deploy.
 node scripts/indexnow.mjs || echo "IndexNow ping failed; the deploy itself is fine" >&2

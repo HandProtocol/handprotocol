@@ -1,7 +1,7 @@
 // Password-only cookie gate for /mystichearts/airstreamstudio/* paths.
 //
 // Set env var in Netlify dashboard:
-//   AIRSTREAMSTUDIO_PASSWORD  — required. The shared password (set to "mysticstudio").
+//   AIRSTREAMSTUDIO_PASSWORD  — required. The shared password (kept in Netlify env and 1Password, never in the repo).
 //
 // Flow:
 //   1. GET without valid cookie → renders a styled password form (HAND design).
@@ -85,7 +85,7 @@ export default async (request, context) => {
 };
 
 export const config = {
-  path: "/mystichearts/airstreamstudio/*"
+  path: ["/mystichearts/airstreamstudio", "/mystichearts/airstreamstudio/*"]
 };
 
 // ---------- helpers ----------

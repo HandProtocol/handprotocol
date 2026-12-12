@@ -14,6 +14,7 @@
   API budget, which is the whole point of the reviews-as-content approach.
 */
 import { NextResponse, type NextRequest } from "next/server";
+import { guardApi } from "@/lib/supabase/api-guard";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { getAIRouter } from "@/lib/ai-router";
 import { autoFixEmDashes } from "@/lib/ai-router/voice";
@@ -71,6 +72,8 @@ function cleanCopy(copy: SiteCopy): SiteCopy {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await guardApi("develop.manage");
+  if (denied) return denied;
   let body: { slug?: string };
   try {
     body = (await request.json()) as { slug?: string };

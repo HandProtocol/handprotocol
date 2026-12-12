@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["src/flow", "src/vite-env.d.ts"]
+}

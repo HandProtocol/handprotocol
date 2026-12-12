@@ -324,6 +324,12 @@ p { color: var(--color-text-secondary); line-height: 1.75; margin-bottom: var(--
   .nav__crumbs { display: none; }
   .nav__links { display: flex; }
 }
+/* Ten links plus the button don't fit at the default gap below 1280px. */
+.nav__link { white-space: nowrap; }
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .nav__links { gap: 0.85rem; }
+  .nav__link { font-size: 0.8125rem; }
+}
 
 /* ---- Sub-nav: discovery doc switcher (sticky under main nav) ---- */
 .subnav {

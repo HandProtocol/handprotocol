@@ -80,7 +80,8 @@ export type SubmitFieldError = "email" | "name" | "desired_role" | "message";
 
 export type SubmitApplicationResult =
   | { ok: true }
-  | { ok: false; error: "validation"; fields: SubmitFieldError[] };
+  | { ok: false; error: "validation"; fields: SubmitFieldError[] }
+  | { ok: false; error: "rate_limited"; fields: [] };
 
 export type SubmitApplicationInput = {
   email: string;

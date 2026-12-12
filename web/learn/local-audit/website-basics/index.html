@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d,w){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}function q(e){var v=e&&e.viewTransition;if(v)[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){if(p&&p.catch)p.catch(function(){})})}if(w.addEventListener){w.addEventListener("pagereveal",q);w.addEventListener("pageswap",q);w.addEventListener("unhandledrejection",function(e){var r=e.reason;if(r&&r.name==="AbortError"&&/Transition was skipped/.test(r.message))e.preventDefault()})}})(document.documentElement,window);</script>
+  <title>Module 4 · What a website needs · Learn with HAND</title>
+  <meta name="description" content="The short list a small business site needs: a true way to reach the business, a page that works on a phone, loads fast and is secure, its own domain, and...">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/local-audit/website-basics/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Learn with HAND">
+  <meta property="og:title" content="Module 4 · What a website needs · Learn with HAND">
+  <meta property="og:description" content="The short list a small business site needs: a true way to reach the business, a page that works on a phone, loads fast and is secure, its own domain, and...">
+  <meta property="og:url" content="https://handprotocol.org/learn/local-audit/website-basics/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/learn/style.css?v=2e8e808f">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+  <script>(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}if(!d&&s.local&&s.local[c])d=s.local[c].door;if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})("local-audit",["rep","owner"]);</script>
+  <style>
+    html[data-door="rep"] [data-door]:not([data-door="rep"]),
+    html[data-door="owner"] [data-door]:not([data-door="owner"]) { display: none !important; }
+  </style>
+</head>
+<body data-lesson="website-basics" data-course="local-audit" data-gated>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav" aria-label="Site">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/learn/img/logo-60.webp" srcset="/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x" alt="" width="30" height="30" decoding="async" fetchpriority="low">
+        <span>Learn with HAND</span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/local-audit/">Course home</a>
+        <a class="nav__link" href="/learn/review/">My review list</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/local-audit/">Learn with HAND</a> <span aria-hidden="true">/</span> <a href="/learn/local-audit/">Digital audit</a> <span aria-hidden="true">/</span> <span>Module 4 of 8</span>
+      </nav>
+      <h1>What a website needs</h1>
+      <div class="lesson-header__meta">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 10 minutes</span>
+        <span>✅ A short checklist</span>
+        <span class="lesson-status" data-lesson-status></span>
+        <button class="btn btn--small btn--ghost door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch">Pick your door</button>
+      </div>
+    </header>
+    <section class="lesson-wall container container--doc" data-lesson-wall aria-labelledby="lesson-wall-title">
+      <div class="lesson-wall__card">
+        <p class="eyebrow eyebrow--accent">Free account</p>
+        <h2 class="lesson-wall__title" id="lesson-wall-title">Make a free account to read this lesson</h2>
+        <p class="lesson-wall__text">It takes a minute and costs nothing. Your progress saves as you go, and the "I'm stuck" button on every lesson sends your note to HAND.</p>
+        <div class="lesson-wall__actions">
+          <a class="btn btn--primary" href="/learn/local-audit/#join" data-wall-link>Create a free account</a>
+          <a class="btn btn--quiet" href="/learn/local-audit/#sign-in" data-wall-link>Sign in</a>
+        </div>
+        <p class="lesson-wall__open">Rather not make an account? Every lesson is open source: <a href="https://github.com/HandProtocol/handprotocol/tree/main/learn/content/local-audit">read it on GitHub</a>.</p>
+      </div>
+    </section>
+    <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
+      <p class="door-switch__lead">Pick the door that fits you. A few boxes change; the lessons stay the same.</p>
+      <div class="door-picker__options">
+        <button class="door-picker__option" type="button" data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</button>
+        <button class="door-picker__option" type="button" data-door-choice="owner" aria-pressed="false">I own the business</button>
+      </div>
+      <p class="door-picker__status" data-door-status></p>
+    </div>
+
+    <div class="lesson-body">
+
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+          <a class="btn btn--small btn--ghost" href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</a>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#web-job" data-section-link="web-job">The site's one job</a></li>
+            <li><a href="#web-reach" data-section-link="web-reach">1 · A way to reach you, and a true phone number</a></li>
+            <li><a href="#web-phone-works" data-section-link="web-phone-works">2 · Works on a phone</a></li>
+            <li><a href="#web-fast-secure" data-section-link="web-fast-secure">3 · Loads fast and is secure</a></li>
+            <li><a href="#web-own-domain" data-section-link="web-own-domain">4 · Your own domain</a></li>
+            <li><a href="#web-real-words" data-section-link="web-real-words">5 · Real words, real photos, nothing left over</a></li>
+            <li><a href="#web-no-site" data-section-link="web-no-site">If there is no site yet</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
+    <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#web-job" data-section-link="web-job">The site's one job</a></li>
+            <li><a href="#web-reach" data-section-link="web-reach">1 · A way to reach you, and a true phone number</a></li>
+            <li><a href="#web-phone-works" data-section-link="web-phone-works">2 · Works on a phone</a></li>
+            <li><a href="#web-fast-secure" data-section-link="web-fast-secure">3 · Loads fast and is secure</a></li>
+            <li><a href="#web-own-domain" data-section-link="web-own-domain">4 · Your own domain</a></li>
+            <li><a href="#web-real-words" data-section-link="web-real-words">5 · Real words, real photos, nothing left over</a></li>
+            <li><a href="#web-no-site" data-section-link="web-no-site">If there is no site yet</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>
+    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+        A small business site does not need to be fancy. It needs to be true, quick and
+        easy to act on from a phone. This module is the checklist for that.
+      </p>
+
+      <section data-pin id="web-job">
+        <h2>The site's one job</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: The site's one job</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          A local business site has one job: get a person who is already interested to
+          call, book, visit or write. Awards and animation do not do that job. A visitor
+          on a phone, standing outside, asking "are they open and how do I reach them?"
+          does.
+        </p>
+        <p>
+          So the audit asks plain questions. Can I reach them? Does it work on my phone?
+          Is it safe? Does it say where they work? Is anything left over from when it was
+          built? A short list covers almost all of it.
+        </p>
+      </section>
+
+      <section data-pin id="web-reach">
+        <h2>1 · A way to reach you, and a true phone number</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: 1 · A way to reach you, and a true phone number</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          The most serious problem a small business site can have is no way to contact
+          or book: no phone link, email link, form or booking link anywhere. A button
+          that only scrolls the page does not count. Of everything in this module, fix
+          this first.
+        </p>
+        <ul>
+          <li><strong>A phone number people can tap.</strong> On a phone, the number
+            should be a tap-to-call link, not plain text they have to copy.</li>
+          <li><strong>The right number.</strong> It must match the Business Profile and
+            the owner's own answer, digit by digit. A wrong phone number on a live site
+            can cost real customers the same day.</li>
+          <li><strong>Somewhere near the top.</strong> In the header or the first
+            screen, not buried at the bottom.</li>
+        </ul>
+        <div class="callout callout--rose">
+          <span class="callout__label">Never invent a fact</span>
+          <p>If a site has no phone number, find out why. The owner may not want calls,
+          and that is their choice. Do not make up a number, an email, hours, prices or
+          a service list to fill a gap. Ask. "Do you want a phone number on the site?
+          Which one? Is it OK for texts?" is a question, not an assumption.</p>
+        </div>
+        <div data-door="owner"><span class="door-tag">Owner door</span>
+          <ol>
+            <li>On your phone, open your website and tap the phone number. Your phone should offer to call it.</li>
+            <li>Tap the main button (Call, Book, Contact). It should call, open a form or open a booking page.</li>
+          </ol>
+          <p>
+            <strong>To fix it yourself</strong> on a do-it-yourself site builder: open the
+            editor, select the phone number, add a link, and pick the link type called
+            <strong>Phone</strong> or <strong>Call</strong>. Put the number in the header or
+            the first screen. Builders' phone apps often edit less than the full editor,
+            so this can be easier on a computer.
+          </p>
+          <p>If someone else runs your site, send them this:</p>
+          <div class="prompt-card">
+            <div class="prompt-card__bar">
+              <span class="prompt-card__label">Copy and send to whoever runs your website</span>
+              <button class="prompt-card__copy" type="button">Copy</button>
+            </div>
+            <pre>Hi, could you make the phone number on our website a tap-to-call link, and put it near the top of the home page? The right number is [your number]. Thank you!</pre>
+          </div>
+        </div>
+        <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            HAND's audit tool treats "no way to contact" as a failure that blocks a site
+            from launching (<code>local-contact-path</code>).
+          </p>
+        </div>
+      </section>
+
+      <section data-pin id="web-phone-works">
+        <h2>2 · Works on a phone</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: 2 · Works on a phone</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          Most local searches happen on a phone. A site must be set up for a small screen:
+          text readable without zooming, buttons big enough for a thumb, nothing running
+          off the side. A page not set up for phones shows a tiny desktop layout.
+        </p>
+        <div data-door="owner"><span class="door-tag">Owner door</span>
+          <ol>
+            <li>On your phone, search for your own business name.</li>
+            <li>Tap your website link.</li>
+            <li>Without zooming, try to read the first screen.</li>
+            <li>Tap the phone number and the main button.</li>
+            <li>Scroll to the bottom. Look for text running off the right edge.</li>
+          </ol>
+          <p><strong>Done when</strong> you can find the phone number and call without pinching or zooming.</p>
+        </div>
+        <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            You can do the same by hand, and the audit tool does it with a browser at
+            phone width (<code>--lab</code>, in Module 7). Do it by hand once on a
+            real phone anyway: the tool does not feel what a thumb feels.
+          </p>
+        </div>
+      </section>
+
+      <section data-pin id="web-fast-secure">
+        <h2>3 · Loads fast and is secure</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: 3 · Loads fast and is secure</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          <strong>Loads fast:</strong> a slow page makes people give up. The usual cause
+          in small sites is huge photos: a single image over about 400 KB slows the page
+          down, and a photo straight from a phone is often several times that. Smaller
+          pictures, sized for the screen, fix most of it.
+        </p>
+        <p>
+          <strong>Secure (https):</strong> the address starts with <code>https://</code>
+          and the browser shows a padlock. An address that starts with
+          <code>http://</code> alone should send the visitor to the https one
+          automatically. A site without it shows "Not secure" in the browser, which
+          makes people wary.
+        </p>
+        <div data-door="owner"><span class="door-tag">Owner door</span>
+          <ol>
+            <li>Type your website address on your phone, but start it with <strong>http://</strong> (no s).</li>
+            <li>Watch the address bar once the page loads.</li>
+            <li>If it changes to <strong>https://</strong> or shows a padlock, you are fine.</li>
+            <li>For speed, turn off Wi-Fi and load the site on mobile data. Count how long the first screen takes.</li>
+          </ol>
+          <p><strong>Done when</strong> the padlock shows and the first screen appears in about three seconds, as a rule of thumb.</p>
+          <p>
+            <strong>To fix it yourself:</strong> on most site builders, https is switched on
+            in the domain or site settings, sometimes under the name <strong>SSL</strong>.
+            For phone layout, look for a mobile or phone view in the editor and fix what
+            looks cramped there. For speed, upload photos at a normal size, not the full
+            camera original. If someone else runs your site, send them this:
+          </p>
+          <div class="prompt-card">
+            <div class="prompt-card__bar">
+              <span class="prompt-card__label">Copy and send to whoever runs your website</span>
+              <button class="prompt-card__copy" type="button">Copy</button>
+            </div>
+            <pre>Hi, three things on our website, please: (1) it should be easy to read on a phone without zooming; (2) it should open with https and no "Not secure" warning, also when someone types http:// in front; (3) the photos should be small enough that the first screen shows in about three seconds on mobile data. Could you tell me when it is done? Thank you!</pre>
+          </div>
+        </div>
+      </section>
+
+      <section data-pin id="web-own-domain">
+        <h2>4 · Your own domain</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: 4 · Your own domain</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          A <strong>domain</strong> is the web address, like <code>mariasplumbing.com</code>.
+          A business should own its own. A free address from a website builder
+          (<code>mariasplumbing.somebuilder.com</code>) or a link to a social page looks
+          temporary, is harder to say out loud, and gets lost if the business ever moves.
+        </p>
+        <ul>
+          <li>The owner buys it in their own name, from a registrar (usually a small yearly fee).</li>
+          <li>Both <code>www.</code> and the bare name should open the same site.</li>
+          <li>When the address changes, the Business Profile and every social profile
+            should be updated to match.</li>
+        </ul>
+        <div data-door="owner"><span class="door-tag">Owner door</span>
+          <p>
+            <strong>Check:</strong> look at your web address. If it ends in the name of
+            your site builder rather than your own name, you are on a free address. Most
+            builders let you buy or connect your own domain in their domain settings, and
+            their help pages walk through it. Buy it in your own name, with a login you
+            keep.
+          </p>
+        </div>
+        <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            HAND points an owner's domain at the site and then re-tests. The order
+            matters: export anything the old site holds first, then move the domain, then
+            re-audit. Nothing in that move runs by itself, and it always needs the
+            owner's say.
+          </p>
+        </div>
+      </section>
+
+      <section data-pin id="web-real-words">
+        <h2>5 · Real words, real photos, nothing left over</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: 5 · Real words, real photos, nothing left over</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          A visitor should read words that sound like the business and see photos of the
+          real place and the real work. Three things give a site away as unfinished:
+        </p>
+        <ul>
+          <li><strong>Placeholder text.</strong> "Lorem ipsum", "Your text here", "Coming
+            soon".</li>
+          <li><strong>Leftovers from the build.</strong> A banner saying "free preview"
+            or "this is a demo", or a "Powered by" badge from the host.</li>
+          <li><strong>Stock photos with no connection to the business.</strong> A
+            plumber's page full of unrelated smiling strangers.</li>
+        </ul>
+        <p>
+          The page should also say <strong>where</strong> the business works: the city or
+          service area in the visible words, not only in a footer. Local results match on
+          it.
+        </p>
+        <div class="callout callout--rose">
+          <span class="callout__label">Same rule again</span>
+          <p>Never write a service, a credential, an award, a number of years in
+          business or a customer quote the owner has not given you. A site full of true,
+          plain words beats one full of polished guesses every time.</p>
+        </div>
+        <div data-door="owner"><span class="door-tag">Owner door</span>
+          <p>
+            Scroll your whole site on your phone, top to bottom, and write down every
+            placeholder line, "coming soon" or banner you find. In a site builder you can
+            edit or delete that text in the editor, the same way you wrote it. If someone
+            else runs the site, send them the list.
+          </p>
+        </div>
+        <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            Placeholder text, demo leftovers and unfinished copy are launch blockers in
+            HAND's tool. Check them before the first audit so the report is not mostly
+            noise. Some leftovers cannot be seen by eye, such as a tracker script from a
+            mock-up; the tool's <code>demo-leftovers</code> check finds those.
+          </p>
+        </div>
+      </section>
+
+      <section data-pin id="web-no-site">
+        <h2>If there is no site yet</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: If there is no site yet</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          A business with no website is fine to audit. A simple one-page site with a
+          phone number, hours, a short description, a few real photos and the address or
+          service area covers most of what a visitor needs. It can be built later, once
+          the profile and the reviews are in order. Meanwhile, those two come first.
+        </p>
+        <p>
+          On the scorecard in Module 7, answer No to "Does the business have its own
+          website?" and the website detail questions are skipped. Having no website
+          does cost points, since a website is one of the places people look, but none
+          of the detail questions count; getting a simple site becomes one item on the
+          fix list.
+        </p>
+      </section>
+
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
+        <div class="checkpoint__head">
+          <p class="eyebrow eyebrow--accent">Checkpoint</p>
+          <h2>Website basics check</h2>
+        </div>
+        <div class="checkpoint__body">
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">1 · The owner has confirmed the number on the site is right, but tapping it on a phone does nothing. What is the fix?</legend>
+            <label><input type="radio" name="q1" value="a"> Ask the owner to confirm the number again before changing anything</label>
+            <label><input type="radio" name="q1" value="b"> Add the number a second time in bigger type</label>
+            <label><input type="radio" name="q1" value="c"> Make the number a call link, so a tap offers to call it</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
+            <p class="quiz-q__why">The fact is already confirmed, so there is nothing to ask. The number just needs to be a call link: most people look a business up on their phone.</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">2 · Which is the most serious problem on a small business site?</legend>
+            <label><input type="radio" name="q2" value="a"> It uses the site builder's free address instead of its own domain</label>
+            <label><input type="radio" name="q2" value="b"> There is no way to contact or book</label>
+            <label><input type="radio" name="q2" value="c"> The design looks a few years old</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q2" value="unsure"> I’m not sure</label>
+            <p class="quiz-q__why">If no one can reach the business, nothing else on the page matters. An old look and a free address are worth fixing, later.</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="a">
+            <legend class="quiz-q__text">3 · The address bar says "Not secure". What is missing?</legend>
+            <label><input type="radio" name="q3" value="a"> https, which should be set up so http visitors are sent to it</label>
+            <label><input type="radio" name="q3" value="b"> A sitemap</label>
+            <label><input type="radio" name="q3" value="c"> A newer website builder</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q3" value="unsure"> I’m not sure</label>
+            <p class="quiz-q__why">https is the padlock. A business site should always have it.</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">4 · The home page's big button says "Get started", and tapping it only scrolls down the page. Does the site give a way to get in touch?</legend>
+            <label><input type="radio" name="q4" value="a"> Yes: there is a button near the top</label>
+            <label><input type="radio" name="q4" value="b"> No: a button that only scrolls does not count, so add a call, text, email or booking button</label>
+            <label><input type="radio" name="q4" value="c"> Yes, as long as the street address is in the footer</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q4" value="unsure"> I’m not sure</label>
+            <p class="quiz-q__why">A way to get in touch means a tap that starts a call, a message, an email or a booking. An address alone is not a way to reach the business from the page.</p>
+          </fieldset>
+          <div class="check-list">
+            <label><input type="checkbox"> I opened my chosen business's site on my phone, if it has one</label>
+            <label><input type="checkbox"> I tapped its phone number and it dialed the right one</label>
+            <label><input type="checkbox"> I checked for the padlock and for leftover placeholder text</label>
+            <label><input type="checkbox"> I noted whether the page names the city or service area</label>
+            <label data-door="owner"><input type="checkbox"> <span class="door-tag">Owner door</span> I wrote down any fact on my site that is out of date</label>
+          </div>
+          <div class="checkpoint__actions">
+            <button class="btn btn--primary" data-check type="button">Complete Module 4</button>
+            <span class="checkpoint__result"></span>
+          </div>
+          <div class="lesson-done" data-lesson-done>Module complete. Your progress is saved. Next: how search reads a page.</div>
+        </div>
+      </div>
+      <nav class="lesson-nav" aria-label="Module pages">
+        <a href="/learn/local-audit/reviews/" class="lesson-nav--prev">
+          <span class="lesson-nav__dir">← Previous</span>
+          <span class="lesson-nav__title">Module 3 · Reviews</span>
+        </a>
+        <a href="/learn/local-audit/seo-basics/" class="lesson-nav--next">
+          <span class="lesson-nav__dir">Next →</span>
+          <span class="lesson-nav__title">Module 5 · SEO basics</span>
+        </a>
+      </nav>
+    </article>
+    </div>
+  </main>
+
+  <button class="stuck-fab" data-stuck-fab type="button">
+    <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
+  </button>
+
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
+      <p data-stuck-intro>
+        <span data-help="open" hidden>
+          Tell us what's happening in your own words: what you tried, what you expected,
+          what you saw instead. A person at HAND will read it and get back to you.
+        </span>
+        <span data-help="paused">
+          Tell us what's happening in your own words: what you tried, what you expected,
+          what you saw instead. Help is paused right now, so your note is saved and a
+          person at HAND reads it when help reopens. Meanwhile, try the lesson's own
+          fixes first.
+        </span>
+        <span data-help-back-on hidden></span>
+      </p>
+      <p class="stuck-help-note" data-help-note hidden></p>
+      <div class="field">
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" aria-label="What's going on?" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+      </div>
+      <p data-stuck-done hidden>
+        <span data-help="open" hidden>
+          Got it. A person at HAND has your note and where you are in the course, and
+          will get back to you.
+        </span>
+        <span data-help="paused">
+          Got it. Your note is saved with where you are in the course, and this lesson
+          is marked stuck. Help is paused right now: a person at HAND reads it when help
+          reopens. Meanwhile, try the lesson's own fixes first.
+        </span>
+        <span data-help-back-on hidden></span>
+      </p>
+      <div class="modal__actions">
+        <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send my note</button>
+      </div>
+  </dialog>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/about/">How these lessons are made</a> · <a href="/learn/terms/">Terms and privacy</a></span>
+      <span><a href="/learn/review/">My review list</a></span>
+      <span>Building something for your community? <a href="/reciprocates/">Tell us about it</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=b0b836fa" defer></script>
+  <script src="/learn/learn-core.js?v=9b365c96" defer></script>
+  <script src="/learn/learn.js?v=68357ee4" defer></script>
+  <script defer src="/assets/visit-beacon.js"></script>
+</body>
+</html>

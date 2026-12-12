@@ -1501,6 +1501,8 @@ button, input, select, textarea { word-spacing: inherit; }
    drift over the stage. Only transform, opacity and background-position move. ---------------- */
 .headline { position: relative; display: grid; justify-items: center; }
 .headline-text, .headline-glint { grid-area: 1 / 1; }
+/* the real h1 sits inside .headline (2026-12-02: the glint copy moved out of the heading), so it takes the wrapper's type */
+h1.headline-text { margin: 0; font: inherit; }
 /* the same words stacked on the real ones, filled only where the glint band passes */
 .headline-glint,
 .headline-glint em {

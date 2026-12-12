@@ -1,0 +1,225 @@
+{
+  "intro": "{{Question_count}} quick questions, about two minutes. Nothing is graded. Answer honestly and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+  "questions": [
+    {
+      "id": "b1",
+      "module": "how-people-find-you",
+      "text": "Someone searches \"plumber near me\" on a phone. What usually shows first?",
+      "options": [
+        {
+          "value": "a",
+          "label": "A map with a few businesses, each with a rating and a call button"
+        },
+        {
+          "value": "b",
+          "label": "A list of plumbers' websites"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b2",
+      "module": "google-business-profile",
+      "text": "An owner is told Google wants proof that they run the business. Which is a real way Google may ask for it?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Paying Google a fee to unlock the profile"
+        },
+        {
+          "value": "b",
+          "label": "A short live video of the business, recorded on the phone"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b11",
+      "module": "google-business-profile",
+      "text": "A holiday is coming and the business will close early that day. What should happen on its Google profile?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Nothing: people expect holiday hours to differ"
+        },
+        {
+          "value": "b",
+          "label": "Set the hours for that day ahead of time"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b3",
+      "module": "reviews",
+      "text": "Which link should an owner send customers who want to leave a review?",
+      "options": [
+        {
+          "value": "a",
+          "label": "The link from the Business Profile that opens the review box directly"
+        },
+        {
+          "value": "b",
+          "label": "The website address, so they can find the profile from there"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b4",
+      "module": "reviews",
+      "text": "A shop wants to send review requests only to customers who seemed happy. Is that allowed?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Yes: it saves the unhappy ones for private feedback"
+        },
+        {
+          "value": "b",
+          "label": "No: that is review gating. Ask everyone with the same link."
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b5",
+      "module": "website-basics",
+      "text": "A business website's address bar says \"Not secure\". What is missing?",
+      "options": [
+        {
+          "value": "a",
+          "label": "A newer website builder"
+        },
+        {
+          "value": "b",
+          "label": "https, set up so that http visitors are sent to it"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b6",
+      "module": "seo-basics",
+      "text": "Why should a page not open at both http:// and https://, and both with and without www?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Search engines can see several copies and split or doubt them"
+        },
+        {
+          "value": "b",
+          "label": "Each extra address makes the page load more slowly"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b7",
+      "module": "seo-basics",
+      "text": "What does Google Search Console show a business owner?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Where the business will rank once it is set up"
+        },
+        {
+          "value": "b",
+          "label": "What Google found on the site, what is broken, and which searches brought people in"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b8",
+      "module": "listings",
+      "text": "A business gets a new phone number. Besides Google, where does it need changing?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Every listing, the social pages and the website, written the same way each time"
+        },
+        {
+          "value": "b",
+          "label": "Nowhere else: the other maps copy Google every day"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b9",
+      "module": "run-the-audit",
+      "text": "An audit finds eighteen things to fix. What do you hand the owner first?",
+      "options": [
+        {
+          "value": "a",
+          "label": "All eighteen, so nothing is hidden"
+        },
+        {
+          "value": "b",
+          "label": "The three most urgent, with the rest kept for after"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b10",
+      "module": "audit-to-action",
+      "text": "You find ten problems. Which one do you fix first?",
+      "options": [
+        {
+          "value": "a",
+          "label": "The title and description in search results"
+        },
+        {
+          "value": "b",
+          "label": "Whatever keeps people from finding or reaching the business, like a wrong phone number"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    }
+  ]
+}

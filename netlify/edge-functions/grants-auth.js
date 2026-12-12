@@ -62,5 +62,5 @@ function constantTimeEqual(a, b) {
 }
 
 export const config = {
-  path: "/grants/*"
+  path: ["/grants", "/grants/*"]
 };

@@ -234,6 +234,8 @@ h1, h2, h3 {
 .foot__links { margin-top: 1.25rem; display: flex; justify-content: center; gap: 1.6rem; font: 500 .66rem/1 var(--body); letter-spacing: .2em; text-transform: uppercase; }
 .foot__links a { color: var(--bone-2); text-decoration: none; border-bottom: 1px solid transparent; }
 .foot__links a:hover { color: var(--gold); border-color: var(--gold-6); }
+.foot__family { line-height: 1.9; padding: 0 1.5rem; }
+.foot__family a { text-align: center; }
 .foot__meta { margin-top: 2.5rem; font: 500 .7rem/1 var(--body); letter-spacing: .24em; text-transform: uppercase; color: var(--bone-2); }
 
 /* =====================================================================
@@ -579,8 +581,97 @@ h1, h2, h3 {
   .stickybar .btn { padding: .95rem .5rem .9rem; font-size: .68rem; letter-spacing: .18em; }
 }
 
+/* ---------- the booking sheet (2026-11-22) ----------
+   Every Book button opens her Kohsi booking here, on the page (site.js).
+   The widget wears the same Cathedral look as book.3handshealing.com. */
+html.is-booking { overflow: hidden; }
+.booksheet {
+  width: min(56rem, calc(100vw - 2.5rem)); max-width: none;
+  height: min(46rem, calc(100dvh - 3rem)); max-height: none;
+  margin: auto; padding: 0;
+  display: none; flex-direction: column;
+  background: var(--smoke); color: var(--bone);
+  border: 1px solid var(--gold-35); border-radius: 0;
+  box-shadow: 0 2.5rem 6rem rgb(0 0 0 / .55);
+  overscroll-behavior: contain;
+  /* One scroller: the body below the bar. A modal dialog scrolls itself by
+     default, and anything the widget left unplaced grew it into a second,
+     white scrollbar beside the body's (koH, 2026-12-03). Dark like the
+     hosted page, so the widget's own pop-ups and fields are dark too. */
+  overflow: hidden; color-scheme: dark;
+}
+.booksheet[open] { display: flex; animation: booksheet-in .35s ease both; }
+.booksheet::backdrop { background: rgb(var(--soot-rgb) / .78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+@keyframes booksheet-in { from { opacity: 0; transform: translateY(1rem); } }
+.booksheet__bar {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .9rem .9rem .9rem clamp(1.25rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--gold-35);
+}
+.booksheet__title { color: var(--gold); }
+.booksheet__close {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2.75rem; height: 2.75rem; padding: 0; cursor: pointer;
+  color: var(--bone); background: transparent; border: 1px solid var(--gold-35);
+  transition: color .25s ease, border-color .25s ease;
+}
+.booksheet__close:hover { color: var(--gold); border-color: var(--gold); }
+.booksheet__body {
+  flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  position: relative; /* whatever inside is placed absolutely scrolls here, never grows the sheet */
+  scrollbar-width: thin; scrollbar-color: rgb(var(--gold-rgb) / .45) transparent;
+  padding: clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem) calc(clamp(1.5rem, 3vw, 2rem) + env(safe-area-inset-bottom));
+}
+/* Chrome, Brave and Safari: a hairline thumb with no arrow buttons (the
+   standard properties above would still draw arrows there, so they step
+   aside where these rules work; Firefox keeps the thin gold bar above). */
+@supports selector(::-webkit-scrollbar) {
+  .booksheet__body { scrollbar-width: auto; scrollbar-color: auto; }
+  .booksheet__body::-webkit-scrollbar { width: 6px; height: 6px; background: transparent; }
+  .booksheet__body::-webkit-scrollbar-thumb { background: rgb(var(--gold-rgb) / .45); }
+  .booksheet__body::-webkit-scrollbar-thumb:hover { background: rgb(var(--gold-rgb) / .7); }
+  .booksheet__body::-webkit-scrollbar-button { display: none; }
+}
+.booksheet__wait { color: var(--bone-2); font-size: .95rem; }
+.booksheet kohsi-booking {
+  display: block; color: var(--bone);
+  --kohsi-accent: var(--gold); --kohsi-glow: var(--gold); --kohsi-accent-ink: var(--soot);
+  --kohsi-line: var(--gold-35); --kohsi-radius: 0; --kohsi-pill: 0;
+  --kohsi-panel: transparent; --kohsi-panel-line: transparent; --kohsi-panel-pad: 0;
+  --kohsi-tint: rgb(var(--gold-rgb) / .1); --kohsi-error: #f0b27a; --kohsi-open: var(--bone);
+  --kohsi-option-ink: var(--bone); --kohsi-option-bg: var(--smoke);
+  --kohsi-heading-font: var(--display); --kohsi-heading-weight: 400; --kohsi-heading-size: 1.75em;
+  --kohsi-primary-tracking: .16em; --kohsi-primary-case: uppercase; --kohsi-primary-size: .78em;
+}
+@media (max-width: 40rem) {
+  .booksheet {
+    width: 100%; height: 100%; max-height: 100dvh; inset: 0; margin: 0;
+    border: 0; box-shadow: none;
+  }
+  .booksheet[open] { animation-name: booksheet-up; }
+  .booksheet__bar { padding-top: calc(.9rem + env(safe-area-inset-top)); }
+}
+@keyframes booksheet-up { from { transform: translateY(100%); } }
+.booksheet__leave {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; align-items: center; justify-content: center; padding: 1.25rem;
+  background: rgb(var(--soot-rgb) / .72);
+}
+.booksheet__leave[hidden] { display: none; }
+.booksheet__leave-card {
+  width: min(24rem, 100%); padding: 1.75rem 1.5rem 1.5rem;
+  background: var(--smoke); border: 1px solid var(--gold-35);
+  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / .45);
+}
+.booksheet__leave-title { font-family: var(--display); font-size: 1.5rem; color: var(--bone); margin: 0 0 .5rem; }
+.booksheet__leave-body { color: var(--bone-2); margin: 0 0 1.4rem; }
+.booksheet__leave-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.booksheet__leave-actions .btn { flex: 1 1 auto; justify-content: center; }
+
 @media (prefers-reduced-motion: reduce) {
+  .booksheet[open] { animation: none; }
   html { scroll-behavior: auto; }
   .arch-frame--hero .glow { animation: none; }
   *, *::before, *::after { transition: none !important; }
 }
+.offer__books { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; }

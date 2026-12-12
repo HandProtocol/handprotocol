@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(d,w){d.className=d.className.replace(/\bno-js\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}function q(e){var v=e&&e.viewTransition;if(v)[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){if(p&&p.catch)p.catch(function(){})})}if(w.addEventListener){w.addEventListener("pagereveal",q);w.addEventListener("pageswap",q);w.addEventListener("unhandledrejection",function(e){var r=e.reason;if(r&&r.name==="AbortError"&&/Transition was skipped/.test(r.message))e.preventDefault()})}})(document.documentElement,window);</script>
+  <title>Module 7 · Run the audit · Digital audit · Learn with HAND</title>
+  <meta name="description" content="Run the audit scorecard on one real business, read the result, and save what you found.">
+  <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="only light">
+  <link rel="canonical" href="https://handprotocol.org/learn/local-audit/run-the-audit/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Learn with HAND">
+  <meta property="og:title" content="Module 7 · Run the audit · Digital audit · Learn with HAND">
+  <meta property="og:description" content="Run the audit scorecard on one real business, read the result, and save what you found.">
+  <meta property="og:url" content="https://handprotocol.org/learn/local-audit/run-the-audit/">
+  <meta property="og:image" content="https://handprotocol.org/assets/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/learn/style.css?v=2e8e808f">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <meta name="theme-color" content="#D97706">
+  <script>(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}if(!d&&s.local&&s.local[c])d=s.local[c].door;if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})("local-audit",["rep","owner"]);</script>
+  <style>
+    html[data-door="rep"] [data-door]:not([data-door="rep"]),
+    html[data-door="owner"] [data-door]:not([data-door="owner"]) { display: none !important; }
+  </style>
+</head>
+<body data-lesson="run-the-audit" data-course="local-audit" data-gated>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <nav class="nav" aria-label="Site">
+    <div class="nav__inner container">
+      <a href="/learn/" class="nav__logo">
+        <img src="/learn/img/logo-60.webp" srcset="/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x" alt="" width="30" height="30" decoding="async" fetchpriority="low">
+        <span>Learn with HAND</span>
+      </a>
+      <div class="nav__right">
+        <a class="nav__link" href="/learn/local-audit/">Course home</a>
+        <a class="nav__link" href="/learn/review/">My review list</a>
+        <span class="nav__account" data-account-chip></span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
+        <a href="/learn/local-audit/">Learn with HAND</a> <span aria-hidden="true">/</span> <a href="/learn/local-audit/">Digital audit</a> <span aria-hidden="true">/</span> <span>Module 7 of 8</span>
+      </nav>
+      <h1>Run the audit</h1>
+      <div class="lesson-header__meta">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>About 30 to 45 minutes</span>
+        <span>📋 The scorecard, on a real business</span>
+        <span class="lesson-status" data-lesson-status></span>
+        <button class="btn btn--small btn--ghost door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch">Pick your door</button>
+      </div>
+    </header>
+    <section class="lesson-wall container container--doc" data-lesson-wall aria-labelledby="lesson-wall-title">
+      <div class="lesson-wall__card">
+        <p class="eyebrow eyebrow--accent">Free account</p>
+        <h2 class="lesson-wall__title" id="lesson-wall-title">Make a free account to read this lesson</h2>
+        <p class="lesson-wall__text">It takes a minute and costs nothing. Your progress saves as you go, and the "I'm stuck" button on every lesson sends your note to HAND.</p>
+        <div class="lesson-wall__actions">
+          <a class="btn btn--primary" href="/learn/local-audit/#join" data-wall-link>Create a free account</a>
+          <a class="btn btn--quiet" href="/learn/local-audit/#sign-in" data-wall-link>Sign in</a>
+        </div>
+        <p class="lesson-wall__open">Rather not make an account? Every lesson is open source: <a href="https://github.com/HandProtocol/handprotocol/tree/main/learn/content/local-audit">read it on GitHub</a>.</p>
+      </div>
+    </section>
+    <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
+      <p class="door-switch__lead">Pick the door that fits you. A few boxes change; the lessons stay the same.</p>
+      <div class="door-picker__options">
+        <button class="door-picker__option" type="button" data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</button>
+        <button class="door-picker__option" type="button" data-door-choice="owner" aria-pressed="false">I own the business</button>
+      </div>
+      <p class="door-picker__status" data-door-status></p>
+    </div>
+
+    <div class="lesson-body">
+
+    <div class="lesson-tools container container--doc">
+      <div class="skip-bar" data-skip-bar>
+        <p class="skip-bar__lead">Know some of this already, or short on time? Nothing here is locked.</p>
+        <div class="skip-bar__actions">
+          <button class="btn btn--small btn--ghost" type="button" data-skip-module>Skip for now</button>
+        </div>
+        <p class="skip-bar__status" role="status" data-skip-status></p>
+      </div>
+      <nav class="section-list" aria-label="On this page" data-section-list>
+        <details>
+          <summary>On this page</summary>
+          <ol>
+            <li><a href="#audit-pick" data-section-link="audit-pick">Before you start</a></li>
+            <li><a href="#audit-scorecard" data-section-link="audit-scorecard">Run the scorecard</a></li>
+            <li><a href="#audit-reading" data-section-link="audit-reading">Read the result</a></li>
+            <li><a href="#audit-rep-tool" data-section-link="audit-rep-tool">Run HAND's audit tool</a></li>
+            <li><a href="#audit-rep-report" data-section-link="audit-rep-report">How to read the report</a></li>
+            <li><a href="#audit-save" data-section-link="audit-save">Save what you found</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </details>
+      </nav>
+    </div>
+
+    <nav class="section-rail" aria-label="On this page, beside the lesson" data-section-list>
+        <div class="section-rail__inner">
+          <p class="section-rail__title">On this page</p>
+          <ol>
+            <li><a href="#audit-pick" data-section-link="audit-pick">Before you start</a></li>
+            <li><a href="#audit-scorecard" data-section-link="audit-scorecard">Run the scorecard</a></li>
+            <li><a href="#audit-reading" data-section-link="audit-reading">Read the result</a></li>
+            <li><a href="#audit-rep-tool" data-section-link="audit-rep-tool">Run HAND's audit tool</a></li>
+            <li><a href="#audit-rep-report" data-section-link="audit-rep-report">How to read the report</a></li>
+            <li><a href="#audit-save" data-section-link="audit-save">Save what you found</a></li>
+            <li><a href="#checkpoint" data-section-link="checkpoint">Checkpoint</a></li>
+          </ol>
+        </div>
+      </nav>
+    <article class="lesson container container--doc">      <p style="font-size:1.0625rem">
+        This is where the course comes together. You will run a plain audit on one real
+        business and read what it says. It takes about 30 to 45 minutes the first time.
+      </p>
+
+      <section data-pin id="audit-pick">
+        <h2>Before you start</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Before you start</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          Use the business you picked in the welcome. Have three things open on your phone,
+          in this order:
+        </p>
+        <ol>
+          <li>The business's <strong>Google search result</strong> (search its name plus
+            the city).</li>
+          <li>Its <strong>website</strong>, if it has one.</li>
+          <li>A <strong>note</strong> for facts: the phone, the address or service area,
+            the hours, and anything you could not confirm.</li>
+        </ol>
+        <div class="callout callout--rose">
+          <span class="callout__label">The rule, one more time</span>
+          <p>Audit what is there. Do not fill gaps with guesses. If you cannot confirm a
+          phone, hours, an address, a service or a review count, write "ask the owner" in
+          the note. An audit that invents a fact is worse than one that says "I do not
+          know yet".</p>
+        </div>
+      </section>
+
+      <section data-pin id="audit-scorecard">
+        <h2>Run the scorecard</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Run the scorecard</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          The scorecard is about thirty-five short questions in six areas, answered
+          <strong>Yes</strong>, <strong>No</strong> or <strong>Not sure</strong>. Each takes
+          about a minute on a phone, and each says how to check it. Answer Yes only when
+          you have actually looked. If you cannot tell, answer Not sure: it is an honest
+          answer, and it becomes something to find out.
+        </p>
+        <p>
+          Some questions do not fit every business. If there is no website, answer No to
+          "Does the business have its own website?" and the website detail questions
+          are skipped. Having no website does cost points, since a website is one of the
+          places people look, but none of the website detail questions count. If customers never come to a
+          shop or office, the street-address question is skipped and the service-area one
+          is asked instead. If the business is not on Google Maps at all, the profile and
+          review questions wait: they count as No, and getting on the map is the one fix
+          listed for them.
+        </p>
+        <div class="scorecard" id="scorecard" data-scorecard>
+          <p class="scorecard__note">Your scorecard is saved with your progress, and the HAND coach who supports you can see it.</p>
+          <p class="scorecard__note">Never guess a fact about the business. If you cannot tell, answer <strong>Not sure</strong>. It is not a fail: it goes on a short list of things to find out.</p>
+          <p class="scorecard__note">No website, or no shop customers visit? Say so in those questions, and the ones that do not apply are skipped. Having no website does cost points, since a website is one of the places people look, but none of the website detail questions count.</p>
+          <div class="scorecard__meta">
+            <div class="field">
+              <label for="scorecard-biz">Business name (optional)</label>
+              <input id="scorecard-biz" type="text" maxlength="120" autocomplete="off" data-scorecard-biz>
+            </div>
+            <div class="field">
+              <label for="scorecard-date">Date (optional)</label>
+              <input id="scorecard-date" type="date" data-scorecard-date>
+            </div>
+          </div>
+          <fieldset class="scorecard__area" data-scorecard-area="profile">
+            <legend>Google Business Profile <span class="scorecard__weight">30 of 100 points</span></legend>
+            <div class="scorecard__item" data-scorecard-item="gbp-exists">
+              <p class="scorecard__q" id="sc-q-gbp-exists">1 · Does the business show up on Google Maps when you search its name and town?</p>
+              <p class="scorecard__how" id="sc-how-gbp-exists"><span class="scorecard__how-label">How to check:</span> Open Google Maps on your phone and search the exact name plus the town. Yes if the business's own entry appears.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-gbp-exists" aria-describedby="sc-how-gbp-exists">
+                <label><input type="radio" name="sc-gbp-exists" value="y"> Yes</label>
+                <label><input type="radio" name="sc-gbp-exists" value="n"> No</label>
+                <label><input type="radio" name="sc-gbp-exists" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="biz-visit">
+              <p class="scorecard__q" id="sc-q-biz-visit">2 · Do customers come to the business at a shop, office or stand?</p>
+              <p class="scorecard__how" id="sc-how-biz-visit"><span class="scorecard__how-label">How to check:</span> This one is a fact, not a score: it decides which address question below applies. Answer No if the business goes to its customers or works from home.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-biz-visit" aria-describedby="sc-how-biz-visit">
+                <label><input type="radio" name="sc-biz-visit" value="y"> Yes</label>
+                <label><input type="radio" name="sc-biz-visit" value="n"> No</label>
+                <label><input type="radio" name="sc-biz-visit" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="gbp-verified">
+              <p class="scorecard__q" id="sc-q-gbp-verified">3 · Has the business claimed and verified that profile?</p>
+              <p class="scorecard__how" id="sc-how-gbp-verified"><span class="scorecard__how-label">How to check:</span> Owner: search your business name while signed in to Google. Your own profile with its edit buttons means Yes; a request to finish verifying means No. Anyone else: open the entry; an offer to claim the business means No.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-gbp-verified" aria-describedby="sc-how-gbp-verified">
+                <label><input type="radio" name="sc-gbp-verified" value="y"> Yes</label>
+                <label><input type="radio" name="sc-gbp-verified" value="n"> No</label>
+                <label><input type="radio" name="sc-gbp-verified" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="gbp-phone-right">
+              <p class="scorecard__q" id="sc-q-gbp-phone-right">4 · Is the phone number on the profile the business's real number?</p>
+              <p class="scorecard__how" id="sc-how-gbp-phone-right"><span class="scorecard__how-label">How to check:</span> Read the number on the profile and check it digit by digit against the real one (owner: your own; rep: what the owner tells you).</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-gbp-phone-right" aria-describedby="sc-how-gbp-phone-right">
+                <label><input type="radio" name="sc-gbp-phone-right" value="y"> Yes</label>
+                <label><input type="radio" name="sc-gbp-phone-right" value="n"> No</label>
+                <label><input type="radio" name="sc-gbp-phone-right" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="gbp-details-true">
+              <p class="scorecard__q" id="sc-q-gbp-details-true">5 · Are the hours on the profile right for every day of the week?</p>
+              <p class="scorecard__how" id="sc-how-gbp-details-true"><span class="scorecard__how-label">How to check:</span> Open the profile and tap the hours to see each day. Compare them with the real hours (owner: your own; rep: ask the owner).</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-gbp-details-true" aria-describedby="sc-how-gbp-details-true">
+                <label><input type="radio" name="sc-gbp-details-true" value="y"> Yes</label>
+                <label><input type="radio" name="sc-gbp-details-true" value="n"> No</label>
+                <label><input type="radio" name="sc-gbp-details-true" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="gbp-address-right">
+              <p class="scorecard__q" id="sc-q-gbp-address-right">6 · Is the street address on the profile right?</p>
+              <p class="scorecard__how" id="sc-how-gbp-address-right"><span class="scorecard__how-label">How to check:</span> Read the address on the profile and check the number and street against the real ones (owner: your own; rep: ask the owner).</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-gbp-address-right" aria-describedby="sc-how-gbp-address-right">
+                <label><input type="radio" name="sc-gbp-address-right" value="y"> Yes</label>
+                <label><input type="radio" name="sc-gbp-address-right" value="n"> No</label>
+                <label><input type="radio" name="sc-gbp-address-right" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="gbp-pin-right">
+              <p class="scorecard__q" id="sc-q-gbp-pin-right">7 · Does the map pin sit on the business's own building?</p>
+              <p class="scorecard__how" id="sc-how-gbp-pin-right"><span class="scorecard__how-label">How to check:</span> Tap the address to open the map and zoom in. Yes if the pin sits on the business's own door, not the next building or the middle of the street.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-gbp-pin-right" aria-describedby="sc-how-gbp-pin-right">
+                <label><input type="radio" name="sc-gbp-pin-right" value="y"> Yes</label>
+                <label><input type="radio" name="sc-gbp-pin-right" value="n"> No</label>
+                <label><input type="radio" name="sc-gbp-pin-right" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="gbp-service-area">
+              <p class="scorecard__q" id="sc-q-gbp-service-area">8 · Does the profile name the towns or area the business serves?</p>
+              <p class="scorecard__how" id="sc-how-gbp-service-area"><span class="scorecard__how-label">How to check:</span> Open the profile and look for the area served. Yes if it names the towns or area the business really goes to.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-gbp-service-area" aria-describedby="sc-how-gbp-service-area">
+                <label><input type="radio" name="sc-gbp-service-area" value="y"> Yes</label>
+                <label><input type="radio" name="sc-gbp-service-area" value="n"> No</label>
+                <label><input type="radio" name="sc-gbp-service-area" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="gbp-address-hidden">
+              <p class="scorecard__q" id="sc-q-gbp-address-hidden">9 · Is the street address hidden from the profile?</p>
+              <p class="scorecard__how" id="sc-how-gbp-address-hidden"><span class="scorecard__how-label">How to check:</span> Open the profile as a customer would. Yes if it shows no street address. A business customers never visit does not need one on show.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-gbp-address-hidden" aria-describedby="sc-how-gbp-address-hidden">
+                <label><input type="radio" name="sc-gbp-address-hidden" value="y"> Yes</label>
+                <label><input type="radio" name="sc-gbp-address-hidden" value="n"> No</label>
+                <label><input type="radio" name="sc-gbp-address-hidden" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="gbp-name">
+              <p class="scorecard__q" id="sc-q-gbp-name">10 · Is the name on the profile the name on the sign, with no extra words added?</p>
+              <p class="scorecard__how" id="sc-how-gbp-name"><span class="scorecard__how-label">How to check:</span> Read the name at the top of the profile. "Maria's Plumbing" is right; "Maria's Plumbing Best Cheap Plumber Austin" is not.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-gbp-name" aria-describedby="sc-how-gbp-name">
+                <label><input type="radio" name="sc-gbp-name" value="y"> Yes</label>
+                <label><input type="radio" name="sc-gbp-name" value="n"> No</label>
+                <label><input type="radio" name="sc-gbp-name" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="gbp-category">
+              <p class="scorecard__q" id="sc-q-gbp-category">11 · Does the category under the name match what the business mostly does?</p>
+              <p class="scorecard__how" id="sc-how-gbp-category"><span class="scorecard__how-label">How to check:</span> Read the short line under the name, such as "Plumber" or "Hair salon". Yes if that is the main thing the business does.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-gbp-category" aria-describedby="sc-how-gbp-category">
+                <label><input type="radio" name="sc-gbp-category" value="y"> Yes</label>
+                <label><input type="radio" name="sc-gbp-category" value="n"> No</label>
+                <label><input type="radio" name="sc-gbp-category" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="gbp-photos-real">
+              <p class="scorecard__q" id="sc-q-gbp-photos-real">12 · Does the profile show at least three photos of the real business: the place, the work or the people?</p>
+              <p class="scorecard__how" id="sc-how-gbp-photos-real"><span class="scorecard__how-label">How to check:</span> Tap Photos on the profile and count the ones that show this business, not stock pictures or only a logo.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-gbp-photos-real" aria-describedby="sc-how-gbp-photos-real">
+                <label><input type="radio" name="sc-gbp-photos-real" value="y"> Yes</label>
+                <label><input type="radio" name="sc-gbp-photos-real" value="n"> No</label>
+                <label><input type="radio" name="sc-gbp-photos-real" value="u"> Not sure</label>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset class="scorecard__area" data-scorecard-area="reviews">
+            <legend>Reviews <span class="scorecard__weight">25 of 100 points</span></legend>
+            <div class="scorecard__item" data-scorecard-item="rev-link">
+              <p class="scorecard__q" id="sc-q-rev-link">13 · Is there a review link that opens Google's review box in one tap?</p>
+              <p class="scorecard__how" id="sc-how-rev-link"><span class="scorecard__how-label">How to check:</span> Owner: on your profile, open the reviews, find the option to get more reviews, copy the link and open it. Rep: ask the owner to text it to you. Yes if it opens the stars and the text box straight away.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-rev-link" aria-describedby="sc-how-rev-link">
+                <label><input type="radio" name="sc-rev-link" value="y"> Yes</label>
+                <label><input type="radio" name="sc-rev-link" value="n"> No</label>
+                <label><input type="radio" name="sc-rev-link" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="rev-count">
+              <p class="scorecard__q" id="sc-q-rev-count">14 · Does the profile have at least 20 reviews?</p>
+              <p class="scorecard__how" id="sc-how-rev-count"><span class="scorecard__how-label">How to check:</span> Read the number next to the stars on the profile.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-rev-count" aria-describedby="sc-how-rev-count">
+                <label><input type="radio" name="sc-rev-count" value="y"> Yes</label>
+                <label><input type="radio" name="sc-rev-count" value="n"> No</label>
+                <label><input type="radio" name="sc-rev-count" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="rev-recent">
+              <p class="scorecard__q" id="sc-q-rev-recent">15 · Is the newest review from the last three months?</p>
+              <p class="scorecard__how" id="sc-how-rev-recent"><span class="scorecard__how-label">How to check:</span> Open the reviews, sort them by newest, and read the date on the top one.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-rev-recent" aria-describedby="sc-how-rev-recent">
+                <label><input type="radio" name="sc-rev-recent" value="y"> Yes</label>
+                <label><input type="radio" name="sc-rev-recent" value="n"> No</label>
+                <label><input type="radio" name="sc-rev-recent" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="rev-replies">
+              <p class="scorecard__q" id="sc-q-rev-replies">16 · Does each of the five newest reviews have a reply from the business?</p>
+              <p class="scorecard__how" id="sc-how-rev-replies"><span class="scorecard__how-label">How to check:</span> Open the reviews, sort them by newest, and look under each of the top five for a reply from the owner.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-rev-replies" aria-describedby="sc-how-rev-replies">
+                <label><input type="radio" name="sc-rev-replies" value="y"> Yes</label>
+                <label><input type="radio" name="sc-rev-replies" value="n"> No</label>
+                <label><input type="radio" name="sc-rev-replies" value="u"> Not sure</label>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset class="scorecard__area" data-scorecard-area="reach">
+            <legend>Reaching the business from its website <span class="scorecard__weight">20 of 100 points</span></legend>
+            <div class="scorecard__item" data-scorecard-item="site-exists">
+              <p class="scorecard__q" id="sc-q-site-exists">17 · Does the business have its own website?</p>
+              <p class="scorecard__how" id="sc-how-site-exists"><span class="scorecard__how-label">How to check:</span> Tap Website on the profile, or search the name. A social page, a link list or a booking page alone counts as No. No website does cost points, since a site is one place people look, but none of the website detail questions count.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-site-exists" aria-describedby="sc-how-site-exists">
+                <label><input type="radio" name="sc-site-exists" value="y"> Yes</label>
+                <label><input type="radio" name="sc-site-exists" value="n"> No</label>
+                <label><input type="radio" name="sc-site-exists" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="reach-profile-link">
+              <p class="scorecard__q" id="sc-q-reach-profile-link">18 · Does the Website button on the Google profile open this website?</p>
+              <p class="scorecard__how" id="sc-how-reach-profile-link"><span class="scorecard__how-label">How to check:</span> On the profile, tap Website. Yes if it opens the business's own site, not an old address or a social page.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-reach-profile-link" aria-describedby="sc-how-reach-profile-link">
+                <label><input type="radio" name="sc-reach-profile-link" value="y"> Yes</label>
+                <label><input type="radio" name="sc-reach-profile-link" value="n"> No</label>
+                <label><input type="radio" name="sc-reach-profile-link" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="reach-contact-path">
+              <p class="scorecard__q" id="sc-q-reach-contact-path">19 · Does the website give a working way to get in touch: a call, a form, an email or a booking link?</p>
+              <p class="scorecard__how" id="sc-how-reach-contact-path"><span class="scorecard__how-label">How to check:</span> Open the site on your phone and tap the main button. A button that only scrolls the page counts as No.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-reach-contact-path" aria-describedby="sc-how-reach-contact-path">
+                <label><input type="radio" name="sc-reach-contact-path" value="y"> Yes</label>
+                <label><input type="radio" name="sc-reach-contact-path" value="n"> No</label>
+                <label><input type="radio" name="sc-reach-contact-path" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="reach-phone-tap">
+              <p class="scorecard__q" id="sc-q-reach-phone-tap">20 · Does tapping the phone number on the website start a call?</p>
+              <p class="scorecard__how" id="sc-how-reach-phone-tap"><span class="scorecard__how-label">How to check:</span> Find the number on the first screen or in the menu and tap it. Yes if your phone offers to call it.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-reach-phone-tap" aria-describedby="sc-how-reach-phone-tap">
+                <label><input type="radio" name="sc-reach-phone-tap" value="y"> Yes</label>
+                <label><input type="radio" name="sc-reach-phone-tap" value="n"> No</label>
+                <label><input type="radio" name="sc-reach-phone-tap" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="reach-phone-true">
+              <p class="scorecard__q" id="sc-q-reach-phone-true">21 · Is the phone number on the website the same as the one on the profile?</p>
+              <p class="scorecard__how" id="sc-how-reach-phone-true"><span class="scorecard__how-label">How to check:</span> Read the two numbers side by side, digit by digit.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-reach-phone-true" aria-describedby="sc-how-reach-phone-true">
+                <label><input type="radio" name="sc-reach-phone-true" value="y"> Yes</label>
+                <label><input type="radio" name="sc-reach-phone-true" value="n"> No</label>
+                <label><input type="radio" name="sc-reach-phone-true" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="reach-hours-true">
+              <p class="scorecard__q" id="sc-q-reach-hours-true">22 · Are the hours on the website the same as the ones on the profile?</p>
+              <p class="scorecard__how" id="sc-how-reach-hours-true"><span class="scorecard__how-label">How to check:</span> Read the hours on the site and on the profile side by side, day by day. If the site shows no hours, answer Yes.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-reach-hours-true" aria-describedby="sc-how-reach-hours-true">
+                <label><input type="radio" name="sc-reach-hours-true" value="y"> Yes</label>
+                <label><input type="radio" name="sc-reach-hours-true" value="n"> No</label>
+                <label><input type="radio" name="sc-reach-hours-true" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="reach-no-leftovers">
+              <p class="scorecard__q" id="sc-q-reach-no-leftovers">23 · Is the website free of placeholder words, "coming soon" lines and demo or preview banners?</p>
+              <p class="scorecard__how" id="sc-how-reach-no-leftovers"><span class="scorecard__how-label">How to check:</span> Scroll the home page on your phone from top to bottom, and read the footer too.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-reach-no-leftovers" aria-describedby="sc-how-reach-no-leftovers">
+                <label><input type="radio" name="sc-reach-no-leftovers" value="y"> Yes</label>
+                <label><input type="radio" name="sc-reach-no-leftovers" value="n"> No</label>
+                <label><input type="radio" name="sc-reach-no-leftovers" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="rev-site-link">
+              <p class="scorecard__q" id="sc-q-rev-site-link">24 · Does the website link to the Google profile or the review link?</p>
+              <p class="scorecard__how" id="sc-how-rev-site-link"><span class="scorecard__how-label">How to check:</span> Look near the contact details and in the footer for a link such as "Leave a review", and tap it.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-rev-site-link" aria-describedby="sc-how-rev-site-link">
+                <label><input type="radio" name="sc-rev-site-link" value="y"> Yes</label>
+                <label><input type="radio" name="sc-rev-site-link" value="n"> No</label>
+                <label><input type="radio" name="sc-rev-site-link" value="u"> Not sure</label>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset class="scorecard__area" data-scorecard-area="page">
+            <legend>How search reads the site <span class="scorecard__weight">8 of 100 points</span></legend>
+            <div class="scorecard__item" data-scorecard-item="page-title">
+              <p class="scorecard__q" id="sc-q-page-title">25 · In Google's results, does the website's blue title say what the business does and where?</p>
+              <p class="scorecard__how" id="sc-how-page-title"><span class="scorecard__how-label">How to check:</span> Search the business name and town. Read the blue line above the website. "Home" or the name alone counts as No.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-page-title" aria-describedby="sc-how-page-title">
+                <label><input type="radio" name="sc-page-title" value="y"> Yes</label>
+                <label><input type="radio" name="sc-page-title" value="n"> No</label>
+                <label><input type="radio" name="sc-page-title" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="page-description">
+              <p class="scorecard__q" id="sc-q-page-description">26 · Do the gray lines under that title say what the business offers?</p>
+              <p class="scorecard__how" id="sc-how-page-description"><span class="scorecard__how-label">How to check:</span> Read the gray text under the blue title. Google sometimes writes its own; judge what you see.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-page-description" aria-describedby="sc-how-page-description">
+                <label><input type="radio" name="sc-page-description" value="y"> Yes</label>
+                <label><input type="radio" name="sc-page-description" value="n"> No</label>
+                <label><input type="radio" name="sc-page-description" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="page-place">
+              <p class="scorecard__q" id="sc-q-page-place">27 · Does the website's first screen name the town or area the business serves?</p>
+              <p class="scorecard__how" id="sc-how-page-place"><span class="scorecard__how-label">How to check:</span> Open the home page and read the big heading and the first few lines.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-page-place" aria-describedby="sc-how-page-place">
+                <label><input type="radio" name="sc-page-place" value="y"> Yes</label>
+                <label><input type="radio" name="sc-page-place" value="n"> No</label>
+                <label><input type="radio" name="sc-page-place" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="page-search-console">
+              <p class="scorecard__q" id="sc-q-page-search-console">28 · Is the website set up in Google Search Console?</p>
+              <p class="scorecard__how" id="sc-how-page-search-console"><span class="scorecard__how-label">How to check:</span> Owner: open search.google.com/search-console in a browser, signed in with the business's Google account. Yes if the site is listed. Rep: ask the owner.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-page-search-console" aria-describedby="sc-how-page-search-console">
+                <label><input type="radio" name="sc-page-search-console" value="y"> Yes</label>
+                <label><input type="radio" name="sc-page-search-console" value="n"> No</label>
+                <label><input type="radio" name="sc-page-search-console" value="u"> Not sure</label>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset class="scorecard__area" data-scorecard-area="speed">
+            <legend>Works on a phone, quick and secure <span class="scorecard__weight">7 of 100 points</span></legend>
+            <div class="scorecard__item" data-scorecard-item="speed-phone-layout">
+              <p class="scorecard__q" id="sc-q-speed-phone-layout">29 · Can you read the website's first screen on a phone without zooming?</p>
+              <p class="scorecard__how" id="sc-how-speed-phone-layout"><span class="scorecard__how-label">How to check:</span> Open the site on your phone and read the first screen without pinching.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-speed-phone-layout" aria-describedby="sc-how-speed-phone-layout">
+                <label><input type="radio" name="sc-speed-phone-layout" value="y"> Yes</label>
+                <label><input type="radio" name="sc-speed-phone-layout" value="n"> No</label>
+                <label><input type="radio" name="sc-speed-phone-layout" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="speed-https">
+              <p class="scorecard__q" id="sc-q-speed-https">30 · Does the site open with no "Not secure" warning, even when you type its address starting with http://?</p>
+              <p class="scorecard__how" id="sc-how-speed-https"><span class="scorecard__how-label">How to check:</span> Type the address with http:// in front. Yes if the address bar switches to https or shows a padlock.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-speed-https" aria-describedby="sc-how-speed-https">
+                <label><input type="radio" name="sc-speed-https" value="y"> Yes</label>
+                <label><input type="radio" name="sc-speed-https" value="n"> No</label>
+                <label><input type="radio" name="sc-speed-https" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="speed-loads">
+              <p class="scorecard__q" id="sc-q-speed-loads">31 · Does the first screen show up within about three seconds on mobile data?</p>
+              <p class="scorecard__how" id="sc-how-speed-loads"><span class="scorecard__how-label">How to check:</span> Turn off Wi-Fi, open the site and count.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-speed-loads" aria-describedby="sc-how-speed-loads">
+                <label><input type="radio" name="sc-speed-loads" value="y"> Yes</label>
+                <label><input type="radio" name="sc-speed-loads" value="n"> No</label>
+                <label><input type="radio" name="sc-speed-loads" value="u"> Not sure</label>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset class="scorecard__area" data-scorecard-area="listings">
+            <legend>Listings elsewhere <span class="scorecard__weight">10 of 100 points</span></legend>
+            <div class="scorecard__item" data-scorecard-item="list-match">
+              <p class="scorecard__q" id="sc-q-list-match">32 · Is the business name spelled exactly the same everywhere: the profile, the website and its social pages?</p>
+              <p class="scorecard__how" id="sc-how-list-match"><span class="scorecard__how-label">How to check:</span> Open each one and read the name. "Maria's Plumbing" and "Marias Plumbing LLC" count as different.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-list-match" aria-describedby="sc-how-list-match">
+                <label><input type="radio" name="sc-list-match" value="y"> Yes</label>
+                <label><input type="radio" name="sc-list-match" value="n"> No</label>
+                <label><input type="radio" name="sc-list-match" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="list-social">
+              <p class="scorecard__q" id="sc-q-list-social">33 · Do the business's social pages show the same phone number as the profile?</p>
+              <p class="scorecard__how" id="sc-how-list-social"><span class="scorecard__how-label">How to check:</span> Open the About or contact part of each social page. If the business has no social pages, answer Yes.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-list-social" aria-describedby="sc-how-list-social">
+                <label><input type="radio" name="sc-list-social" value="y"> Yes</label>
+                <label><input type="radio" name="sc-list-social" value="n"> No</label>
+                <label><input type="radio" name="sc-list-social" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="list-bing-apple">
+              <p class="scorecard__q" id="sc-q-list-bing-apple">34 · Does the business show up on Bing's map when you search its name?</p>
+              <p class="scorecard__how" id="sc-how-list-bing-apple"><span class="scorecard__how-label">How to check:</span> Search the business name and town on bing.com and look for its map entry.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-list-bing-apple" aria-describedby="sc-how-list-bing-apple">
+                <label><input type="radio" name="sc-list-bing-apple" value="y"> Yes</label>
+                <label><input type="radio" name="sc-list-bing-apple" value="n"> No</label>
+                <label><input type="radio" name="sc-list-bing-apple" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="list-bing-phone">
+              <p class="scorecard__q" id="sc-q-list-bing-phone">35 · Is the phone number on the Bing map entry the business's real number?</p>
+              <p class="scorecard__how" id="sc-how-list-bing-phone"><span class="scorecard__how-label">How to check:</span> Open the business's entry on Bing's map and read the number digit by digit.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-list-bing-phone" aria-describedby="sc-how-list-bing-phone">
+                <label><input type="radio" name="sc-list-bing-phone" value="y"> Yes</label>
+                <label><input type="radio" name="sc-list-bing-phone" value="n"> No</label>
+                <label><input type="radio" name="sc-list-bing-phone" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="list-apple">
+              <p class="scorecard__q" id="sc-q-list-apple">36 · Does the business show up in Apple Maps when you search its name?</p>
+              <p class="scorecard__how" id="sc-how-list-apple"><span class="scorecard__how-label">How to check:</span> On an iPhone, search the name in Maps. No iPhone? Ask someone who has one, or answer Not sure.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-list-apple" aria-describedby="sc-how-list-apple">
+                <label><input type="radio" name="sc-list-apple" value="y"> Yes</label>
+                <label><input type="radio" name="sc-list-apple" value="n"> No</label>
+                <label><input type="radio" name="sc-list-apple" value="u"> Not sure</label>
+              </div>
+            </div>
+            <div class="scorecard__item" data-scorecard-item="list-apple-phone">
+              <p class="scorecard__q" id="sc-q-list-apple-phone">37 · Is the phone number on the Apple Maps place the business's real number?</p>
+              <p class="scorecard__how" id="sc-how-list-apple-phone"><span class="scorecard__how-label">How to check:</span> Open the place in Apple Maps on an iPhone and read the number digit by digit. No iPhone? Ask someone who has one.</p>
+              <div class="scorecard__choices" role="radiogroup" aria-labelledby="sc-q-list-apple-phone" aria-describedby="sc-how-list-apple-phone">
+                <label><input type="radio" name="sc-list-apple-phone" value="y"> Yes</label>
+                <label><input type="radio" name="sc-list-apple-phone" value="n"> No</label>
+                <label><input type="radio" name="sc-list-apple-phone" value="u"> Not sure</label>
+              </div>
+            </div>
+          </fieldset>
+          <noscript><p class="scorecard__note">The score and the list of fixes need JavaScript. Turn it on in your browser to see them.</p></noscript>
+          <div class="scorecard__result" data-scorecard-result hidden>
+            <h3>Your result</h3>
+            <p class="scorecard__total" role="status" aria-live="polite" data-scorecard-total></p>
+            <div class="scorecard__list" data-scorecard-fixes hidden>
+              <h4 data-scorecard-first-head>Start with these three</h4>
+              <ol data-scorecard-first></ol>
+              <details data-scorecard-later hidden>
+                <summary><strong data-scorecard-later-head>After that</strong></summary>
+                <ol start="4" data-scorecard-later-list></ol>
+              </details>
+            </div>
+            <div class="scorecard__list" data-scorecard-unsure hidden>
+              <h4>Things to find out</h4>
+              <ul></ul>
+            </div>
+            <h4>Score by area</h4>
+            <ul class="scorecard__areas" data-scorecard-areas></ul>
+            <div class="scorecard__actions">
+              <button class="btn btn--ghost btn--small" type="button" data-scorecard-print>Print the scorecard</button>
+              <span class="scorecard__saved" data-scorecard-saved></span>
+            </div>
+          </div>
+        </div>
+        <p>
+          The areas are weighted the way the earlier modules explained: the Business
+          Profile counts most (30 of 100 points), then reviews (25), then the website
+          (35, across three areas: reaching the business, how search reads it, and
+          working on a phone), then listings (10).
+        </p>
+        <p>
+          "Not sure" counts as zero for now, but it is not a fail. The result lists those
+          answers under <strong>things to find out</strong>, each with how to find out,
+          and says how high the score could go once you know.
+        </p>
+      </section>
+
+      <section data-pin id="audit-reading">
+        <h2>Read the result</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Read the result</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          The result starts with <strong>Start with these three</strong>: the three most
+          urgent fixes. The rest are under <strong>After that</strong>, in the same order;
+          open them when the first three are done. Then look at the areas, not just the
+          total. A business can score fine overall and still have one gap that costs it
+          calls. The fixes run in order of urgency, not of points:
+        </p>
+        <div class="table-scroll">
+        <table class="term-table">
+          <tr class="term-table__head"><th>Group</th><th>What is in it</th><th>What to do</th></tr>
+          <tr><td><strong>Fix first</strong></td><td data-label="What is in it">Things that can lose a caller today: not on Google Maps or not verified, a wrong phone number or hours, a phone number you cannot tap, no way to get in touch, a site you cannot read on a phone</td><td data-label="What to do">This week, before anything else</td></tr>
+          <tr><td><strong>Next</strong></td><td data-label="What is in it">Things that help people trust and choose the business: reviews, replies, real photos, no leftover text, no "Not secure" warning</td><td data-label="What to do">A little every week</td></tr>
+          <tr><td><strong>Then</strong></td><td data-label="What is in it">Things that help more people find it: a simple website if there is none, the title, place words, Bing and Apple Maps</td><td data-label="What to do">Over the month</td></tr>
+          <tr><td><strong>When there is time</strong></td><td data-label="What is in it">Polish: the description, Search Console</td><td data-label="What to do">In time</td></tr>
+        </table>
+        </div>
+        <p>
+          While anything in <strong>Fix first</strong> is open, the score stops at 79,
+          however good the rest is. A business that is nearly perfect but sends callers to
+          a wrong number should not look nearly perfect. The same goes for a
+          <strong>Not sure</strong> on one of those questions: nobody knows yet whether
+          callers are being lost, so the result says to find this out first, and the score
+          stops at 79 until you do. One exception: the phone number on Bing or Apple Maps.
+          Not everyone has an iPhone to look, so a Not sure there goes on the list of
+          things to find out but does not hold the score.
+        </p>
+        <p>
+          Several "Not sure" answers? Those are your next questions: for the owner if you
+          are a rep, or five minutes of looking if it is your own business.
+        </p>
+        <p>
+          Keep the scorecard honest. A friendly audit that finds nothing helps nobody.
+          Write down what you found, not what you hoped to find.
+        </p>
+      </section>
+
+      <section data-pin id="audit-rep-tool">
+        <h2>Run HAND's audit tool</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Run HAND's audit tool</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            The scorecard is what a person sees on a phone. HAND's audit tool reads the
+            website the way a crawler does: robots.txt, the sitemap, every page, the
+            different addresses of the site. It runs 86 checks in 13 areas and scores
+            them. Run it from the root of the HAND repository.
+          </p>
+          <div class="prompt-card">
+            <div class="prompt-card__bar">
+              <span class="prompt-card__label">Copy into Claude Code: run the audit</span>
+              <button class="prompt-card__copy" type="button">Copy</button>
+            </div>
+            <pre>Run HAND's SEO audit on https://EXAMPLE.COM using node .claude/skills/hand-client-seo/scripts/seo.mjs audit https://EXAMPLE.COM --psi --lab. When it finishes, show me the score, the launch gate result, the list of what is "HAND can fix now", and the list of what "Needs the owner". Do not change anything.</pre>
+          </div>
+          <ul>
+            <li><code>audit &lt;slug|url|folder&gt;</code> crawls and scores. A target can be a
+              site slug, any URL, or a folder.</li>
+            <li><code>--psi</code> adds PageSpeed numbers, and <code>--lab</code> adds a
+              real-browser check at phone and desktop width.</li>
+            <li><code>test &lt;slug&gt; --psi --lab --gate</code> does the same and exits with
+              an error when the launch gate is blocked.</li>
+            <li><code>report &lt;slug&gt; --format=md|html|json</code> prints a saved report
+              again.</li>
+            <li><code>audit --compare</code> lists what was fixed, what is new, and what
+              was not checked since the last run.</li>
+          </ul>
+          <div class="callout">
+            <span class="callout__label">Things that fool the tool</span>
+            <ul>
+              <li>Keyless PageSpeed is often out of quota. The tool then falls back to lab
+                numbers with no field data.</li>
+              <li>A local build is not the live site. Two image warnings are expected on
+                a <code>--local</code> run.</li>
+              <li>Netlify marks every draft deploy address as noindex. A draft audit
+                flags it everywhere, and that is Netlify, not the site.</li>
+            </ul>
+          </div>
+          <p>
+            <strong>The tool only sees the website.</strong> It cannot see the Business
+            Profile or the reviews, and those count the most. Always run the scorecard too.
+            The scorecard's website questions are the by-hand version of the same
+            standard: its "Fix first" website items match the tool's launch-gate checks (a
+            way to get in touch, a phone layout), and the phone, https and leftover
+            questions match its <code>local-phone</code>, <code>https-redirect</code> and
+            <code>placeholder-text</code> checks, so the two should agree. When they
+            do not, trust the tool for the website and say so in your notes.
+          </p>
+        </div>
+        <div data-door="owner"><span class="door-tag">Owner door</span>
+          <p>
+            You do not need a tool. The scorecard above is the audit. If you want a
+            second opinion on the website alone, ask the person who built it, or press
+            <strong>I'm stuck</strong> and ask HAND whether someone can run the
+            full tool on your site.
+          </p>
+        </div>
+      </section>
+
+      <section data-pin id="audit-rep-report">
+        <h2>How to read the report</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: How to read the report</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <div data-door="rep"><span class="door-tag">Rep door</span>
+          <p>
+            A saved report has the same shape every time. Read it top to bottom:
+          </p>
+          <div class="table-scroll">
+          <table class="term-table">
+            <tr class="term-table__head"><th>Part</th><th>What it tells you</th></tr>
+            <tr><td><strong>Header</strong></td><td data-label="What it tells you">The address, when it ran, pages crawled, the total score (out of 100, with a letter), the launch gate, and counts of fails, warns and infos</td></tr>
+            <tr><td><strong>Area table</strong></td><td data-label="What it tells you">One score per area, with its fails, warns and infos. Look for the lowest.</td></tr>
+            <tr><td><strong>HAND can fix now</strong></td><td data-label="What it tells you">Findings we can fix. Each shows a fix line.</td></tr>
+            <tr><td><strong>Needs the owner</strong></td><td data-label="What it tells you">Things only the owner can settle, like the city or a phone number</td></tr>
+            <tr><td><strong>Pages</strong></td><td data-label="What it tells you">Every page the crawler found, with status and word count</td></tr>
+            <tr><td><strong>Not checked this run</strong></td><td data-label="What it tells you">Checks that did not run, such as PageSpeed without <code>--psi</code></td></tr>
+          </table>
+          </div>
+          <p>Three words to know:</p>
+          <ul>
+            <li><strong>Fail:</strong> keeps a page out of search or misleads people. Costs
+              25 points in its area.</li>
+            <li><strong>Warn:</strong> costs ranking or clicks. Costs 8 points.</li>
+            <li><strong>Info:</strong> polish. Costs nothing.</li>
+          </ul>
+          <p>
+            Each area starts at 100. Letters: A is 90 or more, B is 80 or more, C is 70,
+            D is 60. The <strong>launch gate</strong> passes when no launch-blocking
+            check fails: a site can score a B and still be blocked by one fail. Never
+            read a "not checked" line as a pass.
+          </p>
+          <div class="callout callout--teal">
+            <span class="callout__label">The tool weights are not the whole picture</span>
+            <p>The tool weights indexability, crawlability and on-page highest because it
+            only judges the site. For a local business, the scorecard's profile and
+            reviews weights come first. Use the report to fill in the website part of the
+            scorecard, not to replace it.</p>
+          </div>
+        </div>
+        <div data-door="owner"><span class="door-tag">Owner door</span>
+          <p>
+            If someone gives you a report like this, three lines matter: the total, the
+            launch gate (pass or blocked), and the section called "Needs the owner".
+            That section is your list. Everything else is for whoever builds the site.
+          </p>
+        </div>
+      </section>
+
+      <section data-pin id="audit-save">
+        <h2>Save what you found</h2>
+        <div class="section-tools" data-section-tools>
+          <button class="btn btn--small btn--quiet" type="button" data-know aria-pressed="false"><svg class="section-tools__check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>I know this<span class="sr-only">: Save what you found</span></button>
+          <button class="btn btn--small btn--quiet" type="button" data-know-open aria-expanded="false" hidden>Open</button>
+        </div>
+        <p>
+          Write it down while it is fresh, in one note, in this shape:
+        </p>
+        <ol>
+          <li><strong>The facts you confirmed</strong> (name, phone, area, hours).</li>
+          <li><strong>The scorecard answers</strong> for each area, with "Not sure" kept as
+            it is.</li>
+          <li><strong>The three things you would fix first.</strong> The result lists
+            them under <strong>Start with these three</strong>; the rest waits under
+            <strong>After that</strong>.</li>
+          <li><strong>Questions for the owner.</strong></li>
+        </ol>
+        <p>
+          That note is the input to Module 8. If the scorecard is complete and the note is
+          written, the hard part is done.
+        </p>
+      </section>
+
+      <div id="checkpoint" class="checkpoint" data-checkpoint>
+        <div class="checkpoint__head">
+          <p class="eyebrow eyebrow--accent">Checkpoint</p>
+          <h2>Audit done</h2>
+        </div>
+        <div class="checkpoint__body">
+          <fieldset class="quiz-q" data-correct="b">
+            <legend class="quiz-q__text">1 · You cannot tell whether the phone number on the website matches the one on the profile. What do you answer?</legend>
+            <label><input type="radio" name="q1" value="a"> Yes, it probably does</label>
+            <label><input type="radio" name="q1" value="b"> Not sure, so it goes on the list of things to find out</label>
+            <label><input type="radio" name="q1" value="c"> No, to be on the safe side</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
+            <p class="quiz-q__why">Answer Yes only when you looked. Not sure is not a fail: it becomes something to find out.</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">2 · The result shows a No for "tapping the phone number starts a call" and a No for the description under the title. Which comes first?</legend>
+            <label><input type="radio" name="q2" value="a"> The description: it is quicker to change</label>
+            <label><input type="radio" name="q2" value="b"> Whichever sits in the area worth more points</label>
+            <label><input type="radio" name="q2" value="c"> The phone number, because a caller who cannot tap it may be lost today</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q2" value="unsure"> I’m not sure</label>
+            <p class="quiz-q__why">The fix list runs by urgency, not by points. Anything that can lose a caller today comes first.</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="a">
+            <legend class="quiz-q__text">3 · A food truck has no website. How does the scorecard treat the website questions?</legend>
+            <label><input type="radio" name="q3" value="a"> Having no site costs some points, but the detail questions are skipped; getting a simple site is one item on the fix list</label>
+            <label><input type="radio" name="q3" value="b"> Each detail question counts as a No and becomes its own fix</label>
+            <label><input type="radio" name="q3" value="c"> Nothing about the website counts, so the truck loses no points</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q3" value="unsure"> I’m not sure</label>
+            <p class="quiz-q__why">A website is one of the places people look, so having none costs points. The detail questions (title, phone link, speed) do not apply, so they are skipped. The profile and reviews still count the most.</p>
+          </fieldset>
+          <fieldset class="quiz-q" data-correct="c">
+            <legend class="quiz-q__text">4 · You answered Not sure to "Is the phone number on the profile the business's real number?" Everything else is Yes. What does the result do?</legend>
+            <label><input type="radio" name="q4" value="a"> Counts it as Yes until you know, so the score shows 100</label>
+            <label><input type="radio" name="q4" value="b"> Nothing: a Not sure never changes the score</label>
+            <label><input type="radio" name="q4" value="c"> Holds the score at 79 and tells you to find this out first</label>
+            <label class="quiz-q__unsure"><input type="radio" name="q4" value="unsure"> I’m not sure</label>
+            <p class="quiz-q__why">A wrong number can lose a caller today. Until someone checks it, the business should not look nearly perfect.</p>
+          </fieldset>
+          <div class="check-list">
+            <label><input type="checkbox"> I audited one real business, not a made-up one</label>
+            <label><input type="checkbox"> I answered every scorecard question by looking, and left "Not sure" where I could not tell</label>
+            <label><input type="checkbox"> I wrote the facts I could not confirm as questions for the owner</label>
+            <label><input type="checkbox"> I picked the three gaps I would fix first</label>
+            <label data-door="rep"><input type="checkbox"> <span class="door-tag">Rep door</span> I ran the audit tool and read its report from the header down to "Not checked this run"</label>
+            <label data-door="rep"><input type="checkbox"> <span class="door-tag">Rep door</span> I noted which findings the tool cannot see (profile, reviews, listings)</label>
+            <label data-door="owner"><input type="checkbox"> <span class="door-tag">Owner door</span> I did every check by hand on my phone</label>
+          </div>
+          <div class="checkpoint__actions">
+            <button class="btn btn--primary" data-check type="button">Complete Module 7</button>
+            <span class="checkpoint__result"></span>
+          </div>
+          <div class="lesson-done" data-lesson-done>Module complete. Your progress is saved. One more: turn it into a plan.</div>
+        </div>
+      </div>
+      <nav class="lesson-nav" aria-label="Module pages">
+        <a href="/learn/local-audit/listings/" class="lesson-nav--prev">
+          <span class="lesson-nav__dir">← Previous</span>
+          <span class="lesson-nav__title">Module 6 · Listings and consistency</span>
+        </a>
+        <a href="/learn/local-audit/audit-to-action/" class="lesson-nav--next">
+          <span class="lesson-nav__dir">Next →</span>
+          <span class="lesson-nav__title">Module 8 · From audit to action</span>
+        </a>
+      </nav>
+    </article>
+    </div>
+  </main>
+
+  <button class="stuck-fab" data-stuck-fab type="button">
+    <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
+  </button>
+
+  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+      <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
+      <p data-stuck-intro>
+        <span data-help="open" hidden>
+          Tell us what's happening in your own words: what you tried, what you expected,
+          what you saw instead. A person at HAND will read it and get back to you.
+        </span>
+        <span data-help="paused">
+          Tell us what's happening in your own words: what you tried, what you expected,
+          what you saw instead. Help is paused right now, so your note is saved and a
+          person at HAND reads it when help reopens. Meanwhile, try the lesson's own
+          fixes first.
+        </span>
+        <span data-help-back-on hidden></span>
+      </p>
+      <p class="stuck-help-note" data-help-note hidden></p>
+      <div class="field">
+        <label class="sr-only" for="stuck-note">What's going on?</label>
+        <textarea id="stuck-note" aria-label="What's going on?" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
+      </div>
+      <p data-stuck-done hidden>
+        <span data-help="open" hidden>
+          Got it. A person at HAND has your note and where you are in the course, and
+          will get back to you.
+        </span>
+        <span data-help="paused">
+          Got it. Your note is saved with where you are in the course, and this lesson
+          is marked stuck. Help is paused right now: a person at HAND reads it when help
+          reopens. Meanwhile, try the lesson's own fixes first.
+        </span>
+        <span data-help-back-on hidden></span>
+      </p>
+      <div class="modal__actions">
+        <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
+        <button class="btn btn--primary" data-stuck-send type="button">Send my note</button>
+      </div>
+  </dialog>
+
+  <footer class="footer">
+    <div class="footer__inner container">
+      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span><a href="/learn/about/">How these lessons are made</a> · <a href="/learn/terms/">Terms and privacy</a></span>
+      <span><a href="/learn/review/">My review list</a></span>
+      <span>Building something for your community? <a href="/reciprocates/">Tell us about it</a></span>
+    </div>
+  </footer>
+
+  <script src="/learn/registry.js?v=b0b836fa" defer></script>
+  <script src="/learn/learn-core.js?v=9b365c96" defer></script>
+  <script src="/learn/learn.js?v=68357ee4" defer></script>
+  <script defer src="/assets/visit-beacon.js"></script>
+</body>
+</html>

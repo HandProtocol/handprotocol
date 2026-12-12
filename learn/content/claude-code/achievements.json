@@ -1,0 +1,42 @@
+{
+  "setup": [
+    { "key": "installed-claude-code", "title": "Installed Claude Code", "how": "You tell the coach Claude Code (desktop app or terminal) is installed and you are signed in." },
+    { "key": "first-prompt-ran", "title": "Ran your first prompt", "how": "You tell the coach you opened a project folder and Claude answered your hello message." }
+  ],
+  "prompting": [
+    { "key": "made-first-page", "title": "Made your first web page", "how": "hello.html exists in your folder and opens in your browser." },
+    { "key": "declined-a-change", "title": "Declined a change on purpose", "how": "You tell the coach you rejected a proposed edit and that the file stayed untouched." },
+    { "key": "used-plan-mode", "title": "Used plan mode", "how": "You switched to Plan (or used /plan), read the written plan before any file changed, approved it, and set the mode back to Manual." }
+  ],
+  "context": [
+    { "key": "cleared-a-session", "title": "Started a task fresh", "how": "You tell the coach you ran /clear (or opened a new session) between two tasks, and what the second task was. The coach checks again afterwards, because /clear wipes what it remembers." },
+    { "key": "wrote-lean-claude-md", "title": "Wrote a lean CLAUDE.md", "how": "Your project has a CLAUDE.md and you tell the coach which line you added or cut and why." }
+  ],
+  "connectors": [
+    { "key": "connected-a-tool", "title": "Connected one tool", "how": "A connector or MCP server shows as connected in the Connectors tab or in /mcp." },
+    { "key": "used-a-connector", "title": "Had Claude use a connected tool", "how": "You saw a tool call labeled with the connector's name and an answer from it." }
+  ],
+  "sovereign": [
+    { "key": "checked-data-setting", "title": "Checked what your account does with data", "how": "You tell the coach where your account's training setting is, how you set it and why, or that you are on a business plan that does not train by default." },
+    { "key": "decided-spend-limit", "title": "Set a spending limit, or chose not to", "how": "You ran /usage, and you tell the coach the limit you set and where, or the reason you do not need one." },
+    { "key": "ran-local-model", "title": "Ran a model on your own computer", "how": "You tell the coach a local model answered you with the internet off, or you name your computer's memory and the model size it could run." }
+  ],
+  "skills": [
+    { "key": "wrote-a-skill", "title": "Wrote a skill", "how": "A SKILL.md file exists in a skills folder and you read it through." },
+    { "key": "ran-a-skill", "title": "Ran a skill by name", "how": "You typed the skill's slash command and it ran its steps." }
+  ],
+  "build-the-app": [
+    { "key": "wrote-plan-file", "title": "Wrote a plan file", "how": "BRIEF.md exists and reflects what you want to build." },
+    { "key": "wrote-acceptance-list", "title": "Wrote an acceptance list", "how": "ACCEPTANCE.md has yes-or-no checks you wrote or approved." },
+    { "key": "app-is-online", "title": "Put your app online", "how": "You tell the coach your app is live at a real link, that only the website's own files were published, and that you opened it on your phone." }
+  ],
+  "subagents": [
+    { "key": "ran-a-subagent", "title": "Ran a subagent", "how": "You had a helper do a read-only job and a short report came back." },
+    { "key": "ran-parallel-subagents", "title": "Ran helpers side by side", "how": "You ran two or three subagents in parallel and Claude combined their reports." },
+    { "key": "used-built-in-helper", "title": "Used a built-in helper", "how": "You had the built-in Explore helper do a read-only search and read its short report." }
+  ],
+  "loop-engineering": [
+    { "key": "set-save-point", "title": "Made a save point", "how": "Git is set up in your project and you made a first commit (a save point)." },
+    { "key": "set-provable-goal", "title": "Set a provable finish line", "how": "The conversation shows a /goal with a measurable end, a way to prove it and a limit, and the goal was reported met." }
+  ]
+}

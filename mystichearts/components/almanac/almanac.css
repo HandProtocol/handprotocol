@@ -95,6 +95,8 @@
   flex-direction: column;
   padding: 36px 12px 34px;
   scrollbar-width: none;
+  /* what a widget scrolls into view (the booking's "Pick a time") lands below the top fade */
+  scroll-padding-top: 48px;
   position: relative; /* the offset parent the ink measures against */
 }
 .al-scroll::-webkit-scrollbar, .al-page::-webkit-scrollbar { display: none; }
@@ -173,6 +175,7 @@
     overscroll-behavior: contain;
     padding: 40px 64px 30px 45px;
     scrollbar-width: none;
+    scroll-padding-top: 48px;
     position: relative;
   }
   .al-page--recto { padding: 40px 45px 30px 64px; }
@@ -194,7 +197,13 @@
 .al-page--recto .al-rh, .al-page--verso .al-foot { display: none; }
 [data-tone="vellum"] .al-rh { color: rgba(217, 165, 78, 0.85); }
 @media (max-width: 959px) {
-  .al-rh { padding: 0 36px; } /* clear of Close */
+  /* One page on a phone: the window the words scroll in starts below Close, so nothing slides
+     under it (koH 2026-12-04: Close sat over the "Come out to the land" way once scrolled). */
+  .al-leaves { top: 56px; }
+  .al-scroll { padding-top: 6px; }
+  /* The two pages melt into one, so there is no page to number: a lone folio read as a stray
+     "x" beside the way back (the calendar leaf's recto is folio x). */
+  .al-folio { display: none; }
 }
 @media (min-width: 960px) {
   .al-page--recto .al-rh { display: block; }
