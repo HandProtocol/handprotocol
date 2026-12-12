@@ -12,6 +12,15 @@ build/
 .env
 .env.local
 .env.*.local
+.env.*
+!.env.example
+# Publishable keys only (public by design), kept tracked on purpose.
+!kohdotlol/.env.development
+!kohdotlol/.env.production
+!mystichearts/.env.production
+.dev.vars
+*.pem
+*.key
 sample.env
 
 # IDE

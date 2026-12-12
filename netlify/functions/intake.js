@@ -16,8 +16,30 @@
 //                                   this function sends through Resend directly
 //                                   but still counts against it.
 
-const { take } = require('./_ratelimit.js');
-const { dailyCap, DAY_SECONDS } = require('./_email.js');
+const { take, hashKey } = require('./_ratelimit.js');
+const { dailyCap, headerSafe, DAY_SECONDS } = require('./_email.js');
+
+// Per-IP intakes per hour. Fails open if the counter is unreachable.
+const IP_LIMIT = 5;
+const IP_WINDOW_SECONDS = 3600;
+const MAX_VARIANT_FIELDS = 12;
+
+function clientIp(event) {
+  const headers = (event && event.headers) || {};
+  // Netlify sets x-nf-client-connection-ip itself; callers can't spoof it.
+  return String(headers['x-nf-client-connection-ip'] || headers['client-ip'] || 'unknown').split(',')[0].trim();
+}
+
+// Keep only short string answers: the object is echoed into the ops email.
+function cleanVariantFields(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(input).slice(0, MAX_VARIANT_FIELDS)) {
+    if (typeof v !== 'string' && typeof v !== 'number' && typeof v !== 'boolean') continue;
+    out[String(k).slice(0, 60)] = String(v).trim().slice(0, 500);
+  }
+  return out;
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -120,7 +142,7 @@ async function sendNotification(apiKey, payload) {
       from,
       to: [to],
       reply_to: payload.email,
-      subject: `[Reciprocate intake] ${payload.name} · ${variantLabel}`,
+      subject: headerSafe(`[Reciprocate intake] ${payload.name} · ${variantLabel}`),
       html: buildNotificationHtml(payload)
     })
   });
@@ -182,14 +204,19 @@ exports.handler = async (event) => {
   }
 
   // Honeypot — return a fake success so bots don't retry.
-  if (payload.website && payload.website.trim().length > 0) {
+  if (payload.website && String(payload.website).trim().length > 0) {
     return json(200, { status: 'received' });
   }
 
-  const variant = (payload.variant || 'business').trim();
-  const name = (payload.name || '').trim();
-  const email = (payload.email || '').trim().toLowerCase();
-  const story = (payload.story || '').trim();
+  const limit = await take('intake:ip', hashKey(`ip:${clientIp(event)}`), IP_WINDOW_SECONDS, IP_LIMIT);
+  if (limit.ok && !limit.allowed) {
+    return json(429, { error: 'Too many notes from here. Please email hand@handprotocol.org directly.' });
+  }
+
+  const variant = String(payload.variant || 'business').trim();
+  const name = String(payload.name || '').trim().replace(/\s+/g, ' ');
+  const email = String(payload.email || '').trim().toLowerCase();
+  const story = String(payload.story || '').trim();
 
   if (!name || name.length > 120) {
     return json(422, { field: 'name', message: 'What should we call you?' });
@@ -217,25 +244,32 @@ exports.handler = async (event) => {
     variant,
     name,
     email,
-    location: (payload.location || '').trim().slice(0, 120),
-    role: (payload.role || '').trim().slice(0, 120),
+    location: String(payload.location || '').trim().slice(0, 120),
+    role: String(payload.role || '').trim().slice(0, 120),
     story,
     signals: Array.isArray(payload.signals) ? payload.signals.filter((s) => SIGNAL_LABELS[s]) : [],
-    variant_fields: (payload.variant_fields && typeof payload.variant_fields === 'object') ? payload.variant_fields : {}
+    variant_fields: cleanVariantFields(payload.variant_fields)
   };
 
   // Always notify the human first — that's the brand promise.
-  const notified = await sendNotification(apiKey, normalized);
+  const notified = await sendNotification(apiKey, normalized).catch((err) => {
+    console.error('Notification email threw', err && err.message);
+    return false;
+  });
 
   // Audience add is best-effort; the page still succeeds if the audience
   // env var isn't set yet (e.g. fresh deploy before audience is created).
   let audienceResult = { status: 'skipped' };
   const audienceId = process.env.RESEND_RECIPROCATE_AUDIENCE_ID;
   if (audienceId) {
-    audienceResult = await addToAudience(apiKey, audienceId, normalized);
+    audienceResult = await addToAudience(apiKey, audienceId, normalized).catch((err) => {
+      console.error('Audience add threw', err && err.message);
+      return { status: 'error' };
+    });
   }
 
-  if (!notified && audienceResult.status === 'error') {
+  // Nothing reached a human or a list: say so, so the person emails instead.
+  if (!notified && (audienceResult.status === 'error' || audienceResult.status === 'skipped')) {
     return json(502, { error: 'Could not record your intake. Please email hand@handprotocol.org.' });
   }
 

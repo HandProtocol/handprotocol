@@ -64,5 +64,5 @@ function constantTimeEqual(a, b) {
 }
 
 export const config = {
-  path: "/fiscal/decision/*"
+  path: ["/fiscal/decision", "/fiscal/decision/*"]
 };

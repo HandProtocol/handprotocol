@@ -17,7 +17,7 @@ export default {
 
   supabase: { projectRef: 'vconmgerblqbworcqkvr', schema: 'command' },
 
-  assetVersion: '20261006d',
+  assetVersion: '20261203a',
 
   fonts: {
     googleCss:
@@ -115,6 +115,13 @@ export default {
   // One back end, two halves (koH, 2026-11-17): the website editor links to
   // her Kohsi booking console, and the console links back here.
   adminLinks: [{ label: 'Bookings', href: 'https://admin.3handshealing.com/console' }],
+  // Her Kohsi publishable key (tenant threehandshealing), the same one her
+  // hosted page at book.3handshealing.com carries. Public by design: Kohsi
+  // only answers it from 3handshealing.com, www and book. With it, every
+  // Book button opens the booking in a sheet on the page (site/page.mjs
+  // bookSheet, public/assets/site.js); without it they are plain links.
+  // Never put a kohsi_sk_ (secret) key here.
+  kohsi: { key: 'kohsi_pk_live_0YWp4eaZBRyrFOPFwUjBfTGOWgL_Ge-j' },
   // Maria's Setup tab in /admin/ (site/checklist.mjs): booking link, contact,
   // Search Console, Business Profile, Bing, then the domain move.
   checklist: CHECKLIST,

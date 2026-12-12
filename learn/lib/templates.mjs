@@ -249,6 +249,7 @@ function footer(kind, stamps) {
   <script src="${asset(stamps, 'registry.js')}" defer></script>
   <script src="${asset(stamps, 'learn-core.js')}" defer></script>
   <script src="${asset(stamps, 'learn.js')}" defer></script>
+  <script defer src="/assets/visit-beacon.js"></script>
 </body>
 </html>
 `;

@@ -8,7 +8,7 @@ The HAND Protocol public surfaces are static HTML/CSS/JS, no build step. The sit
 - [x] Netlify connected, auto-deploy on `main` enabled
 - [x] Custom domain `handprotocol.org` pointed at Netlify
 - [x] OG / sitemap meta tags reference the canonical live domain `https://handprotocol.org`
-- [ ] Email `hand@handprotocol.org` exists and forwards somewhere readable
+- [x] Email `hand@handprotocol.org` exists and forwards somewhere readable (verified 2026-12-07: MX → Resend inbound → `netlify/functions/resend-inbound-forward.js`, route set in `RESEND_FORWARD_ROUTES`). Since 2026-12-07 it is also a real mailbox in Kohsi Mail (read and send at mail.kohsi.net; see the Kohsi repo's `deploy/mail/README.md`, "handprotocol.org (hand@)")
 
 ## Option 1: Netlify (current, live)
 
@@ -105,7 +105,8 @@ After the site is live at your custom domain:
   ```
 - [ ] **Submit sitemap to Google Search Console**. Add `handprotocol.org` as a property, submit `https://handprotocol.org/sitemap.xml`.
 - [ ] **Set up analytics**: install [Plausible](https://plausible.io) or [Fathom](https://usefathom.com) (privacy-respecting, no cookie banner needed). Or self-host Plausible Community Edition.
-- [ ] **Email forwarding**: ensure `hand@handprotocol.org` reaches a real inbox. Use ImprovMX, ForwardEmail, or your registrar's free email forwarding.
+- [x] **Email forwarding**: `hand@handprotocol.org` reaches HAND's Gmail inbox through Resend inbound and the `resend-inbound-forward` function (route in the `RESEND_FORWARD_ROUTES` env var). Test mail delivered 2026-12-07.
+  Since 2026-12-07 handprotocol.org's MX is Kohsi Mail (`10 mail.kohsi.net`, Resend inbound `20` as backup). `hand@handprotocol.org` is a mailbox there (read and send at mail.kohsi.net; mail goes out through HAND's Resend account with a send-only key) and still sends a copy to HAND's Gmail; addresses with no route land in that mailbox. `arva@`, `mhhc@` and the hand@ copy (`hand-copy@`) are relayed by Kohsi Mail to Resend inbound so this function forwards them exactly as before (Gmail spam-files mail Kohsi Mail forwards itself). The function routes by the envelope recipients and never forwards to a `@handprotocol.org` address (it would loop). Details, rollback and how to add an address: the Kohsi repo's `deploy/mail/README.md`, "handprotocol.org (hand@)".
 
 ## Updating the site
 

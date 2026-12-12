@@ -290,3 +290,11 @@ test('the reason an owner types when cancelling reaches the customer, in their l
     assert.match(r.calls[0].html, /Reason: I will call to rebook/);
   } finally { r.restore(); }
 });
+
+test('sendEmail: a typed name cannot add lines to the subject', async () => {
+  const r = fakeResend();
+  try {
+    await sendEmailWithRetry({ to: ['a@x.io'], subject: 'New request from Ana\r\nBcc: x@evil.io\t ', html: 'h' }, { sleep: async () => {} });
+    assert.equal(r.calls[0].subject, 'New request from Ana Bcc: x@evil.io');
+  } finally { r.restore(); }
+});

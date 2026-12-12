@@ -3,7 +3,9 @@
 // (see netlify.toml) so the demos-portfolio-auth edge gate (Basic Auth) protects
 // it; the browser resends the same credentials for this /demos path.
 //
-// Env vars: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
+// Env vars: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, DEMOS_PITCH_PASSWORD.
+
+const crypto = require('crypto');
 
 const SELECT =
   'slug,name,category,city,state,google_rating,reviews_count,status,demo_url,demo_generated_at,demo_deployed_at,lat,lng,phone,live_domain';
@@ -19,11 +21,14 @@ function json(statusCode, body) {
 exports.handler = async (event) => {
   // Only reachable through the gated edge proxy (/demos/portfolio.json), which
   // adds this shared key. Blocks direct hits to the raw function path.
+  // Fails closed: with no password configured the data is not served at all.
   const required = process.env.DEMOS_PITCH_PASSWORD;
-  if (required) {
-    const hdrs = event && event.headers ? event.headers : {};
-    const key = hdrs["x-portfolio-key"] || hdrs["X-Portfolio-Key"] || "";
-    if (key !== required) return json(403, { error: "forbidden", demos: [] });
+  if (!required) return json(503, { error: 'not configured', demos: [] });
+  const hdrs = event && event.headers ? event.headers : {};
+  const key = Buffer.from(String(hdrs["x-portfolio-key"] || hdrs["X-Portfolio-Key"] || ""));
+  const want = Buffer.from(required);
+  if (key.length !== want.length || !crypto.timingSafeEqual(key, want)) {
+    return json(403, { error: "forbidden", demos: [] });
   }
 
   const supabaseUrl = process.env.SUPABASE_URL;

@@ -7,7 +7,7 @@
 // Command Center login.
 //
 // Set env vars in the Netlify dashboard:
-//   DEMOS_PITCH_PASSWORD  — required. The shared password (e.g. "handme").
+//   DEMOS_PITCH_PASSWORD  — required. The shared password (kept in Netlify env, never in the repo).
 //   DEMOS_PITCH_USER      — optional. Defaults to "hand".
 //
 // The demo site itself (/demos/<slug>/) stays public; only the /pitch/ subpath
@@ -53,6 +53,16 @@ export default async (request, context) => {
 
   const response = await context.next();
 
+  // The follow-up form posts to /.netlify/functions/biz-pitch-response, which
+  // only accepts a request carrying this cookie (so the function is not an
+  // open write into command.biz_pitch_responses).
+  if (isDocument) {
+    response.headers.append(
+      "Set-Cookie",
+      `${PITCH_COOKIE}=${await pitchToken(expected)}; Path=/.netlify/functions/biz-pitch-response; HttpOnly; Secure; SameSite=Strict; Max-Age=604800`,
+    );
+  }
+
   if (isDocument && !alreadyNotified) {
     const { place, ip, ua } = describeVisitor(request, context);
     await notify("alerts", {
@@ -72,6 +82,15 @@ export default async (request, context) => {
 
   return response;
 };
+
+const PITCH_COOKIE = "hand_pitch";
+
+// Must match pitchToken() in netlify/functions/biz-pitch-response.js.
+async function pitchToken(password) {
+  const data = new TextEncoder().encode(`hand-pitch-response-v1:${password}`);
+  const digest = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 function unauthorized() {
   return new Response("Authentication required.", {

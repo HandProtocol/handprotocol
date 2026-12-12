@@ -136,7 +136,7 @@ test('every Book button follows the session link, then the booking link, then ph
   const phone = render('/', { contact: { phone: '(512) 555-0100', kohsi_url: '' } });
   assert.match(phone, /class="btn btn--gold" href="tel:5125550100"/);
   const booked = render('/', { contact: { booking_url: 'https://calendly.com/maria', phone: '(512) 555-0100' } });
-  assert.match(booked, /class="btn btn--gold" href="https:\/\/calendly\.com\/maria" target="_blank"/);
+  assert.match(booked, /class="btn btn--gold" href="https:\/\/calendly\.com\/maria">/, 'another booking link opens in this tab, with no booking sheet');
   assert.match(booked, /class="btn" href="tel:5125550100"/);
 
   const own = sanitize(DEFAULT_CONTENT);
@@ -144,8 +144,8 @@ test('every Book button follows the session link, then the booking link, then ph
   own.page_pets.sessions[0].price = '$85';
   own.contact.intro_call_url = 'https://calendly.com/maria/intro';
   const pets = renderPage({ content: own, media: seedMedia(), route: '/pets' });
-  assert.match(pets, /href="https:\/\/calendly\.com\/maria\/pet-session" target="_blank" rel="noopener">Book now/);
-  assert.match(pets, /href="https:\/\/calendly\.com\/maria\/intro" target="_blank"/);
+  assert.match(pets, /href="https:\/\/calendly\.com\/maria\/pet-session">Book now/);
+  assert.match(pets, /href="https:\/\/calendly\.com\/maria\/intro">/);
   assert.match(pets, /Two ways to start\./, 'once a link is set, the coming-soon note disappears by itself');
   assert.equal(pets.includes('Online booking is coming soon'), false);
   assert.equal(sanitize({ contact: { email: 'x@y.co' } }).contact.coming_soon.startsWith('Online booking is coming soon'), true, 'a stored contact section without the new field gets its default');
@@ -203,8 +203,8 @@ test('Kohsi: every Book button opens her booking page on the right session', () 
   const base = 'https://book.3handshealing.com/';
   assert.equal(sanitize({ contact: { email: 'x@y.co' } }).contact.kohsi_url, base, 'a stored contact section without the field gets the booking page');
   const home = render('/');
-  assert.match(home, /class="btn btn--gold" href="https:\/\/book\.3handshealing\.com\/" target="_blank"/, 'general Book = her page');
-  assert.match(home, /href="https:\/\/book\.3handshealing\.com\/\?service=intro-call" target="_blank"/, 'intro call');
+  assert.match(home, /class="btn btn--gold" href="https:\/\/book\.3handshealing\.com\/" data-kohsi="">/, 'general Book = her page, no preselection');
+  assert.match(home, /href="https:\/\/book\.3handshealing\.com\/\?service=intro-call" data-kohsi="intro-call"/, 'intro call');
   assert.equal(home.includes('Online booking is coming soon'), false);
   const want = {
     '/body': ['energy-healing', 'bodywork', 'chakra', 'qigong'],
@@ -213,16 +213,51 @@ test('Kohsi: every Book button opens her booking page on the right session', () 
   };
   for (const [route, keys] of Object.entries(want)) {
     const html = render(route);
-    for (const k of keys) assert.match(html, new RegExp(`href="https://book\\.3handshealing\\.com/\\?service=${k}" target="_blank" rel="noopener"`), `${route} ${k}`);
+    for (const k of keys) assert.match(html, new RegExp(`href="https://book\\.3handshealing\\.com/\\?service=${k}" data-kohsi="${k}"`), `${route} ${k}`);
     assert.equal(html.includes('Online booking is coming soon'), false, route);
     assert.match(html, /Secure booking and payment/, `${route} padlock`);
   }
+  const body = render('/body');
+  assert.match(body, /href="https:\/\/book\.3handshealing\.com\/\?service=bodywork" data-kohsi="bodywork">Book 60 min</, 'bodywork 60');
+  assert.match(body, /href="https:\/\/book\.3handshealing\.com\/\?service=bodywork-90" data-kohsi="bodywork-90">Book 90 min</, 'bodywork 90');
   const renamed = sanitize(DEFAULT_CONTENT);
   renamed.page_pets.sessions[0].name = 'Something new';
-  assert.match(renderPage({ content: renamed, media: seedMedia(), route: '/pets' }), /href="https:\/\/book\.3handshealing\.com\/" target="_blank" rel="noopener">Book now/, 'an unknown session opens the page without a preselection');
+  assert.match(renderPage({ content: renamed, media: seedMedia(), route: '/pets' }), /href="https:\/\/book\.3handshealing\.com\/" data-kohsi="">Book now/, 'an unknown session opens the page without a preselection');
   const own = sanitize(DEFAULT_CONTENT);
   own.page_mind.sessions[0].book_url = 'https://example.com/eft';
   assert.match(renderPage({ content: own, media: seedMedia(), route: '/mind' }), /href="https:\/\/example\.com\/eft"/, 'a session link still wins');
+});
+
+test('booking sheet: no booking link opens a new tab; every page carries the sheet, the key and the widget address', () => {
+  for (const route of ['/', '/body', '/mind', '/pets', '/services', '/faq']) {
+    const html = render(route);
+    const book = [...html.matchAll(/<a\b[^>]*href="https:\/\/book\.3handshealing\.com[^"]*"[^>]*>/g)].map((m) => m[0]);
+    assert.ok(book.length > 0, `${route} has Book links`);
+    for (const a of book) {
+      assert.equal(a.includes('target='), false, `${route}: ${a}`);
+      assert.match(a, /data-kohsi="[a-z0-9-]*"/, `${route}: ${a}`);
+    }
+    assert.equal((html.match(/<dialog class="booksheet" id="booksheet"/g) || []).length, 1, `${route} one sheet`);
+    assert.match(html, /<dialog[^>]*data-key="kohsi_pk_live_[A-Za-z0-9_-]+"[^>]*data-api="https:\/\/book\.3handshealing\.com"/, route);
+    assert.match(html, /aria-labelledby="booksheet-title"/);
+    assert.match(html, /<button class="booksheet__close" type="button" data-booksheet-close aria-label="Close booking">/, `${route} close button`);
+    assert.match(html, /<div class="booksheet__leave" data-booksheet-leave role="alertdialog"[^>]*hidden>[\s\S]*data-booksheet-stay>Keep booking<[\s\S]*data-booksheet-go>Leave</, `${route} asks before leaving a booking under way`);
+    assert.equal(html.includes('kohsi_sk_'), false, 'never a secret key');
+    assert.equal(/<script[^>]*widget\.js/.test(html), false, `${route}: widget.js is not on first paint`);
+    assert.match(html, /<dialog[\s\S]*<\/dialog>\s*<script src="\/assets\/site\.js/, `${route}: the sheet sits before site.js`);
+  }
+  const one = render('/pets');
+  assert.match(one, /href="https:\/\/book\.3handshealing\.com\/\?service=pet-distance" data-kohsi="pet-distance">Book now/);
+});
+
+test('booking sheet: without a booking page there is no sheet; an older booking link stays a plain same-tab link', () => {
+  const none = render('/', NO_BOOKING);
+  assert.equal(none.includes('id="booksheet"'), false);
+  assert.equal(none.includes('data-kohsi'), false);
+  const other = render('/', { contact: { booking_url: 'https://calendly.com/maria' } });
+  assert.match(other, /href="https:\/\/calendly\.com\/maria">/);
+  assert.equal(/href="https:\/\/calendly[^"]*" data-kohsi/.test(other), false, 'only her Kohsi page opens in the sheet');
+  assert.match(render('/', { contact: { instagram: 'threehandshealing' } }), /instagram\.com\/threehandshealing[^"]*" rel="noopener" target="_blank">Instagram/, 'Instagram keeps its new tab');
 });
 
 test('the website editor links to the booking console (one back end, two halves)', async () => {

@@ -1,6 +1,8 @@
-// Forwards mail sent to chosen @handprotocol.org and @kohsi.net addresses to a real inbox.
+// Forwards mail sent to chosen @handprotocol.org addresses to a real inbox.
 //
-// handprotocol.org receives mail through Resend (MX → Resend inbound). For each received email
+// handprotocol.org's main MX is Kohsi Mail (mail.kohsi.net, since 2026-12-07; hand@ is a mailbox there). Resend inbound is
+// the backup MX, and Kohsi Mail relays the Gmail-bound addresses (arva@, mhhc@, hand-copy@) here by name, because Gmail
+// spam-files mail it forwards itself (Kohsi repo, deploy/mail/README.md, "handprotocol.org (hand@)"). For each received email
 // Resend calls this function (webhook event `email.received`, signed with Svix). The function
 // forwards the mail only when one of its recipients is listed in RESEND_FORWARD_ROUTES. Every
 // other address is left alone: its mail stays in Resend's received list, as before.
@@ -9,7 +11,7 @@
 // sender, so pressing Reply in the inbox answers the person who wrote.
 //
 // Env vars (Netlify → handprotocol → Environment):
-//   RESEND_FORWARD_ROUTES  "arva@handprotocol.org=cryptokoh@gmail.com; other@handprotocol.org=a@x.com,b@y.com"
+//   RESEND_FORWARD_ROUTES  "arva@handprotocol.org=someone@example.com; other@handprotocol.org=a@x.com,b@y.com"
 //   RESEND_FULL_ACCESS_API_KEY  reads the received email (falls back to RESEND_API_KEY)
 //   RESEND_API_KEY         sends the forward
 //   RESEND_WEBHOOK_SECRET  the webhook's signing secret (whsec_...)
@@ -17,8 +19,10 @@
 
 const crypto = require('crypto');
 
-// Domains whose mail reaches this function (MX → Resend inbound, receiving on in HAND's Resend).
-const SOURCE_DOMAINS = ['handprotocol.org', 'kohsi.net'];
+// Domains whose mail reaches this function (an MX → Resend inbound, receiving on in HAND's Resend). An address on one of
+// them is never a forward target (it would come straight back here). kohsi.net left on 2026-11-06 (its MX is
+// mail.kohsi.net), so a kohsi.net address is now a valid target: hand@ forwards a copy to the Kohsi Mail mailbox that way.
+const SOURCE_DOMAINS = ['handprotocol.org'];
 const isOurs = (address) => SOURCE_DOMAINS.some((d) => address.endsWith('@' + d));
 const DEFAULT_FORWARD_FROM = 'HAND Protocol <reachout@handprotocol.org>';
 const SIGNATURE_TOLERANCE_SECONDS = 5 * 60;
@@ -81,9 +85,15 @@ function parseRoutes(text) {
   return routes;
 }
 
-// The routed sources among the email's recipients, and the inboxes they forward to.
+// The routed sources among the email's recipients, and the inboxes they forward to. Resend's `to` holds the envelope
+// recipients (checked 2026-12-07: a copy Kohsi Mail relayed for hand-copy@ had to=[hand-copy@] while its To header said
+// hand@), so it decides when present. `received_for` is NOT the envelope: Resend reads it from every Received header's
+// "for <...>", so it also names hand@ on a relayed copy, and using it would send hand@'s copies twice.
+// Kohsi Mail relays one copy per Gmail-bound address (arva@, mhhc@, hand-copy@) here. Without `to`, received_for and cc.
 function routeFor(data, routes) {
-  const recipients = [...(Array.isArray(data?.received_for) ? data.received_for : []), ...(Array.isArray(data?.to) ? data.to : []), ...(Array.isArray(data?.cc) ? data.cc : [])].map(normalizeAddress);
+  const list = (v) => (Array.isArray(v) ? v : []);
+  const envelope = list(data?.to);
+  const recipients = (envelope.length ? envelope : [...list(data?.received_for), ...list(data?.cc)]).map(normalizeAddress);
   const sources = [...new Set(recipients.filter((a) => routes.has(a)))];
   const targets = [...new Set(sources.flatMap((s) => routes.get(s)))];
   return { sources, targets };
@@ -135,12 +145,14 @@ exports.handler = async (event) => {
   if (payload.type !== 'email.received') return json(200, { status: 'ignored' });
 
   const data = payload.data || {};
-  const { sources, targets } = routeFor(data, parseRoutes(process.env.RESEND_FORWARD_ROUTES));
-  if (!targets.length) return json(200, { status: 'not-routed' });
+  const routes = parseRoutes(process.env.RESEND_FORWARD_ROUTES);
+  // A first look with every recipient the webhook names (envelope and headers): nothing routed means nothing to fetch.
+  const anyRoute = routeFor({ to: [...(Array.isArray(data.received_for) ? data.received_for : []), ...(Array.isArray(data.to) ? data.to : []), ...(Array.isArray(data.cc) ? data.cc : [])] }, routes);
+  if (!anyRoute.targets.length) return json(200, { status: 'not-routed' });
 
   const forwardFrom = process.env.RESEND_FORWARD_FROM || DEFAULT_FORWARD_FROM;
-  if (isLoop(data.from, targets, forwardFrom)) {
-    console.warn('[resend-inbound-forward] skipped a possible loop', { sources });
+  if (isLoop(data.from, anyRoute.targets, forwardFrom)) {
+    console.warn('[resend-inbound-forward] skipped a possible loop', { sources: anyRoute.sources });
     return json(200, { status: 'skipped-loop' });
   }
 
@@ -158,6 +170,9 @@ exports.handler = async (event) => {
     return json(502, { error: 'Could not retrieve received email' });
   }
   const email = found.data || {};
+  // The final route: the envelope recipients of the received email (the webhook's when the email has none).
+  const { sources, targets } = routeFor({ to: Array.isArray(email.to) && email.to.length ? email.to : data.to, received_for: email.received_for ?? data.received_for, cc: email.cc ?? data.cc }, routes);
+  if (!targets.length) return json(200, { status: 'not-routed' });
   const downloadUrl = email.raw?.download_url;
   if (!downloadUrl) return json(502, { error: 'Raw email is unavailable' });
 
