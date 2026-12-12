@@ -3,7 +3,7 @@
   "course": "ai-basics",
   "title": "Using AI, the basics",
   "lang": "en",
-  "version": "start-talking v1",
+  "version": "start-talking v7",
   "checked": "2026-12-11",
   "modules": [
     {
@@ -15,24 +15,25 @@
           "title": "What an AI chat assistant is, and is not",
           "minutes": 2,
           "body": {
-            "standard": "An **AI chat assistant** is an app you talk to by typing or speaking. You write a message, and it writes back.\n\nHow does it do that? It learned patterns from a huge amount of text. When you ask something, it builds an answer by predicting likely next words, a piece at a time. That is a simplification, but a useful one.\n\nThree things follow from it:\n\n- **It is not a search engine.** By default it answers from what it learned, and that learning stops at a cutoff date. Some assistants can also search the web. When they do, they usually show links. No links? Assume it is answering from memory.\n- **It is not a person.** It can sound warm and sure of itself. It does not understand or feel the way a person does, and it does not know you.\n- **It sounds just as sure when it is wrong.** Smooth writing is not proof. Later in this module you will learn how to check it.\n\nWhat it is good at: drafting, explaining, rewording, summing up, and giving you ideas to react to. Think of a fast, tireless helper that needs you to steer it and to check its work.",
-            "simple": "An AI chat assistant is an app you can write to. It writes back.\n\nIt learned from lots of writing. To answer you, it guesses which words should come next.\n\n- It is not the same as searching the web. It answers from what it learned, unless it shows you links.\n- It is not a person. It can sound kind and sure, but it does not know you.\n- It can be wrong and still sound sure.\n\nIt is good for help with writing, explaining and ideas. You stay in charge.",
-            "advanced": "Under the hood, the assistant runs a **large language model**: a program trained on a huge amount of text to judge which words are likely to come next. Your message is split into small pieces of words, called **tokens**, and the reply is built one token at a time, each picked from the likely options.\n\nThat one idea explains most of what you will see:\n\n- **Answers vary.** Ask the same thing twice and you may get two different replies, because there is room in which likely word gets picked.\n- **It has a cutoff.** What it learned stops at a date. Anything newer, it does not know, unless the app gives it a tool such as web search. Answers with links usually mean a search happened; still open the links.\n- **It sees only this conversation.** Your messages so far, plus what it learned in training, are all it has. Some apps add a memory feature that carries notes between chats; check whether yours has one turned on.\n- **Fluent is not the same as true.** It is built to produce text that reads well. Being correct is a separate thing, which is why checking matters.\n\n\"Predicting likely next words\" is a simplification. These models build rich patterns, not a lookup table. But it is the right picture to steer by: clear input, careful checking."
+            "standard": "An **AI chat assistant** is an app you talk to by typing or speaking. You write a message, and it writes back.\n\nHow does it do that? Before you ever used it, it learned patterns from a huge amount of text. That learning is called **training**. When you ask something, it builds an answer by predicting likely next words, a piece at a time. That is a simplification, but a useful one.\n\nThree things follow from it:\n\n- **It is not a search engine.** Much of the time it answers from what it learned, and that learning stops at a **cutoff date**: it knows nothing newer on its own. Many assistants can also search the web, and often decide for themselves when to. When they do, they usually show links. No links? Assume it is answering from what it learned, and may be out of date.\n- **It is not a person.** It can sound warm and sure of itself. It does not understand or feel the way a person does, and it does not know you the way a person would, even if the app remembers things you typed before.\n- **It sounds just as sure when it is wrong.** Smooth writing is not proof. Later in this module you will learn how to check it.\n\nWhat it is good at: drafting, explaining, rewording, summing up, and giving you ideas to choose from. Think of a fast, tireless helper. You decide what it works on, and you check its work.",
+            "simple": "An AI chat assistant is an app you can write to. It writes back.\n\nIt learned from lots of writing, up to a certain date. On its own, it knows nothing newer. To answer you, it guesses which words should come next.\n\n- Often it answers from what it learned, and that can be out of date. If it shows links, it looked something up. Tap the links.\n- It is not a person. It can sound kind and sure. It is a program.\n- It can be wrong and still sound sure.\n\nIt is good for help with writing, explaining and ideas. You stay in charge.",
+            "advanced": "Under the hood, the assistant runs a **large language model**: a program trained on a huge amount of text to judge which words are likely to come next. Your message is split into small pieces of words, called **tokens**, and the reply is built one token at a time, each picked from the likely options.\n\nThat one idea explains most of what you will see:\n\n- **Answers vary.** Ask the same thing twice and you may get two different replies, because there is room in which likely word gets picked.\n- **It has a cutoff.** What it learned stops at a date. Anything newer, it does not know, unless the app gives it a tool such as web search. Many apps now decide for themselves when to search. Answers with links usually mean a search happened; still open the links.\n- **It works from what is in front of it.** That is this conversation, what it learned in training, and anything the app adds: search results, files you upload, and in many apps a memory of past chats. Check whether memory is turned on in yours, and what it has saved.\n- **Fluent is not the same as true.** It is built to produce text that reads well. Being correct is a separate thing, which is why checking matters.\n\n\"Predicting likely next words\" is a simplification. These models build rich patterns, and research suggests they sometimes plan a few words ahead. But it is the right picture to work by: clear input, careful checking."
           },
           "tryIt": {
-            "standard": "Open any AI chat assistant. Ask it: \"In three short sentences, what are you, and what are you not good at?\" Read the answer. Did it mention mistakes, or a date its knowledge stops at?",
-            "simple": "1. Open an AI chat app on your phone.\n2. Type: \"What are you? Answer in two short sentences.\"\n3. Read what it says.",
-            "advanced": "Ask the same question twice in two new chats: \"Give me three names for a neighborhood book swap.\" Compare the answers. Then ask: \"What is the most recent event you know about, and how sure are you?\" Notice how it talks about its own cutoff."
+            "standard": "1. No AI chat app yet? Open your phone's app store and search for \"AI chat assistant\". Many are free to start. You can also use most of them on their website, in your phone's browser.\n2. Ask it: \"In three short sentences, what are you, and what are you not good at?\"\n3. Read the answer. Did it mention mistakes, or a date its knowledge stops at?\n\nYou did it well if you got a reply and found one thing it says it is not good at.",
+            "simple": "1. No AI app yet? Open your phone's app store. Search for \"AI chat assistant\". Pick one that is free to start. Or use one on its website.\n2. Type: \"What are you not good at? Answer in two short sentences.\"\n3. Read what it says.\n\nYou did it well if it wrote back and you read the whole answer.",
+            "advanced": "Ask the same question in two new chats: \"Give me three names for a neighborhood book swap.\" Compare the answers. Then ask: \"What is the most recent event you know about, and how sure are you?\" Notice how it talks about its own cutoff. Its answer about itself can be wrong, like any other answer.\n\nYou did it well if you can name one way the two answers differed, and one reason not to take its cutoff answer as fact."
           },
           "check": {
-            "q": "You ask an AI assistant a question and the answer has no links. What is the safest thing to assume?",
+            "q": "A friend says, \"I asked an AI assistant about last week's local election. It sounded sure, so it must be right.\" What is the best reply?",
             "choices": [
-              "It searched the web and found the newest facts",
-              "It answered from patterns it learned, which may be out of date or wrong",
-              "A person checked the answer before you saw it"
+              "\"It gave lots of names and numbers, so it is very likely right.\"",
+              "\"It may not know recent news. Check a news source to be sure.\"",
+              "\"It is always wrong about facts, so ignore everything it says.\"",
+              "\"If it shows no links, it must have checked a source anyway.\""
             ],
             "answer": 1,
-            "why": "Without links, it is usually answering from what it learned in training, which stops at a date and can be wrong."
+            "why": "An assistant learns up to a cutoff date and sounds just as sure when it is wrong. For recent events, check a reliable news source."
           },
           "sources": [
             {
@@ -40,8 +41,8 @@
               "url": "https://www.ncsc.gov.uk/blog-post/chatgpt-and-large-language-models-whats-the-risk"
             },
             {
-              "title": "Memorial University Libraries, generative AI guide",
-              "url": "https://guides.library.mun.ca/ai"
+              "title": "NHS England Knowledge and Library Hub, generative AI FAQ: tokens and why answers vary",
+              "url": "https://support.library.hee.nhs.uk/support/solutions/articles/27000122238"
             },
             {
               "title": "Stony Brook University Libraries, generative AI guide",
@@ -50,32 +51,49 @@
             {
               "title": "An AI provider's help center: does the assistant tell the truth?",
               "url": "https://help.openai.com/en/articles/8313428-does-chatgpt-tell-the-truth"
+            },
+            {
+              "title": "An AI provider's help center: when the assistant searches the web",
+              "url": "https://help.openai.com/en/articles/9237897-chatgpt-search"
+            },
+            {
+              "title": "An AI provider's help center: memory FAQ",
+              "url": "https://help.openai.com/en/articles/8590148-memory-faq"
+            },
+            {
+              "title": "An AI provider's research: how a language model plans ahead",
+              "url": "https://www.anthropic.com/research/tracing-thoughts-language-model"
+            },
+            {
+              "title": "Memorial University Libraries, generative AI guide",
+              "url": "https://guides.library.mun.ca/ai"
             }
-          ]
+          ],
+          "takeaway": "It predicts likely words. Sounding sure is not the same as being right."
         },
         {
           "slug": "first-ask",
           "title": "Your first good ask",
           "minutes": 2,
           "body": {
-            "standard": "A vague ask gets a vague answer. The fix is simple: say three things.\n\n1. **Who you are**, or your situation. \"I run a small bakery.\" \"I work night shifts.\" \"I've never done this before.\"\n2. **What you want.** One clear task. \"Write a sign for my front window saying we close early on Friday.\"\n3. **The shape of the answer.** How long, what form, what tone. \"Under 20 words, friendly.\" Or \"a numbered list of five\", \"a short email\", \"three options to pick from\".\n\nPut together:\n\n*\"I run a small bakery. Write a sign for my front window saying we close at 2 on Friday. Under 20 words, friendly, no exclamation marks.\"*\n\nCompare that with \"write a closing sign\". The first gives the assistant far less to guess, so you get closer to what you need on the first try.\n\nYou do not need special words or tricks. Plain sentences work. Not sure what shape you want? Say so: \"Give me three different versions to pick from.\"",
-            "simple": "Tell it three things:\n\n1. **Who you are.** \"I am a grandparent.\"\n2. **What you want.** \"Help me write a birthday message for my grandson.\"\n3. **How it should look.** \"Short and funny, two sentences.\"\n\nThe more it knows, the less it guesses. Plain words are fine. No tricks needed.",
-            "advanced": "Why the three parts work: when your ask leaves a gap, the assistant fills it with the most typical guess. Typical is rarely what you want. Each detail you add narrows the guess.\n\nPower moves:\n\n- **Show the format.** Paste an example you like: \"Write it in the style of this one.\" An example says more than a description.\n- **Set limits.** Word count, reading level, what to leave out. \"No jargon. Do not mention prices.\"\n- **Give it a point of view.** \"Answer as a patient tutor would to a first-year student.\" This shapes tone and depth.\n- **Let it ask first.** \"Before you write anything, ask me up to three questions.\" Good for bigger tasks where you are not sure what matters.\n- **Ask for options.** \"Three versions: one formal, one warm, one very short.\" Choosing is easier than describing.\n\nKeep each ask to one main task. Two jobs in one message often get one done well and the other half done."
+            "standard": "A vague ask gets a vague answer. The fix is simple: say three things.\n\n1. **Who you are**, or your situation. \"I run a small bakery.\" \"I work night shifts.\" \"I've never done this before.\"\n2. **What you want.** One clear task. \"Write a sign for my front window saying we close early on Friday.\"\n3. **How the answer should look.** How long, what form, what tone. \"Under 20 words, friendly.\" Or \"a numbered list of five\", \"a short email\", \"three options to pick from\".\n\nPut together:\n\n*\"I run a small bakery. Write a sign for my front window saying we close at 2 on Friday. Under 20 words, friendly, no exclamation marks.\"*\n\nCompare that with \"write a closing sign\". The first gives the assistant far less to guess, so you get closer to what you need on the first try.\n\nYou do not need special words or tricks. Plain sentences work. Not sure how the answer should look? Say so: \"Give me three different versions to pick from.\"",
+            "simple": "Tell it three things:\n\n1. **Who you are.** \"I am a grandparent.\"\n2. **What you want.** \"Help me write a birthday message for my grandson.\"\n3. **How it should look.** How long, and what kind: \"Short and funny, two sentences.\"\n\nAll together: *\"I am a grandparent. Help me write a birthday message for my grandson. Short and funny, two sentences.\"*\n\nThe more it knows, the less it guesses. Plain words are fine. No tricks needed.",
+            "advanced": "Why the three parts work: when your ask leaves a gap, the assistant fills it with the most typical guess. Typical is often not what you want. Each detail you add narrows the guess.\n\nMoves that help:\n\n- **Show the format.** Paste an example you like: \"Write it in the style of this one.\" An example says more than a description.\n- **Set limits.** Word count, reading level, what to leave out. \"No jargon. Do not mention prices.\"\n- **Give it a role.** \"Answer as a patient tutor would to a first-year student.\" This shapes tone and depth.\n- **Let it ask first.** \"Before you write anything, ask me up to three questions.\" Good for bigger tasks where you are not sure what matters.\n- **Ask for options.** \"Three versions: one formal, one warm, one very short.\" Choosing is easier than describing.\n\nKeep each ask to one main task. Two jobs in one message can leave one of them half done."
           },
           "tryIt": {
-            "standard": "Think of one real, small thing you need written this week. Ask for it with all three parts: who you are, what you want, and the shape of the answer. Then, in a new chat, ask for the same thing in five words. Compare the two answers.",
-            "simple": "1. Think of a short message you need to send.\n2. Type who you are, what you want, and how it should look.\n3. Read the answer. Use it if you like it.",
-            "advanced": "Take a task you do often. Write the ask with an example of the output you like, two limits, and \"ask me up to three questions first\". Save the ask in a note if the result is good: it is now a template you can reuse."
+            "standard": "1. Think of one real, small thing you need written this week.\n2. Open your AI app (no app yet? the first part shows how to get one). Ask for it with all three parts: who you are, what you want, and how the answer should look.\n3. In a new chat, ask for the same thing in five words. Compare the two answers.\n\nYou did it well if the three-part answer needed fewer changes than the five-word one.",
+            "simple": "1. Think of a short message you need to send.\n2. Open the AI app. Type who you are, what you want, and how it should look.\n3. Now ask only: \"Write a message.\" Which answer do you like more?\n\nYou did it well if the first answer fit what you needed better.",
+            "advanced": "Take a task you do often. Write the ask with an example of the output you like, two limits, and \"ask me up to three questions first\". Save the ask in a note if the result is good: it is now a template you can reuse.\n\nYou did it well if you would use the saved ask again next week without changing it."
           },
           "check": {
-            "q": "Which ask is most likely to get a useful answer the first time?",
+            "q": "You need a note asking the people next door to keep a party quiet. Which ask gives the assistant the most to work with?",
             "choices": [
-              "\"Email for work\"",
-              "\"I manage a small team. Write a short, friendly email asking everyone to send their holiday dates by Friday. Five sentences at most.\"",
-              "\"Please write your best possible email, thank you!\""
+              "\"Write the best, most perfect note you possibly can. Make it really, really good.\"",
+              "\"Please write a long, detailed note about a party. Thank you so much!\"",
+              "\"I live next door. Ask them to keep Saturday's party quiet after 10, politely.\""
             ],
-            "answer": 1,
-            "why": "It says who you are, what you want and the shape of the answer, so the assistant has much less to guess."
+            "answer": 2,
+            "why": "It says who you are, what you want, and how the answer should look. Words like \"best\", \"perfect\" or \"please\" give the assistant nothing it can act on."
           },
           "sources": [
             {
@@ -89,32 +107,110 @@
             {
               "title": "UNC Chapel Hill Libraries, generative AI prompts",
               "url": "https://guides.lib.unc.edu/GenAI/prompts"
+            },
+            {
+              "title": "An AI provider's help center: prompting best practices, with examples of format",
+              "url": "https://help.openai.com/en/articles/6654000-best-practices-for-prompt-engineering-with-the-openai-api"
             }
-          ]
+          ],
+          "takeaway": "Say who you are, what you want, and how the answer should look."
+        },
+        {
+          "slug": "keep-private",
+          "title": "Keep private things private",
+          "minutes": 3,
+          "body": {
+            "standard": "With almost any AI chat app, what you type leaves your device. It goes to the company that runs the app, which can see it and may store it. People at the company may read some chats to check and improve the service. Depending on the app and your settings, your chats may also be used for **training**: teaching future versions of the AI.\n\nNever paste:\n\n- passwords or security codes\n- bank, card or account numbers\n- ID numbers, like a passport or driver's license number\n- health details you would not want shared\n- other people's private information\n- work material, unless your workplace says it is OK\n\nA document has private details? Take them out, or put in a **placeholder**: a stand-in like \"[name]\" or \"[account number]\". Add the real ones back yourself at the end.\n\nSettings to look for (names differ between apps):\n\n- whether your chats are **used to train or improve** the AI\n- **chat history**, and how to delete a chat\n- **memory**: what the app remembers about you between chats\n- a **temporary chat**, not saved to your history\n\nGood to know: turning off training does not delete saved chats. Even temporary chats can be kept for weeks or longer. And a thumbs up or down can send that whole chat to the company, even with training off.\n\nA related risk: scammers can copy a loved one's voice with AI. If a call in that voice asks for money, hang up and call back on a number you know.",
+            "simple": "What you type goes to the company that runs the app. They may keep it, and people there may read some chats.\n\nNever type:\n\n- passwords\n- bank or card numbers\n- ID numbers\n- private health details\n- private things about other people\n\nNeed help with a letter? Swap the private parts for a stand-in, like \"[name]\". Put the real ones back yourself.\n\nIn the app's settings, look for \"history\" and for a way to stop your chats being used to teach the AI. Even then, the company may keep chats for weeks. Do not tap thumbs up or down on a private chat: that can send it to them.\n\nA call in a loved one's voice asks for money? Hang up. Call them back on a number you know.",
+            "advanced": "Treat a chat box like an email to a company you do not know well. The details depend on the app and the kind of account:\n\n- **Personal accounts** often have training turned on by default. Work or school accounts may have different rules set by your organization. Check before pasting anything from work.\n- **Training, history, memory and deletion are different things.** In some apps each has its own switch; in others one switch covers two. Turning one off may not change the others, and deleting a chat may not delete what the app remembered from it. Read what each setting says it does.\n- **Deleting is slower than it looks.** Deleting a chat removes it from your view. The company's copy can take weeks to go, and a copy already picked for review, training or feedback can be kept for years.\n- **Share links are open to anyone who has them.** Do not share a chat with private details in it.\n- **Files and memory features** carry the same risk as pasting.\n- **Other people's details are not yours to share.** A client's file or a friend's diagnosis needs their say-so.\n\nOn voice scams: do not trust the voice. Hang up and call back on a number you know is theirs. Cannot reach them? Try another family member. A demand for a wire transfer, gift cards or crypto is a warning sign."
+          },
+          "tryIt": {
+            "standard": "1. Open your AI app's settings (no app yet? the first part shows how to get one).\n2. Find the setting about using your chats to train or improve the AI, and the one for chat history. Decide what you want, and set it.\n3. Cannot find them? Search the app's help pages for \"privacy\". No such setting at all? Then you cannot turn it off, so share less.\n\nYou did it well if you can say: \"My chats are, or are not, used for training, and I know how to delete one.\"",
+            "simple": "1. Open the AI app.\n2. Look in a top corner for a small picture of you, three lines, or a gear. Tap it, then Settings.\n3. Look for words like \"history\", \"privacy\" or \"improve\". Read what they do.\n\nYou did it well if you found one of those words and know if it is on or off.",
+            "advanced": "Write down your app's current answers to five questions: is training on, is history on, is memory on and what has it saved, is there a temporary chat mode, and how do you delete a chat? Then check whether you use a personal or a work account, and what your workplace's AI rules say.\n\nYou did it well if you answered all five from the app's own settings or help pages, not from memory."
+          },
+          "check": {
+            "q": "You want help writing to your bank about a wrong charge. Which is the safest way to use the letter?",
+            "choices": [
+              "Swap in \"[name]\" and \"[account number]\" for the real ones, and add them back at the end",
+              "Take out your name but keep the account number in, so that all the details stay accurate",
+              "Paste all of it into a temporary chat, since those chats are never kept by the company"
+            ],
+            "answer": 0,
+            "why": "The assistant does not need your real details to help with the wording. Even temporary chats can be kept for a while, so take the private parts out yourself."
+          },
+          "sources": [
+            {
+              "title": "University of Kentucky ITS, why you should never share personal information with chatbots",
+              "url": "https://its.uky.edu/news/its-data-privacy-week-heres-why-you-should-never-share-your-personal-information-chatbots"
+            },
+            {
+              "title": "UK National Cyber Security Centre, large language models: what's the risk?",
+              "url": "https://www.ncsc.gov.uk/blog-post/chatgpt-and-large-language-models-whats-the-risk"
+            },
+            {
+              "title": "An AI provider's privacy hub: people review some chats, and how long chats are kept",
+              "url": "https://support.google.com/answer/13594961"
+            },
+            {
+              "title": "An AI provider's help center: data controls FAQ",
+              "url": "https://help.openai.com/en/articles/7730893-data-controls-faq"
+            },
+            {
+              "title": "An AI provider's help center: temporary chat FAQ",
+              "url": "https://help.openai.com/en/articles/8914046-temporary-chat-faq"
+            },
+            {
+              "title": "An AI provider's help center: memory FAQ",
+              "url": "https://help.openai.com/en/articles/8590148-memory-faq"
+            },
+            {
+              "title": "An AI provider's help center: shared links FAQ",
+              "url": "https://help.openai.com/en/articles/7925741-chatgpt-shared-links-faq"
+            },
+            {
+              "title": "An AI provider's privacy center: how long chats are stored",
+              "url": "https://privacy.claude.com/en/articles/10023548-how-long-do-you-store-my-data"
+            },
+            {
+              "title": "An AI provider's privacy center: when chats and feedback are used for training",
+              "url": "https://privacy.claude.com/en/articles/10023580-how-long-do-you-store-my-data"
+            },
+            {
+              "title": "US Federal Trade Commission, scammers use AI to enhance their family emergency schemes (March 2023)",
+              "url": "https://consumer.ftc.gov/consumer-alerts/2023/03/scammers-use-ai-enhance-their-family-emergency-schemes"
+            },
+            {
+              "title": "US Federal Trade Commission, fighting back against harmful voice cloning",
+              "url": "https://consumer.ftc.gov/consumer-alerts/2024/04/fighting-back-against-harmful-voice-cloning"
+            }
+          ],
+          "takeaway": "Treat the chat box like a message to a company you do not know. Leave out what you would not send them."
         },
         {
           "slug": "give-context",
           "title": "Give it context",
           "minutes": 2,
           "body": {
-            "standard": "The assistant only knows what is in the conversation, plus what it learned in training. It has not read your email. It does not know your customers. It cannot see the letter in your hand.\n\nSo give it the material:\n\n- **Paste the thing.** Want help with a letter? Paste the letter. Want a summary? Paste the text. Working from the real words beats working from your memory of them.\n- **Say who it is for.** \"For my landlord.\" \"For a 10-year-old.\" \"For customers who are still learning English.\" The same facts land differently for different readers.\n- **Say what matters.** \"Keep it polite but firm.\" \"The deadline is the important part.\"\n\nExample: *\"Here is a note from my child's school, pasted below. Explain what I need to do and by when, in plain words, as a short list.\"*\n\nBefore you paste, take out anything private: names, account numbers, addresses. A later part of this module covers what to leave out.",
-            "simple": "It only knows what you tell it. It cannot see your letters or messages.\n\n- **Copy and paste the words** you need help with.\n- **Say who it is for.** \"This is for my doctor.\"\n\nTake out private things first, like names and account numbers.",
-            "advanced": "Everything in the conversation is the assistant's working memory, often called the **context window**: the amount of text it can take in at once. It is large but not endless, and in a long chat early details can fade.\n\nWays to give context well:\n\n- **Mark where pasted text starts and ends.** \"The email is between the two lines of dashes.\" This keeps your instructions apart from the material.\n- **Give the purpose, not just the task.** \"I want the landlord to fix the heater this week without souring things\" tells it what a good answer looks like.\n- **Add the facts it cannot know.** Dates, names you are happy to share, what you have already tried.\n- **Say what to avoid.** \"Do not suggest calling; I can only write.\"\n- **Repeat the key instruction after a long paste.** A short reminder at the end helps it keep the main task in view.\n\nSome apps can read files or remember past chats. Treat both like pasting: only share what you would be fine with the company seeing."
+            "standard": "The assistant works from what is in the conversation, plus what it learned in training. It has not read your email. It does not know your customers. It cannot see the letter in your hand unless you show it.\n\nSo give it **context**: the background and material it needs.\n\n- **Paste the thing.** Want help with a letter? Copy its words and paste them in. Want a summary? Paste the text. Working from the real words beats working from your memory of them.\n- **Say who it is for.** \"For my landlord.\" \"For a 10-year-old.\" \"For customers who are still learning English.\" The same facts land differently for different readers.\n- **Say what matters.** \"Keep it polite and clear.\" \"The deadline is the important part.\"\n\nExample: *\"Here is a note from my child's school, pasted below. Explain what I need to do and by when, in plain words, as a short list.\"*\n\nBefore you paste, do what the last part showed: take out names, addresses, and account or ID numbers, or swap in placeholders. Never paste passwords.",
+            "simple": "It cannot see your letters or messages unless you show it.\n\n- **Copy and paste the words** you need help with.\n- **Say who it is for.** \"This is for my doctor.\"\n\nFirst, take out names, addresses, and account or ID numbers. Never paste passwords.",
+            "advanced": "Everything in the conversation is the assistant's working memory, often called the **context window**: the amount of text it can take in at once. It is large but not endless, and in a long chat early details can fade.\n\nWays to give context well:\n\n- **Mark where pasted text starts and ends.** \"The email is between the two lines of dashes.\" This keeps your instructions apart from the material.\n- **Give the purpose, not just the task.** \"I want the landlord to fix the heater this week, and I want to stay on good terms\" tells it what a good answer looks like.\n- **Add the facts it cannot know.** Dates, names you are happy to share, what you have already tried.\n- **Say what to avoid.** \"Do not suggest calling; I can only write.\"\n- **Put, or repeat, the key instruction after a long paste.** A short reminder at the end helps it keep the main task in view.\n\nSome apps can read files, and many can remember past chats. Treat both like pasting: only share what you would be fine with the company seeing."
           },
           "tryIt": {
-            "standard": "Find a real piece of text you have to deal with: a confusing letter, a long message, or instructions. Remove any private details. Paste it and ask: \"Explain what this asks me to do, as a short list, for someone reading on a phone.\"",
-            "simple": "1. Copy a message or letter you find confusing.\n2. Remove names and numbers.\n3. Paste it into the AI app and type: \"Explain this in simple words.\"",
-            "advanced": "Paste a document between two lines of dashes. Above it, write the purpose, the reader and one thing to avoid. Below it, repeat the main instruction in one line. Compare the answer with what you get from pasting the document alone."
+            "standard": "Find a piece of text you have to deal with: a confusing letter, a long message, or instructions. Take out private details. No text handy? Use this one:\n\n\"Notice: water on Elm Street will be off Tuesday from 9am to 3pm for pipe repairs. Fill containers the night before. Run cold water for two minutes when service returns.\"\n\nOpen your AI app (no app yet? the first part shows how to get one). Paste the text and ask: \"Explain what this asks me to do, as a short list, for someone reading on a phone.\"\n\nYou did it well if you could act on the list without reading the original again.",
+            "simple": "1. Copy a letter or message you find confusing. No letter? Use this: \"Water on Elm Street is off Tuesday, 9am to 3pm. Fill containers the night before.\"\n2. Take out names, addresses and account numbers.\n3. Paste it into the AI app and type: \"Explain this in simple words.\"\n\nYou did it well if you know what to do next.",
+            "advanced": "Paste a document between two lines of dashes. Above it, write the purpose, the reader and one thing to avoid. Below it, repeat the main instruction in one line. Compare the answer with what you get from pasting the document alone.\n\nYou did it well if you can point to one thing the framed answer got right that the bare one missed."
           },
           "check": {
-            "q": "You want help replying to a long, confusing message from your landlord. What helps most?",
+            "q": "A confusing notice came in the post and you want it explained. Which is the best way to ask?",
             "choices": [
-              "Describe the message from memory",
-              "Paste the message with private details removed, and say the reply is for your landlord",
-              "Ask \"What should I say to my landlord?\" and nothing else"
+              "Tell the assistant roughly what you remember the notice said",
+              "Ask, \"What do notices like this usually say?\" and nothing more",
+              "Paste the whole notice, account number and all, so it is exact",
+              "Paste the words with private details out; say what you need"
             ],
-            "answer": 1,
-            "why": "The assistant cannot see the message unless you paste it, and knowing the reader helps it choose the right tone."
+            "answer": 3,
+            "why": "The assistant cannot see your notice, so the real words beat your memory of them. It does not need your private details to explain it."
           },
           "sources": [
             {
@@ -128,32 +224,46 @@
             {
               "title": "An AI provider's help center: prompting best practices",
               "url": "https://help.openai.com/en/articles/10032626-prompt-engineering-best-practices-for-chatgpt"
+            },
+            {
+              "title": "An AI provider's help center: marking where pasted text starts and ends",
+              "url": "https://help.openai.com/en/articles/6654000-best-practices-for-prompt-engineering-with-the-openai-api"
+            },
+            {
+              "title": "An AI provider's docs: put long documents first and the question after",
+              "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices"
+            },
+            {
+              "title": "An AI provider's help center: memory FAQ",
+              "url": "https://help.openai.com/en/articles/8590148-memory-faq"
             }
-          ]
+          ],
+          "takeaway": "It cannot see your page. Paste the words, with the private parts taken out."
         },
         {
           "slug": "keep-talking",
           "title": "Keep talking",
           "minutes": 2,
           "body": {
-            "standard": "The first answer is a draft, not the final word. The real skill is the follow-up.\n\nShort follow-ups that work:\n\n- \"Shorter.\" or \"Half as long.\"\n- \"Warmer.\" \"More formal.\" \"Plainer words.\"\n- \"Again, but for a teenager.\"\n- \"Keep the first paragraph, redo the rest.\"\n- \"Give me three other options.\"\n- \"Why did you say that?\"\n\nWhen it takes a wrong turn, say so plainly: \"No, the meeting is Tuesday, not Monday. Fix that and keep everything else.\" Clear and direct works best. You do not have to explain yourself.\n\nIf a chat gets long and muddled, or it keeps making the same mistake, start a **new chat**. Paste in what matters and try again with a better first ask. A fresh start is often faster than untangling a long one.\n\nEach round, you steer. You know what you want, and it is fast at making options. Together you get there.",
-            "simple": "The first answer is just a start. You can ask for changes:\n\n- \"Shorter.\"\n- \"Use easier words.\"\n- \"Make it kinder.\"\n- \"Try again.\"\n\nIf it gets something wrong, tell it: \"No, it is Tuesday.\"\n\nIf it keeps getting it wrong, start a new chat and ask again.",
-            "advanced": "Each time you send a message, the assistant reads the whole conversation again before it answers. That is why follow-ups work: your corrections sit right there in view. It is also why long chats go wrong. A mistake early on stays in the conversation and can keep pulling answers back toward it, and very long chats can lose track of earlier details.\n\nPower moves:\n\n- **Edit instead of adding.** Many apps let you edit an earlier message and resend it. That replaces the bad turn rather than piling on top of it.\n- **Name what to keep.** \"Keep the structure, change only the tone.\" Small, specific changes beat \"make it better\".\n- **Ask for a critique against your criteria.** \"Check this draft against these three goals and list where it falls short.\" Then you decide which points are right.\n- **Restart with a summary.** Ask: \"Sum up what we decided in five bullets.\" Paste that into a new chat and continue from a clean start."
+            "standard": "The first answer is a draft, not the final word. The real skill is the follow-up: telling it what to change.\n\nShort follow-ups that work:\n\n- \"Shorter.\" or \"Half as long.\"\n- \"Warmer.\" \"More formal.\" \"Plainer words.\"\n- \"Again, but for a teenager.\"\n- \"Keep the first paragraph, redo the rest.\"\n- \"Give me three other options.\"\n- \"Explain that more simply.\"\n\nWhen it takes a wrong turn, say so plainly: \"No, the meeting is Tuesday, not Monday. Fix that and keep everything else.\" Clear and direct works best. You do not have to explain yourself.\n\nYou can ask it why it said something, but treat the reason as a guess. Its explanation of itself can be made up too.\n\nIf a chat gets long and muddled, or it keeps making the same mistake, start a **new chat**. Paste in what matters and try again with a better first ask. A fresh start is often faster than fixing a long one. (If your app remembers past chats, some things may carry over.)\n\nYou know what you want, and it is fast at making options. Together you get there.",
+            "simple": "The first answer is just a start. You can ask for changes:\n\n- \"Shorter.\"\n- \"Use easier words.\"\n- \"Make it kinder.\"\n- \"Try again.\"\n\nIf it gets something wrong, tell it: \"No, it is Tuesday.\"\n\nIf you ask it why it said something, do not lean on the answer. It can make up a reason.\n\nIf it keeps getting it wrong, start a new chat and ask again.",
+            "advanced": "Each time you send a message, the assistant reads the conversation so far again before it answers. In a very long chat, the oldest parts may be cut or shortened. That is why follow-ups work: your corrections sit right there in view. It is also why long chats go wrong. Research has found that once a model takes a wrong turn in a conversation, it often does not recover: the mistake stays in view and keeps pulling answers back toward it.\n\nMoves that help:\n\n- **Edit instead of adding.** Many apps let you edit an earlier message and resend it. That replaces the bad turn rather than piling on top of it.\n- **Name what to keep.** \"Keep the structure, change only the tone.\" Small, specific changes beat \"make it better\".\n- **Ask for a critique against your criteria.** \"Check this draft against these three goals and list where it falls short.\" Then you decide which points are right.\n- **Restart with a summary.** Ask: \"Sum up what we decided in five bullets.\" Paste that into a new chat and continue from a cleaner start. If memory is on, some things may still carry over."
           },
           "tryIt": {
-            "standard": "Take an answer from an earlier try. Ask for it again three ways: \"shorter\", \"warmer\", and \"again, but as a list\". Keep the version you like best.",
-            "simple": "1. Ask the AI to write a short thank-you message.\n2. Then type: \"Shorter.\"\n3. Then type: \"Make it warmer.\"",
-            "advanced": "In a chat that has gone off track, ask for a five-bullet summary of what you decided. Open a new chat, paste the summary, and ask for the next step. Compare how the two chats handle the same request."
+            "standard": "1. Open your AI app (no app yet? the first part shows how to get one). Ask: \"Write a short thank-you note to a neighbor who watered my plants.\"\n2. Ask for it again three ways: \"Shorter.\", \"Warmer.\" and \"Again, but as a list.\"\n3. Keep the version you like best.\n\nYou did it well if the version you kept is closer to what you would send than the first one.",
+            "simple": "1. Ask the AI to write a short thank-you message.\n2. Then type: \"Shorter.\"\n3. Then type: \"Make it warmer.\"\n\nYou did it well if the last one sounds more like you than the first.",
+            "advanced": "In a chat that has gone off track, ask for a five-bullet summary of what you decided. Open a new chat, paste the summary, and ask for the next step. Compare how the two chats handle the same request.\n\nYou did it well if you can say which chat gave the better next step, and why."
           },
           "check": {
-            "q": "An assistant keeps repeating the same mistake in a long chat. What is a good next step?",
+            "q": "The assistant's email draft has the right idea, but it is too stiff and too long. What is the best next message?",
             "choices": [
-              "Keep asking the same thing in the same words",
-              "Start a new chat, paste what matters, and ask again more clearly",
-              "Decide AI is useless and stop for good"
+              "Send it as it is, since the first answer is the assistant's best try",
+              "Reply: \"Keep this, but make it warmer and half as long.\"",
+              "Reply: \"Make it better.\" and let the assistant work out what to fix",
+              "Start a brand new chat and write a much longer, more detailed first ask"
             ],
             "answer": 1,
-            "why": "A long chat can carry its own mistakes forward. A fresh start with a clearer ask often gets there faster."
+            "why": "Short, specific follow-ups improve a draft quickly. \"Make it better\" gives it nothing to aim at, and starting over throws away a good draft."
           },
           "sources": [
             {
@@ -169,34 +279,47 @@
               "url": "https://guides.library.georgetown.edu/ai/prompts"
             },
             {
-              "title": "An AI provider's help center: prompting best practices",
-              "url": "https://help.openai.com/en/articles/10032626-prompt-engineering-best-practices-for-chatgpt"
+              "title": "Laban and others, LLMs get lost in multi-turn conversation (arXiv, 2025)",
+              "url": "https://arxiv.org/abs/2505.06120"
+            },
+            {
+              "title": "An AI provider's research: a model's account of its own steps can be made up",
+              "url": "https://www.anthropic.com/research/tracing-thoughts-language-model"
+            },
+            {
+              "title": "NHS England Knowledge and Library Hub, generative AI FAQ: how earlier turns shape the next answer",
+              "url": "https://support.library.hee.nhs.uk/support/solutions/articles/27000122238"
+            },
+            {
+              "title": "An AI provider's help center: memory FAQ",
+              "url": "https://help.openai.com/en/articles/8590148-memory-faq"
             }
-          ]
+          ],
+          "takeaway": "The first answer is a draft. Tell it what to change."
         },
         {
           "slug": "when-wrong",
           "title": "When it is wrong",
           "minutes": 3,
           "body": {
-            "standard": "AI assistants make mistakes, and they make them in a confident voice. They can state a wrong date, invent a quote, or list a book, study or web page that does not exist. These made-up answers are often called **hallucinations**: text that sounds right but is false.\n\nIt is not lying. It is producing likely-sounding words, and sometimes likely-sounding is wrong.\n\nHow to check:\n\n- **Think about what is at stake.** A birthday poem needs no checking. A medicine dose, a legal deadline or a money decision always does.\n- **Check facts somewhere reliable.** An official website, the original document, or a person who knows.\n- **Ask for sources, then open them.** A link can be broken, lead somewhere unrelated, or point to a real page that does not say what the assistant claims. A source only counts once you have read it.\n- **Do not let it check itself.** Asking \"are you sure?\" is not a test. It can repeat the same mistake just as confidently.\n\nA good rule: treat every answer as a starting point, not the final word.",
-            "simple": "AI can be wrong and still sound very sure. It can even make up facts, books or websites.\n\n- Small things, like a poem, are fine.\n- Health, money or legal things: always check with a real website or a person you trust.\n- If it gives you a link, tap it and read it yourself.",
-            "advanced": "Why it happens: the model has no built-in list of checked facts. It produces the most plausible continuation of your conversation. Most of the time plausible and true line up. When they do not, you get a fluent, wrong answer, and nothing in the tone warns you.\n\nPatterns worth knowing:\n\n- **Made-up citations look real.** They can use real researchers' names and real journal titles. Search for the exact title in a library catalog or search engine before you rely on it.\n- **Links are not proof.** Even when an assistant searches the web, the pages it finds can be weak, or it can sum them up wrongly. Open the page and find the sentence yourself.\n- **Read sideways.** Check a claim by leaving the chat and seeing what other reliable sources say about it, rather than going deeper into the same answer.\n- **Redo the numbers.** Totals, dates and unit changes are easy to check and often wrong.\n- **Ask what it is unsure of.** \"Which parts of this are you least sure about?\" can point you where to check first. It is a pointer, not a guarantee."
+            "standard": "AI assistants make mistakes, and they make them in a confident voice. They can state a wrong date, invent a quote, or list a book, study or web page that does not exist. These made-up answers are often called **hallucinations**: text that sounds right but is false.\n\nIt is not trying to trick you. It is producing likely-sounding words, and sometimes what sounds likely is wrong.\n\nHow to check:\n\n- **Think about what is at stake.** A birthday poem needs no checking. A medicine dose, a legal deadline or a money decision always does.\n- **Check facts somewhere reliable.** An official website, the original document, or someone whose job it is to know, like a doctor, pharmacist or lawyer.\n- **Ask for sources, then open them.** A link can be broken, lead somewhere unrelated, or point to a real page that does not say what the assistant claims. Links are a clue, not proof. A source only counts once you have read it.\n- **Do not let it check itself.** Asking \"are you sure?\" is not a test. It can repeat the same mistake just as confidently.\n\nA good rule: treat every answer as a starting point, not the final word.",
+            "simple": "AI can be wrong and still sound very sure. It can even make up facts, books or websites.\n\n- Small things, like a poem, are fine.\n- Health, money or legal things: always check with an official website or someone whose job it is to know, like a doctor, pharmacist or lawyer.\n- If it gives you a link, tap it and read it yourself.\n- Asking it \"are you sure?\" does not check anything.",
+            "advanced": "Why it happens: the model has no built-in list of checked facts. It produces the most plausible continuation of your conversation. Most of the time plausible and true line up. When they do not, you get a fluent, wrong answer, and nothing in the tone warns you.\n\nPatterns worth knowing:\n\n- **Made-up citations look real.** They can use real researchers' names and real journal titles. Search for the exact title in a library catalog or search engine before you rely on it, and do not trust the search engine's own AI summary for this check.\n- **Links are not proof.** Even when an assistant searches the web, the pages it finds can be weak, or it can sum them up wrongly. Open the page and find the sentence yourself.\n- **Read sideways.** Check a claim by leaving the chat and seeing what other reliable sources say about it, rather than going deeper into the same answer.\n- **Redo the numbers.** Totals, dates and unit changes are easy to check and can be wrong.\n- **Ask what it is unsure of.** \"Which parts of this are you least sure about?\" can point you where to check first. It is a pointer, not a guarantee."
           },
           "tryIt": {
-            "standard": "Ask an assistant: \"Give me two sources about how much sleep adults need, with links.\" Open every link. For each one, does the page exist, and does it really say what the assistant said?",
-            "simple": "1. Ask the AI: \"How much sleep do adults need? Give me a link.\"\n2. Tap the link.\n3. Check: does the page say the same thing?",
-            "advanced": "Ask for three academic sources on a topic you know well, with authors and titles. Look up each title yourself. Note which exist, which are real but say something different, and which are made up."
+            "standard": "Open your AI app (no app yet? the first part shows how to get one). Ask: \"Give me two sources about how much sleep adults need, with links.\" Open every link. For each one, does the page exist, and does it really say what the assistant said? No links at all? Ask: \"Where could I check this?\"\n\nYou did it well if you opened each link and found the sentence that matches, or saw that it was missing.",
+            "simple": "1. Ask the AI: \"How much sleep do adults need? Give me a link.\"\n2. Tap the link.\n3. Find the number of hours on the page. Is it the same number the AI gave?\n\nYou did it well if you found the number on the page yourself.",
+            "advanced": "Ask for three academic sources on a topic you know well, with authors and titles. Look up each title yourself. Note which exist, which are real but say something different, and which are made up.\n\nYou did it well if you sorted all three into one of those groups from your own search."
           },
           "check": {
-            "q": "The assistant backs up its answer with a study, giving a title and an author. What should you do?",
+            "q": "An assistant says a vitamin is safe at any dose and names a study to prove it. What is the best next step?",
             "choices": [
-              "Trust it, because it has a title and an author",
-              "Search for the study yourself and read what it actually says",
-              "Ask the assistant whether the study is real, and trust that answer"
+              "Ask it \"Are you sure?\" and go with whatever it says the second time",
+              "Trust it, because it named a real-sounding study with author and title",
+              "Check the dose with a health service website, a pharmacist or a doctor"
             ],
-            "answer": 1,
-            "why": "AI can invent sources that look real, even with real authors' names. Only finding and reading it yourself settles it."
+            "answer": 2,
+            "why": "Health choices are high stakes, so check with an official source or a professional. Asking the same assistant again, or a study's name, proves nothing."
           },
           "sources": [
             {
@@ -215,82 +338,33 @@
               "title": "University of Illinois Library, AI hallucinations",
               "url": "https://guides.library.illinois.edu/generativeAI/hallucinations"
             }
-          ]
-        },
-        {
-          "slug": "keep-private",
-          "title": "Keep private things private",
-          "minutes": 3,
-          "body": {
-            "standard": "What you type into an AI assistant leaves your device. It goes to the company that runs the assistant, which can see it and may store it. Depending on your settings, it may also be used to train future versions.\n\nNever paste:\n\n- passwords or security codes\n- bank, card or account numbers\n- ID numbers, like a Social Security, driver's license or passport number\n- health details you would not want shared\n- other people's private information\n- work material, unless your workplace says it is OK\n\nNeed help with a document that has private details? Remove them first, or swap in placeholders like \"[name]\" and \"[account number]\". Put the real ones back yourself at the end.\n\nSettings to look for (names differ between apps, and they change):\n\n- whether your chats are **used to train or improve** the AI, and how to turn that off\n- **chat history**, and how to delete a chat\n- a **temporary** or **private chat** mode that is not saved to your history\n\nTwo things to know: turning off training does not delete chats you already saved, and even temporary chats may be kept for a short time for safety checks.",
-            "simple": "What you type goes to the company that runs the app. They may keep it.\n\nNever type:\n\n- passwords\n- bank or card numbers\n- ID numbers\n- private health details\n- other people's secrets\n\nLook in the app's settings for \"history\" and for a way to stop your chats being used to train it.",
-            "advanced": "Treat a chat box like an email to a company you do not know well. Some details depend on the app and the kind of account:\n\n- **Personal accounts** often have training turned on by default. Work or school accounts may have different rules set by your organization. Check before pasting anything from work.\n- **Feedback buttons count.** Rating an answer with a thumbs up or down can send that whole conversation to the company for review or training, and some keep feedback for years.\n- **Training, history and deletion are separate switches.** Turning one off does not change the others. Deleting a chat may not remove it from the company's systems at once.\n- **Files and memory features** carry the same risk as pasting. Only upload what you would be fine with the company seeing.\n- **Other people's details are not yours to share.** A client's file or a friend's diagnosis needs their say-so, and your workplace may have rules too.\n\nA related risk: scammers use AI to copy voices. If a call in a loved one's voice asks for money urgently, hang up and call them back on a number you know."
-          },
-          "tryIt": {
-            "standard": "Open your AI app's settings. Find the setting about using your chats to train or improve the AI, and the one for chat history. Decide what you want, and set it. Cannot find them? Search the app's help pages for \"privacy\".",
-            "simple": "1. Open the AI app.\n2. Tap your picture or the menu, then Settings.\n3. Look for words like \"history\", \"privacy\" or \"improve\". Read what they do.",
-            "advanced": "Write down your app's current answers to four questions: is training on, is history on, is there a temporary chat mode, and how do you delete a chat? Then check whether you use a personal or a work account, and what your workplace's AI rules say."
-          },
-          "check": {
-            "q": "You want help writing to your bank about a wrong charge. What should you paste?",
-            "choices": [
-              "The letter with your full account number, so it is accurate",
-              "The letter with the account number swapped for \"[account number]\"",
-              "Your online banking password, so it can look things up"
-            ],
-            "answer": 1,
-            "why": "The assistant does not need your real numbers to help with the wording. Use a placeholder and add the real number yourself at the end."
-          },
-          "sources": [
-            {
-              "title": "University of Kentucky ITS, why you should never share personal information with chatbots",
-              "url": "https://its.uky.edu/news/its-data-privacy-week-heres-why-you-should-never-share-your-personal-information-chatbots"
-            },
-            {
-              "title": "UK National Cyber Security Centre, large language models: what's the risk?",
-              "url": "https://www.ncsc.gov.uk/blog-post/chatgpt-and-large-language-models-whats-the-risk"
-            },
-            {
-              "title": "An AI provider's help center: data controls FAQ",
-              "url": "https://help.openai.com/en/articles/7730893-data-controls-faq"
-            },
-            {
-              "title": "An AI provider's help center: temporary chat FAQ",
-              "url": "https://help.openai.com/en/articles/8914046-temporary-chat-faq"
-            },
-            {
-              "title": "An AI provider's privacy center: how long chats are stored",
-              "url": "https://privacy.claude.com/en/articles/10023580-how-long-do-you-store-my-data"
-            },
-            {
-              "title": "US Federal Trade Commission, fighting back against harmful voice cloning",
-              "url": "https://consumer.ftc.gov/consumer-alerts/2024/04/fighting-back-against-harmful-voice-cloning"
-            }
-          ]
+          ],
+          "takeaway": "Smooth is not the same as true. Check what matters somewhere reliable."
         },
         {
           "slug": "daily-habit",
           "title": "A small daily habit",
           "minutes": 2,
           "body": {
-            "standard": "You get good at this the way you get good at anything: by doing it, a little, often. Here is a small habit that works: **one real task a day.**\n\nReal means something you actually need, not a test. Small means about five minutes. Some ideas:\n\n- reword a message you feel nervous about sending\n- explain a confusing letter or form, with private details removed\n- plan a week of simple dinners from what is in your kitchen\n- turn a messy list into a tidy one\n- ask it to quiz you on something you are learning\n\nEach time, use what you learned here: say who you are, what you want and the shape of the answer; give it context; follow up; check anything that matters; keep private things private.\n\nAfter a week, look back. Which tasks did it help with? Which did it not? That is your own map of what it is good for, and it beats any list someone else makes.",
-            "simple": "Use it for one small, real thing each day. Five minutes is enough.\n\nIdeas:\n\n- write a text message\n- explain a letter\n- plan dinners for the week\n\nAfter a week, think: what did it help with?",
-            "advanced": "Skill with AI assistants is mostly judgment: knowing what to ask for, what to check and when not to bother. That only comes from many small tries on real work.\n\nWays to get more from the habit:\n\n- **Keep a notebook of asks that worked.** Note the task, the ask and what made it good. Good asks become templates you can reuse.\n- **Change one thing at a time.** Same task, one detail different: the shape, the reader, an example added. You will learn what actually moves the result.\n- **Write down the misses.** Where it was wrong or useless is as useful as where it shone. Patterns show up within a couple of weeks.\n- **Try a task you would usually avoid.** A form, a hard email, a topic you never understood. Low stakes, real value.\n- **Compare if you can.** If you have more than one assistant, give both the same ask now and then. The core skills carry across tools."
+            "standard": "You get good at this the way you get good at anything: by doing it, a little, often. Here is a small habit: **one real task a day.**\n\nReal means something you actually need, not a test. Small means about five minutes. Some ideas:\n\n- reword a message you feel nervous about sending\n- explain a confusing letter or form, with private details taken out\n- plan a week of simple dinners from what is in your kitchen\n- turn a messy list into a tidy one\n- ask it to quiz you on something you are learning\n\nEach time, run through what this module showed you:\n\n1. Leave out passwords, account numbers and other private details.\n2. Say who you are, what you want, and how the answer should look.\n3. Paste the material it needs.\n4. Follow up with short changes.\n5. Check anything that matters somewhere reliable.\n\nAfter a week, look back. Which tasks did it help with? Which did it not? That is your own map of what it is good for, and it beats any list someone else makes.",
+            "simple": "Use it for one small, real thing each day. Five minutes is enough.\n\nIdeas:\n\n- write a text message\n- explain a letter, with private details taken out\n- plan dinners for the week\n\nEach time: say what you want, ask for changes, and check anything that matters. Keep private things private.\n\nAfter a week, think: what did it help with?",
+            "advanced": "Skill with AI assistants is mostly judgment: knowing what to ask for, what to check and when not to bother. That only comes from many small tries on real work.\n\nWays to get more from the habit:\n\n- **Keep a notebook of asks that worked.** Note the task, the ask and what made it good. Good asks become templates you can reuse.\n- **Change one thing at a time.** Same task, one detail different: the shape of the answer, the reader, an example added. You will learn what actually moves the result.\n- **Write down the misses.** Where it was wrong or useless is as useful as where it shone. Patterns show up after a while.\n- **Try a task you would usually avoid.** A form, a hard email, a topic you never understood, with private details taken out. Low stakes, real value.\n- **Compare if you can.** If you have more than one assistant, give both the same ask now and then. The core skills carry across tools."
           },
           "tryIt": {
-            "standard": "Pick tomorrow's task now. Write it in a note on your phone, with the time you will do it.",
-            "simple": "1. Open the notes app on your phone.\n2. Write one small thing you will ask the AI tomorrow.",
-            "advanced": "Start a note called \"Asks that worked\". Add today's best ask, what it was for, and one line on why it worked. Add one entry a day for a week, then read it back."
+            "standard": "1. Do one real task now (no app yet? the first part shows how to get one). Pick something small from the list above.\n2. Use the five steps: private details out, a clear ask, the material, a follow-up, a check.\n3. Write one line in a note: what worked, and what you would change next time.\n\nYou did it well if you finished the task and wrote your one line.",
+            "simple": "1. Pick one small thing you need today, like a text message.\n2. Ask the AI for it. Say who you are, what you want, and how it should look.\n3. Ask for one change, like \"Shorter.\"\n4. Write one line in a note: what worked?\n\nYou did it well if you used the answer, or know why you did not.",
+            "advanced": "Do today's real task twice, changing one thing in the ask the second time: the reader, the shape of the answer, or an example. Start a note called \"Asks that worked\" and add the better ask, what it was for, and one line on why it worked.\n\nYou did it well if you can name the one change that made the difference."
           },
           "check": {
-            "q": "Which practice builds skill fastest?",
+            "q": "You ask for help with a letter to your landlord about a broken heater. The reply is long and vague. Which plan uses what this module taught?",
             "choices": [
-              "Reading about AI without trying it",
-              "One small, real task a day, then looking back at what worked",
-              "One huge project once a month"
+              "Send the very same ask again and again until a better reply comes back",
+              "Paste your lease with your name and bank details, so it knows your case",
+              "Use the reply as it is, since it sounded sure and the facts seemed right",
+              "Say who you are and how it should look, ask for \"Shorter.\", check facts"
             ],
-            "answer": 1,
-            "why": "Short, regular practice on real tasks builds skill and shows you what the assistant is actually good for."
+            "answer": 3,
+            "why": "Good use is a loop of a clear ask, short follow-ups and a check on what matters, with private details left out. Repeating, oversharing or trusting the first reply does not help."
           },
           "sources": [
             {
@@ -301,7 +375,8 @@
               "title": "UCL Library, effective prompting",
               "url": "https://library-guides.ucl.ac.uk/generative-ai/effective-prompting"
             }
-          ]
+          ],
+          "takeaway": "One real task a day: leave out private details, ask clearly, follow up, and check what matters."
         }
       ]
     }

@@ -13,6 +13,7 @@
 //   ::: body simple      plainer and shorter, phone-only steps (optional)
 //   ::: body advanced    more depth, why it works (optional)
 //   ::: try              one "Try it", same three modes (standard required)
+//   ::: takeaway         one line to remember, plain words, every mode (optional)
 //   ::: check            Q: ..., then "- (x) right" / "- ( ) wrong" (3 or 4), then Why: ...
 //   ::: sources          "- [Title](https://...)", at least one
 //   each block ends with a line ":::".
@@ -21,6 +22,13 @@
 // text; committed beside them as <module>.html so every page check reads
 // it) and into <course home>/nuggets.json, which the app and Kohsi read.
 // A missing Simple or Advanced text is null there: the reader shows Standard.
+// A takeaway, when written, is a "takeaway" string on the nugget (still "v": 1;
+// a nugget without one has no such key, and a reader shows nothing).
+//
+// The answer key is checked across a module (answerKeyProblems): the right
+// answer sits in one position in no more than half the checks, and it is the
+// strictly longest choice in no more than a third of them, so tapping the
+// same spot or the longest option is not a way to pass.
 
 import { MODEL_NAMES } from './about.mjs';
 
@@ -29,6 +37,8 @@ export const MODES = ['standard', 'simple', 'advanced'];
 export const WORD_MAX = { standard: 250, simple: 150 };
 export const MINUTES = { min: 1, max: 4 };
 export const NUGGETS_PER_MODULE = { min: 5, max: 8 };
+export const TAKEAWAY_MAX_WORDS = 25;
+export const ANSWER_SPREAD = { samePosition: 1 / 2, longest: 1 / 3 };
 
 const FILE_RE = /^(\d+)-([a-z0-9][a-z0-9-]*)\.md$/;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
@@ -157,7 +167,7 @@ export function parseNugget(source, fileSlug) {
   }
   const leftover = rest.replace(re, '').trim();
   if (leftover) problems.push(`text outside a ::: block: "${leftover.slice(0, 40)}"`);
-  const known = new Set(['body', 'body.simple', 'body.advanced', 'try', 'try.simple', 'try.advanced', 'check', 'sources']);
+  const known = new Set(['body', 'body.simple', 'body.advanced', 'try', 'try.simple', 'try.advanced', 'takeaway', 'check', 'sources']);
   for (const k of Object.keys(blocks)) if (!known.has(k)) problems.push(`block "${k}" is not known (${[...known].join(', ')})`);
 
   const modes = (name) => {
@@ -175,16 +185,23 @@ export function parseNugget(source, fileSlug) {
     const n = wordCount(body[mode]);
     if (n > max) problems.push(`body ${mode}: ${n} words, more than ${max}`);
   }
+  const takeaway = blocks.takeaway === undefined ? null : blocks.takeaway;
+  if (takeaway !== null) {
+    if (!takeaway) problems.push('takeaway: empty; write one line or leave the block out');
+    else if (/\n/.test(takeaway)) problems.push('takeaway: one line only');
+    else if (wordCount(takeaway) > TAKEAWAY_MAX_WORDS) problems.push(`takeaway: ${wordCount(takeaway)} words, more than ${TAKEAWAY_MAX_WORDS}`);
+    for (const p of markdownProblems(takeaway || '')) problems.push(`takeaway: ${p}`);
+  }
   const check = parseCheck(blocks.check || '', problems);
   const sources = parseSources(blocks.sources || '', problems);
-  const nugget = { slug: meta.slug, title: meta.title, minutes, body, tryIt, check, sources };
+  const nugget = { slug: meta.slug, title: meta.title, minutes, body, tryIt, takeaway, check, sources };
   for (const p of copyProblems(nugget)) problems.push(p);
   return { nugget, checked: meta.checked || null, problems };
 }
 
 // Every word a learner reads in a nugget, in any mode (link targets left out).
 export function nuggetText(n) {
-  const parts = [n.title, ...MODES.map((k) => n.body[k]), ...MODES.map((k) => n.tryIt[k]), n.check.q, ...n.check.choices, n.check.why, ...n.sources.map((s) => s.title)];
+  const parts = [n.title, ...MODES.map((k) => n.body[k]), ...MODES.map((k) => n.tryIt[k]), n.takeaway, n.check.q, ...n.check.choices, n.check.why, ...n.sources.map((s) => s.title)];
   return parts.filter(Boolean).join('\n').replace(/\]\([^)]*\)/g, ']');
 }
 
@@ -220,8 +237,35 @@ export function readModule(files) {
   entries.forEach((e, i) => { if (e.order !== i + 1) problems.push(`${e.name}: numbers run 1, 2, 3 with no gaps (expected ${i + 1})`); });
   const n = entries.length;
   if (n < NUGGETS_PER_MODULE.min || n > NUGGETS_PER_MODULE.max) problems.push(`a module has ${NUGGETS_PER_MODULE.min} to ${NUGGETS_PER_MODULE.max} nuggets, found ${n}`);
+  for (const p of answerKeyProblems(entries.map((e) => e.nugget))) problems.push(p);
   const dates = entries.map((e) => e.checked).filter(Boolean).sort();
   return { nuggets: entries.map((e) => e.nugget), checked: dates[0] || null, problems };
+}
+
+// Across a module's checks: no answer position holds more than half the right
+// answers, and the right choice is the strictly longest (in characters) in no
+// more than a third. Otherwise a learner passes by tapping the same spot, or
+// the longest option, without reading.
+export function answerKeyProblems(nuggets) {
+  const out = [];
+  const list = nuggets.filter((n) => n && n.check && n.check.answer >= 0 && n.check.choices.length);
+  const total = list.length;
+  if (!total) return out;
+  const at = new Map();
+  for (const n of list) at.set(n.check.answer, [...(at.get(n.check.answer) || []), n.slug]);
+  for (const [pos, slugs] of [...at].sort((a, b) => a[0] - b[0])) {
+    if (slugs.length > total * ANSWER_SPREAD.samePosition) {
+      out.push(`answer key: the right answer is choice ${pos + 1} in ${slugs.length} of ${total} checks (${slugs.join(', ')}); no position may hold more than half. Move some right answers to other positions`);
+    }
+  }
+  const longest = list.filter((n) => {
+    const len = n.check.choices.map((c) => [...c].length);
+    return len.every((l, i) => i === n.check.answer || l < len[n.check.answer]);
+  }).map((n) => n.slug);
+  if (longest.length > total * ANSWER_SPREAD.longest) {
+    out.push(`answer key: the right choice is the longest in ${longest.length} of ${total} checks (${longest.join(', ')}); at most a third may be. Bring the choices closer in length`);
+  }
+  return out;
 }
 
 // The chapter fragment the engine builds its page from: Standard text.
@@ -233,7 +277,9 @@ export function moduleFragment(mod, nuggets, checked) {
       `${P}  <p class="eyebrow">About ${n.minutes} minute${n.minutes === 1 ? '' : 's'}</p>`,
       blocksHtml(n.body.standard, `${P}  `),
       `${P}  <div class="callout callout--teal">`, `${P}    <span class="callout__label">Try it</span>`,
-      blocksHtml(n.tryIt.standard, `${P}    `), `${P}  </div>`, `${P}</section>`, '');
+      blocksHtml(n.tryIt.standard, `${P}    `), `${P}  </div>`,
+      ...(n.takeaway ? [`${P}  <p><strong>To remember:</strong> ${inlineHtml(n.takeaway)}</p>`] : []),
+      `${P}</section>`, '');
   }
   const seen = new Set();
   const sources = nuggets.flatMap((n) => n.sources).filter((s) => !seen.has(s.url) && seen.add(s.url));
@@ -279,6 +325,7 @@ export function nuggetsJson(course, modules, versions) {
         body: { ...n.body }, tryIt: { ...n.tryIt },
         check: { q: n.check.q, choices: n.check.choices.slice(), answer: n.check.answer, why: n.check.why },
         sources: n.sources.map((s) => ({ title: s.title, url: s.url })),
+        ...(n.takeaway ? { takeaway: n.takeaway } : {}),
       })),
     })),
   };

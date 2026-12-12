@@ -4028,6 +4028,10 @@ window.HAND_LEARN = {
               "title": "Your first good ask"
             },
             {
+              "id": "keep-private",
+              "title": "Keep private things private"
+            },
+            {
               "id": "give-context",
               "title": "Give it context"
             },
@@ -4038,10 +4042,6 @@ window.HAND_LEARN = {
             {
               "id": "when-wrong",
               "title": "When it is wrong"
-            },
-            {
-              "id": "keep-private",
-              "title": "Keep private things private"
             },
             {
               "id": "daily-habit",

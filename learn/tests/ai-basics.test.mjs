@@ -10,7 +10,7 @@ import os from 'node:os';
 import { buildOutputs } from '../build.mjs';
 import { loadRegistry } from '../lib/registry.mjs';
 import { modelNamesIn } from '../lib/about.mjs';
-import { parseNugget, readModule, wordCount, markdownProblems, modelNamesInText, MODES } from '../lib/nuggets.mjs';
+import { parseNugget, readModule, answerKeyProblems, wordCount, markdownProblems, modelNamesInText, MODES } from '../lib/nuggets.mjs';
 
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const TODAY = '2026-12-11';
@@ -53,7 +53,10 @@ describe('nuggets.json', () => {
     for (const m of data.modules) {
       assert.deepEqual(Object.keys(m), ['slug', 'title', 'nuggets']);
       for (const n of m.nuggets) {
-        assert.deepEqual(Object.keys(n), ['slug', 'title', 'minutes', 'body', 'tryIt', 'check', 'sources'], n.slug);
+        // takeaway is optional (still "v": 1): a one-line string when written, no key when not.
+        const keys = ['slug', 'title', 'minutes', 'body', 'tryIt', 'check', 'sources'];
+        assert.deepEqual(Object.keys(n), 'takeaway' in n ? [...keys, 'takeaway'] : keys, n.slug);
+        if ('takeaway' in n) assert.ok(typeof n.takeaway === 'string' && n.takeaway.trim() && !n.takeaway.includes('\n'), `${n.slug} takeaway`);
         assert.ok(n.title.trim(), n.slug);
         assert.ok(Number.isInteger(n.minutes) && n.minutes >= 1 && n.minutes <= 4, `${n.slug} minutes`);
         for (const k of ['body', 'tryIt']) {
@@ -115,7 +118,7 @@ describe('the source files', () => {
       assert.deepEqual(modelNamesInText(words), [], rel);
     }
     for (const n of nuggets) {
-      const words = [n.title, ...MODES.flatMap((m) => [n.body[m], n.tryIt[m]]), n.check.q, ...n.check.choices, n.check.why, ...n.sources.map((s) => s.title)]
+      const words = [n.title, ...MODES.flatMap((m) => [n.body[m], n.tryIt[m]]), n.takeaway, n.check.q, ...n.check.choices, n.check.why, ...n.sources.map((s) => s.title)]
         .filter(Boolean).join('\n').replace(/\]\([^)]*\)/g, ']');
       assert.deepEqual(modelNamesInText(words), [], n.slug);
     }
@@ -156,7 +159,10 @@ describe('the nugget parser', () => {
       [good.replace('::: body\n', '::: body\nA great chatbot is ChatGPT.\n\n'), /names an AI product or model \(ChatGPT\)/],
       [good.replace('::: body\n', '::: body\nYou could earn a bonus.\n\n'), /"earn", "bonus"/],
       [good.replace('minutes: 2', 'minutes: 6'), /minutes must be a whole number from 1 to 4/],
-      [good.replace(/- \( \) A person checked[^\n]*\n/, ''), /needs 3 or 4 choices, found 2/],
+      [good.replace(/^- \( \) .*\n/gm, ''), /needs 3 or 4 choices, found 1/],
+      [good.replace(/::: takeaway\n[\s\S]*?\n:::/, `::: takeaway\n${'word '.repeat(30)}\n:::`), /takeaway: \d+ words, more than 25/],
+      [good.replace(/::: takeaway\n[\s\S]*?\n:::/, '::: takeaway\nOne line.\nAnd another.\n:::'), /takeaway: one line only/],
+      [good.replace(/::: takeaway\n[\s\S]*?\n:::/, '::: takeaway\nAsk ChatGPT.\n:::'), /names an AI product or model \(ChatGPT\)/],
       [good.replace('- (x)', '- ( )'), /mark the right choice/],
       [good.replace(/::: sources\n[\s\S]*?\n:::/, '::: sources\n- [A page](http://example.org)\n:::'), /not an https URL/],
       [good.replace('::: body\n', `::: body\n${'word '.repeat(260)}\n\n`), /body standard: \d+ words, more than 250/],
@@ -169,6 +175,35 @@ describe('the nugget parser', () => {
     assert.match(readModule(files).problems.join('\n'), /5 to 8 nuggets, found 4/);
     const gap = mdFiles.map((rel) => ({ name: path.basename(rel), source: read(rel) })).filter((f) => !f.name.startsWith('2-'));
     assert.match(readModule(gap).problems.join('\n'), /no gaps/);
+  });
+  test('a takeaway is optional: without the block there is no takeaway, and the JSON has no key', () => {
+    assert.match(good, /::: takeaway\n/);
+    const bare = parseNugget(good.replace(/::: takeaway\n[\s\S]*?\n:::\n/, ''), slug);
+    assert.deepEqual(bare.problems, []);
+    assert.equal(bare.nugget.takeaway, null);
+    assert.ok(nuggets.every((n) => typeof n.takeaway === 'string'), 'every nugget in this module has a takeaway');
+  });
+  test('the answer key is spread: no position over half, the right choice longest in no more than a third', () => {
+    const files = mdFiles.map((rel) => ({ name: path.basename(rel), source: read(rel) }));
+    assert.deepEqual(answerKeyProblems(readModule(files).nuggets), []);
+    const mk = (slug, choices, answer) => ({ slug, check: { choices, answer } });
+    const same = [0, 1, 2, 3, 4].map((i) => mk(`n${i}`, ['aa', 'bb', 'cc'], i < 3 ? 1 : 0));
+    assert.match(answerKeyProblems(same).join('\n'), /choice 2 in 3 of 5 checks \(n0, n1, n2\); no position may hold more than half/);
+    const long = [0, 1, 2, 3, 4, 5].map((i) => mk(`n${i}`, ['a', 'bbbb', 'cc'], [1, 1, 1, 0, 2, 0][i]));
+    assert.match(answerKeyProblems(long).join('\n'), /the right choice is the longest in 3 of 6 checks .*at most a third/);
+    // A tie for longest is not "the longest".
+    const tie = [0, 1, 2, 3, 4].map((i) => mk(`n${i}`, ['aaaa', 'bbbb', 'cc'], i % 3));
+    assert.deepEqual(answerKeyProblems(tie), []);
+  });
+  test('the module refuses an answer key that sits in one spot', () => {
+    const files = mdFiles.map((rel) => ({ name: path.basename(rel), source: read(rel) }))
+      .map((f) => {
+        const lines = f.source.split('\n');
+        const choice = lines.map((l, i) => (/^- \([ x]\) /.test(l) ? i : -1)).filter((i) => i >= 0);
+        choice.forEach((i, k) => { lines[i] = lines[i].replace(/^- \([ x]\) /, k === 0 ? '- (x) ' : '- ( ) '); });
+        return { name: f.name, source: lines.join('\n') };
+      });
+    assert.match(readModule(files).problems.join('\n'), /answer key: the right answer is choice 1 in 7 of 7 checks/);
   });
   test('words a reader reads are counted, link targets are not', () => {
     assert.equal(wordCount('Read [the guide](https://example.org/a/b/c) **now**.'), 4);
