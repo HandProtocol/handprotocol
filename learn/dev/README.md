@@ -1,4 +1,4 @@
-# HAND Learn: local stack for end-to-end tests
+# Learn with HAND: local stack for end-to-end tests
 
 A throwaway backend on 127.0.0.1 only: Postgres (the Supabase image, every
 migration through 061, then 064, 065, 066, 067 and 069), PostgREST in front of it the way

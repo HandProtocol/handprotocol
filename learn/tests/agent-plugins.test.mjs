@@ -240,7 +240,7 @@ describe('coach instructions', () => {
       /Never invent course content/, /what is on their screen/, /in this session/, /Never check off/,
       /one at a time/, /never answer for the learner/, /unchanged/, /test out/, /two honest tries/,
       /Only if they say yes, call learn_stuck/, /door/, /"not sure"/, /explain in one plain sentence/,
-      /Never repeat, print or ask for the learner's HAND Learn token/, /Never ask for any password/, /Never send file contents/,
+      /Never repeat, print or ask for the learner's Learn with HAND token/, /Never ask for any password/, /Never send file contents/,
     ]) assert.match(t, must);
   });
 });
@@ -257,7 +257,7 @@ describe('the connect card', () => {
         assert.doesNotMatch(s.text, /https?:\/\/|\{endpoint\}|\{token\}/, `${a.key}: ${s.text}`);
         for (const [, ph] of `${s.text} ${s.copy}`.matchAll(/\{([^{}\s]*)\}/g)) assert.ok(['endpoint', 'token'].includes(ph) || /^\d+$/.test(ph), ph);
       }
-      assert.equal(a.steps[a.steps.length - 1].copy, 'Start my HAND Learn course', a.key);
+      assert.equal(a.steps[a.steps.length - 1].copy, 'Start my Learn with HAND course', a.key);
       // Claude Code takes the code in its own secure box; Codex and Gemini CLI
       // steps ask for it at a hidden prompt, so it is never inside a pasted
       // command (shell history) and never in their settings.

@@ -69,7 +69,7 @@ describe('signup', () => {
     assert.match(alert, new RegExp(`Course: ${FX_TITLE}`));
     assert.match(alert, /Door: I(&#39;|')?.*run the business/);
     const welcome = h.backend.emails.find((e) => /Welcome/.test(e.subject));
-    assert.equal(welcome.subject, `Welcome to HAND Learn: your ${FIXTURE_COURSE.short} course`);
+    assert.equal(welcome.subject, `Welcome to Learn with HAND: your ${FIXTURE_COURSE.short} course`);
     assert.match(welcome.text, new RegExp(`"${FX_TITLE}\\."`));
     assert.match(welcome.text, new RegExp(`https://handprotocol\\.org/learn/${FX}/\\n`));
   });

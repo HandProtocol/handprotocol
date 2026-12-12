@@ -3752,7 +3752,7 @@ window.HAND_LEARN = {
             "copy": "claude plugin marketplace add HandProtocol/handprotocol --sparse .claude-plugin learn/plugin/claude"
           },
           {
-            "text": "Paste this to install the HAND Learn plugin.",
+            "text": "Paste this to install the Learn with HAND plugin.",
             "copy": "claude plugin install hand-learn@hand-protocol"
           },
           {
@@ -3760,7 +3760,7 @@ window.HAND_LEARN = {
             "copy": "claude"
           },
           {
-            "text": "If Claude Code does not ask for your HAND Learn code on its own, paste this to open the box for it.",
+            "text": "If Claude Code does not ask for your Learn with HAND code on its own, paste this to open the box for it.",
             "copy": "/plugin configure hand-learn@hand-protocol"
           },
           {
@@ -3769,7 +3769,7 @@ window.HAND_LEARN = {
           },
           {
             "text": "Say this to start. It reads your progress and picks up at the one next thing.",
-            "copy": "Start my HAND Learn course"
+            "copy": "Start my Learn with HAND course"
           }
         ]
       },
@@ -3779,11 +3779,11 @@ window.HAND_LEARN = {
         "steps": [
           {
             "text": "On a Mac or Linux, paste this in a terminal, then paste your code when asked. It is kept in ~/.config/hand-learn/env, which only you can read, and only Codex loads it. To remove it, delete that file.",
-            "copy": "printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs t; echo; if printf '%s' \"$t\" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then d=~/.config/hand-learn; mkdir -p \"$d\"; chmod 700 \"$d\"; (umask 077; printf \"export HAND_LEARN_TOKEN='%s'\\n\" \"$t\" > \"$d/env\"); chmod 600 \"$d/env\"; l='codex() { ( . ~/.config/hand-learn/env && command codex \"$@\" ); } # hand-learn codex'; eval \"$l\"; for f in ~/.zshrc ~/.bashrc; do grep -qsxF \"$l\" \"$f\" || echo \"$l\" >> \"$f\"; done; codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN; else echo 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi; unset t"
+            "copy": "printf 'Paste your Learn with HAND code and press Enter (it stays hidden): '; read -rs t; echo; if printf '%s' \"$t\" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then d=~/.config/hand-learn; mkdir -p \"$d\"; chmod 700 \"$d\"; (umask 077; printf \"export HAND_LEARN_TOKEN='%s'\\n\" \"$t\" > \"$d/env\"); chmod 600 \"$d/env\"; l='codex() { ( . ~/.config/hand-learn/env && command codex \"$@\" ); } # hand-learn codex'; eval \"$l\"; for f in ~/.zshrc ~/.bashrc; do grep -qsxF \"$l\" \"$f\" || echo \"$l\" >> \"$f\"; done; codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN; else echo 'That is not a Learn with HAND code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi; unset t"
           },
           {
             "text": "On Windows, paste this in PowerShell instead, then paste your code when asked. It is kept in your Windows user variable HAND_LEARN_TOKEN. To remove it: [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $null, 'User')",
-            "copy": "$t = Read-Host 'Paste your HAND Learn code'; if ($t -cmatch '^hl_[A-Za-z0-9_-]{43}$') { [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN } else { Write-Host 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.' }"
+            "copy": "$t = Read-Host 'Paste your Learn with HAND code'; if ($t -cmatch '^hl_[A-Za-z0-9_-]{43}$') { [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; codex mcp add hand_learn --url {endpoint} --bearer-token-env-var HAND_LEARN_TOKEN } else { Write-Host 'That is not a Learn with HAND code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.' }"
           },
           {
             "text": "Go to your project folder. On a Mac or Linux, paste this to add the coach notes to AGENTS.md there. Run it once.",
@@ -3799,7 +3799,7 @@ window.HAND_LEARN = {
           },
           {
             "text": "Say this to start. It reads your progress and picks up at the one next thing.",
-            "copy": "Start my HAND Learn course"
+            "copy": "Start my Learn with HAND course"
           }
         ]
       },
@@ -3809,11 +3809,11 @@ window.HAND_LEARN = {
         "steps": [
           {
             "text": "On a Mac or Linux, paste this in a terminal, then paste your code when asked. It is kept in ~/.config/hand-learn/env, which only you can read, and only Gemini CLI loads it. To remove it, delete that file.",
-            "copy": "printf 'Paste your HAND Learn code and press Enter (it stays hidden): '; read -rs t; echo; if printf '%s' \"$t\" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then d=~/.config/hand-learn; mkdir -p \"$d\"; chmod 700 \"$d\"; (umask 077; printf \"export HAND_LEARN_TOKEN='%s'\\n\" \"$t\" > \"$d/env\"); chmod 600 \"$d/env\"; l='gemini() { ( . ~/.config/hand-learn/env && command gemini \"$@\" ); } # hand-learn gemini'; eval \"$l\"; for f in ~/.zshrc ~/.bashrc; do grep -qsxF \"$l\" \"$f\" || echo \"$l\" >> \"$f\"; done; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn {endpoint}; else echo 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi; unset t"
+            "copy": "printf 'Paste your Learn with HAND code and press Enter (it stays hidden): '; read -rs t; echo; if printf '%s' \"$t\" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then d=~/.config/hand-learn; mkdir -p \"$d\"; chmod 700 \"$d\"; (umask 077; printf \"export HAND_LEARN_TOKEN='%s'\\n\" \"$t\" > \"$d/env\"); chmod 600 \"$d/env\"; l='gemini() { ( . ~/.config/hand-learn/env && command gemini \"$@\" ); } # hand-learn gemini'; eval \"$l\"; for f in ~/.zshrc ~/.bashrc; do grep -qsxF \"$l\" \"$f\" || echo \"$l\" >> \"$f\"; done; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn {endpoint}; else echo 'That is not a Learn with HAND code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi; unset t"
           },
           {
             "text": "On Windows, paste this in PowerShell instead, then paste your code when asked. It is kept in your Windows user variable HAND_LEARN_TOKEN. To remove it: [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $null, 'User')",
-            "copy": "$t = Read-Host 'Paste your HAND Learn code'; if ($t -cmatch '^hl_[A-Za-z0-9_-]{43}$') { [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn {endpoint} } else { Write-Host 'That is not a HAND Learn code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.' }"
+            "copy": "$t = Read-Host 'Paste your Learn with HAND code'; if ($t -cmatch '^hl_[A-Za-z0-9_-]{43}$') { [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn {endpoint} } else { Write-Host 'That is not a Learn with HAND code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.' }"
           },
           {
             "text": "Go to your project folder. On a Mac or Linux, paste this to add the coach notes to GEMINI.md there. Run it once.",
@@ -3829,7 +3829,7 @@ window.HAND_LEARN = {
           },
           {
             "text": "Say this to start. It reads your progress and picks up at the one next thing.",
-            "copy": "Start my HAND Learn course"
+            "copy": "Start my Learn with HAND course"
           }
         ]
       }

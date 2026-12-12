@@ -1,4 +1,4 @@
-# Handoff: HAND Learn digital marketing track · 2026-12-07
+# Handoff: Learn with HAND digital marketing track · 2026-12-07
 
 **Status (2026-12-07):** built on branches. Nothing is merged or deployed, and no migration is applied. Learn `feat/learn-marketing` at 49eea27ea (M8 done, 1098 pass, 0 fail; `--check` clean). Kohsi `feat/learn-invite` at 9c2ff4b (record 0215). koH said go on M8 and M9 on 2026-12-07. **Next: build M9. The design is settled (see "M9: settled design"). No M9 code is written yet.**
 

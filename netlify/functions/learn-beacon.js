@@ -1,4 +1,4 @@
-// HAND Learn time beacon: how long people spend on each part of a lesson,
+// Learn with HAND time beacon: how long people spend on each part of a lesson,
 // so HAND can make the lessons better. Kohsi (kohsi.net) is HAND's one store
 // for these numbers; this function keeps nothing itself.
 //

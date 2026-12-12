@@ -29,13 +29,13 @@ const PAGE_LABELS = {
   '/sovereign-reciprocates/': 'Sovereign Reciprocates',
 };
 
-// HAND:Learn (koH 2026-12-12: "make sure the alert system of visits to learn is deployed"): the
+// Learn with HAND (koH 2026-12-12: "make sure the alert system of visits to learn is deployed"): the
 // course home and each lesson folder. Learn visitors are anonymous (the Learn terms): no IP or
 // browser line goes to Telegram, and the browser line is not stored.
 const LEARN_RE = /^\/learn\/(?:[a-z0-9-]{1,40}\/){0,2}$/;
 const isLearn = (path) => LEARN_RE.test(path) && !path.startsWith('/learn/coach/');
 const allowed = (path) => ALLOWED_PATHS.has(path) || isLearn(path);
-const labelOf = (path) => PAGE_LABELS[path] || (path === '/learn/' ? 'HAND:Learn · home' : isLearn(path) ? `HAND:Learn · ${path.slice(7, -1)}` : path);
+const labelOf = (path) => PAGE_LABELS[path] || (path === '/learn/' ? 'Learn with HAND · home' : isLearn(path) ? `Learn with HAND · ${path.slice(7, -1)}` : path);
 
 const BOT_RE = /bot|crawler|spider|crawl|slurp|bingpreview|facebookexternalhit|embedly|quora|pinterest|vkshare|whatsapp|telegrambot|preview|headless|lighthouse|pingdom|monitor|uptime/i;
 

@@ -1,4 +1,4 @@
-// HAND Learn local server for end-to-end tests (learn/dev/stack.sh starts it).
+// Learn with HAND local server for end-to-end tests (learn/dev/stack.sh starts it).
 // No dependencies. On 127.0.0.1 only, it:
 //   - serves web/ the way Netlify does: a file wins over a plain 301, a folder
 //     answers with its index.html, a missing page is /404.html with a 404;

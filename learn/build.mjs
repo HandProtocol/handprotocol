@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds the HAND Learn pages in web/learn from learn/courses.json and the
+// Builds the Learn with HAND pages in web/learn from learn/courses.json and the
 // fragments in learn/content. The output is committed; Netlify does not build.
 //
 //   node learn/build.mjs           write web/learn
@@ -353,13 +353,13 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
     try { agentSetup = JSON.parse(read(root, agentRel)); } catch (err) { errors.push(`${agentRel}: could not be read: ${err.message}`); }
     if (agentSetup) validateAgentSetup(agentSetup).forEach((e) => errors.push(`${agentRel}: ${e}`));
   }
-  if (errors.length) throw new Error(`HAND Learn build failed:\n  - ${errors.join('\n  - ')}`);
+  if (errors.length) throw new Error(`Learn with HAND build failed:\n  - ${errors.join('\n  - ')}`);
   // Markup the lesson text does not know fails the build (no words dropped).
   let lessons;
   try {
     lessons = lessonsData(builtCourses(reg), rawFragments, achievements, scorecards);
   } catch (err) {
-    throw new Error(`HAND Learn build failed:\n  - ${err.message}`);
+    throw new Error(`Learn with HAND build failed:\n  - ${err.message}`);
   }
 
   const outputs = new Map();
@@ -450,7 +450,7 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
   for (const rel of [`${OUT_DIR}/terms/index.html`, `${OUT_DIR}/about/index.html`]) {
     const allowed = rel.endsWith('/about/index.html') ? ABOUT_PAGE_NAMES : [];
     const names = modelNamesIn(outputs.get(rel)).filter((n) => !allowed.includes(n));
-    if (names.length) throw new Error(`HAND Learn build failed:\n  - ${rel} names an AI model (${names.join(', ')}); say "leading and experimental models" instead`);
+    if (names.length) throw new Error(`Learn with HAND build failed:\n  - ${rel} names an AI model (${names.join(', ')}); say "leading and experimental models" instead`);
   }
   // The /learn/* policy allows the pages' inline scripts by hash only
   // (learn/lib/csp.mjs): a changed script with a stale hash fails the build.
@@ -458,7 +458,7 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
   if (fs.existsSync(tomlAbs)) {
     const pages = [...outputs].filter(([rel]) => rel.endsWith('.html'));
     const problems = cspProblems(fs.readFileSync(tomlAbs, 'utf8'), pages);
-    if (problems.length) throw new Error(`HAND Learn build failed:\n  - ${problems.join('\n  - ')}`);
+    if (problems.length) throw new Error(`Learn with HAND build failed:\n  - ${problems.join('\n  - ')}`);
   }
   return outputs;
 }

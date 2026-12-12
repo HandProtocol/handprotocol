@@ -1,4 +1,4 @@
-// HAND Learn: what learn-api.js and learn-mcp.js share. The registry and
+// Learn with HAND: what learn-api.js and learn-mcp.js share. The registry and
 // the courses it names, Supabase REST, saved state, and the actions both
 // endpoints run (a coding agent completing a module goes through the same
 // actionProgress as the site). Underscore prefix: Netlify does not deploy it
@@ -339,7 +339,7 @@ async function deliverAlert(sent, topic, message) {
     console.warn('learn-api held count failed:', err.message);
   }
   return notify('alerts', {
-    title: '⏸ HAND Learn alerts held',
+    title: '⏸ Learn with HAND alerts held',
     lines: [
       `Learn has sent its ${LIMITS.alertHour[2]} alerts for this hour. ` +
         `${held >= 1000 ? '1000+' : Math.max(held, 1)} more held this hour so far; the rest of the hour's are held without another message.`,
@@ -1126,7 +1126,7 @@ async function actionCoachHelp(body, ip) {
       asked = (await askedWhilePaused(prev.changed_at, null)).length;
       if (asked) {
         await deliverAlert(await alertSlot('digest'), 'alerts', {
-          title: '🔔 HAND Learn: help is open again',
+          title: '🔔 Learn with HAND: help is open again',
           lines: [
             `${asked} learner${asked === 1 ? '' : 's'} asked while help was paused. ` +
               'They are first on the coach view: https://handprotocol.org/learn/coach/',
@@ -1314,9 +1314,9 @@ async function actionSignup(body, ip, ctx) {
   if (env('LEARN_SIGNUP_OPS_EMAIL')) await sendLearnEmail({
     to: process.env.EMAIL_TO_OPS || 'hand@handprotocol.org',
     replyTo: email,
-    subject: `New HAND Learn signup: ${name}`,
+    subject: `New Learn with HAND signup: ${name}`,
     text:
-      `${name} <${email}> just joined HAND Learn.\n\n` +
+      `${name} <${email}> just joined Learn with HAND.\n\n` +
       `Mode: ${mode === 'guided' ? 'guided (with a HAND human)' : 'solo self-serve'}\n` +
       `Course: ${course.title}\n` +
       `Coach dashboard: https://handprotocol.org/learn/coach/\n`,
@@ -1326,7 +1326,7 @@ async function actionSignup(body, ip, ctx) {
   const helpOpen = core.helpState(await readHelp()) === 'open';
   const welcome = await sendLearnEmail({
     to: email,
-    subject: `Welcome to HAND Learn: your ${course.short} course`,
+    subject: `Welcome to Learn with HAND: your ${course.short} course`,
     text:
       `Hi ${greetingName(name)},\n\n` +
       `You're signed up for "${course.title}."\n\n` +
@@ -2041,7 +2041,7 @@ async function coachWrong() {
   if (!once.ok || !once.allowed) return;
   console.warn('learn-api coach: more than', max, 'wrong passwords this hour');
   await deliverAlert(await alertSlot('coach'), 'alerts', {
-    title: '🔐 HAND Learn coach password guessing',
+    title: '🔐 Learn with HAND coach password guessing',
     lines: [`More than ${max} wrong coach passwords in the last hour, from any network.`,
       'The coach view still opens with the right password. If this keeps up, set a longer LEARN_COACH_PASSWORD.'],
   });
@@ -2379,7 +2379,7 @@ async function quietDigest(now = Date.now()) {
     const sent = await alertSlot('digest');
     if (!sent) return null;
     return notify('alerts', {
-      title: '🔕 HAND Learn: gone quiet',
+      title: '🔕 Learn with HAND: gone quiet',
       lines: [`${quietStuck} stuck and quiet for 2+ days, ${paused} paused mid-module for 5+ days. See Gone quiet on the coach view: https://handprotocol.org/learn/coach/`],
     });
   } catch (err) {

@@ -1,4 +1,4 @@
-// HAND Learn for coding agents: one MCP endpoint (Model Context Protocol,
+// Learn with HAND for coding agents: one MCP endpoint (Model Context Protocol,
 // Streamable HTTP) that a learner's Claude Code, Codex or Gemini CLI connects
 // to with a per-learner token made on the course home (learn-api agent_link).
 //
@@ -46,7 +46,7 @@ const TOOLS_TTL_MS = 3600000;
 const SITE = 'https://handprotocol.org';
 
 const INSTRUCTIONS =
-  'HAND Learn is a course the learner is taking. Start with learn_status to see where they are and the one next ' +
+  'Learn with HAND is a course the learner is taking. Start with learn_status to see where they are and the one next ' +
   'thing to do. Teach one module at a time from learn_lesson, in your own words, and have the learner do each ' +
   'step themselves on their own computer. Call learn_check_off only after you have seen the work done for real. ' +
   'Finish a module with learn_checkpoint: ask the learner the questions and send their own answers, never your ' +
@@ -703,11 +703,11 @@ function bearerOf(headers) {
 
 const unauthorized = (error) => httpJson(
   401,
-  { error: error || 'A valid HAND Learn token is needed. Make one on your course home: Connect your coding agent.' },
+  { error: error || 'A valid Learn with HAND token is needed. Make one on your course home: Connect your coding agent.' },
   { 'WWW-Authenticate': 'Bearer realm="hand-learn"' }
 );
 // A code left unused for 90 days (AGENT_TOKEN_IDLE_DAYS) stops working.
-const EXPIRED = 'This HAND Learn code has ended: it was not used for 90 days. Ask the learner for a new code: ' +
+const EXPIRED = 'This Learn with HAND code has ended: it was not used for 90 days. Ask the learner for a new code: ' +
   'they make one on their course home with Connect your coding agent, then save it as they did the first time.';
 
 // Which revision a request speaks. Returns { version, modern } or an HTTP answer.
@@ -775,7 +775,7 @@ async function handle(msg, headers, learner) {
       return rpcResult(id, {
         protocolVersion: LEGACY.includes(asked) ? asked : LEGACY[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: SERVER_NAME, title: 'HAND Learn', version: SERVER_VERSION },
+        serverInfo: { name: SERVER_NAME, title: 'Learn with HAND', version: SERVER_VERSION },
         instructions: INSTRUCTIONS,
       });
     }
@@ -786,7 +786,7 @@ async function handle(msg, headers, learner) {
         resultType: 'complete',
         supportedVersions: [MODERN],
         capabilities: { tools: {} },
-        _meta: { 'io.modelcontextprotocol/serverInfo': { name: SERVER_NAME, title: 'HAND Learn', version: SERVER_VERSION } },
+        _meta: { 'io.modelcontextprotocol/serverInfo': { name: SERVER_NAME, title: 'Learn with HAND', version: SERVER_VERSION } },
         instructions: INSTRUCTIONS,
         ttlMs: TOOLS_TTL_MS,
         cacheScope: 'public',

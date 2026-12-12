@@ -24,7 +24,7 @@ export const COACH_TARGETS = [
     head: [
       '---',
       'name: hand-learn',
-      'description: Coach for the HAND Learn course. Reads the learner\'s progress, teaches the next lesson one section at a time, has them do it for real in this session, checks off real work and runs checkpoints. Use when the learner mentions HAND Learn, their course, a lesson, module or checkpoint, or the local business audit.',
+      'description: Coach for the Learn with HAND course. Reads the learner\'s progress, teaches the next lesson one section at a time, has them do it for real in this session, checks off real work and runs checkpoints. Use when the learner mentions Learn with HAND, their course, a lesson, module or checkpoint, or the local business audit.',
       '---',
       '',
     ].join('\n'),

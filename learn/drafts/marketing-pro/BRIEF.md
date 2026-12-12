@@ -1,6 +1,6 @@
 # Brief: "Digital marketing, the full class" (key `marketing-pro`)
 
-HAND Learn course 2 of 2. HAND Protocol is a nonprofit; its courses are an open-source public good. Course 1, "Digital marketing, the short version" (`marketing-basics`, in `learn/content/marketing-basics/`), is a 90-minute overview. Course 2 is the deep class people dive into and keep using as a reference, and it carries a HAND certificate of completion (never "accredited" or "licensed"). Readers: small business owners, people who help them, and people building a marketing skill for work. Assume course 1 is done; do not repeat its basics, go deeper.
+Learn with HAND course 2 of 2. HAND Protocol is a nonprofit; its courses are an open-source public good. Course 1, "Digital marketing, the short version" (`marketing-basics`, in `learn/content/marketing-basics/`), is a 90-minute overview. Course 2 is the deep class people dive into and keep using as a reference, and it carries a HAND certificate of completion (never "accredited" or "licensed"). Readers: small business owners, people who help them, and people building a marketing skill for work. Assume course 1 is done; do not repeat its basics, go deeper.
 
 ## Chapters
 | # | key | title |

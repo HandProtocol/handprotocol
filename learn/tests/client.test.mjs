@@ -1771,7 +1771,7 @@ describe('sign-out tells the server (security round, finding 5)', () => {
   });
 });
 
-describe('pins made while HAND Learn was away, and a sign-out from another device', () => {
+describe('pins made while Learn with HAND was away, and a sign-out from another device', () => {
   const section = (id) => stubEl({ id });
   const pinBtnFor = (page, n) => page.created.filter((c) => c.className === 'pin-btn')[n];
 
@@ -1879,7 +1879,7 @@ describe('shared computers (security round 2, item 7)', () => {
     assert.deepEqual(s.outbox.map((e) => e.learner_id), ['learner-2'], 'only another learner\'s entry stays');
     assert.ok(!JSON.stringify(s).includes('my private note'));
     assert.deepEqual(s.local, {}, 'synced device progress is gone');
-    assert.match(lastToast(page), /2 saves that could not reach HAND Learn were removed from this computer/);
+    assert.match(lastToast(page), /2 saves that could not reach Learn with HAND were removed from this computer/);
   });
 
   test('device progress synced into one account is never poured into the next one signing in', async () => {

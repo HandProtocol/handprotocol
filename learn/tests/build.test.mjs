@@ -65,7 +65,7 @@ export const DECLARED_DIFFERENCES = [
   { what: 'lesson nav is generated: same links and labels, titles are the full module titles',
     mask: /<nav class="lesson-nav"[^>]*>[\s\S]*?<\/nav>/g },
   { what: 'page titles use " · " (or ": " on the home page) instead of an em dash',
-    fix: [[' — HAND Learn</title>', ' · HAND Learn</title>'], ['<title>HAND Learn — ', '<title>HAND Learn: ']] },
+    fix: [[' — HAND Learn</title>', ' · Learn with HAND</title>'], ['<title>HAND Learn — ', '<title>Learn with HAND: ']] },
   { what: 'chrome and home copy: em dashes rewritten (registry strings, stuck modal, home prose)',
     fix: COPY_FIXES },
   { what: 'auth card, review intro and coach footer copy: em dashes rewritten',
@@ -102,6 +102,8 @@ export const DECLARED_DIFFERENCES = [
     strip: /\n {4}<div class="lesson-body">|\n {4}<\/div>(?=\n {2}<\/main>)/g },
   { what: 'third design round: the nav logo is the same mark resized to the sizes it is drawn at (60 and 90px WebP) instead of the 512px PNG',
     fix: [['<img src="/assets/logo.png" alt=""', '<img src="/learn/img/logo-60.webp" srcset="/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x" alt=""']] },
+  { what: 'the name (koH 2026-12-12): the nav mark reads "Learn with HAND"',
+    fix: [['<span>HAND<span class="nav__logo-suffix">·learn</span></span>', '<span>Learn with HAND</span>']] },
   { what: 'visit alerts (koH 2026-12-12): every Learn page loads the anonymous visit beacon',
     strip: /\n {2}<script defer src="\/assets\/visit-beacon\.js"><\/script>/g },
 ];

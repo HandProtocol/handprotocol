@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HAND Learn: a throwaway local backend for end-to-end tests, on 127.0.0.1 only.
+# Learn with HAND: a throwaway local backend for end-to-end tests, on 127.0.0.1 only.
 #
 #   learn/dev/stack.sh up      Postgres (every migration through 061, then 064,
 #                              065, 066, 067, 069) + PostgREST in one podman pod, then the

@@ -1,11 +1,11 @@
 {
   "name": "hand-learn",
   "version": "0.1.0",
-  "description": "Take your HAND Learn course inside Gemini CLI: it reads your progress, teaches the next lesson, checks off what you really do and runs your checkpoints.",
+  "description": "Take your Learn with HAND course inside Gemini CLI: it reads your progress, teaches the next lesson, checks off what you really do and runs your checkpoints.",
   "contextFileName": "GEMINI.md",
   "settings": [
     {
-      "name": "HAND Learn code",
+      "name": "Learn with HAND code",
       "description": "The code from the Connect your coding agent card on your course home.",
       "envVar": "HAND_LEARN_TOKEN",
       "sensitive": true

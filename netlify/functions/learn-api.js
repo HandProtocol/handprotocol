@@ -1,4 +1,4 @@
-// HAND Learn course API — accounts, saved progress, review pins, and
+// Learn with HAND course API — accounts, saved progress, review pins, and
 // stuck-flag alerts for the course surface at /learn/.
 //
 // One POST endpoint, JSON body { action, course?, v?, ... }. Storage is

@@ -1,4 +1,4 @@
-/* HAND Learn: shared pure rules for the browser, the learn-api function and
+/* Learn with HAND: shared pure rules for the browser, the learn-api function and
    the tests. No DOM, no network, no storage.
 
    Source of truth is learn/lib/core.js. web/learn/learn-core.js is a

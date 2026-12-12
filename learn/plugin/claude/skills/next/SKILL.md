@@ -1,6 +1,6 @@
 ---
 name: next
-description: Pick up your HAND Learn course where you left off.
+description: Pick up your Learn with HAND course where you left off.
 disable-model-invocation: true
 ---
 
