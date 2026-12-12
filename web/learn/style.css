@@ -348,6 +348,11 @@ a:hover { color: var(--color-accent-action-hover); }
   background: var(--color-accent); transform: translateY(-3px);
 }
 @media (max-width: 400px) { .hero__meta { grid-template-columns: minmax(0, 1fr); } }
+/* A way in from the hero: read now, or make an account to save progress. */
+.hero__actions { margin-top: var(--space-6); display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+.hero__actions .btn { min-height: 44px; }
+.hero__open-note { margin-top: var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); max-width: var(--measure); }
+.auth-card__tab { min-height: 44px; }
 @media (min-width: 960px) {
   .hero--split {
     display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);

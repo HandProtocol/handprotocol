@@ -16,13 +16,15 @@
 //                                   this function sends through Resend directly
 //                                   but still counts against it.
 
-const { take, hashKey } = require('./_ratelimit.js');
-const { dailyCap, headerSafe, DAY_SECONDS, takeAccountBudget, maskEmails } = require('./_email.js');
+const { take, count, hashKey } = require('./_ratelimit.js');
+const { dailyCap, headerSafe, DAY_SECONDS, takeAccountBudget, maskEmails, sendReceipt, safeFirstName, mailboxKey, receiptHtml, receiptText } = require('./_email.js');
 
 // Per-IP intakes per hour. Fails open if the counter is unreachable.
 const IP_LIMIT = 5;
 const IP_WINDOW_SECONDS = 3600;
 const MAX_VARIANT_FIELDS = 12;
+// How long an earlier delivered intake marks the next one as a follow-up.
+const INTAKE_MEMORY_SECONDS = 90 * 24 * 60 * 60;
 
 function clientIp(event) {
   const headers = (event && event.headers) || {};
@@ -120,7 +122,7 @@ function buildNotificationHtml(payload) {
   `;
 }
 
-async function sendNotification(apiKey, payload) {
+async function sendNotification(apiKey, payload, { followUp = false } = {}) {
   const from = process.env.RESEND_NOTIFY_FROM || 'HAND Intake <hand@handprotocol.org>';
   const to = process.env.RESEND_NOTIFY_TO || 'hand@handprotocol.org';
   const variantLabel = VARIANT_LABELS[payload.variant] || payload.variant || 'Reciprocate';
@@ -128,9 +130,9 @@ async function sendNotification(apiKey, payload) {
   const budget = await take('email:day', 'site', DAY_SECONDS, dailyCap());
   const account = budget.ok && budget.allowed ? await takeAccountBudget() : budget;
   if (!budget.ok || !budget.allowed || !account.ok || !account.allowed) {
-    // The applicant is still in the Resend audience (added below), so the log
-    // carries no address: a masked hint is enough to find them there.
-    console.warn('Notification email skipped (daily cap)', { budget, account, name: String(payload.name || '').slice(0, 40), email: maskEmails(payload.email) });
+    // The handler then returns 502, so the person is told to email hand@
+    // directly; nothing identifying needs to go to the log.
+    console.warn('Notification email skipped (daily cap, account ceiling or counter down)', { budget: budget.reason || (budget.allowed ? 'ok' : 'cap'), account: account.reason || (account.allowed ? 'ok' : 'cap') });
     return false;
   }
 
@@ -144,7 +146,7 @@ async function sendNotification(apiKey, payload) {
       from,
       to: [to],
       reply_to: payload.email,
-      subject: headerSafe(`[Reciprocate intake] ${payload.name} · ${variantLabel}`),
+      subject: headerSafe(`[Reciprocate intake${followUp ? ', follow-up' : ''}] ${payload.name} · ${variantLabel}`),
       html: buildNotificationHtml(payload)
     })
   });
@@ -191,6 +193,23 @@ async function addToAudience(apiKey, audienceId, payload) {
 
   console.error('Audience add failed', { status: res.status, data: maskEmails(data) });
   return { status: 'error' };
+}
+
+// Receipt to the person who sent the intake. Repeats the promises the
+// /reciprocates/ page already makes; never quotes what they typed.
+function intakeReceipt(name, { followUp = false } = {}) {
+  const blocks = [
+    { text: `Hi ${safeFirstName(name)},` },
+    { text: followUp
+      ? "Thanks for the update on your work. We've added it to what you sent before. This note is automatic; the reply won't be."
+      : "Thanks for telling us about your work. This note is automatic; the reply won't be. A real person at HAND reads every one." },
+    { text: "What happens next: we read it and write back within five business days. If there's something to build on, we set up a 30-minute call within about two weeks. It's a conversation, not a sales meeting. If we're not a fit right now, you'll still get a reply that says so and points you somewhere useful." },
+    { text: "While you wait, our free course on building with AI is open to everyone.", label: 'Start the free course', href: 'https://handprotocol.org/learn/' },
+    { text: 'Want to add something? Just reply to this email.' },
+    { text: 'HAND Protocol · Austin, Texas · handprotocol.org' },
+    { small: true, text: "You got this because this address was entered on handprotocol.org/reciprocates. If that wasn't you, reply and we'll delete it." }
+  ];
+  return { subject: 'Your note about your work is in · HAND Protocol', text: receiptText(blocks), html: receiptHtml(blocks) };
 }
 
 exports.handler = async (event) => {
@@ -253,31 +272,37 @@ exports.handler = async (event) => {
     variant_fields: cleanVariantFields(payload.variant_fields)
   };
 
-  // Always notify the human first — that's the brand promise.
-  const notified = await sendNotification(apiKey, normalized).catch((err) => {
+  // Did this mailbox already get an intake through to a person? Recorded
+  // only after a delivered notification (below), so a retry after a failed
+  // send is not mistaken for a follow-up. Unknown counts as "no".
+  const seenKey = hashKey(`to:${mailboxKey(normalized.email)}`);
+  const seen = await count('intake:delivered', seenKey, INTAKE_MEMORY_SECONDS);
+  const followUp = seen.ok && seen.n >= 1;
+
+  // The story lives only in this email. If it didn't reach a human, the
+  // intake is lost: say so (the page shows the "email hand@" fallback) and
+  // send no receipt promising a reply. Nothing else is recorded either.
+  const notified = await sendNotification(apiKey, normalized, { followUp }).catch((err) => {
     console.error('Notification email threw', err && err.message);
     return false;
   });
+  if (!notified) {
+    return json(502, { error: 'Could not record your intake. Please email hand@handprotocol.org.' });
+  }
+  await take('intake:delivered', seenKey, INTAKE_MEMORY_SECONDS, 1000);
 
-  // Audience add is best-effort; the page still succeeds if the audience
-  // env var isn't set yet (e.g. fresh deploy before audience is created).
-  let audienceResult = { status: 'skipped' };
+  // Audience add after delivery, best-effort; skipped when the audience env
+  // var isn't set yet.
   const audienceId = process.env.RESEND_RECIPROCATE_AUDIENCE_ID;
   if (audienceId) {
-    audienceResult = await addToAudience(apiKey, audienceId, normalized).catch((err) => {
+    await addToAudience(apiKey, audienceId, normalized).catch((err) => {
       console.error('Audience add threw', err && err.message);
       return { status: 'error' };
     });
   }
 
-  // Nothing reached a human or a list: say so, so the person emails instead.
-  if (!notified && (audienceResult.status === 'error' || audienceResult.status === 'skipped')) {
-    return json(502, { error: 'Could not record your intake. Please email hand@handprotocol.org.' });
-  }
+  const receipt = await sendReceipt('intake', normalized.email, intakeReceipt(normalized.name, { followUp }));
+  if (!receipt.ok) console.warn('[intake] receipt not sent:', receipt.reason);
 
-  if (audienceResult.status === 'duplicate') {
-    return json(200, { status: 'already_received' });
-  }
-
-  return json(200, { status: 'received' });
+  return json(200, { status: followUp ? 'already_received' : 'received', receipt: receipt.ok });
 };

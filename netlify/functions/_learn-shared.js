@@ -1326,6 +1326,8 @@ async function actionSignup(body, ip, ctx) {
   const helpOpen = core.helpState(await readHelp()) === 'open';
   const welcome = await sendLearnEmail({
     to: email,
+    // Replies reach a person: the only way back in after a lost passcode.
+    replyTo: process.env.EMAIL_TO_OPS || 'hand@handprotocol.org',
     subject: `Welcome to Learn with HAND: your ${course.short} course`,
     text:
       `Hi ${greetingName(name)},\n\n` +
@@ -1338,6 +1340,10 @@ async function actionSignup(body, ip, ctx) {
         ? `A person at HAND will read your note and get back to you.\n\n`
         : `Help is paused right now: your note is saved, and a person at HAND\n` +
           `reads it when help reopens. Each lesson's own fixes are a good first try.\n\n`) +
+      `Forgot your passcode? Reply to this email and a person at HAND will\n` +
+      `help you back in.\n\n` +
+      `Building something for your community? Tell us about it:\n` +
+      `https://handprotocol.org/reciprocates/\n\n` +
       `HAND Protocol\n`,
   });
 

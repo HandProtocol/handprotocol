@@ -782,6 +782,17 @@
           afterAuth(json, true);
           shareFromForm(signupForm);
         }).catch(function (err) {
+          // The email already has an account: take them to Sign in with it
+          // filled in, rather than leave them stuck on Create account.
+          var loginTab = card.querySelector('[data-auth-tab="login"]');
+          var lf = card.querySelector('[data-login-form]');
+          if (err.status === 409 && loginTab && lf) {
+            loginTab.click();
+            if (lf.email) lf.email.value = signupForm.email.value;
+            showError(lf, 'That email already has an account. Sign in with your passcode. Forgot it? See below.');
+            if (lf.passcode) lf.passcode.focus();
+            return;
+          }
           showError(signupForm, err.message);
         }).finally(function () { btn.disabled = false; });
       });
@@ -2239,7 +2250,7 @@
       } else {
         intro.setAttribute('data-signed-out', '');
         intro.textContent =
-          'To send a note to HAND, create a free account first: it’s how we know who it is from. It takes a minute, and you come straight back here.';
+          'To send a note to HAND, create a free account first: it’s how we know who it is from. It takes a minute, and you come straight back here. Have an account but lost the passcode? Write to hand@handprotocol.org from that address.';
         show(textarea, false); show(send, false);
         if (!join) {
           var course = courseByKey(currentCourse);
@@ -2279,7 +2290,7 @@
         .then(function (json) {
           if (json && json.queued) {
             doneMsg.textContent = 'Kept on this device: HAND Learn could not be reached just now. ' +
-              'It is sent the moment it can be, and you can also email team@handprotocol.org.';
+              'It is sent the moment it can be, and you can also email hand@handprotocol.org.';
           } else if (doneHtml && doneMsg.innerHTML !== doneHtml) {
             doneMsg.innerHTML = doneHtml;
             applyHelp(currentHelp);
@@ -3299,7 +3310,7 @@
     var token = inviteToken();
     btn.addEventListener('click', function () {
       if (!token) {
-        error.textContent = 'This link is missing its code. Write to team@handprotocol.org and we will stop the emails by hand.';
+        error.textContent = 'This link is missing its code. Write to hand@handprotocol.org and we will stop the emails by hand.';
         error.classList.add('is-visible');
         return;
       }

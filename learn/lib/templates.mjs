@@ -243,6 +243,7 @@ function footer(kind, stamps) {
       <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
       ${FOOTER_ABOUT}
       <span>${FOOTER_RIGHT[kind]}</span>
+      <span>Building something for your community? <a href="/reciprocates/">Tell us about it</a></span>
     </div>
   </footer>
 
@@ -517,13 +518,13 @@ function authCard(course) {
             <div class="field">
               <label for="su-pass">Choose a passcode</label>
               <input id="su-pass" aria-label="Choose a passcode" name="passcode" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
-              <p class="field__hint">Just for this course. Don't reuse an important password.</p>
+              <p class="field__hint">Just for this course. A few words together work well, like river-otter-42. Avoid your name, or one word with numbers added.</p>
             </div>
             <div class="field">
               <label for="su-mode">How are you taking the course?</label>
               <select id="su-mode" aria-label="How are you taking the course?" name="mode">
-                <option value="guided">With a HAND guide (someone is helping me)</option>
                 <option value="solo">On my own, at my own pace</option>
+                <option value="guided">With a HAND guide (someone is helping me)</option>
               </select>
               <p class="field__hint">
                 ${helpSpans('A HAND guide works through it with you while help is open, as it is now.', "Guided help runs only while HAND&#39;s help is open. It is paused right now, so the course works on your own until it reopens.")}
@@ -552,9 +553,9 @@ ${shareTimeBox('su-share')}
             </div>
             <button class="btn btn--primary btn--block" type="submit">Sign in</button>
             <p class="field__hint">
-              Forgot your passcode? Press "I'm stuck" on any lesson or email
-              <a href="mailto:team@handprotocol.org">team@handprotocol.org</a>.
-              ${helpSpans('A person at HAND will get back to you.', 'Help is paused right now, so a person reads it when help reopens.')}
+              Forgot your passcode? Write to
+              <a href="mailto:hand@handprotocol.org?subject=Learn%20with%20HAND%3A%20forgot%20my%20passcode">hand@handprotocol.org</a>
+              from the address you signed up with, and a person at HAND will help you back in.
             </p>
           </form>
         </div>
@@ -693,7 +694,12 @@ ${nav('home')}
       <div class="hero__text">
 ${home.hero}      <ul class="hero__meta">
 ${chips.map((c) => `        <li>${c}</li>`).join('\n')}
-      </ul>
+      </ul>${gate ? '' : `
+      <div class="hero__actions">
+        <a class="btn btn--primary" href="${moduleUrl(course, course.modules[0])}">Start reading now</a>
+        <a class="btn btn--quiet" href="#join">Create a free account</a>
+      </div>
+      <p class="hero__open-note">No account needed to read. Make one to save your progress on every device and send notes to HAND.</p>`}
       </div>${lessonFigure(sample)}
     </header>
 ${accessNote(course, gate)}${hasDoors(course) ? doorPicker(course, false) : ''}
@@ -925,7 +931,7 @@ ${crumbs('Join')}
           <div class="field">
             <label for="join-pass">Choose a passcode</label>
             <input id="join-pass" aria-label="Choose a passcode" name="passcode" type="password" autocomplete="new-password" required minlength="6" placeholder="At least 6 characters">
-            <p class="field__hint">Just for this course. Don't reuse an important password.</p>
+            <p class="field__hint">Just for this course. A few words together work well, like river-otter-42. Avoid your name, or one word with numbers added.</p>
           </div>
           <div class="field">
             <label for="join-mode">How are you taking the course?</label>

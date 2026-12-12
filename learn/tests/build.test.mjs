@@ -106,6 +106,12 @@ export const DECLARED_DIFFERENCES = [
     fix: [['<span>HAND<span class="nav__logo-suffix">·learn</span></span>', '<span>Learn with HAND</span>']] },
   { what: 'visit alerts (koH 2026-12-12): every Learn page loads the anonymous visit beacon',
     strip: /\n {2}<script defer src="\/assets\/visit-beacon\.js"><\/script>/g },
+  { what: 'home conversion (koH 2026-12-12): every footer links back to HAND\'s support for builders',
+    strip: /\n {6}<span>Building something for your community\? <a href="\/reciprocates\/">Tell us about it<\/a><\/span>/g },
+  { what: 'home conversion (koH 2026-12-12): the course home hero has "Start reading now" and "Create a free account", and says no account is needed to read',
+    strip: /\n {6}<div class="hero__actions">[\s\S]*?\n {6}<\/div>\n {6}<p class="hero__open-note">[^<]*<\/p>/g },
+  { what: 'home conversion (koH 2026-12-12): the passcode hint gives the rule up front; a lost passcode goes to hand@ (watched), not team@; sign-up lists "on my own" first',
+    strip: /<p class="field__hint">Just for this course[^<]*<\/p>|\n[ \t]*Forgot your passcode\?[\s\S]*?(?=\n[ \t]*<\/p>)|\n[ \t]*<option value="(?:guided|solo)">[^<]*<\/option>/g },
 ];
 
 // The help switch (M2b): a promise of human help is in the page twice, the
