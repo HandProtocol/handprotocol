@@ -4,13 +4,13 @@ import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 import { SidebarNav } from "@/components/sidebar-nav";
+import { SIDEBAR_COOKIE } from "@/lib/sidebar";
 
 /*
   Desktop sidebar (lg+). The operator can fold it to a 64px icon rail and
   back; the choice rides a cookie so the server renders the right width on
   the next load (no flash). Under lg the MobileMenu drawer takes over.
 */
-export const SIDEBAR_COOKIE = "hand_cc_sidebar";
 
 type Role = "admin" | "funding_lead" | "develop_rep" | "contributor" | "viewer";
 

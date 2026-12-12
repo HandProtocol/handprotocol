@@ -362,22 +362,22 @@ export function CommandPalette() {
         </div>
 
         {/* Footer */}
-        <div className="hidden md:flex items-center justify-between border-t border-[rgba(245,239,225,0.06)] px-4 py-2 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
+        <div className="hidden md:flex items-center justify-between border-t border-[var(--hairline)] px-4 py-2 text-xs text-[var(--ink-dim)]">
           <div className="flex items-center gap-4">
             <span>
-              <kbd className="rounded border border-[rgba(245,239,225,0.15)] px-1">ENTER</kbd>{" "}
+              <kbd className="rounded border border-[var(--hairline-strong)] px-1 text-[11px] tracking-[0.08em]">ENTER</kbd>{" "}
               open
             </span>
             <span>
-              <kbd className="rounded border border-[rgba(245,239,225,0.15)] px-1">↑ ↓</kbd>{" "}
+              <kbd className="rounded border border-[var(--hairline-strong)] px-1 text-[11px] tracking-[0.08em]">↑ ↓</kbd>{" "}
               navigate
             </span>
             <span>
-              <kbd className="rounded border border-[rgba(245,239,225,0.15)] px-1">ESC</kbd>{" "}
+              <kbd className="rounded border border-[var(--hairline-strong)] px-1 text-[11px] tracking-[0.08em]">ESC</kbd>{" "}
               close
             </span>
           </div>
-          <span>universal search · cmd+K</span>
+          <span className="italic">Search everything · Cmd+K</span>
         </div>
       </div>
     </div>

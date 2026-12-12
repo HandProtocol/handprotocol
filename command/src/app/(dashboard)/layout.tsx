@@ -5,7 +5,8 @@ import {
 } from "@/lib/supabase/profile";
 import { cookies } from "next/headers";
 import { Search } from "lucide-react";
-import { SidebarFrame, SIDEBAR_COOKIE } from "@/components/sidebar-frame";
+import { SidebarFrame } from "@/components/sidebar-frame";
+import { SIDEBAR_COOKIE } from "@/lib/sidebar";
 import { TopBarLocation } from "@/components/top-bar-location";
 import { PaletteButton } from "@/components/search/palette-button";
 import { MobileMenu } from "@/components/mobile-menu";
