@@ -11,6 +11,7 @@ import vm from 'node:vm';
 import { setup, pingsMatching, REPO } from './helpers/fake-backend.mjs';
 import { fixtureRegistry, FIXTURE_COURSE } from './helpers/fixture-registry.mjs';
 import { loadCjs } from './helpers/load-cjs.mjs';
+import { LEGACY_RETIRED } from './helpers/pre-switch.mjs';
 import { buildOutputs, LESSONS_FILE } from '../build.mjs';
 import { HELP_PROMISES, promisesOutsideSwitch, stripHelpOpen, pausedProse } from '../lib/help-switch.mjs';
 import { PAUSED_STUCK_INTRO, PAUSED_STUCK_DONE, DEFAULT_STUCK_INTRO } from '../lib/templates.mjs';
@@ -274,7 +275,7 @@ describe('the build guard', () => {
 });
 
 // Both versions of the promise on every page type that makes one.
-const PAGE_TYPES = [
+const ALL_PAGE_TYPES = [
   ['a lesson page (the stuck form)', 'web/learn/02-set-up/index.html', /will get back to you/, /saved and a person\s+at HAND reads it when help reopens/],
   ['a course home (chips, self-serve)', 'web/learn/claude-code/index.html', /A real human has your back/, /Human help paused for now/],
   ['the live course home', 'web/learn/index.html', /A real human has your back/, /Human help paused for now/],
@@ -284,6 +285,17 @@ const PAGE_TYPES = [
   ['the join page (guided runs only while open)', 'web/learn/join/index.html', /while help is open, as it is now/, /Guided help runs only while HAND/],
   ['the course home sign-up (guided choice)', 'web/learn/claude-code/index.html', /while help is open, as it is now/, /Guided help runs only while HAND/],
 ];
+// After the switch (claude-code replaces claude-code-101) the legacy pages are gone:
+// the lesson stuck form is checked on a rebuilt lesson, the course home and its
+// sign-up on /learn/, and the legacy welcome has no successor page.
+const SWITCHED = {
+  'web/learn/02-set-up/index.html': 'web/learn/claude-code/setup/index.html',
+  'web/learn/claude-code/index.html': 'web/learn/index.html',
+  'web/learn/00-welcome/index.html': null,
+};
+const PAGE_TYPES = LEGACY_RETIRED
+  ? ALL_PAGE_TYPES.map(([l, rel, o, p]) => [l, rel in SWITCHED ? SWITCHED[rel] : rel, o, p]).filter(([, rel]) => rel)
+  : ALL_PAGE_TYPES;
 
 describe('both versions on every page type that promises help', () => {
   for (const [label, rel, open, paused] of PAGE_TYPES) {
@@ -299,7 +311,7 @@ describe('both versions on every page type that promises help', () => {
       assert.doesNotMatch(prose(stripHelpOpen(html)), open);
     });
   }
-  test('the legacy course keeps its pages, anchors and pins', () => {
+  test('the legacy course keeps its pages, anchors and pins', { skip: LEGACY_RETIRED && 'the legacy course is retired' }, () => {
     for (const rel of ['web/learn/00-welcome/index.html', 'web/learn/index.html']) {
       const html = outputs.get(rel);
       for (const id of ['guided-or-solo', 'how-the-course-works']) {
