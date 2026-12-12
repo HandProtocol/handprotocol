@@ -17,7 +17,7 @@
 //   RESEND_AUDIENCE_ID  — UUID of the audience to add contacts to
 //   EMAIL_FROM / EMAIL_TO_OPS / EMAIL_DAILY_CAP — see _email.js
 
-const { sendEmail, sendReceipt, safeFirstName, receiptHtml, receiptText, maskEmails } = require('./_email.js');
+const { sendEmail, sendReceipt, isPlainEmail, safeFirstName, receiptHtml, receiptText, maskEmails } = require('./_email.js');
 const { take, hashKey } = require('./_ratelimit.js');
 
 // Per-IP signups per 10 minutes. Fails open if the counter is unreachable.
@@ -32,8 +32,6 @@ function clientIp(event) {
   // Netlify sets x-nf-client-connection-ip itself; callers can't spoof it.
   return String(headers['x-nf-client-connection-ip'] || headers['client-ip'] || 'unknown').split(',')[0].trim();
 }
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const AUDIENCE_LABELS = {
   business: 'Entrepreneur or small-business owner',
@@ -201,7 +199,7 @@ exports.handler = async (event) => {
   const message = String(payload.message || '').replace(/\r\n?/g, '\n').trim();
   const wantsList = payload.subscribe === true;
 
-  if (!email || !EMAIL_RE.test(email)) {
+  if (!email || !isPlainEmail(email)) {
     return json(422, { field: 'email', message: 'Please enter a valid email.' });
   }
   if (!name || name.length > 80) {

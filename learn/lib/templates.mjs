@@ -293,7 +293,7 @@ function versionLine(version) {
   if (!version) return '';
   return `
       <p class="lesson-header__version">Version ${version.version} · Checked against its sources on ` +
-    `<time datetime="${esc(version.checked)}">${longDate(version.checked)}</time> · <a href="#chapter-changes">What changed</a></p>`;
+    `<time datetime="${esc(version.checked)}">${longDate(version.checked)}</time><span class="lesson-header__changes"> · <a href="#chapter-changes">What changed</a></span></p>`;
 }
 
 // The change list at the foot of a versioned chapter, newest first.
@@ -464,7 +464,7 @@ const hasDoors = (course) => !!(course.doors && course.doors.length);
 function accessNote(course, gate, indent = '    ') {
   if (!gate) return '';
   return `${indent}<div class="container container--doc"><p class="access-note" role="note" data-access-note="${esc(course.key)}">` +
-    `Anyone can read this course. Saved progress, the graded quiz and the certificate open when you finish ` +
+    `A free account opens every lesson. Saved progress, the graded quiz and the certificate open when you finish ` +
     `<a href="${esc(gate.home)}">${esc(gate.title)}</a> or have an invite.</p></div>\n`;
 }
 

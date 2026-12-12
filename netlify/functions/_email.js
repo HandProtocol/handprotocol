@@ -149,6 +149,16 @@ function safeFirstName(name) {
   return clean || 'there';
 }
 
+// A bare address and nothing else: no display name, angle brackets, quotes,
+// commas or spaces. The public forms use it before an address reaches a To:
+// header or a dedupe key, because "x<someone@example.com>" would pass a loose
+// check, count as a new mailbox each time, and put the visitor's word in To:.
+const PLAIN_EMAIL_RE = /^[a-z0-9._%+'-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/i;
+function isPlainEmail(email) {
+  const s = String(email == null ? '' : email);
+  return s.length <= 254 && PLAIN_EMAIL_RE.test(s);
+}
+
 // The mailbox an address really lands in, for dedupe keys only (never for
 // sending): lowercased, any +tag dropped, and for Gmail the dots too, since
 // name+1@gmail.com and n.ame@gmail.com all reach name@gmail.com.
@@ -190,16 +200,23 @@ async function receiptShare() {
 //
 // The once-a-day slot is looked at first (rate_count) and taken only after
 // Resend accepts the send, so a capped or failed send doesn't block that
-// person's receipt for a day. Two submits in the same second could both send;
-// that is the accepted cost. Before migration 066 (no rate_count) it falls
-// back to taking the slot up front.
+// person's receipt for a day. Between the look and the send, a short claim
+// (rate_take is atomic per key) lets only one of a burst of submits for the
+// same mailbox through; a failed send then holds that mailbox for two
+// minutes, not a day. Before migration 066 (no rate_count) it falls back to
+// taking the slot up front.
+const RECEIPT_CLAIM_SECONDS = 120;
 async function sendReceipt(bucket, email, { subject, text, html } = {}) {
+  if (!isPlainEmail(email)) return { ok: false, reason: 'receipt-bad-address' };
   const b = `receipt:${bucket}`;
   const key = hashKey(`to:${mailboxKey(email)}`);
   const tag = `receipt:${bucket}`;
   const seen = await count(b, key, DAY_SECONDS);
   if (seen.ok) {
     if (seen.n >= 1) return { ok: false, reason: 'receipt-already-sent' };
+    const claim = await take(`${b}:claim`, key, RECEIPT_CLAIM_SECONDS, 1);
+    if (!claim.ok) return { ok: false, reason: 'receipt-budget-unknown' };
+    if (!claim.allowed) return { ok: false, reason: 'receipt-already-sent' };
     if (!(await receiptShare())) return { ok: false, reason: 'receipt-cap' };
     const sent = await sendEmail({ to: email, subject, text, html, tag });
     if (sent.ok) await take(b, key, DAY_SECONDS, 1);
@@ -241,6 +258,7 @@ function receiptText(blocks) {
 module.exports = {
   sendEmail,
   sendReceipt,
+  isPlainEmail,
   mailboxKey,
   safeFirstName,
   receiptHtml,

@@ -17,14 +17,17 @@
 //                                   but still counts against it.
 
 const { take, count, hashKey } = require('./_ratelimit.js');
-const { dailyCap, headerSafe, DAY_SECONDS, takeAccountBudget, maskEmails, sendReceipt, safeFirstName, mailboxKey, receiptHtml, receiptText } = require('./_email.js');
+const { dailyCap, headerSafe, DAY_SECONDS, takeAccountBudget, maskEmails, sendReceipt, isPlainEmail, safeFirstName, mailboxKey, receiptHtml, receiptText } = require('./_email.js');
 
 // Per-IP intakes per hour. Fails open if the counter is unreachable.
 const IP_LIMIT = 5;
 const IP_WINDOW_SECONDS = 3600;
 const MAX_VARIANT_FIELDS = 12;
 // How long an earlier delivered intake marks the next one as a follow-up.
-const INTAKE_MEMORY_SECONDS = 90 * 24 * 60 * 60;
+// Two days is all the table keeps: rate_take (migration 057) prunes every row
+// older than that on each write, so a longer window here would be a promise
+// the data cannot keep.
+const INTAKE_MEMORY_SECONDS = 2 * 24 * 60 * 60;
 
 function clientIp(event) {
   const headers = (event && event.headers) || {};
@@ -42,8 +45,6 @@ function cleanVariantFields(input) {
   }
   return out;
 }
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const VARIANT_LABELS = {
   business: 'Impact entrepreneur / social venture',
@@ -242,7 +243,7 @@ exports.handler = async (event) => {
   if (!name || name.length > 120) {
     return json(422, { field: 'name', message: 'What should we call you?' });
   }
-  if (!email || !EMAIL_RE.test(email)) {
+  if (!email || !isPlainEmail(email)) {
     return json(422, { field: 'email', message: 'Please enter an email we can reach you at.' });
   }
   if (!story || story.length < 20) {

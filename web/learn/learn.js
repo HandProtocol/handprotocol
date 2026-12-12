@@ -1,4 +1,4 @@
-/* HAND Learn — course client.
+/* Learn with HAND — course client.
    The welcome is readable logged out; every later lesson asks for a free
    account first (koH 2026-12-12; the lessons stay open source on GitHub).
    An account adds synced progress, pins, and the human-in-the-loop features
@@ -337,7 +337,7 @@
   }
 
   // The open pin for a section: a pin or unpin still queued (made while
-  // HAND Learn could not be reached) wins over what the server last said,
+  // Learn with HAND could not be reached) wins over what the server last said,
   // so a reload before it is sent shows the section as the learner left it.
   function openPinFor(courseKey, lesson, anchor) {
     if (!signedIn()) {
@@ -405,7 +405,7 @@
       throw err;
     });
   }
-  var UNREACHABLE = 'Could not reach HAND Learn just now. Check your connection and try again in a minute. Nothing you typed is lost.';
+  var UNREACHABLE = 'Could not reach Learn with HAND just now. Check your connection and try again in a minute. Nothing you typed is lost.';
 
   // ------------------------------------------------------- the help switch --
   // HAND offers human help only in the windows its funds allow. Every
@@ -500,7 +500,7 @@
           setSession(json);
         }, function (err) {
           if (isPermanentFailure(err, entry.action)) {
-            console.warn('HAND Learn: the server refused a queued save; dropping it.', err.message);
+            console.warn('Learn with HAND: the server refused a queued save; dropping it.', err.message);
             dropQueued(entry);
           }
           // Anything else stays queued for the next page load or sign-in.
@@ -509,7 +509,7 @@
     });
     flushing = chain.then(function () { flushing = null; }, function (err) {
       flushing = null;
-      console.error('HAND Learn: syncing saved progress failed.', err);
+      console.error('Learn with HAND: syncing saved progress failed.', err);
     });
     return flushing;
   }
@@ -661,7 +661,7 @@
           saveStore(store);
         }
         return sendOrQueue(w.action, w.data).then(clear, function (err) {
-          console.warn('HAND Learn: the server refused a choice saved on this device; dropping it.', err.message);
+          console.warn('Learn with HAND: the server refused a choice saved on this device; dropping it.', err.message);
           clear();
         });
       });
@@ -686,7 +686,7 @@
           var data = { course: courseKey, lesson: p.lesson, anchor: p.anchor, title: p.title || p.anchor };
           if (p.note) data.note = p.note;
           return sendOrQueue('pin', data).then(clear, function (err) {
-            console.warn('HAND Learn: the server refused a pin saved on this device; dropping it.', err.message);
+            console.warn('Learn with HAND: the server refused a pin saved on this device; dropping it.', err.message);
             clear();
           });
         });
@@ -717,6 +717,35 @@
       if (!(Date.now() - v.at < 30 * 60 * 1000)) return null;
       return v.path === window.location.pathname ? null : v.path;
     } catch (_) { return null; }
+  }
+
+  // A page that shows the account wall while this browser has since signed in
+  // (in another tab, or before a Back to a page the browser kept in memory)
+  // loads again, so the lesson opens with the account's progress. Only that
+  // direction: a sign-out somewhere else is caught by the next save (401).
+  function initWallWatch() {
+    if (signedIn() || !window.addEventListener || !document.querySelector('[data-lesson-wall]')) return;
+    function check() {
+      var s = readJson(STORE_KEY);
+      if (s && s.token && s.learner && window.location && window.location.reload) window.location.reload();
+    }
+    window.addEventListener('pageshow', function (e) { if (e && e.persisted) check(); });
+    window.addEventListener('storage', function (e) { if (!e || e.key === STORE_KEY || e.key === null) check(); });
+  }
+
+  // The welcome said after sign-up or sign-in, carried over the hop back to
+  // the lesson the reader came from. Our own words, read once.
+  var TOAST_KEY = 'hand_learn_toast';
+  function carryToast(message) {
+    try { sessionStorage.setItem(TOAST_KEY, message); } catch (_) {}
+  }
+  function showCarriedToast() {
+    try {
+      var m = sessionStorage.getItem(TOAST_KEY);
+      if (!m) return;
+      sessionStorage.removeItem(TOAST_KEY);
+      if (signedIn()) toast(String(m).slice(0, 300));
+    } catch (_) {}
   }
 
   function initAuthCard() {
@@ -782,20 +811,22 @@
         // From here this device's progress belongs to this account.
         if (signedIn()) { store.localOwner = store.learner.id; saveStore(store); }
       }).then(flushOutbox).then(function () {
-        // Came here from a lesson's account wall: back to that lesson.
+        var welcome = isNew
+          ? 'Welcome aboard, ' + store.learner.name + '! Your progress now saves automatically.' +
+            (json && json.welcome_email === 'none'
+              ? ' No welcome email is coming today, but you are signed in and nothing is lost.'
+              : '')
+          : 'Welcome back, ' + store.learner.name + '.';
+        // Came here from a lesson's account wall: back to that lesson, and
+        // the welcome is said there.
         var back = wallReturn(true);
-        if (back) { window.location.href = back; return; }
+        if (back) { carryToast(welcome); window.location.href = back; return; }
         renderAccountChip();
         renderAuthState();
         renderModuleMap();
         renderBaseline();
         renderDoor();
-        toast(isNew
-          ? 'Welcome aboard, ' + store.learner.name + '! Your progress now saves automatically.' +
-            (json && json.welcome_email === 'none'
-              ? ' No welcome email is coming today, but you are signed in and nothing is lost.'
-              : '')
-          : 'Welcome back, ' + store.learner.name + '.');
+        toast(welcome);
       });
     }
 
@@ -855,7 +886,7 @@
     function signedOut(message, forget) {
       var dropped = clearSession(forget);
       if (dropped) message += ' ' + (dropped === 1 ? 'One save' : dropped + ' saves') +
-        ' that could not reach HAND Learn ' + (dropped === 1 ? 'was' : 'were') + ' removed from this computer.';
+        ' that could not reach Learn with HAND ' + (dropped === 1 ? 'was' : 'were') + ' removed from this computer.';
       renderAccountChip();
       renderAuthState();
       renderModuleMap();
@@ -897,11 +928,15 @@
     renderAuthState();
   }
 
-  function renderAuthState() {
-    // The head script guessed from storage before first paint; now it is known.
-    // On every page: a lesson's account wall goes by this class too.
+  // The head script guessed from storage before first paint; now it is known.
+  // On every page: a lesson's account wall goes by this class too.
+  function syncSignedClass() {
     var root = document.documentElement;
     if (root && root.classList) root.classList.toggle('signed-in', signedIn());
+  }
+
+  function renderAuthState() {
+    syncSignedClass();
     var card = document.querySelector('[data-auth-card]');
     if (!card) return;
     card.classList.toggle('is-signed-in', signedIn());
@@ -1103,7 +1138,7 @@
             .then(function (json) {
               renderSectionMarks(lessonKey);
               toast(json && json.queued
-                ? 'Pinned on this page. It reaches your review list once HAND Learn is back.'
+                ? 'Pinned on this page. It reaches your review list once Learn with HAND is back.'
                 : 'Pinned for review. Find it under “My review list.”');
             }, function (err) { setPinned(false); toast(err.message || 'Could not save that pin. Try again.'); });
         } else {
@@ -1112,7 +1147,7 @@
           sendOrQueue('unpin', { course: currentCourse, lesson: lessonKey, anchor: anchor })
             .then(function (json) {
               renderSectionMarks(lessonKey);
-              toast(json && json.queued ? 'Marked as reviewed. It syncs once HAND Learn is back.' : 'Marked as reviewed. Nice.');
+              toast(json && json.queued ? 'Marked as reviewed. It syncs once Learn with HAND is back.' : 'Marked as reviewed. Nice.');
             }, function (err) { setPinned(true); toast(err.message || 'Could not update that pin. Try again.'); });
         }
       });
@@ -1128,7 +1163,7 @@
         sendOrQueue('pin', { course: currentCourse, lesson: lessonKey, anchor: anchor, title: title, note: noteInput.value })
           .then(function (json) {
             noteWrap.classList.remove('is-visible');
-            toast(json && json.queued ? 'Note kept. It reaches your review list once HAND Learn is back.' : 'Note saved with your pin.');
+            toast(json && json.queued ? 'Note kept. It reaches your review list once Learn with HAND is back.' : 'Note saved with your pin.');
           }, function (err) { toast(err.message || 'Could not save the note. Try again.'); });
       }
       noteSave.addEventListener('click', saveNote);
@@ -1241,7 +1276,7 @@
     var what = here && here.num === null ? 'Welcome finished' : 'Module complete';
     var words = {
       server: what + '. Saved to your progress.',
-      queued: what + '. Saved on this device; it syncs once HAND Learn is back.',
+      queued: what + '. Saved on this device; it syncs once Learn with HAND is back.',
       device: what + ' on this device.',
       locked: what + ' on this device. Saved progress opens once this course is open to you.',
     }[saved.where] || what + '.';
@@ -2327,7 +2362,7 @@
       sendOrQueue('stuck', { course: currentCourse, lesson: lessonKey, note: textarea.value })
         .then(function (json) {
           if (json && json.queued) {
-            doneMsg.textContent = 'Kept on this device: HAND Learn could not be reached just now. ' +
+            doneMsg.textContent = 'Kept on this device: Learn with HAND could not be reached just now. ' +
               'It is sent the moment it can be, and you can also email hand@handprotocol.org.';
           } else if (doneHtml && doneMsg.innerHTML !== doneHtml) {
             doneMsg.innerHTML = doneHtml;
@@ -3564,7 +3599,7 @@
       s.src = src;
       s.onload = next;
       s.onerror = function () {
-        console.error('HAND Learn: could not load ' + src + '; some features will not work.');
+        console.error('Learn with HAND: could not load ' + src + '; some features will not work.');
         next();
       };
       document.head.appendChild(s);
@@ -3678,8 +3713,10 @@
       }
     }
     renderAccountChip();
+    syncSignedClass();
     renderAccessNotes();
     ensureToast();
+    showCarriedToast();
     initNavEdge();
     armSmoothScroll();
     initCopyButtons(document);
@@ -3695,6 +3732,7 @@
     if (lessonKey || document.body.getAttribute('data-page') === 'home') initDoors();
     if (lessonKey) {
       initLessonWall();
+      initWallWatch();
       initPins(lessonKey);
       initKnown(lessonKey);
       initSectionList(lessonKey);

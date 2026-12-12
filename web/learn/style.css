@@ -354,6 +354,7 @@ a:hover { color: var(--color-accent-action-hover); }
 .lesson-wall { display: none; }
 html.js:not(.signed-in) body[data-gated] .lesson-wall { display: block; margin-top: var(--space-8); margin-bottom: var(--space-16); }
 html.js:not(.signed-in) body[data-gated] .lesson-body,
+html.js:not(.signed-in) body[data-gated] .lesson-header__changes,
 html.js:not(.signed-in) body[data-gated] [data-stuck-fab] { display: none; }
 .lesson-wall__card {
   padding: var(--space-8); border: 1px solid var(--color-border); border-radius: var(--radius-lg);
