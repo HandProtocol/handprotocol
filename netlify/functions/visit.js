@@ -29,6 +29,14 @@ const PAGE_LABELS = {
   '/sovereign-reciprocates/': 'Sovereign Reciprocates',
 };
 
+// HAND:Learn (koH 2026-12-12: "make sure the alert system of visits to learn is deployed"): the
+// course home and each lesson folder. Learn visitors are anonymous (the Learn terms): no IP or
+// browser line goes to Telegram, and the browser line is not stored.
+const LEARN_RE = /^\/learn\/(?:[a-z0-9-]{1,40}\/)?$/;
+const isLearn = (path) => LEARN_RE.test(path);
+const allowed = (path) => ALLOWED_PATHS.has(path) || isLearn(path);
+const labelOf = (path) => PAGE_LABELS[path] || (path === '/learn/' ? 'HAND:Learn · home' : isLearn(path) ? `HAND:Learn · ${path.slice(7, -1)}` : path);
+
 const BOT_RE = /bot|crawler|spider|crawl|slurp|bingpreview|facebookexternalhit|embedly|quora|pinterest|vkshare|whatsapp|telegrambot|preview|headless|lighthouse|pingdom|monitor|uptime/i;
 
 function noContent() {
@@ -117,7 +125,8 @@ exports.handler = async (event) => {
   }
 
   const path = normalizePath(body.path);
-  if (!ALLOWED_PATHS.has(path)) return noContent();
+  if (!allowed(path)) return noContent();
+  const learn = isLearn(path);
 
   const { city, country } = decodeGeo(headers['x-nf-geo']);
   const ip = headers['x-nf-client-connection-ip'] || headers['x-forwarded-for'] || '';
@@ -125,23 +134,23 @@ exports.handler = async (event) => {
 
   await persistVisit({
     page_path: path,
-    page_label: PAGE_LABELS[path] || path,
+    page_label: labelOf(path),
     page_title: clip(body.title, 180) || null,
     referrer: ref || null,
     country: country || null,
     city: city || null,
-    ua: clip(ua, 240) || null,
+    ua: learn ? null : clip(ua, 240) || null,
   });
 
   try {
     await notify('activity', {
-      title: `👀 Visit · ${escapeHtml(PAGE_LABELS[path] || path)}`,
+      title: `👀 Visit · ${escapeHtml(labelOf(path))}`,
       lines: [
         `<code>${escapeHtml(path)}</code>`,
         city || country ? `📍 ${escapeHtml([city, country].filter(Boolean).join(', '))}` : '',
         ref ? `↩ ${escapeHtml(ref)}` : '',
-        ip ? `<i>${escapeHtml(String(ip).split(',')[0].trim())}</i>` : '',
-        ua ? `<i>${escapeHtml(ua.slice(0, 160))}</i>` : '',
+        ip && !learn ? `<i>${escapeHtml(String(ip).split(',')[0].trim())}</i>` : '',
+        ua && !learn ? `<i>${escapeHtml(ua.slice(0, 160))}</i>` : '',
       ].filter(Boolean),
     });
   } catch (_) {
