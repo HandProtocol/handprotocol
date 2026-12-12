@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { universalSearch } from "@/lib/search/queries";
+import { OPEN_PALETTE_EVENT } from "@/components/search/palette-events";
 import type {
   SearchResult,
   SearchResultType,
@@ -112,8 +113,15 @@ export function CommandPalette() {
         setOpen((prev) => !prev);
       }
     }
+    function onOpen() {
+      setOpen(true);
+    }
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(OPEN_PALETTE_EVENT, onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_PALETTE_EVENT, onOpen);
+    };
   }, []);
 
   // Reset and focus when the palette opens.

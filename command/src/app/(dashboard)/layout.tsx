@@ -3,7 +3,11 @@ import {
   getCurrentUser,
   type CommandRole,
 } from "@/lib/supabase/profile";
-import { SidebarNav } from "@/components/sidebar-nav";
+import { cookies } from "next/headers";
+import { Search } from "lucide-react";
+import { SidebarFrame, SIDEBAR_COOKIE } from "@/components/sidebar-frame";
+import { TopBarLocation } from "@/components/top-bar-location";
+import { PaletteButton } from "@/components/search/palette-button";
 import { MobileMenu } from "@/components/mobile-menu";
 import { NotificationBell } from "@/components/notification-bell";
 import { Toaster } from "@/components/ui/sonner";
@@ -58,6 +62,9 @@ export default async function DashboardLayout({
     onboardingEnabled = true;
   }
 
+  const sidebarCompact =
+    (await cookies()).get(SIDEBAR_COOKIE)?.value === "compact";
+
   return (
     <div className="hud-surface relative flex min-h-screen">
       <div className="hud-bracket hud-bracket-tl" />
@@ -74,48 +81,43 @@ export default async function DashboardLayout({
         group={reciprocateGroup}
       />
 
-      {/* Sidebar (desktop only) */}
-      <aside className="sticky top-0 hidden h-screen w-72 flex-shrink-0 border-r border-[rgba(245,239,225,0.06)] bg-[rgba(7,9,15,0.85)] backdrop-blur-md lg:block">
-        <SidebarNav role={role} email={userEmail} />
-      </aside>
+      {/* Sidebar (desktop only), foldable to an icon rail */}
+      <SidebarFrame
+        role={role}
+        email={userEmail}
+        initialCompact={sidebarCompact}
+      />
 
-      <main className="min-w-0 flex-1 overflow-auto">
+      <main className="min-w-0 flex-1">
         {/* Mobile header */}
-        <header className="flex h-14 items-center justify-between gap-2 border-b border-[rgba(245,239,225,0.06)] px-4 lg:hidden">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--scrim)] px-4 backdrop-blur-md lg:hidden">
           <div className="flex min-w-0 items-center gap-1">
             <MobileMenu role={role} email={userEmail} />
             <span className="truncate text-sm font-medium tracking-tight">
               HAND Command
             </span>
           </div>
-          <NotificationBell />
+          <div className="flex items-center gap-1">
+            <PaletteButton className="grid h-11 w-11 place-items-center rounded-md text-[var(--ink-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--ink)]">
+              <Search className="h-4 w-4" aria-hidden />
+            </PaletteButton>
+            <NotificationBell />
+          </div>
         </header>
 
-        {/* Desktop top bar */}
-        <div className="hidden lg:flex h-14 items-center justify-between border-b border-[rgba(245,239,225,0.06)] px-6">
-          <div className="flex items-center gap-4 eyebrow">
-            <span>
-              Command <b>open</b>
-            </span>
-            <span aria-hidden className="text-[var(--ink-dim)]">
-              ·
-            </span>
-            <span>Dashboard, feedback, projects, Reciprocates</span>
-            <span aria-hidden className="text-[var(--ink-dim)]">
-              ·
-            </span>
-            <span>
-              Build <b>0.1.0</b>
-            </span>
-          </div>
+        {/* Desktop top bar: location, then the bell */}
+        <div className="sticky top-0 z-30 hidden h-14 items-center justify-between gap-4 border-b border-[var(--hairline)] bg-[color-mix(in_oklab,var(--bg)_80%,transparent)] px-8 backdrop-blur-md lg:flex">
+          <TopBarLocation />
           <NotificationBell />
         </div>
 
-        <div className="p-4 sm:p-6 lg:p-8">{children}</div>
-
-        <div className="px-6 py-3 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
-          markdown is canonical, supabase mirrors, git is the audit log
+        <div className="mx-auto w-full max-w-[1440px] p-4 sm:p-6 lg:px-8 lg:py-7">
+          {children}
         </div>
+
+        <p className="px-4 pb-6 pt-2 text-xs italic text-[var(--ink-dim)] sm:px-6 lg:px-8">
+          Markdown is canonical, Supabase mirrors, git is the audit log.
+        </p>
       </main>
     </div>
   );
