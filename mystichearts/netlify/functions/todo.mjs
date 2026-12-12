@@ -142,7 +142,10 @@ async function sendLink(to, name, link) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (!key || !from) {
-    console.log(`[todo] mail not configured; sign-in link for ${to}: ${link}`);
+    // A live sign-in link in a log line is a way in for anyone who can read
+    // the logs: print it only under `netlify dev`.
+    if (process.env.NETLIFY_DEV === 'true') console.log(`[todo] mail not configured; sign-in link for ${to}: ${link}`);
+    else console.warn('[todo] mail not configured; sign-in link NOT sent (set RESEND_API_KEY + EMAIL_FROM)');
     return;
   }
   const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#1d0f17" style="background:#1d0f17"><tr><td align="center" style="padding:32px 14px;font-family:Georgia,serif;color:#f6ecdf">
