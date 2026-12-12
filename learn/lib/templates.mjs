@@ -480,11 +480,11 @@ export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/
     path: moduleUrl(course, mod),
     extra: doorExtra(course),
   })}
-<body${hasDoors(course) && index === 0 ? ' class="has-door-picker"' : ''} data-lesson="${esc(mod.key)}" data-course="${esc(course.key)}">
+<body${hasDoors(course) && index === 0 ? ' class="has-door-picker"' : ''} data-lesson="${esc(mod.key)}" data-course="${esc(course.key)}"${index > 0 ? ' data-gated' : ''}>
 ${nav('lesson', homeUrl)}
 
   <main id="main">
-${lessonHeader(course, index, homeUrl, version)}${accessNote(course, gate)}${hasDoors(course) ? doorSwitch(course) : ''}
+${lessonHeader(course, index, homeUrl, version)}${index > 0 ? lessonWall(course, homeUrl) : ''}${accessNote(course, gate)}${hasDoors(course) ? doorSwitch(course) : ''}
     <div class="lesson-body">${hasDoors(course) && index === 0 ? doorPicker(course, true) : ''}
 ${lessonTools(mod, sections)}${sectionRail(sections)}${videoSlot(video)}
     <article class="lesson container container--doc">${fragment}${changesSection(version)}${lessonNav(course, index, homeUrl)}
@@ -495,6 +495,27 @@ ${lessonTools(mod, sections)}${sectionRail(sections)}${videoSlot(video)}
 ${stuckModal(mod)}
 
 ${footer('lesson', stamps)}`;
+}
+
+// Every lesson after the welcome needs a free account to read on the site
+// (koH 2026-12-12). The lessons stay open source on GitHub, so this is a way
+// in, not a lock: shown only when JavaScript runs and nobody is signed in
+// (html.js:not(.signed-in), set before first paint by BOOT_SCRIPT).
+export const LESSONS_ON_GITHUB = 'https://github.com/HandProtocol/handprotocol/tree/main/learn/content/';
+function lessonWall(course, homeUrl) {
+  return `
+    <section class="lesson-wall container container--doc" data-lesson-wall aria-labelledby="lesson-wall-title">
+      <div class="lesson-wall__card">
+        <p class="eyebrow eyebrow--accent">Free account</p>
+        <h2 class="lesson-wall__title" id="lesson-wall-title">Make a free account to read this lesson</h2>
+        <p class="lesson-wall__text">It takes a minute and costs nothing. Your progress saves as you go, and the "I'm stuck" button on every lesson sends your note to HAND.</p>
+        <div class="lesson-wall__actions">
+          <a class="btn btn--primary" href="${homeUrl}#join" data-wall-link>Create a free account</a>
+          <a class="btn btn--quiet" href="${homeUrl}#sign-in" data-wall-link>Sign in</a>
+        </div>
+        <p class="lesson-wall__open">Rather not make an account? Every lesson is open source: <a href="${LESSONS_ON_GITHUB}${esc(course.key)}">read it on GitHub</a>.</p>
+      </div>
+    </section>`;
 }
 
 function authCard(course) {
@@ -696,10 +717,10 @@ ${home.hero}      <ul class="hero__meta">
 ${chips.map((c) => `        <li>${c}</li>`).join('\n')}
       </ul>${gate ? '' : `
       <div class="hero__actions">
-        <a class="btn btn--primary" href="${moduleUrl(course, course.modules[0])}">Start reading now</a>
-        <a class="btn btn--quiet" href="#join">Create a free account</a>
+        <a class="btn btn--primary" href="#join">Create a free account</a>
+        <a class="btn btn--quiet" href="${moduleUrl(course, course.modules[0])}">Read the welcome first</a>
       </div>
-      <p class="hero__open-note">No account needed to read. Make one to save your progress on every device and send notes to HAND.</p>`}
+      <p class="hero__open-note">A free account opens every lesson, saves your progress and lets you send notes to HAND. Rather not? Every lesson is open source <a href="${LESSONS_ON_GITHUB}${esc(course.key)}">on GitHub</a>.</p>`}
       </div>${lessonFigure(sample)}
     </header>
 ${accessNote(course, gate)}${hasDoors(course) ? doorPicker(course, false) : ''}
@@ -724,7 +745,7 @@ export function renderPickerPage({ courses, stamps }) {
           <span>
             <span class="module-card__title">${esc(course.title)}</span>
             <span class="module-card__desc">${esc(course.summary)}</span>${gate ? `
-            <span class="module-card__access" data-access-note="${esc(course.key)}">Open to read. Saved progress and the certificate open after ${esc(gate.title)} or with an invite.</span>` : ''}
+            <span class="module-card__access" data-access-note="${esc(course.key)}">Free account to read. Saved progress and the certificate open after ${esc(gate.title)} or with an invite.</span>` : ''}
           </span>
           <span class="module-card__state">A welcome and ${modulesCount(course)}</span>
         </a>`).join('\n');

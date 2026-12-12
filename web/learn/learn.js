@@ -1,7 +1,9 @@
 /* HAND Learn — course client.
-   Progressive: every lesson is readable logged out; an account adds synced
-   progress, pins, and the human-in-the-loop features (stuck alerts, coach
-   visibility). Anonymous progress is kept on-device and synced up on signup. */
+   The welcome is readable logged out; every later lesson asks for a free
+   account first (koH 2026-12-12; the lessons stay open source on GitHub).
+   An account adds synced progress, pins, and the human-in-the-loop features
+   (stuck alerts, coach visibility). Anonymous progress is kept on-device and
+   synced up on signup. */
 
 (function () {
   'use strict';
@@ -693,6 +695,30 @@
     return chain;
   }
 
+  // A lesson's account wall sends the reader to the course home to sign up
+  // or sign in, then back to that lesson. Only a same-site /learn/ path is
+  // kept, for 30 minutes, and it is read once.
+  var WALL_KEY = 'hand_learn_return';
+  function initLessonWall() {
+    var links = document.querySelectorAll('[data-wall-link]');
+    Array.prototype.forEach.call(links, function (a) {
+      a.addEventListener('click', function () {
+        try {
+          sessionStorage.setItem(WALL_KEY, JSON.stringify({ path: window.location.pathname, at: Date.now() }));
+        } catch (_) {}
+      });
+    });
+  }
+  function wallReturn(take) {
+    try {
+      var v = JSON.parse(sessionStorage.getItem(WALL_KEY) || 'null');
+      if (take) sessionStorage.removeItem(WALL_KEY);
+      if (!v || typeof v.path !== 'string' || !/^\/learn\/[a-z0-9\-\/]+$/.test(v.path)) return null;
+      if (!(Date.now() - v.at < 30 * 60 * 1000)) return null;
+      return v.path === window.location.pathname ? null : v.path;
+    } catch (_) { return null; }
+  }
+
   function initAuthCard() {
     var card = document.querySelector('[data-auth-card]');
     if (!card) return;
@@ -715,6 +741,14 @@
         p.style.display = '';
       });
       if (focus) tab.focus();
+    }
+    // From a lesson's "Sign in" link: open on the Sign in tab.
+    if (window.location && window.location.hash === '#sign-in') {
+      var signInTab = card.querySelector('[data-auth-tab="login"]');
+      if (signInTab) {
+        selectTab(signInTab, false);
+        setTimeout(function () { card.scrollIntoView({ block: 'center' }); }, 0);
+      }
     }
     tabs.forEach(function (tab, i) {
       tab.addEventListener('click', function () { selectTab(tab, false); });
@@ -748,6 +782,9 @@
         // From here this device's progress belongs to this account.
         if (signedIn()) { store.localOwner = store.learner.id; saveStore(store); }
       }).then(flushOutbox).then(function () {
+        // Came here from a lesson's account wall: back to that lesson.
+        var back = wallReturn(true);
+        if (back) { window.location.href = back; return; }
         renderAccountChip();
         renderAuthState();
         renderModuleMap();
@@ -861,12 +898,13 @@
   }
 
   function renderAuthState() {
+    // The head script guessed from storage before first paint; now it is known.
+    // On every page: a lesson's account wall goes by this class too.
+    var root = document.documentElement;
+    if (root && root.classList) root.classList.toggle('signed-in', signedIn());
     var card = document.querySelector('[data-auth-card]');
     if (!card) return;
     card.classList.toggle('is-signed-in', signedIn());
-    // The head script guessed from storage before first paint; now it is known.
-    var root = document.documentElement;
-    if (root && root.classList) root.classList.toggle('signed-in', signedIn());
     if (signedIn()) {
       var nameNode = card.querySelector('[data-signed-name]');
       if (nameNode) nameNode.textContent = store.learner.name;
@@ -3656,6 +3694,7 @@
     }
     if (lessonKey || document.body.getAttribute('data-page') === 'home') initDoors();
     if (lessonKey) {
+      initLessonWall();
       initPins(lessonKey);
       initKnown(lessonKey);
       initSectionList(lessonKey);

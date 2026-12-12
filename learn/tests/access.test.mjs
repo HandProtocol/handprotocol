@@ -253,7 +253,7 @@ describe('build: the access note', () => {
     assert.match(page(`/${B}/index.html`), /data-access-note/);
     assert.doesNotMatch(page('/00-welcome/index.html'), /data-access-note/);
     const picker = out.get('web/learn/index.html');
-    if (picker) assert.match(picker, new RegExp(`data-access-note="${B}">Open to read`));
+    if (picker) assert.match(picker, new RegExp(`data-access-note="${B}">Free account to read`));
     assert.match(out.get('web/learn/registry.js'), /"requires": "claude-code-101"/);
   });
 });

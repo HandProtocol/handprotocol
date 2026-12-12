@@ -110,6 +110,8 @@ export const DECLARED_DIFFERENCES = [
     strip: /\n {6}<span>Building something for your community\? <a href="\/reciprocates\/">Tell us about it<\/a><\/span>/g },
   { what: 'home conversion (koH 2026-12-12): the course home hero has "Start reading now" and "Create a free account", and says no account is needed to read',
     strip: /\n {6}<div class="hero__actions">[\s\S]*?\n {6}<\/div>\n {6}<p class="hero__open-note">[^<]*<\/p>/g },
+  { what: 'lesson accounts (koH 2026-12-12): every lesson after the welcome shows an account wall to a signed-out reader (the lessons stay open source on GitHub)',
+    strip: /\n {4}<section class="lesson-wall[\s\S]*?\n {4}<\/section>| data-gated(?=>)/g },
   { what: 'home conversion (koH 2026-12-12): the passcode hint gives the rule up front; a lost passcode goes to hand@ (watched), not team@; sign-up lists "on my own" first',
     strip: /<p class="field__hint">Just for this course[^<]*<\/p>|\n[ \t]*Forgot your passcode\?[\s\S]*?(?=\n[ \t]*<\/p>)|\n[ \t]*<option value="(?:guided|solo)">[^<]*<\/option>/g },
 ];
@@ -213,7 +215,11 @@ describe('generated chrome', () => {
       const place = i === 0 ? 'Welcome' : `Module ${moduleNumber(i)} of ${numberedCount(course)}`;
       assert.ok(html.includes(`<span>${place}${final}</span>`), mod.key);
       assert.ok(html.includes(`<a href="/learn/">${course.short}</a>`), mod.key);
-      assert.ok(html.includes(`<body data-lesson="${mod.key}" data-course="${course.key}">`));
+      // Every lesson after the welcome carries the account wall (koH 2026-12-12).
+      const gated = i > 0 ? ' data-gated' : '';
+      assert.ok(html.includes(`<body data-lesson="${mod.key}" data-course="${course.key}"${gated}>`), mod.key);
+      assert.equal(html.includes('data-lesson-wall'), i > 0, mod.key);
+      if (i > 0) assert.ok(html.includes('https://github.com/HandProtocol/handprotocol/tree/main/learn/content/'), mod.key);
     });
   });
   test('every page stamps its assets with the hash of their content', () => {

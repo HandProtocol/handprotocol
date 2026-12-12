@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://handprotocol.org/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/learn/style.css?v=a0433752">
+  <link rel="stylesheet" href="/learn/style.css?v=c119c3f8">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
   <script>(function(c,k){try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"))||{},d=null,i,e,o;if(s.token&&s.learner&&typeof s.learner==="object"){o=Array.isArray(s.outbox)?s.outbox:[];for(i=0;i<o.length;i++){e=o[i];if(e&&e.action==="enroll"&&e.learner_id===s.learner.id&&e.data&&e.data.course===c&&e.data.door)d=e.data.door}if(!d&&s.enrollments&&s.enrollments[c])d=s.enrollments[c].door}if(!d&&s.local&&s.local[c])d=s.local[c].door;if(k.indexOf(d)!==-1)document.documentElement.setAttribute("data-door",d)}catch(_){}})("local-audit",["rep","owner"]);</script>
@@ -26,7 +26,7 @@
     html[data-door="owner"] [data-door]:not([data-door="owner"]) { display: none !important; }
   </style>
 </head>
-<body data-lesson="google-business-profile" data-course="local-audit">
+<body data-lesson="google-business-profile" data-course="local-audit" data-gated>
   <a class="skip-link" href="#main">Skip to content</a>
 
   <nav class="nav" aria-label="Site">
@@ -56,6 +56,18 @@
         <button class="btn btn--small btn--ghost door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch">Pick your door</button>
       </div>
     </header>
+    <section class="lesson-wall container container--doc" data-lesson-wall aria-labelledby="lesson-wall-title">
+      <div class="lesson-wall__card">
+        <p class="eyebrow eyebrow--accent">Free account</p>
+        <h2 class="lesson-wall__title" id="lesson-wall-title">Make a free account to read this lesson</h2>
+        <p class="lesson-wall__text">It takes a minute and costs nothing. Your progress saves as you go, and the "I'm stuck" button on every lesson sends your note to HAND.</p>
+        <div class="lesson-wall__actions">
+          <a class="btn btn--primary" href="/learn/local-audit/#join" data-wall-link>Create a free account</a>
+          <a class="btn btn--quiet" href="/learn/local-audit/#sign-in" data-wall-link>Sign in</a>
+        </div>
+        <p class="lesson-wall__open">Rather not make an account? Every lesson is open source: <a href="https://github.com/HandProtocol/handprotocol/tree/main/learn/content/local-audit">read it on GitHub</a>.</p>
+      </div>
+    </section>
     <div class="door-switch container container--doc" id="door-switch" data-door-switch hidden>
       <p class="door-switch__lead">Pick the door that fits you. A few boxes change; the lessons stay the same.</p>
       <div class="door-picker__options">
@@ -506,7 +518,7 @@
 
   <script src="/learn/registry.js?v=b0b836fa" defer></script>
   <script src="/learn/learn-core.js?v=9b365c96" defer></script>
-  <script src="/learn/learn.js?v=5f269c0f" defer></script>
+  <script src="/learn/learn.js?v=851ad863" defer></script>
   <script defer src="/assets/visit-beacon.js"></script>
 </body>
 </html>

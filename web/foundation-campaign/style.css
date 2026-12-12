@@ -3073,6 +3073,7 @@ strong {
   background: var(--color-accent);
 }
 .learn-band__facts strong { color: var(--color-text); }
+.learn-band__facts a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .learn-band__cta { width: 100%; }
 @media (min-width: 900px) { .learn-band__cta { width: auto; } }
 .learn-band__note {

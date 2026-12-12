@@ -33,7 +33,9 @@ describe('a draft second course', () => {
       const page = out.get(`web/learn/${FX}/${m.key}/index.html`);
       // The first module of a course with doors carries the door picker.
       const cls = i === 0 ? ' class="has-door-picker"' : '';
-      assert.match(page, new RegExp(`<body${cls} data-lesson="${m.key}" data-course="${FX}">`));
+      // Every lesson after the welcome carries the account wall (koH 2026-12-12).
+      const gated = i > 0 ? ' data-gated' : '';
+      assert.match(page, new RegExp(`<body${cls} data-lesson="${m.key}" data-course="${FX}"${gated}>`));
     });
     const first = out.get(`web/learn/${FX}/start/index.html`);
     assert.ok(first.includes(`<a class="nav__link" href="/learn/${FX}/">Course home</a>`));
