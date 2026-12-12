@@ -65,6 +65,7 @@ tests/booking-api.test.mjs
 tests/booking-admin.test.mjs
 tests/booking-reminders.test.mjs
 tests/booking-email.test.mjs
+tests/email-cap.test.mjs
 tests/config.test.mjs
 tests/content.test.mjs
 tests/db.test.mjs

@@ -65,6 +65,10 @@ export function ApplyForm() {
       });
       if (res.ok) {
         setDone(true);
+      } else if (res.error === "rate_limited") {
+        setFormError(
+          "Too many requests from here just now. Please try again in an hour.",
+        );
       } else if (res.fields.length > 0) {
         setErrors(res.fields);
       } else {

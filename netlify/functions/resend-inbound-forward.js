@@ -16,8 +16,31 @@
 //   RESEND_API_KEY         sends the forward
 //   RESEND_WEBHOOK_SECRET  the webhook's signing secret (whsec_...)
 //   RESEND_FORWARD_FROM    sender of the forward, default "HAND Protocol <reachout@handprotocol.org>"
+//   EMAIL_FORWARD_DAILY_CAP  most forwards in a rolling 24h (default 25). Each forward also takes one
+//                          slot of the shared account ceiling (EMAIL_ACCOUNT_DAILY_CAP, _email.js), so a
+//                          spam run at a routed address cannot use up the quota sign-in mail needs. Over
+//                          the cap the mail is NOT lost: it stays in Resend's received list. When the
+//                          counter cannot be read the forward still goes (it only reaches our own inboxes).
 
 const crypto = require('crypto');
+const { take } = require('./_ratelimit.js');
+const { takeAccountBudget, DAY_SECONDS } = require('./_email.js');
+
+const DEFAULT_FORWARD_DAILY_CAP = 25;
+function forwardCap() {
+  const n = Number.parseInt(process.env.EMAIL_FORWARD_DAILY_CAP || '', 10);
+  return Number.isFinite(n) && n >= 0 ? n : DEFAULT_FORWARD_DAILY_CAP;
+}
+
+// 'send' | 'capped'. Fails open: an unreadable counter never drops inbound mail.
+async function forwardBudget() {
+  const own = await take('email:forward', 'all', DAY_SECONDS, forwardCap());
+  if (own.ok && !own.allowed) return 'capped';
+  const account = await takeAccountBudget();
+  if (account.ok && !account.allowed) return 'capped';
+  if (!own.ok || !account.ok) console.warn('[resend-inbound-forward] budget unreadable, forwarding anyway', { own: own.reason, account: account.reason });
+  return 'send';
+}
 
 // Domains whose mail reaches this function (an MX → Resend inbound, receiving on in HAND's Resend). An address on one of
 // them is never a forward target (it would come straight back here). kohsi.net left on 2026-11-06 (its MX is
@@ -184,6 +207,11 @@ exports.handler = async (event) => {
   const rawBytes = Buffer.from(await raw.arrayBuffer());
   if (rawBytes.length > MAX_RAW_BYTES) return json(200, { status: 'too-large' });
 
+  if ((await forwardBudget()) === 'capped') {
+    console.warn('[resend-inbound-forward] daily forward cap reached; the mail stays in Resend received', { sources });
+    return json(200, { status: 'capped' });
+  }
+
   const subject = email.subject || data.subject || '(no subject)';
   const replyTo = normalizeAddress(data.from);
   const sent = await resendRequest('/emails', {
@@ -205,4 +233,4 @@ exports.handler = async (event) => {
   return json(200, { status: 'forwarded', id: sent.data?.id });
 };
 
-exports._test = { parseRoutes, routeFor, isLoop, verifyResendSignature, normalizeAddress };
+exports._test = { parseRoutes, routeFor, isLoop, verifyResendSignature, normalizeAddress, forwardBudget, forwardCap };

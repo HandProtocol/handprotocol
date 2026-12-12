@@ -13,7 +13,11 @@
        - desired_role server-side clamped to the self-service set (never 'admin')
        - no raw IP stored (ip_hash stays null); only a coarse source/user_agent
        - never throws to the visitor; returns { ok } or a typed validation error
-       - secrets/internal errors are swallowed (logged), never surfaced
+       - rate limited per IP (hashed, 5 an hour / 20 a day) and per address
+         (3 a day) through command.rate_take; over the limit → "rate_limited"
+       - the applicant ack goes to a typed address at most once per address
+         per 30 days, and through the capped sender (notify/mail-guard.ts)
+       - secrets/internal errors are logged (addresses masked), never surfaced
      Best-effort Telegram ping + dormant applicant email ack ride after the
      insert and can never fail the request.
 
@@ -30,6 +34,7 @@ import { requireCapability, type CommandRole } from "@/lib/supabase/profile";
 import { createInvite } from "@/lib/invites/actions";
 import { notify } from "@/lib/notify/telegram";
 import { sendEmail } from "@/lib/notify/email";
+import { clientIpFrom, hashKey, maskEmails, take } from "@/lib/notify/mail-guard";
 import {
   APPLICATION_LIMITS,
   isSelfServiceRole,
@@ -71,6 +76,37 @@ function clean(raw: unknown, max: number): string | null {
 function validEmail(value: string): boolean {
   if (value.length > APPLICATION_LIMITS.email) return false;
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+// Public-form limits. Keys are hashed; no raw IP or address is stored.
+const APPLY_LIMITS = {
+  ipHour: { bucket: "apply:ip-hour", window: 3600, max: 5 },
+  ipDay: { bucket: "apply:ip-day", window: 24 * 3600, max: 20 },
+  emailDay: { bucket: "apply:email", window: 24 * 3600, max: 3 },
+  ack: { bucket: "apply:ack", window: 30 * 24 * 3600, max: 1 },
+} as const;
+
+// true = over a limit. An unreadable counter lets the request through (the
+// row lands for review; the ack still meets the fail-closed mail cap).
+async function overApplyLimit(ip: string, email: string): Promise<boolean> {
+  const checks: Array<[keyof typeof APPLY_LIMITS, string]> = [
+    ["ipHour", `ip:${ip || "unknown"}`],
+    ["ipDay", `ip:${ip || "unknown"}`],
+    ["emailDay", `email:${email.toLowerCase()}`],
+  ];
+  for (const [name, key] of checks) {
+    const l = APPLY_LIMITS[name];
+    const r = await take(l.bucket, hashKey(key), l.window, l.max);
+    if (!r.ok) {
+      console.warn(`[apply] limiter unreadable (${r.reason}) on ${l.bucket}; letting the request through`);
+      continue;
+    }
+    if (!r.allowed) {
+      console.warn(`[apply] rate limited on ${l.bucket}`);
+      return true;
+    }
+  }
+  return false;
 }
 
 // ─── PUBLIC: submit an application ──────────────────────────────────────────
@@ -119,10 +155,12 @@ export async function submitApplication(
   // caller can't stuff it. Capped defensively all the same. ip_hash stays null
   // by design — we don't store raw IPs for an anonymous-friendly form.
   let userAgent: string | null = null;
+  let ip = "";
   try {
     const { headers } = await import("next/headers");
     const h = await headers();
     userAgent = clean(h.get("user-agent"), APPLICATION_LIMITS.user_agent);
+    ip = clientIpFrom((name) => h.get(name));
   } catch {
     userAgent = null;
   }
@@ -131,6 +169,10 @@ export async function submitApplication(
   // write — report success so the form UX is exercisable, but skip the insert.
   if (!configured()) {
     return { ok: true };
+  }
+
+  if (await overApplyLimit(ip, email)) {
+    return { ok: false, error: "rate_limited", fields: [] };
   }
 
   try {
@@ -169,14 +211,24 @@ export async function submitApplication(
       message ? `“${message.slice(0, 300)}”` : "",
       "Review in /settings → Applications",
     ].filter(Boolean),
-  }).catch(() => {});
+  }).catch((err: unknown) => {
+    console.warn(`[apply] telegram ping failed: ${err instanceof Error ? err.message : String(err)}`);
+  });
 
-  await sendEmail({
-    to: email,
-    subject: "We received your HAND Command Center request",
-    html: ackEmailHtml(name),
-    text: ackEmailText(name),
-  }).catch(() => {});
+  // One ack per address per 30 days: the form must not become a way to mail
+  // any typed address over and over.
+  const ackSlot = await take(APPLY_LIMITS.ack.bucket, hashKey(`email:${email.toLowerCase()}`), APPLY_LIMITS.ack.window, APPLY_LIMITS.ack.max);
+  if (ackSlot.ok && ackSlot.allowed) {
+    const sent = await sendEmail({
+      to: email,
+      subject: "We received your HAND Command Center request",
+      html: ackEmailHtml(name),
+      text: ackEmailText(name),
+    }).catch((err: unknown) => ({ ok: false as const, reason: "send-failed" as const, detail: err instanceof Error ? err.message : String(err) }));
+    if (!sent.ok) console.warn(`[apply] ack to ${maskEmails(email)} not sent: ${sent.reason}`);
+  } else {
+    console.warn(`[apply] ack to ${maskEmails(email)} skipped: ${ackSlot.ok ? "already sent one in the last 30 days" : `limiter unreadable (${ackSlot.reason})`}`);
+  }
 
   revalidatePath("/settings");
   return { ok: true };

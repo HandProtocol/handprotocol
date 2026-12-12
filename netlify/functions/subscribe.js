@@ -7,7 +7,7 @@
 //   RESEND_API_KEY      — Resend API key with audience write access
 //   RESEND_AUDIENCE_ID  — UUID of the audience to add contacts to
 
-const { sendEmail } = require('./_email.js');
+const { sendEmail, maskEmails } = require('./_email.js');
 const { take, hashKey } = require('./_ratelimit.js');
 
 // Per-IP signups per 10 minutes. Fails open if the counter is unreachable.
@@ -111,7 +111,7 @@ exports.handler = async (event) => {
     const data = await res.json().catch(() => ({}));
 
     if (res.ok) {
-      console.log('Subscribed contact', { email, audience, id: data.id });
+      console.log('Subscribed contact', { email: maskEmails(email), audience, id: data.id });
       await sendEmail({
         to: process.env.EMAIL_TO_OPS || 'hand@handprotocol.org',
         replyTo: email,
@@ -136,7 +136,7 @@ exports.handler = async (event) => {
       return json(200, { status: 'already_subscribed' });
     }
 
-    console.error('Resend error', { status: res.status, data });
+    console.error('Resend error', { status: res.status, data: maskEmails(data) });
     return json(502, { error: 'Subscribe service rejected the request.' });
   } catch (err) {
     console.error('Subscribe fetch failed', err);
