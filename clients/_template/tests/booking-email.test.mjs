@@ -169,9 +169,11 @@ test('EMAIL_REPLY_TO: customer mail replies to the owner inbox; the owner notice
     assert.equal(calls[0].reply_to, 'shop@handprotocol.org');
     await sendBookingEmail('owner_new', { booking: B, links: { confirm: 'c', decline: 'd', open: 'o' } });
     assert.equal(calls[1].reply_to, 'Ana@Example.com');
+    // A bad EMAIL_REPLY_TO is ignored; the owner's notice list is the fallback,
+    // so the customer's reply still reaches the owner and not the shared sender.
     process.env.EMAIL_REPLY_TO = 'Shop <shop@handprotocol.org>';
     await sendBookingEmail('received', { booking: B, manageUrl: 'https://s/m' });
-    assert.equal('reply_to' in calls[2], false);
+    assert.equal(calls[2].reply_to, 'owner@handprotocol.org');
   } finally {
     globalThis.fetch = realFetch;
     delete process.env.RESEND_API_KEY; delete process.env.EMAIL_FROM; delete process.env.EMAIL_REPLY_TO;

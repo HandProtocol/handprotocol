@@ -3,10 +3,14 @@
 //
 // Env: RESEND_API_KEY, EMAIL_FROM (verified sender, e.g. "Studio <hello@…>"),
 // EMAIL_REPLY_TO (optional: where a customer's reply lands, e.g. the
-// owner's inbox when EMAIL_FROM is a no-reply address on the site's domain)
+// owner's inbox when EMAIL_FROM is a no-reply address on the site's domain),
+// EMAIL_DAILY_CAP (optional: most mails this site sends in a rolling 24 h,
+// sign-in links not counted; default 30, see "Daily cap" below).
 
-import { config, siteName } from './config.mjs';
+import { BOOKING, config, siteEnv, siteName } from './config.mjs';
+import { dbConfigured, sb } from './db.mjs';
 import { escapeHtml } from './html.mjs';
+import { CONTENT_KEY } from '../../../site/schema.mjs';
 
 export function emailConfigured() {
   return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
@@ -15,9 +19,113 @@ export function emailConfigured() {
 // The default Reply-To: EMAIL_REPLY_TO when it holds one plain address.
 // A payload's own reply_to wins (the owner's notice replies to the customer).
 const PLAIN_EMAIL_RE = /^[^\s@<>",]+@[^\s@<>",]+\.[A-Za-z]{2,24}$/;
+const plainEmail = (v) => {
+  const s = String(v == null ? '' : v).trim().toLowerCase();
+  return s.length <= 254 && PLAIN_EMAIL_RE.test(s) && !/@example\.(com|org|net)$/.test(s) ? s : '';
+};
+// For logs: "ana@example.com" → "a***@example.com". Addresses never land
+// in function logs whole.
+export function maskEmails(text) {
+  return String(text == null ? '' : text).replace(/([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g, '$1***@$2');
+}
 export function defaultReplyTo() {
   const v = String(process.env.EMAIL_REPLY_TO || '').trim();
   return PLAIN_EMAIL_RE.test(v) ? v : '';
+}
+
+// --- Reply-To for mail to a visitor or customer -------------------------------
+//
+// Every site sends from one shared sender (HAND's address under the site's
+// name), so a customer who presses Reply must reach the OWNER, not HAND.
+// First usable address wins:
+//   1. EMAIL_REPLY_TO (env, set by hand per site)
+//   2. config.email.replyTo (site.config.mjs)
+//   3. the published contact email (content doc: contact.email, the address
+//      the owner already shows on the site)
+//   4. the owner's notice list (<PREFIX>_BOOKING_NOTIFY → _FORM_NOTIFY →
+//      booking.notify → _OWNER_EMAILS)
+// '' when none is set: the mail goes without a Reply-To, as before.
+const CONTACT_TTL_MS = 5 * 60 * 1000;
+let contactCache = { at: 0, email: '' };
+async function publishedContactEmail() {
+  if (!dbConfigured()) return '';
+  if (Date.now() - contactCache.at < CONTACT_TTL_MS) return contactCache.email;
+  let email = '';
+  try {
+    const rows = await sb(`/{content}?key=eq.${CONTENT_KEY}&select=value`);
+    const doc = rows && rows[0] && rows[0].value;
+    email = plainEmail(doc && doc.contact && doc.contact.email);
+  } catch (err) {
+    console.warn('[email] contact email unreadable, Reply-To falls back:', err && err.message ? err.message.slice(0, 120) : err);
+  }
+  contactCache = { at: Date.now(), email };
+  return email;
+}
+export function _resetReplyToCache() { contactCache = { at: 0, email: '' }; }
+
+function noticeListFirst() {
+  const sources = [siteEnv('BOOKING_NOTIFY'), siteEnv('FORM_NOTIFY'), (BOOKING && BOOKING.notify) || [], siteEnv('OWNER_EMAILS')];
+  for (const src of sources) {
+    const list = Array.isArray(src) ? src : String(src || '').split(',');
+    for (const v of list) { const e = plainEmail(v); if (e) return e; }
+  }
+  return '';
+}
+
+export async function ownerReplyTo() {
+  return plainEmail(process.env.EMAIL_REPLY_TO)
+    || plainEmail(config.email && config.email.replyTo)
+    || (await publishedContactEmail())
+    || noticeListFirst();
+}
+
+// --- Daily cap ------------------------------------------------------------------
+//
+// Client sites share HAND's Resend account (and its daily quota) with HAND's
+// own sign-in mail, so a flood on one site's public form must not eat it.
+// Counted in command.rate_hits through command.rate_take (migration 057,
+// already applied in the shared project), bucket 'site-mail', key = slug.
+//   kind 'signin'   sign-in links: never counted, never blocked (auth.mjs
+//                   already limits links per editor per hour).
+//   kind 'owner'    notices to the owner: counted; held back once the cap is
+//                   reached; sent anyway when the counter cannot be read
+//                   (they only reach the owner's own inbox).
+//   kind 'customer' mail to a typed-in address (confirmations, booking mail):
+//                   counted; held back at the cap AND when the counter cannot
+//                   be read (fails closed).
+// With no database configured at all (local dev, tests) there is no counter
+// and nothing is held back; every live site has one.
+const DEFAULT_DAILY_CAP = 30;
+const DAY_SECONDS = 24 * 60 * 60;
+export function dailyCap() {
+  const n = Number.parseInt(process.env.EMAIL_DAILY_CAP || '', 10);
+  return Number.isFinite(n) && n >= 0 ? n : DEFAULT_DAILY_CAP;
+}
+
+// { ok:true } to send, or { ok:false, reason } to hold back. Never throws.
+export async function takeMailBudget(kind = 'customer') {
+  if (kind === 'signin' || !dbConfigured()) return { ok: true };
+  let allowed;
+  try {
+    const r = await sb('/rpc/rate_take', {
+      method: 'POST',
+      body: { p_bucket: 'site-mail', p_key: config.slug, p_window_seconds: DAY_SECONDS, p_limit: dailyCap() },
+    });
+    allowed = r === true;
+  } catch (err) {
+    const msg = err && err.message ? err.message.slice(0, 160) : String(err);
+    if (kind === 'owner') {
+      console.warn(`[email] daily counter unreadable, owner notice sent anyway: ${msg}`);
+      return { ok: true };
+    }
+    console.warn(`[email] daily counter unreadable, ${kind} mail held back: ${msg}`);
+    return { ok: false, reason: 'email-budget-unknown' };
+  }
+  if (!allowed) {
+    console.warn(`[email] daily cap ${dailyCap()} reached, ${kind} mail held back`);
+    return { ok: false, reason: 'email-daily-cap' };
+  }
+  return { ok: true };
 }
 
 // One Resend call. Never throws: { ok, id } or { ok:false, reason }.
@@ -27,8 +135,16 @@ export function oneLine(value, max = 200) {
 }
 
 // payload: { to: [], subject, html, text, reply_to?, attachments?: [{ filename, content (base64) }] }
-export async function sendEmail(payload) {
+// opts.kind: 'signin' | 'owner' | 'customer' (default: the strictest).
+export async function sendEmail(payload, { kind = 'customer' } = {}) {
   if (!emailConfigured()) return { ok: false, reason: 'email-unconfigured' };
+  const budget = await takeMailBudget(kind);
+  if (!budget.ok) return budget;
+  return deliver(payload);
+}
+
+// The Resend call itself, no budget. Never throws.
+async function deliver(payload) {
   const replyTo = defaultReplyTo();
   try {
     const res = await fetch('https://api.resend.com/emails', {
@@ -38,7 +154,7 @@ export async function sendEmail(payload) {
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
-      console.warn(`[email] resend ${res.status}: ${body.slice(0, 200)}`);
+      console.warn(`[email] resend ${res.status}: ${maskEmails(body.slice(0, 200))}`);
       return { ok: false, reason: `email-${res.status}` };
     }
     const data = await res.json().catch(() => ({}));
@@ -56,12 +172,16 @@ const retryable = (reason) => reason === 'email-network' || reason === 'email-42
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // sendEmail with two retries and growing waits. Never throws:
-// { ok, id?, reason?, tries }. `sleep` is for tests.
-export async function sendEmailWithRetry(payload, { delays = RETRY_DELAYS_MS, sleep = wait } = {}) {
+// { ok, id?, reason?, tries }. `sleep` is for tests. One budget hit per mail,
+// not per try.
+export async function sendEmailWithRetry(payload, { delays = RETRY_DELAYS_MS, sleep = wait, kind = 'customer' } = {}) {
+  if (!emailConfigured()) return { ok: false, reason: 'email-unconfigured', tries: 0 };
+  const budget = await takeMailBudget(kind);
+  if (!budget.ok) return { ...budget, tries: 0 };
   let r = { ok: false, reason: 'email-unsent' };
   for (let i = 0; i <= delays.length; i++) {
     if (i) await sleep(delays[i - 1]);
-    r = await sendEmail(payload);
+    r = await deliver(payload);
     if (r.ok || !retryable(r.reason)) return { ...r, tries: i + 1 };
   }
   return { ...r, tries: delays.length + 1 };
@@ -106,5 +226,5 @@ export async function sendLoginEmail({ to, link, siteName: nameOverride, hasPass
   const name = nameOverride || siteName();
   const subject = `Your ${name} sign-in link`;
   const text = `Sign in to edit ${name}:\n\n${link}\n\nThis link works once and expires in 20 minutes. If you didn't request it, ignore this email.`;
-  return sendEmail({ to: Array.isArray(to) ? to : [to], subject, html: loginEmailHtml({ link, name, hasPassword }), text });
+  return sendEmail({ to: Array.isArray(to) ? to : [to], subject, html: loginEmailHtml({ link, name, hasPassword }), text }, { kind: 'signin' });
 }
