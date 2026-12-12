@@ -39,23 +39,23 @@ function normSearch(s: string): string {
 }
 
 const WEBSITE_LABEL: Record<WebsiteStatus, string> = {
-  none: "NO SITE",
-  poor: "POOR SITE",
-  ok: "HAS SITE",
+  none: "No site",
+  poor: "Poor site",
+  ok: "Has site",
 };
 
 const GROUP_LABEL: Record<BizGroupBy, string> = {
-  status: "STATUS",
-  campaign: "CAMPAIGN",
-  city: "CITY",
-  category: "CATEGORY",
+  status: "Status",
+  campaign: "Campaign",
+  city: "City",
+  category: "Category",
 };
 
 const MISSING = "Not set";
 
 function chipBase(active: boolean) {
   return cn(
-    "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors",
+    "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors",
     active
       ? "border-[rgba(217,119,6,0.5)] bg-[rgba(217,119,6,0.12)] text-[var(--amber-soft)]"
       : "border-[rgba(245,239,225,0.12)] text-[var(--ink-dim)] hover:text-[var(--ink)] hover:border-[rgba(217,119,6,0.35)]",
@@ -171,7 +171,7 @@ export function BizBoard({
 
           {/* Group by */}
           <div className="flex items-center gap-2">
-            <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
+            <span className="text-xs text-[var(--ink-dim)]">
               Group
             </span>
             <div className="flex items-center rounded-md border border-[rgba(245,239,225,0.12)] overflow-hidden">
@@ -182,7 +182,7 @@ export function BizBoard({
                   onClick={() => setGroupBy(g)}
                   aria-pressed={groupBy === g}
                   className={cn(
-                    "px-2.5 py-1.5 font-mono text-xs uppercase tracking-[0.08em] transition-colors",
+                    "px-2.5 py-1.5 text-xs transition-colors",
                     groupBy === g
                       ? "bg-[rgba(217,119,6,0.18)] text-[var(--amber-soft)]"
                       : "text-[var(--ink-dim)] hover:text-[var(--ink)]",
@@ -227,7 +227,7 @@ export function BizBoard({
             onClick={() => setLiveOnly((v) => !v)}
             aria-pressed={liveOnly}
             className={cn(
-              "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] transition-colors",
+              "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors",
               liveOnly
                 ? "border-[color-mix(in_oklab,var(--status-won)_45%,transparent)] bg-[color-mix(in_oklab,var(--status-won)_12%,transparent)] text-[var(--status-won-ink)]"
                 : "border-[rgba(245,239,225,0.12)] text-[var(--ink-dim)] hover:text-[var(--ink)] hover:border-[color-mix(in_oklab,var(--status-won)_40%,transparent)]",
@@ -244,7 +244,7 @@ export function BizBoard({
                 value={campaignSlug ?? ""}
                 onChange={(e) => setCampaignSlug(e.target.value || null)}
                 aria-label="Filter by campaign"
-                className="rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-2.5 py-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none"
+                className="rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-2.5 py-1 text-xs text-[var(--ink-dim)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none"
               >
                 <option value="">All campaigns</option>
                 {campaigns.map((c) => (
@@ -259,7 +259,7 @@ export function BizBoard({
             <button
               type="button"
               onClick={clearFilters}
-              className="inline-flex items-center gap-1 rounded-full border border-transparent px-2 py-1 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)] hover:text-[var(--ink)]"
+              className="inline-flex items-center gap-1 rounded-full border border-transparent px-2 py-1 text-xs text-[var(--ink-dim)] hover:text-[var(--ink)]"
             >
               <X className="h-3 w-3" aria-hidden />
               Clear
@@ -267,9 +267,9 @@ export function BizBoard({
           )}
         </div>
 
-        <p className="display-eyebrow">
-          <span className="amber">{filtered.length}</span> OF {leads.length}{" "}
-          LEADS
+        <p className="text-xs text-[var(--ink-dim)]">
+          <b className="font-medium tabular-nums text-[var(--ink)]">{filtered.length}</b> of{" "}
+          <span className="tabular-nums">{leads.length}</span> leads
         </p>
       </div>
 
@@ -277,7 +277,7 @@ export function BizBoard({
       {groupBy === "status" ? (
         <BizKanban leads={filtered} visitCounts={visitCounts} />
       ) : filtered.length === 0 ? (
-        <p className="panel px-3 py-10 text-center font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
+        <p className="panel px-3 py-10 text-center text-xs text-[var(--ink-dim)]">
           No leads match
         </p>
       ) : (

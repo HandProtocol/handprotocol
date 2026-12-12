@@ -85,21 +85,24 @@ export function BizKanban({
 
   return (
     <div className="space-y-4" ref={boardRef}>
-      <div className="flex items-center gap-3 display-eyebrow flex-wrap">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--ink-dim)]">
         <span>
-          PIPELINE · <span className="amber">{leads.length}</span> LEADS
+          <b className="font-medium tabular-nums text-[var(--ink)]">{leads.length}</b> leads
         </span>
-        <span aria-hidden className="text-[var(--ink-dim)]">·</span>
-        <span>DRAG · TO · TRANSITION</span>
+        <span aria-hidden>·</span>
+        <span className="italic">Drag a card to move it</span>
         {pending && (
-          <>
-            <span aria-hidden className="text-[var(--ink-dim)]">·</span>
-            <span className="amber">SYNCING</span>
-          </>
+          <span
+            data-tone="live"
+            className="status-chip inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] uppercase tracking-[0.08em]"
+          >
+            <span className="status-dot live-dot" aria-hidden />
+            Syncing
+          </span>
         )}
       </div>
 
-      <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-3 md:grid-flow-col md:grid-cols-none md:auto-cols-[minmax(15rem,1fr)] md:overflow-x-auto md:snap-x md:snap-mandatory md:pb-2">
         {columns.map((col) => {
           const isOver = overColumn === col.status;
           return (
@@ -121,7 +124,7 @@ export function BizKanban({
                 handleDrop(col.status, e.currentTarget as HTMLElement);
               }}
               className={cn(
-                "kanban-column panel flex flex-col min-h-[24rem] relative",
+                "kanban-column panel relative flex min-h-[24rem] snap-start flex-col",
                 isOver &&
                   "border-[rgba(217,119,6,0.45)] shadow-[0_0_24px_rgba(217,119,6,0.15)]",
               )}
@@ -129,7 +132,7 @@ export function BizKanban({
             >
               <header className="flex items-start justify-between border-b border-[rgba(245,239,225,0.06)] px-3 py-2.5 gap-2">
                 <div className="flex flex-col gap-1 min-w-0">
-                  <span className="display-eyebrow truncate">{col.eyebrow}</span>
+                  <span className="truncate text-xs italic text-[var(--ink-dim)]">{col.eyebrow.charAt(0) + col.eyebrow.slice(1).toLowerCase()}</span>
                   <div className="flex items-center gap-2">
                     <BizStatusChip status={col.status} />
                     <span className="display-stat text-base leading-none">
@@ -141,8 +144,15 @@ export function BizKanban({
 
               <div className="flex-1 space-y-2 overflow-y-auto p-2">
                 {col.leads.length === 0 && (
-                  <p className="px-3 py-8 text-center text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
-                    {isOver ? "DROP HERE" : "EMPTY"}
+                  <p
+                    className={cn(
+                      "rounded-md border border-dashed px-3 py-8 text-center text-xs transition-colors",
+                      isOver
+                        ? "border-[var(--amber-line)] text-[var(--amber-soft)]"
+                        : "border-[var(--hairline-strong)] text-[var(--ink-dim)]",
+                    )}
+                  >
+                    {isOver ? "Drop to move it here" : `Nothing in ${col.label}.`}
                   </p>
                 )}
                 {col.leads.map((l) => (

@@ -7,7 +7,7 @@ import { parseISO, isPast, isToday, differenceInDays } from "date-fns";
   - today:      amber-soft
   - <=14 days:  amber
   - else:       ink-dim
-  - none:       "ROLLING" in mono, no color
+  - none:       "Rolling" in mono, no color
 */
 
 export function DeadlineChip({
@@ -21,11 +21,11 @@ export function DeadlineChip({
     return (
       <span
         className={cn(
-          "inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)] border border-[rgba(245,239,225,0.1)]",
+          "inline-flex items-center rounded px-1.5 py-0.5 text-xs text-[var(--ink-dim)] border border-[rgba(245,239,225,0.1)]",
           className,
         )}
       >
-        ROLLING
+        Rolling
       </span>
     );
   }
@@ -54,7 +54,7 @@ export function DeadlineChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] border",
+        "inline-flex items-center rounded px-1.5 py-0.5 text-xs border",
         tone,
         className,
       )}

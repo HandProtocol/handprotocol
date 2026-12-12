@@ -18,12 +18,12 @@ export function FitScoreChip({
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 rounded border border-[rgba(245,239,225,0.12)] bg-transparent px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)]",
+          "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border border-[var(--hairline-strong)] bg-transparent px-1.5 py-0.5 text-xs text-[var(--ink-dim)]",
           className,
         )}
         title="No fit score yet"
       >
-        FIT · ·
+        Fit ?
       </span>
     );
   }
@@ -38,13 +38,13 @@ export function FitScoreChip({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em]",
+        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded border px-1.5 py-0.5 text-xs tabular-nums",
         tone,
         className,
       )}
       title={`Fit score: ${score} of 5`}
     >
-      FIT · {score}
+      Fit {score}
     </span>
   );
 }

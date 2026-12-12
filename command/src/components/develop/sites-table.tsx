@@ -23,7 +23,7 @@ function SslChip({ state }: { state: string | null }) {
   return (
     <span
       data-tone={SSL_TONE[key]}
-      className="status-chip inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em]"
+      className="status-chip inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] uppercase tracking-[0.08em]"
       title={`SSL ${key}`}
     >
       <ShieldCheck className="h-3 w-3" aria-hidden />
@@ -73,7 +73,7 @@ function DomainLink({ lead }: { lead: BizLead }) {
 
 function SecondaryLinks({ lead }: { lead: BizLead }) {
   return (
-    <span className="inline-flex items-center gap-3 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
+    <span className="inline-flex items-center gap-3 text-xs text-[var(--ink-dim)]">
       {lead.demo_url && (
         <a
           href={lead.demo_url}
@@ -105,39 +105,36 @@ export function SitesTable({
     <>
       {/* Wide screens: scannable table. */}
       <div className="panel hidden overflow-x-auto p-0 lg:block">
-        <table className="w-full border-collapse text-sm">
+        <table className="data-table">
           <thead>
-            <tr className="border-b border-[rgba(245,239,225,0.07)] text-left">
-              <th className="px-4 py-3 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
+            <tr>
+              <th>
                 Business
               </th>
-              <th className="px-4 py-3 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
+              <th>
                 Live domain
               </th>
-              <th className="px-4 py-3 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
+              <th>
                 SSL
               </th>
-              <th className="px-4 py-3 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
+              <th>
                 Went live
               </th>
-              <th className="px-4 py-3 text-right font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
+              <th className="num">
                 Visits
               </th>
-              <th className="px-4 py-3 text-right font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
+              <th className="num">
                 Links
               </th>
             </tr>
           </thead>
           <tbody>
             {sites.map((lead) => (
-              <tr
-                key={lead.slug}
-                className="border-b border-[rgba(245,239,225,0.05)] last:border-0 transition-colors hover:bg-[rgba(217,119,6,0.04)]"
-              >
-                <td className="px-4 py-3 align-top">
+              <tr key={lead.slug}>
+                <td>
                   <Link
                     href={`/projects/${lead.slug}`}
-                    className="font-medium text-[var(--ink)] hover:text-[var(--amber-soft)]"
+                    className="text-sm font-medium text-[var(--ink)] hover:text-[var(--amber-soft)]"
                   >
                     {lead.name}
                   </Link>
@@ -149,7 +146,7 @@ export function SitesTable({
                     </span>
                     {lead.campaign && (
                       <span
-                        className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]"
+                        className="text-xs text-[var(--ink-dim)]"
                         style={
                           lead.campaign.color
                             ? { color: lead.campaign.color }
@@ -161,19 +158,19 @@ export function SitesTable({
                     )}
                   </div>
                 </td>
-                <td className="px-4 py-3 align-top">
+                <td>
                   <DomainLink lead={lead} />
                 </td>
-                <td className="px-4 py-3 align-top">
+                <td>
                   <SslChip state={lead.ssl_state} />
                 </td>
-                <td className="px-4 py-3 align-top text-[var(--ink-dim)]">
+                <td className="text-[var(--ink-2)]">
                   {wentLive(lead.live_at)}
                 </td>
-                <td className="px-4 py-3 align-top text-right">
+                <td className="num">
                   <VisitCount count={visitCounts[lead.slug] ?? 0} />
                 </td>
-                <td className="px-4 py-3 align-top text-right">
+                <td className="num">
                   <SecondaryLinks lead={lead} />
                 </td>
               </tr>
@@ -190,7 +187,7 @@ export function SitesTable({
               <div className="min-w-0 space-y-0.5">
                 <Link
                   href={`/projects/${lead.slug}`}
-                  className="font-medium text-[var(--ink)] hover:text-[var(--amber-soft)]"
+                  className="text-sm font-medium text-[var(--ink)] hover:text-[var(--amber-soft)]"
                 >
                   {lead.name}
                 </Link>
@@ -216,7 +213,7 @@ export function SitesTable({
             <div className="flex flex-wrap items-center justify-between gap-3">
               {lead.campaign ? (
                 <span
-                  className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]"
+                  className="text-xs text-[var(--ink-dim)]"
                   style={
                     lead.campaign.color
                       ? { color: lead.campaign.color }
