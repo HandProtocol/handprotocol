@@ -126,17 +126,21 @@ export async function createPin(input: CreatePinInput): Promise<FeedbackPin> {
   return pin;
 }
 
+// The author may move their own pin (RLS feedback_pins_contributor_update_own
+// allows it); feedback.triage moves any pin.
 export async function updatePinStatus(id: string, status: PinStatus) {
-  const proof = await requireCapability("feedback.triage");
+  const proof = await requireCapability("comment");
   if (!(PIN_STATUSES as readonly string[]).includes(status)) {
     throw new Error(`Invalid status: ${status}`);
   }
   const client = await writeClient(proof);
-  const { error } = await client
-    .from("feedback_pins")
-    .update({ status })
-    .eq("id", id);
+  let query = client.from("feedback_pins").update({ status }).eq("id", id);
+  if (!mayEditAny(proof)) query = query.eq("author_id", proof.id);
+  const { data, error } = await query.select("id");
   if (error) throw new Error(`Could not update status: ${error.message}`);
+  if (!data || data.length === 0) {
+    throw new Error("You can only move your own pins.");
+  }
   revalidatePath("/pins");
   revalidatePath("/inspector");
 }
@@ -160,28 +164,34 @@ export async function updatePinComment(id: string, comment: string) {
 }
 
 export async function updatePinPriority(id: string, priority: PinPriority) {
-  const proof = await requireCapability("feedback.triage");
+  const proof = await requireCapability("comment");
   if (!(PIN_PRIORITIES as readonly string[]).includes(priority)) {
     throw new Error(`Invalid priority: ${priority}`);
   }
   const client = await writeClient(proof);
-  const { error } = await client
-    .from("feedback_pins")
-    .update({ priority })
-    .eq("id", id);
+  let query = client.from("feedback_pins").update({ priority }).eq("id", id);
+  if (!mayEditAny(proof)) query = query.eq("author_id", proof.id);
+  const { data, error } = await query.select("id");
   if (error) throw new Error(`Could not update priority: ${error.message}`);
+  if (!data || data.length === 0) {
+    throw new Error("You can only change your own pins.");
+  }
   revalidatePath("/pins");
 }
 
+// Triage only: RLS has no delete policy for contributors (migrations 015,
+// 022), so an author's own delete could never succeed through the session client.
 export async function deletePin(id: string) {
-  const proof = await requireCapability("comment");
+  const proof = await requireCapability("feedback.triage");
   const client = await writeClient(proof);
-  let query = client.from("feedback_pins").delete().eq("id", id);
-  if (!mayEditAny(proof)) query = query.eq("author_id", proof.id);
-  const { data, error } = await query.select("id");
+  const { data, error } = await client
+    .from("feedback_pins")
+    .delete()
+    .eq("id", id)
+    .select("id");
   if (error) throw new Error(`Could not delete pin: ${error.message}`);
   if (!data || data.length === 0) {
-    throw new Error("You can only delete your own pins.");
+    throw new Error("That pin is already gone.");
   }
   revalidatePath("/pins");
   revalidatePath("/inspector");

@@ -73,7 +73,8 @@ type-check. Tests: `src/lib/supabase/proof.test.ts`.
 | `boilerplate/actions.ts` | create, update, deactivate, reactivate | `boilerplate.manage` |
 | `develop/actions.ts` | all six (lead, status, touchpoint, campaign, assign, production) | `develop.manage` |
 | `inspector/actions.ts` | create pin, reply | `comment` |
-| `inspector/actions.ts` | edit or delete a pin | `comment`, own pin only; `feedback.triage` for any pin |
+| `inspector/actions.ts` | edit, move or reprioritize a pin | `comment`, own pin only; `feedback.triage` for any pin |
+| `inspector/actions.ts` | delete a pin | `feedback.triage` (RLS has no contributor delete policy) |
 | `inspector/actions.ts` | status, priority | `feedback.triage` |
 | `invites/actions.ts` | create, revoke | `users.manage` |
 | `applications/actions.ts` | approve, reject | `users.manage` |
@@ -157,7 +158,8 @@ and apply acks. Env: `RESEND_API_KEY`, `EMAIL_FROM` (`team@handprotocol.org`),
   `requireCapability()`; see "Which action needs what". Still open: the
   middleware lets any signed-in user (even `pending`) load pages; reads rely on
   RLS through the session client. `assistant/log.ts` keeps its own
-  service-role client (it is called from guarded API routes, not from forms).
+  service-role client with no gate of its own. Its callers are guarded: the AI
+  API routes, and the server action `setAssistantRunAccepted` (`grants.manage`).
 - **`inbox_items`** RLS needs a `funding_lead` policy (deferred from 019).
 - **First admin** is promoted manually in SQL (`update command.profiles set
   role='admin', status='active' where email='cshearer210@gmail.com'`).
