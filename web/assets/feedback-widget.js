@@ -207,7 +207,7 @@
       '</div>' +
       '<div id="hand-fb-done" hidden>' +
         '<div class="fb-check" aria-hidden="true">🙏</div>' +
-        '<p>Thank you — your note is in.</p>' +
+        '<p>Thank you. Your note is in.</p>' +
         '<p class="fb-sub2">The team sees it in the Command Center.</p>' +
       '</div>' +
     '</div>';
@@ -406,7 +406,7 @@
         scheduleFlush(LIMITED_RETRY_MS);
       } else {
         enqueue(payload);
-        setStatus('Saved offline — will send when you’re back online.', 'warn');
+        setStatus('Saved offline. It will send when you’re back online.', 'warn');
         sendEl.disabled = false;
         sendEl.textContent = 'Retry';
         scheduleFlush(3000);
