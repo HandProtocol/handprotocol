@@ -23,7 +23,7 @@ export function TopBarLocation() {
           <span aria-hidden className="text-[var(--ink-faint)]">
             /
           </span>
-          <span className="truncate text-[var(--ink)]" aria-current="page">
+          <span className="truncate text-[var(--ink)]">
             {item.label}
           </span>
         </>

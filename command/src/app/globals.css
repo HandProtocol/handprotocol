@@ -154,7 +154,6 @@
 
 html {
   color-scheme: dark;
-  scrollbar-color: var(--scroll-thumb) transparent;
 }
 
 html,
@@ -601,15 +600,17 @@ body {
    data table, skeleton, nav groups. Tokens only; see DESIGN.md.
    ============================================================ */
 
-/* Themed scrollbars. Firefox and Chromium 121+ read scrollbar-color;
-   Safari and older Chromium read the ::-webkit rules. Thin, no track,
-   a cream thumb that warms to amber while dragged. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scroll-thumb) transparent;
-}
-*:hover {
-  scrollbar-color: var(--scroll-thumb-hover) transparent;
+/* Themed scrollbars. Thin, no track, a cream thumb that brightens on
+   hover and warms to amber while dragged.
+   Chromium and Safari read the ::-webkit rules. Chromium 121+ ignores
+   those as soon as scrollbar-width/scrollbar-color is set on an element,
+   so the standard properties go only to browsers without ::-webkit-scrollbar
+   (Firefox), which has no hover or drag state to style. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
 }
 ::-webkit-scrollbar {
   width: 10px;
@@ -643,6 +644,9 @@ body {
   outline: 2px solid var(--amber-soft);
   outline-offset: 2px;
   border-radius: 6px;
+  /* transition-colors (Tailwind v4) also animates outline-color, which
+     would fade the ring in from grey. */
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, box-shadow, opacity, transform;
 }
 
 /* Page arrival: a 4px rise and fade on every dashboard navigation
@@ -654,7 +658,10 @@ body {
   }
 }
 .page-enter {
-  animation: page-in var(--dur-slow) var(--ease-out) both;
+  /* backwards, never both: a transform left on this wrapper after the
+     animation would become the containing block for every position:fixed
+     child (grant Assist drawer, RFP modal) and pin them to the page box. */
+  animation: page-in var(--dur-slow) var(--ease-out) backwards;
 }
 
 /* Staggered arrival for the dashboard modules, set --i on each. */
@@ -665,7 +672,7 @@ body {
   }
 }
 .rise-in {
-  animation: rise-in 420ms var(--ease-expo) both;
+  animation: rise-in 420ms var(--ease-expo) backwards;
   animation-delay: calc(var(--i, 0) * 45ms);
 }
 
@@ -695,6 +702,14 @@ body {
 }
 .fade-in {
   animation: fade-in var(--dur-base) var(--ease-out) both;
+}
+
+/* Kanban between md and xl scrolls sideways: fade the right edge as the
+   cue that more columns exist, until scrolled to the end. */
+@media (min-width: 48rem) and (max-width: 79.98rem) {
+  .kanban-scroll:not([data-end="true"]) {
+    mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+  }
 }
 
 /* Bar meters grow from the left once (scaleX, never width). */

@@ -15,6 +15,7 @@ import { pulse, burst } from "@/lib/motion/anime";
 import { GrantCard } from "./grant-card";
 import { StatusChip } from "./status-chip";
 import { buttonVariants } from "@/components/ui/button";
+import { money } from "@/lib/dashboard/summary";
 
 /*
   Pipeline kanban. Phase 1 feature H1 plus the polish pass.
@@ -35,14 +36,13 @@ import { buttonVariants } from "@/components/ui/button";
 
 type SortMode = "deadline" | "fit";
 
+/* Commas, no rounding (DESIGN.md); a dot for an empty column. */
 function formatTotalValue(amount: number): string {
-  if (amount === 0) return "·";
-  if (amount >= 1_000_000)
-    return `$${(amount / 1_000_000).toFixed(amount >= 10_000_000 ? 0 : 1)}M`;
-  if (amount >= 10_000)
-    return `$${Math.round(amount / 1_000).toLocaleString()}K`;
-  return `$${amount.toLocaleString()}`;
+  return amount === 0 ? "·" : money(amount);
 }
+
+/* Same set the home page's "Expected" uses (lib/dashboard/summary.ts). */
+const OPEN_STATUSES: GrantStatus[] = ["discovery", "drafting", "submitted"];
 
 function expectedValue(g: GrantRecord): number {
   const ask = g.amount_requested ?? 0;
@@ -87,8 +87,12 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
     });
   }, [grants, sorter]);
 
+  // Open grants only, weighted by fit, so it matches the home page.
   const totalPipelineValue = useMemo(
-    () => grants.reduce((sum, g) => sum + expectedValue(g), 0),
+    () =>
+      grants
+        .filter((g) => OPEN_STATUSES.includes(g.status))
+        .reduce((sum, g) => sum + expectedValue(g), 0),
     [grants],
   );
 
@@ -142,7 +146,7 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
           </span>
           <span aria-hidden>·</span>
           <span>
-            <b className="font-medium tabular-nums text-[var(--ink)]">{formatTotalValue(totalPipelineValue)}</b> expected
+            <b className="font-medium tabular-nums text-[var(--ink)]">{formatTotalValue(totalPipelineValue)}</b> expected from open grants
           </span>
           <span aria-hidden>·</span>
           <span className="italic">Drag a card to move it</span>
@@ -177,7 +181,15 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
       </div>
 
       {/* Columns */}
-      <div className="grid grid-cols-1 gap-3 md:grid-flow-col md:grid-cols-none md:auto-cols-[minmax(15rem,1fr)] md:overflow-x-auto md:snap-x md:snap-mandatory md:pb-2">
+      {/* Phone: one column. md to xl: sideways scroll with a right-edge fade
+          until the end. xl+: all six fit, Declined and Withdrawn narrower. */}
+      <div
+        className="kanban-scroll grid grid-cols-1 gap-3 md:grid-flow-col md:grid-cols-none md:auto-cols-[minmax(15rem,1fr)] md:overflow-x-auto md:snap-x md:snap-mandatory md:pb-2 xl:grid-flow-row xl:auto-cols-auto xl:grid-cols-[repeat(4,minmax(9rem,1fr))_repeat(2,minmax(9rem,0.7fr))] xl:snap-none"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          el.dataset.end = String(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
+        }}
+      >
         {columns.map((col) => {
           const isOver = overColumn === col.status;
           return (
@@ -205,21 +217,25 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
               )}
               data-status={col.status}
             >
+              {/* Money sits on the eyebrow line so the chip row never
+                  overflows the narrow Declined and Withdrawn columns. */}
               <header className="space-y-1.5 border-b border-[rgba(245,239,225,0.06)] px-3 py-2.5">
-                <span className="block truncate text-xs italic text-[var(--ink-dim)]">
-                  {col.eyebrow.charAt(0) + col.eyebrow.slice(1).toLowerCase()}
-                </span>
-                <div className="flex items-center gap-2">
-                  <StatusChip status={col.status} />
-                  <span className="display-stat text-base leading-none">
-                    {col.grants.length}
+                <div className="flex items-baseline gap-2">
+                  <span className="min-w-0 truncate pr-0.5 text-xs italic text-[var(--ink-dim)]">
+                    {col.eyebrow.charAt(0) + col.eyebrow.slice(1).toLowerCase()}
                   </span>
                   <span
-                    className="ml-auto shrink-0 display-stat text-xs text-[var(--ink-dim)]"
+                    className="relative ml-auto shrink-0 display-stat text-xs text-[var(--ink-dim)]"
                     title="Expected value of this column"
                   >
                     <span className="sr-only">Expected </span>
                     {formatTotalValue(col.totalValue)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <StatusChip status={col.status} />
+                  <span className="display-stat text-base leading-none">
+                    {col.grants.length}
                   </span>
                 </div>
               </header>

@@ -63,7 +63,7 @@ function DomainLink({ lead }: { lead: BizLead }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 font-mono text-sm text-[var(--amber-soft)] hover:text-[var(--amber)] hover:underline decoration-[var(--amber-soft)] underline-offset-2"
+      className="inline-flex items-center gap-1.5 font-mono text-sm text-[var(--amber-soft)] hover:text-[var(--amber)] hover:underline decoration-[var(--amber-soft)] underline-offset-2 max-lg:min-h-11"
     >
       {lead.live_domain}
       <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
@@ -79,14 +79,14 @@ function SecondaryLinks({ lead }: { lead: BizLead }) {
           href={lead.demo_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="hover:text-[var(--ink-dim)]"
+          className="hover:text-[var(--ink)] max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center max-lg:justify-center"
         >
           demo
         </a>
       )}
       <Link
         href={`/projects/${lead.slug}`}
-        className="hover:text-[var(--ink-dim)]"
+        className="hover:text-[var(--ink)] max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center max-lg:justify-center"
       >
         lead
       </Link>

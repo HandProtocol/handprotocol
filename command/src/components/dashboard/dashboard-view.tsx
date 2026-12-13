@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { format, formatDistanceToNow } from "date-fns";
 import {
+  ArrowRight,
   ArrowUpRight,
   CalendarClock,
   CheckCircle2,
@@ -89,10 +90,10 @@ function ModuleHeader({
       {href && (
         <Link
           href={href}
-          className="inline-flex items-center gap-1 rounded text-xs text-[var(--amber-soft)] transition-colors hover:text-[var(--ink)]"
+          className="inline-flex items-center gap-1 rounded text-xs text-[var(--amber-soft)] transition-colors hover:text-[var(--ink)] max-sm:-mr-2 max-sm:min-h-11 max-sm:px-2"
         >
           {linkLabel}
-          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden />
         </Link>
       )}
     </header>
@@ -267,10 +268,11 @@ export function DashboardView({
                       </span>
                       <span
                         className={cn(
-                          "shrink-0 text-xs tabular-nums",
+                          "flex shrink-0 items-baseline gap-1.5 text-xs tabular-nums",
                           item.urgent ? "text-[var(--amber-soft)]" : "text-[var(--ink-2)]",
                         )}
                       >
+                        {item.urgent && <span className="italic">Urgent</span>}
                         {item.value}
                       </span>
                     </Link>
@@ -426,89 +428,123 @@ export function DashboardView({
         </div>
       </div>
 
-      {/* Streams */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      {/* Streams. All three empty: one quiet row, not three dashed boxes. */}
+      {pins.length === 0 && s.recentProjects.length === 0 && publicVisits.length === 0 ? (
         <section
-          aria-labelledby="feedback-heading"
-          className="panel rise-in space-y-3 p-4 sm:p-5"
+          aria-labelledby="streams-heading"
+          className="panel rise-in flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
           style={{ "--i": 4 } as React.CSSProperties}
         >
-          <ModuleHeader id="feedback-heading" title="Recent feedback" href="/feedback" linkLabel="Triage" />
-          {pins.length === 0 ? (
-            <EmptyState compact title="No public notes yet." body="Notes left with the feedback widget on the public site land here." />
-          ) : (
-            <ul className="divide-y divide-[var(--hairline)]">
-              {pins.slice(0, 4).map((pin) => (
-                <li key={pin.id}>
-                  <Link href="/feedback" className="row-link items-start py-2.5">
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 text-sm text-[var(--ink)]">{pin.comment}</span>
-                      <span className="mt-0.5 block truncate text-xs text-[var(--ink-dim)]">
-                        {pin.page_title ?? pin.page_url}
+          <div className="min-w-0">
+            <h2 id="streams-heading" className="text-sm font-medium text-[var(--ink)]">
+              Nothing has come in yet.
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--ink-dim)]">
+              Public feedback, new projects and public visits show here as they arrive.
+            </p>
+          </div>
+          <nav aria-label="Streams" className="flex flex-wrap gap-x-4 gap-y-1">
+            {[
+              { href: "/feedback", label: "Feedback" },
+              { href: "/projects", label: "Projects" },
+              { href: "/public", label: "Public signals" },
+            ].map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="inline-flex items-center gap-1 rounded text-xs text-[var(--amber-soft)] transition-colors hover:text-[var(--ink)] max-sm:min-h-11"
+              >
+                {l.label}
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+              </Link>
+            ))}
+          </nav>
+        </section>
+      ) : (
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <section
+            aria-labelledby="feedback-heading"
+            className="panel rise-in space-y-3 p-4 sm:p-5"
+            style={{ "--i": 4 } as React.CSSProperties}
+          >
+            <ModuleHeader id="feedback-heading" title="Recent feedback" href="/feedback" linkLabel="Triage" />
+            {pins.length === 0 ? (
+              <EmptyState compact title="No public notes yet." body="Notes left with the feedback widget on the public site land here." />
+            ) : (
+              <ul className="divide-y divide-[var(--hairline)]">
+                {pins.slice(0, 4).map((pin) => (
+                  <li key={pin.id}>
+                    <Link href="/feedback" className="row-link items-start py-2.5">
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 text-sm text-[var(--ink)]">{pin.comment}</span>
+                        <span className="mt-0.5 block truncate text-xs text-[var(--ink-dim)]">
+                          {pin.page_title ?? pin.page_url}
+                        </span>
                       </span>
-                    </span>
-                    {pin.status === "resolved" && (
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-won)]" aria-label="Resolved" />
-                    )}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                      {pin.status === "resolved" && (
+                        <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--status-won)]" aria-label="Resolved" />
+                      )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-        <section
-          aria-labelledby="projects-heading"
-          className="panel rise-in space-y-3 p-4 sm:p-5"
-          style={{ "--i": 5 } as React.CSSProperties}
-        >
-          <ModuleHeader id="projects-heading" title="Recent projects" href="/projects" linkLabel="Open projects" />
-          {s.recentProjects.length === 0 ? (
-            <EmptyState compact title="No projects are tracked yet." body="Add an outreach lead from Projects to start the board." />
-          ) : (
-            <ul className="divide-y divide-[var(--hairline)]">
-              {s.recentProjects.map((project) => (
-                <li key={project.id}>
-                  <Link href={`/projects/${project.slug}`} className="row-link">
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm text-[var(--ink)]">{project.name}</span>
-                      <span className="block truncate text-xs text-[var(--ink-dim)]">
-                        {project.campaign?.name ??
-                          ([project.city, project.category].filter(Boolean).join(" · ") || "Project")}
+          <section
+            aria-labelledby="projects-heading"
+            className="panel rise-in space-y-3 p-4 sm:p-5"
+            style={{ "--i": 5 } as React.CSSProperties}
+          >
+            <ModuleHeader id="projects-heading" title="Recent projects" href="/projects" linkLabel="Open projects" />
+            {s.recentProjects.length === 0 ? (
+              <EmptyState compact title="No projects are tracked yet." body="Add an outreach lead from Projects to start the board." />
+            ) : (
+              <ul className="divide-y divide-[var(--hairline)]">
+                {s.recentProjects.map((project) => (
+                  <li key={project.id}>
+                    <Link href={`/projects/${project.slug}`} className="row-link">
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm text-[var(--ink)]">{project.name}</span>
+                        <span className="block truncate text-xs text-[var(--ink-dim)]">
+                          {project.campaign?.name ??
+                            ([project.city, project.category].filter(Boolean).join(" · ") || "Project")}
+                        </span>
                       </span>
-                    </span>
-                    <BizStatusChip status={project.status} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+                      <BizStatusChip status={project.status} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
-        <section
-          aria-labelledby="public-heading"
-          className="panel rise-in space-y-3 p-4 sm:p-5"
-          style={{ "--i": 6 } as React.CSSProperties}
-        >
-          <ModuleHeader id="public-heading" title="Public signals" href="/public" linkLabel="Details" />
-          {publicVisits.length === 0 ? (
-            <EmptyState compact title="No public visits captured yet." body="Visits to key public pages show here, newest first." />
-          ) : (
-            <ul className="divide-y divide-[var(--hairline)]">
-              {publicVisits.slice(0, 5).map((visit) => (
-                <li key={visit.id}>
-                  <a href={pageHref(visit.page_path)} target="_blank" rel="noreferrer" className="row-link">
-                    <span className="min-w-0 flex-1 truncate text-sm text-[var(--ink)]">{visit.page_label}</span>
-                    <span className="shrink-0 text-xs tabular-nums text-[var(--ink-dim)]">
-                      {formatDistanceToNow(new Date(visit.created_at), { addSuffix: true })}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+          <section
+            aria-labelledby="public-heading"
+            className="panel rise-in space-y-3 p-4 sm:p-5"
+            style={{ "--i": 6 } as React.CSSProperties}
+          >
+            <ModuleHeader id="public-heading" title="Public signals" href="/public" linkLabel="Details" />
+            {publicVisits.length === 0 ? (
+              <EmptyState compact title="No public visits captured yet." body="Visits to key public pages show here, newest first." />
+            ) : (
+              <ul className="divide-y divide-[var(--hairline)]">
+                {publicVisits.slice(0, 5).map((visit) => (
+                  <li key={visit.id}>
+                    <a href={pageHref(visit.page_path)} target="_blank" rel="noreferrer" className="row-link">
+                      <span className="min-w-0 flex-1 truncate text-sm text-[var(--ink)]">{visit.page_label}</span>
+                      <span className="shrink-0 text-xs tabular-nums text-[var(--ink-dim)]">
+                        {formatDistanceToNow(new Date(visit.created_at), { addSuffix: true })}
+                      </span>
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-dim)]" aria-label="Opens the public site in a new tab" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 }

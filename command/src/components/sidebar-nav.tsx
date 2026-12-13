@@ -89,6 +89,8 @@ export function SidebarNav({
           <button
             type="button"
             onClick={onToggleCompact}
+            aria-expanded={!compact}
+            aria-controls="sidebar-primary-nav"
             aria-label="Fold sidebar to icons"
             title="Fold sidebar to icons"
             className="ml-auto grid h-8 w-8 place-items-center rounded-md text-[var(--ink-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--ink)]"
@@ -101,6 +103,8 @@ export function SidebarNav({
         <button
           type="button"
           onClick={onToggleCompact}
+          aria-expanded={!compact}
+          aria-controls="sidebar-primary-nav"
           aria-label="Expand sidebar"
           title="Expand sidebar"
           className="mx-auto mt-2 grid h-8 w-8 shrink-0 place-items-center rounded-md text-[var(--ink-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--ink)]"
@@ -110,6 +114,7 @@ export function SidebarNav({
       )}
 
       <nav
+        id={onToggleCompact ? "sidebar-primary-nav" : undefined}
         aria-label="Primary"
         className={cn("flex-1 overflow-y-auto py-2", compact ? "px-2" : "px-3")}
       >
@@ -146,7 +151,7 @@ export function SidebarNav({
                         aria-label={compact ? item.label : undefined}
                         title={compact ? item.label : undefined}
                         className={cn(
-                          "group relative flex h-8 items-center gap-3 rounded-md text-sm transition-colors duration-[var(--dur-fast)] max-lg:h-11",
+                          "group relative flex h-8 items-center gap-3 rounded-md text-sm transition-[background-color,color] duration-[var(--dur-fast)] max-lg:h-11",
                           compact ? "justify-center px-0" : "px-3",
                           active
                             ? "bg-[var(--amber-wash)] text-[var(--ink)]"

@@ -82,6 +82,14 @@ export default async function DashboardLayout({
         group={reciprocateGroup}
       />
 
+      {/* First tab stop: jump past the sidebar to the page. */}
+      <a
+        href="#content"
+        className="sr-only z-50 rounded-md border border-[var(--amber-line)] bg-[var(--bg-3)] px-3 py-2 text-sm text-[var(--ink)] focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+      >
+        Skip to content
+      </a>
+
       {/* Sidebar (desktop only), foldable to an icon rail */}
       <SidebarFrame
         role={role}
@@ -112,7 +120,7 @@ export default async function DashboardLayout({
           <NotificationBell />
         </div>
 
-        <div className="mx-auto w-full max-w-[1440px] p-4 sm:p-6 lg:px-8 lg:py-7">
+        <div id="content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] p-4 outline-none sm:p-6 lg:px-8 lg:py-7">
           {children}
         </div>
 

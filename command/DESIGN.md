@@ -457,7 +457,10 @@ you touch them.
 
 ### Scrollbars
 Thin everywhere, no track, a cream thumb at 0.14 that rises to 0.28 on hover and turns amber while
-dragged. `scrollbar-color` for Firefox and current Chromium, `::-webkit-scrollbar` for Safari.
+dragged, through `::-webkit-scrollbar` (Chromium and Safari). Firefox gets thin + the cream thumb
+via `scrollbar-color` behind `@supports not selector(::-webkit-scrollbar)`; it has no hover or drag
+state. Never set `scrollbar-width`/`scrollbar-color` where Chromium sees it: Chromium 121+ then
+ignores every `::-webkit-scrollbar` rule.
 `color-scheme: dark` so native controls match.
 
 ### Focus, selection, reduced motion
@@ -509,10 +512,13 @@ three streams (feedback, projects with their status chip, public visits). The lo
 `lib/dashboard/summary.ts` (pure, tested); the page only fetches.
 
 ### Boards and tables
-- Kanban columns keep a 15rem minimum and scroll sideways with snap on md+ instead of squeezing six
-  columns into the content width. Phone: one column, stacked.
-- Toolbars are a sentence ("9 grants · $134K expected · Drag a card to move it"); "Syncing" is a
-  live-tone chip with the halo.
+- Kanban: phone is one stacked column. md to xl, 15rem columns scroll sideways with snap and a
+  right-edge fade until the end. xl (1280) and up, all six fit: four open columns at 9rem+ and
+  Declined/Withdrawn narrower (0.7fr). The fit chip sits in the card's meta row so titles get the
+  full width. Column money sits on the eyebrow line, in full (`$62,777`, never `$63K`).
+- Toolbars are a sentence ("9 grants · $121,577 expected from open grants · Drag a card to move
+  it"). The figure is the home page's Expected: open statuses only, ask weighted by fit / 5.
+  "Syncing" is a live-tone chip with the halo.
 - Card meta is sentence case: `Fit 4`, `Rolling`, `Found 40d ago`, `No site`, `155 reviews`.
 - `.data-table` in `globals.css` is the one table: sticky italic header on `surface`, 36px rows,
   13px, hairline dividers, hover fill, `aria-selected` rows in `amber-wash`, `.num` cells right
@@ -532,9 +538,12 @@ three streams (feedback, projects with their status chip, public visits). The lo
 
 ### Dev-only design preview
 `/dev/design` (`?view=kanban|projects|sites`) renders the dashboard, both kanbans and the live-sites
-table on invented fixtures (`lib/dashboard/fixtures.ts`). It is a 404 unless the build is not
-production AND `COMMAND_DESIGN_PREVIEW=1` (`lib/dev/design-preview.ts`, tested). Do not drag cards
-there: the server actions are real.
+table on invented fixtures (`lib/dashboard/fixtures.ts`). It needs a dev server (`npm run dev`)
+AND `COMMAND_DESIGN_PREVIEW=1`. The page checks `process.env.NODE_ENV` literally, so a production
+build drops the preview and its fixtures at build time, and `src/proxy.ts` answers `/dev/*` with a
+true 404; setting NODE_ENV=development on a production build does not turn it on. After a build,
+`npm run check:preview-build` fails if any fixture text reached `.next/`. Do not drag cards there:
+the server actions are real.
 
 ### Still open after wave 2
 - Older components still carry literal `rgba(...)` greys and amber alphas; convert on touch.

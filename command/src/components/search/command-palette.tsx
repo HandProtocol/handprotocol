@@ -103,6 +103,8 @@ export function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Whatever had focus when the palette opened gets it back on close.
+  const returnFocusRef = useRef<HTMLElement | null>(null);
 
   // Global cmd+K / ctrl+K listener. Also closes on esc when open.
   useEffect(() => {
@@ -124,14 +126,22 @@ export function CommandPalette() {
     };
   }, []);
 
-  // Reset and focus when the palette opens.
+  // Reset and focus when the palette opens; hand focus back when it closes.
   useEffect(() => {
     if (!open) return;
+    const active = document.activeElement;
+    returnFocusRef.current =
+      active instanceof HTMLElement && active !== document.body ? active : null;
     setQuery("");
     setSelectedIndex(0);
     setRecents(readRecents());
     const t = window.setTimeout(() => inputRef.current?.focus(), 30);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(t);
+      const back = returnFocusRef.current;
+      returnFocusRef.current = null;
+      if (back?.isConnected) back.focus({ preventScroll: true });
+    };
   }, [open]);
 
   // Debounced search. 140ms is brisk but lets typing settle.

@@ -70,12 +70,11 @@ export function GrantCard({
       <span aria-hidden className="grant-card__bracket grant-card__bracket--bl" />
       <span aria-hidden className="grant-card__bracket grant-card__bracket--br" />
 
-      <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-medium leading-snug text-[var(--ink)] line-clamp-2">
-          {grant.name}
-        </h3>
-        <FitScoreChip score={grant.fit_score} />
-      </div>
+      {/* Title gets the full card width (the fit chip sits in the meta row),
+          so names stay readable in the narrow Declined/Withdrawn columns. */}
+      <h3 className="text-sm font-medium leading-snug text-[var(--ink)] line-clamp-2 [overflow-wrap:anywhere]">
+        {grant.name}
+      </h3>
 
       {grant.funder_name && (
         <p className="mt-1 text-xs text-[var(--ink-dim)] line-clamp-1">
@@ -84,6 +83,7 @@ export function GrantCard({
       )}
 
       <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        <FitScoreChip score={grant.fit_score} />
         <DeadlineChip deadline={grant.deadline} />
         {daysSinceDiscovery != null && daysSinceDiscovery >= 0 && (
           <span
