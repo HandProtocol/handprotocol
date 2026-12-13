@@ -1,6 +1,7 @@
 "use client";
 
 import { createElement, useEffect, useRef, useState } from "react";
+import { skyMarksCss } from "./almanac/sky-plate";
 
 // Kohsi's <kohsi-booking> element (see ../kohsi/docs/connect.md). The script is loaded
 // once, from the Kohsi address in NEXT_PUBLIC_KOHSI_URL, and the business's publishable
@@ -47,6 +48,26 @@ export function KohsiBooking({ fallbackEmail, date = null, onHello }: { fallback
     return () => el.removeEventListener("kohsi-hello", answer);
   }, [onHello, status]);
 
+  // The moon and the turns of the year on the day picker's days, as on the calendar.
+  useEffect(() => {
+    if (status !== "ready" || typeof CSSStyleSheet === "undefined") return;
+    let undo: (() => void) | undefined;
+    const t = window.setTimeout(() => {
+      const root = shell.current?.querySelector("kohsi-booking")?.shadowRoot;
+      if (!root) return;
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(`.ui-day { position: relative; }\n${skyMarksCss((day) => `.ui-day[data-date="${day}"]`, "::before")}`);
+      root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+      undo = () => {
+        root.adoptedStyleSheets = root.adoptedStyleSheets.filter((each) => each !== sheet);
+      };
+    }, 0);
+    return () => {
+      window.clearTimeout(t);
+      undo?.();
+    };
+  }, [status, date]);
+
   useEffect(() => {
     let alive = true;
     loadWidget().then(
@@ -61,8 +82,8 @@ export function KohsiBooking({ fallbackEmail, date = null, onHello }: { fallback
   if (!KOHSI_KEY || status === "failed") {
     return (
       <p className="door-fallback">
-        Visits are arranged by hand for now. Write to{" "}
-        <a href={`mailto:${fallbackEmail}`}>{fallbackEmail}</a> and we will find a day together.
+        Visits are arranged by hand for now. Send us a note, or write to{" "}
+        <a href={`mailto:${fallbackEmail}`}>{fallbackEmail}</a>, and we will find a day together.
       </p>
     );
   }

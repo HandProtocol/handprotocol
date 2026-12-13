@@ -511,7 +511,6 @@
 }
 .almanac .door-fallback { color: var(--al-ink-soft); }
 .almanac .door-fallback a, .almanac .link-btn { color: var(--al-rubric); }
-.almanac .calendar-aside { color: var(--al-ink-soft); font-size: 15.5px; }
 .almanac .calendar-back { margin: 0 0 14px; font-size: 15.5px; }
 .almanac .door-done h3 { margin: 0 0 10px; font: 400 26px/1.2 var(--al-serif); color: var(--al-ink); }
 .almanac .door-done p { margin: 0 0 8px; color: var(--al-ink-soft); line-height: 1.6; }
@@ -1002,3 +1001,83 @@
 .almanac .hello-feedback a { color: var(--al-rubric); text-decoration: underline; text-decoration-color: rgba(156, 31, 75, 0.4); text-underline-offset: 3px; }
 .almanac .hello-feedback a:hover { text-decoration-color: currentColor; }
 @media (min-width: 960px) { .almanac .al-newsletter { margin-top: 34px; } }
+
+/* ======================================================================================== */
+/* The calendar and the visit (2026-12-13): the sky over the land, the visit's three steps,  */
+/* the key to the moon marks, and the two other routes in (a note, Maria's own address).     */
+/* ======================================================================================== */
+.al-verso-end { margin-top: 30px; }
+@media (min-width: 960px) { .al-verso-end { margin-top: auto; padding-top: 26px; } }
+
+.sky { padding: 16px 0 14px; border-top: 3px double rgba(168, 117, 38, 0.8); border-bottom: 1px solid rgba(168, 117, 38, 0.45); }
+.sky-kicker { margin-bottom: 12px; text-align: center; font: 700 13px/1.2 var(--al-sc); letter-spacing: 0.16em; color: var(--al-gilt); }
+.sky-cols { display: grid; grid-template-columns: 1fr 1fr; }
+.sky-col { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 0 8px; text-align: center; }
+.sky-col + .sky-col { border-left: 1px solid rgba(168, 117, 38, 0.35); }
+.sky-moon, .sky-wheel { display: block; width: 74px; height: 74px; margin-bottom: 4px; }
+.sky-halo { fill: rgba(217, 165, 78, 0.2); transform-origin: center; animation: sky-breathe 7s ease-in-out infinite; }
+.sky-dark { fill: #2a1424; }
+.sky-lit { fill: #f6e7c4; }
+.sky-rim { fill: none; stroke: var(--al-gilt); stroke-width: 1.3; }
+.sky-wheel-ring { fill: none; stroke: var(--al-gilt); stroke-width: 1; }
+.sky-wheel-ring--in { stroke-width: 0.6; opacity: 0.7; }
+.sky-wheel-spoke { stroke: var(--al-gilt); stroke-width: 0.6; opacity: 0.6; }
+.sky-wheel-dot { fill: var(--al-gilt); }
+.sky-wheel-next { fill: var(--al-rubric); transform-box: fill-box; transform-origin: center; animation: sky-breathe 7s ease-in-out infinite; }
+.sky-wheel-hand { stroke: var(--al-ink); stroke-width: 1.4; stroke-linecap: round; }
+.sky-wheel-hub { fill: var(--al-rubric); }
+.sky-name { min-height: 1.2em; font: 400 20px/1.2 var(--al-serif); color: var(--al-ink); }
+.sky-dates { display: grid; gap: 1px; margin: 0; font-size: 15px; line-height: 1.45; color: var(--al-ink-soft); }
+.sky-dates div { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 6px; }
+.sky-dates dt { font: 500 13.5px/1.55 var(--al-sc); letter-spacing: 0.05em; color: var(--al-rubric); }
+.sky-dates dd { margin: 0; }
+.sky:not([data-ready]) .sky-col > * { visibility: hidden; }
+@keyframes sky-breathe { 0%, 100% { opacity: 0.55; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.04); } }
+
+.sky-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 14px 0 0; padding: 0; list-style: none; font-size: 14.5px; color: var(--al-ink-soft); }
+.sky-key li { display: inline-flex; align-items: center; gap: 6px; }
+.sky-key svg { width: 11px; height: 11px; flex: none; }
+
+.al-steps-head { display: flex; align-items: center; gap: 10px; padding-top: 14px; border-top: 3px double rgba(168, 117, 38, 0.8); font: 700 13px/1.2 var(--al-sc); letter-spacing: 0.16em; color: var(--al-gilt); }
+.al-steps-head svg { width: 20px; height: 20px; color: var(--al-gilt); }
+.al-steps { display: grid; gap: 11px; margin: 14px 0 0; padding: 0; list-style: none; }
+.al-steps li { display: grid; grid-template-columns: 46px minmax(0, 1fr); column-gap: 8px; }
+.al-step-num { grid-row: span 2; padding-top: 2px; text-align: right; padding-right: 8px; border-right: 1px solid rgba(168, 117, 38, 0.45); font: 400 24px/1 var(--al-serif); color: var(--al-rubric); }
+.al-step-name { padding-left: 6px; font: 400 20px/1.2 var(--al-serif); color: var(--al-ink); }
+.al-step-text { padding-left: 6px; margin-top: 3px; font-size: 16.5px; line-height: 1.5; color: var(--al-ink-soft); }
+
+.al-routes { margin-top: 26px; }
+.al-routes-head { margin-bottom: 8px; font: 700 13px/1.2 var(--al-sc); letter-spacing: 0.16em; color: var(--al-gilt); }
+.al-routes-row { display: grid; border-top: 3px double rgba(168, 117, 38, 0.8); border-bottom: 3px double rgba(168, 117, 38, 0.8); }
+.al-route {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 12px 10px 12px 14px;
+  border: 0;
+  background: none;
+  color: var(--al-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.25s var(--al-ease);
+}
+.al-route + .al-route { border-top: 1px solid rgba(168, 117, 38, 0.4); }
+.al-route::after { content: "\2192"; margin-left: auto; padding-left: 10px; font: 400 20px/1 var(--al-serif); color: var(--al-rubric); transition: transform 0.25s var(--al-ease); }
+.al-route:hover { background: rgba(156, 31, 75, 0.05); }
+.al-route:hover::after { transform: translateX(3px); }
+.al-route:focus-visible { outline: 2px solid var(--al-rubric); outline-offset: -2px; }
+.al-route svg { width: 24px; height: 24px; flex: none; color: var(--al-gilt); }
+.al-route span { display: grid; gap: 2px; min-width: 0; }
+.al-route strong { font: 400 19px/1.2 var(--al-serif); font-weight: 400; }
+.al-route small { overflow-wrap: anywhere; font-size: 15px; line-height: 1.4; color: var(--al-ink-soft); }
+
+.almanac .hello-direct { margin-top: 20px; font-size: 16px; }
+.almanac .hello-direct a { color: var(--al-rubric); text-decoration: underline; text-decoration-color: rgba(156, 31, 75, 0.4); text-underline-offset: 3px; overflow-wrap: anywhere; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-halo, .sky-wheel-next { animation: none; }
+  .al-route, .al-route::after { transition: none; }
+}

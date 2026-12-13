@@ -7,6 +7,33 @@ https://book.mysticheartshealing.com/ and the collective's admin at
 https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
 board is built in Kohsi but not landed.
 
+## 2026-12-13: the calendar and visit pages, the sky over the land, more ways to write (BRANCH ONLY, not live)
+
+On `feat/mh-book-landing`, after the landing work below. koH asked to make "come out to the land" and
+the calendar more beautiful, "add some mystics", and offer more than emailing Maria.
+
+- **The sky over the land** (`components/almanac/sky.ts`, `sky-plate.tsx`): tonight's moon drawn at its
+  real phase, the next full and new moon, and the next turn of the year on a small wheel (solstices and
+  equinoxes computed, Imbolc, Beltane, Lammas and Samhain on their customary days), all on the land's
+  clock (America/Chicago). Worked out in the browser from the date (Meeus); checked against six known
+  eclipses and full moons, all within a minute. It sits at the foot of the calendar's left page.
+- **Moon marks on both calendars:** a gilt dot on a full moon, a ring on a new moon, a rubric star on a
+  turn of the year, on Kohsi's breathing calendar and on the visit's day picker, added as a stylesheet
+  inside each widget's shadow root (no Kohsi change). A key under each names the marks.
+- **The visit has its own page:** "A day of your own / Walk the land with us." and "How a visit goes"
+  in three numbered steps (choose a day, we write back, come walk the land) in place of the calendar's
+  words. On a phone the steps follow the day picker.
+- **Two more routes** under both the calendar and the visit: "Send us a note" (opens Say hello; from
+  the visit it starts "I would like to come out to the land.") and "Email Maria" (a mailto with a
+  subject). Say hello also names Maria's address under the form. The old "Something else in mind?"
+  line under the calendar is gone (the routes replace it).
+- **Checked** in headless Chromium at 1440x900, 1280x720 and 390x844 against a local Kohsi with the demo
+  gatherings: no page errors, reduced motion stops the halo, both routes reachable by Tab, the note
+  route opens Say hello with the right first line. Lint, typecheck and the build pass.
+- **Not checked:** the live Kohsi (the public key refuses localhost), a real phone, Safari, Firefox.
+- **Words waiting on a read:** `WHATS_ON.visit`, `WHATS_ON.routes` and `SKY` in `components/copy.ts`,
+  and the Wheel of the Year names (the newsletter already says "Follow the Wheel of the Year").
+
 ## 2026-12-12: the landing page as three stops, ending on the almanac (BRANCH ONLY, not live)
 
 Branch `feat/mh-book-landing` (worktree `~/Documents/handprotocol-mh-book`). Not merged, not published.
@@ -23,10 +50,10 @@ twice and the almanac opens.
   per gesture (the browser's own snapping sprang back on a single notch); touch and keys use scroll snap.
 - **Kept safe:** reduced motion never opens the book by itself; the stops that are not on show are inert;
   without scripts, or on a screen under 480px tall, the page is the one plain screen it was.
-- **Second round, same day (koH's notes):** (1) closing the book left him on the almanac stop with no
+- **Second round, same day (koH's notes):** (1) closing the book left koH on the almanac stop with no
   visible way home, so that stop now has a "Back to the top" button beside "Open the almanac", the mark in
   the header glides home instead of loading the page again, the rail names all three stops on a wide
-  screen, and its cue reads "Top" at the last stop. Closing still lands on the closed book, on purpose (he
+  screen, and its cue reads "Top" at the last stop. Closing still lands on the closed book, on purpose (koH
   likes that screen); throwing the visitor back to the top was the other option. (2) More to see while
   scrolling: the film pushes in a little with each stop, the headlines rise in word by word, the contents
   come in row by row, and the coming-soon stop has the mark stamped on, koH's words "Land under
