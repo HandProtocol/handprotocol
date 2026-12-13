@@ -1,5 +1,5 @@
-import { createPainter, fontsReady, makeRng, W, H } from './paint.js';
-import { parseHash, parseDay, formatHash, monthName, fmt, linesFor, firstPaintedIndex, joinsFor, topLangs, ariaLabel } from './state.js';
+import { createPainter, fontsReady, makeRng, asFolders, W, H } from './paint.js';
+import { parseHash, parseDay, formatHash, monthName, fmt, linesFor, firstPaintedIndex, joinsFor, topLangs, ariaLabel, plural, deltaText, changedOf, focusNote, mapOrder, poolKind } from './state.js';
 import { MAP_DEFAULT, STORE_KEY, clampMap, mapFromPointer, mapFromKey, splitValues, readStored, writeStored, toCanvasPoint } from './layout.js';
 import { chicagoDate, cleanIndex, dayLabel, seedForDate, snapshotPath } from './days.js';
 
@@ -63,15 +63,17 @@ function syncMonthUI(){
   const dayWord = state.day && (state.seed === seedForDate(state.day) ? `Painted on ${dayLabel(state.day)}` : `From the code of ${dayLabel(state.day)}`);
   $('caption-title').textContent = state.day
     ? (latest ? dayWord : `${dayWord}, as it was in ${name}`)
-    : (latest ? 'The HAND code, today' : `The HAND code, as it was in ${name}`);
+    : (latest ? (data.day && data.day.date !== chicagoDate() ? `The HAND code, as ${dayLabel(data.day.date)} ended` : 'The HAND code, today') : `The HAND code, as it was in ${name}`);
   slider.setAttribute('aria-valuetext', name);
-  cv.setAttribute('aria-label', ariaLabel(data, state.month));
+  const focus = latest && data.day ? ' ' + focusNote(data.day.date, data.day.projects, nameOf(), { today: data.day.date === chicagoDate() }) : '';
+  cv.setAttribute('aria-label', ariaLabel(data, state.month) + focus);
   const max = Math.max(...data.folders.map(f => f.lines));
   for (const f of data.folders){
     const r = rows.get(f.name), lines = linesFor(data, f, state.month);
     r.lines.textContent = lines > 0 ? fmt(lines) : 'not yet';
     r.bar.style.width = (lines / max * 100).toFixed(2) + '%';
     r.el.classList.toggle('absent', lines <= 0);
+    r.delta.hidden = !latest || !r.delta.textContent; // the day's change belongs to the day, not to a past month
   }
 }
 
@@ -83,6 +85,8 @@ function blit(){
   c.drawImage(buf, 0, 0);
   c.restore();
 }
+
+const nameOf = () => Object.fromEntries(data.folders.filter(f => f.slug).map(f => [f.slug, f.name]));
 
 function dryCaption(){
   const date = dateText(data.generatedAt);
@@ -121,7 +125,7 @@ function paintDraft(){
   blit();
   layout = bufPainter.lastLayout;
   const total = layout.reduce((s, p) => s + p.lines, 0);
-  say(layout.length ? `${monthName(state.month)}: ${layout.length} folders, ${fmt(total)} lines.` : `${monthName(state.month)}: no code painted yet.`);
+  say(layout.length ? `${monthName(state.month)}: ${plural(layout.length, 'project')}, ${fmt(total)} lines.` : `${monthName(state.month)}: no code painted yet.`);
   drawRings();
 }
 
@@ -216,11 +220,20 @@ function openCard(name, trigger, fromKey = false){
   addRow('Pigment', f.pigment);
   addRow('Lines', now > 0 ? fmt(now) + (latest ? '' : ` in ${monthName(state.month, { short: true })} (${fmt(f.lines)} today)`) : `none yet in ${monthName(state.month)} (${fmt(f.lines)} today)`);
   addRow('Files', fmt(f.files));
+  const kind = poolKind(f);
+  // A named project shows its kind; a private one shows nothing of how it is written.
+  if (kind === 'named' && f.kind) addRow('Kind', f.kind);
   const langs = topLangs(f);
-  if (langs.length) addRow('Languages', langs.map(l => `${l.ext} ${l.share}%`).join(', '));
+  if (langs.length && f.visibility !== 'private' && kind !== 'private') addRow('Languages', langs.map(l => `${l.ext} ${l.share}%`).join(', '));
+  const d = data.day?.projects?.[f.slug];
+  if (latest && d && (changedOf(d) || d.commits)){
+    const word = data.day.date === chicagoDate() ? 'Today' : `On ${dayLabel(data.day.date)}`;
+    addRow(word, [deltaText(d.added, d.removed) && deltaText(d.added, d.removed) + ' lines', d.commits ? plural(d.commits, 'commit') : ''].filter(Boolean).join(', '));
+  }
   const joins = joinsFor(data, f.name);
-  addRow('Joined to', joins.length ? joins.slice(0, 6).map(j => j.name).join(', ') + (joins.length > 6 ? ` and ${joins.length - 6} more` : '') : 'no other folder');
-  if (f.memberCount) addRow('Holds', `${f.memberCount} ${/private/.test(f.name) ? 'private' : 'small'} folders, painted as one pool`);
+  addRow('Joined to', joins.length ? joins.slice(0, 6).map(j => j.name).join(', ') + (joins.length > 6 ? ` and ${joins.length - 6} more` : '') : (f.slug ? 'no other project' : 'no other folder'));
+  if (f.group === 'private') addRow('Holds', 'private projects, painted together and never named');
+  else if (f.memberCount) addRow('Holds', f.group === 'legacy' ? `${f.memberCount} earlier projects, painted as one pool` : f.slug ? `${f.memberCount} sites` : `${f.memberCount} ${/private/.test(f.name) ? 'private' : 'small'} folders, painted as one pool`);
   if (!f.code || !f.code.length) addRow('Writing', 'left as plain wash');
   card.hidden = false;
   // On a phone the key sits far below the sheet: bring the painting into view so the ring shows.
@@ -256,7 +269,7 @@ function closeCard(restoreFocus = true){
 // ---------- the colour map ----------
 function buildKey(){
   keyEl.replaceChildren();
-  for (const f of data.folders){
+  for (const f of mapOrder(data.folders)){
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'row';
@@ -264,17 +277,23 @@ function buildKey(){
     const sw = document.createElement('span'); sw.className = 'swatch'; sw.setAttribute('aria-hidden', 'true'); sw.style.setProperty('--c', f.color);
     const name = document.createElement('span'); name.className = 'name'; name.textContent = f.name;
     const pig = document.createElement('span'); pig.className = 'pig'; pig.textContent = f.pigment;
+    const d = data.day?.projects?.[f.slug];
+    const delta = document.createElement('b'); delta.className = 'delta';
+    delta.textContent = d && changedOf(d) ? deltaText(d.added, d.removed) : '';
+    if (delta.textContent) delta.setAttribute('aria-label', `${delta.textContent} lines ${data.day.date === chicagoDate() ? 'today' : 'that day'}`);
+    delta.hidden = !delta.textContent;
+
     const lines = document.createElement('span'); lines.className = 'lines';
     const bar = document.createElement('span'); bar.className = 'bar'; bar.setAttribute('aria-hidden', 'true');
     const fill = document.createElement('i'); bar.append(fill);
-    b.append(sw, name, pig, lines, bar);
+    b.append(sw, name, pig, lines, bar, delta);
     b.addEventListener('pointerenter', () => setHover(f.name));
     b.addEventListener('pointerleave', () => setHover(null));
     b.addEventListener('focus', () => setHover(f.name));
     b.addEventListener('blur', () => setHover(null));
     b.addEventListener('click', () => { cardName === f.name ? closeCard() : openCard(f.name, b, true); });
     li.append(b); keyEl.append(li);
-    rows.set(f.name, { el: b, lines, bar: fill });
+    rows.set(f.name, { el: b, lines, bar: fill, delta });
   }
 }
 
@@ -285,7 +304,8 @@ function dateText(s){
 }
 function header(){
   const t = data.totals;
-  $('totals').textContent = `${fmt(t.lines)} lines of code across ${fmt(t.folders)} folders and ${fmt(t.commits)} commits, painted from the main branch${state.day ? ' on ' + dayLabel(state.day) : ''}.`;
+  const where = data.projects ? "across HAND's repos (the private ones by size only)" : 'painted from the main branch';
+  $('totals').textContent = `${fmt(t.lines)} lines of code in ${plural(t.folders, data.projects ? 'project' : 'folder')} and ${plural(t.commits, 'commit')}, ${where}${state.day ? ', on ' + dayLabel(state.day) : ''}.`;
 }
 
 function motionPrefs(){
@@ -462,7 +482,7 @@ async function loadData(day){
 async function main(){
   wireLayout();
   const got = await loadData(parseDay(location.hash));
-  data = got.data;
+  data = asFolders(got.data);
   keys = data.months.map(m => m.key);
   slider.max = String(keys.length - 1);
   state = parseHash(got.day ? location.hash : location.hash.replace(/(^#|&)day=[^&]*/, '$1'), keys);

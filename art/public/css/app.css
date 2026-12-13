@@ -81,7 +81,7 @@ button.small{min-height:44px;padding:0 14px;font-size:14px;font-weight:500;flex:
 .map h2{font-size:22px;margin:0;font-weight:600}
 .map .hint{margin:4px 0 12px}
 .key{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:34px 1fr auto;grid-template-areas:"sw name lines" "sw pig bar";column-gap:12px;row-gap:1px;align-items:center;width:100%;min-height:52px;padding:7px 10px;border-radius:10px;cursor:pointer;color:var(--ink)}
+.row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:34px 1fr auto;grid-template-areas:"sw name lines" "sw pig bar" "sw delta delta";column-gap:12px;row-gap:1px;align-items:center;width:100%;min-height:52px;padding:7px 10px;border-radius:10px;cursor:pointer;color:var(--ink)}
 .row:hover,.row.on{background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
 .row:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
 .row .swatch{grid-area:sw}
@@ -90,6 +90,8 @@ button.small{min-height:44px;padding:0 14px;font-size:14px;font-weight:500;flex:
 .row .lines{grid-area:lines;font-variant-numeric:tabular-nums;font-size:14px;text-align:right}
 .row .bar{grid-area:bar;justify-self:end;width:84px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
 .row .bar i{display:block;height:100%;background:var(--c);min-width:2px;border-radius:2px}
+.row .delta{grid-area:delta;font-weight:600;font-size:12.5px;line-height:1.3;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .delta[hidden]{display:none}
 .row.absent .swatch{filter:grayscale(1) opacity(.45)}
 .row.absent .bar i{display:none}
 
@@ -130,6 +132,61 @@ button.small{min-height:44px;padding:0 14px;font-size:14px;font-weight:500;flex:
   .toast:empty{display:none}
 }
 /* Daily pieces */
+.daily-page section{margin-top:30px}
+.daily-page section[hidden]{display:none}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 20px}
+.sec-head h2,.days-title{font-size:22px;font-weight:600;margin:0}
+.sec-head p{margin:0}
+.week{font-family:Caveat,cursive;font-size:24px;line-height:1.15;color:var(--ink)}
+.film video{display:block;width:min(100%,max(320px,(100dvh - 200px) * 16 / 9));height:auto;margin:12px auto 0;background:#1d1b18;border-radius:3px;box-shadow:var(--sheet-shadow);aspect-ratio:16/9}
+
+/* The progress strip: a test strip of watercolour paper, one column a day, scrolling back in time. */
+.strip-paper{margin-top:10px;background:var(--paper);border-radius:3px;box-shadow:var(--sheet-shadow);padding:0 10px}
+.strip-scroll{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;container-type:inline-size;
+  --track:#e6dccb;--thumb:rgba(70,60,46,.42);--thumb-hover:rgba(46,40,32,.68);scrollbar-color:var(--thumb) var(--track)}
+.strip{list-style:none;margin:0;padding:14px 2px 30px;height:170px;display:grid;grid-auto-flow:column;grid-auto-columns:max(7px,calc((100cqw - 4px) / 120));align-items:end}
+.strip li{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.col{display:flex;flex-direction:column-reverse;width:calc(100% - 2px);height:var(--h);border-radius:2px;text-decoration:none;outline-offset:2px;transition:transform .15s ease}
+.col i{display:block;flex:var(--n) 1 0px;min-height:2px;margin-top:-1px;background:color-mix(in srgb,var(--c) 80%,transparent);mix-blend-mode:multiply;
+  border-radius:44% 52% 40% 56% / 14% 20% 12% 18%;box-shadow:inset 0 0 0 .7px color-mix(in srgb,var(--c) 70%,#000 30%),inset 0 -3px 4px -2px color-mix(in srgb,var(--c) 60%,#000 25%)}
+.col.quiet{height:4px;width:2px;background:rgba(70,64,56,.22);border-radius:1px}
+.col:hover,.col.picked{transform:translateY(-3px)}
+.col:hover i,.col.picked i{background:var(--c)}
+.col:focus-visible{outline:3px solid #1f6f9c;border-radius:3px}
+.strip .m{position:absolute;left:0;top:100%;margin-top:4px;font:500 18px/1 Caveat,cursive;color:#5e574d;white-space:nowrap;pointer-events:none}
+.strip-detail{min-height:1.55em;margin:10px 0 0;font-size:15px;color:var(--soft)}
+.strip-detail b{color:var(--ink);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;font-size:14px;font-weight:500;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.chip:hover{background:var(--line)}
+.chip[aria-pressed=true]{background:var(--btn);color:var(--btnink);box-shadow:none}
+.chip .dot{width:13px;height:13px;flex:none;background:var(--c);border-radius:52% 48% 57% 43% / 45% 58% 42% 55%;opacity:.9}
+.days-more-row{text-align:center;margin:18px 0 0}
+.days-more-row button[hidden]{display:none}
+.film video.upright{aspect-ratio:9/16;width:min(100%,(100dvh - 220px) * 9 / 16)}
+.week{min-width:0;overflow-wrap:anywhere;padding-right:.35em}
+/* On a phone the legend is one row that scrolls sideways, not a wall of chips above the player. */
+@media (max-width:600px){
+  .legend{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:6px;scrollbar-width:thin}
+  .chip{flex:none;white-space:nowrap}
+}
+
+/* The timelapse: the sheet fits the window's height on a desk. */
+.lapse{--lw:min(100%,max(320px,(100dvh - 250px) * 2400 / 1560))}
+.lapse-fit{margin:12px auto 0;width:var(--lw)}
+.lapse-cap,.lapse-controls,.lapse #lapse-motion{width:var(--lw);margin-inline:auto}
+.lapse-cap{margin-top:10px;padding:0 2px;box-sizing:border-box;font-size:14px;color:var(--soft);line-height:1.45;min-height:3.2em}
+.lapse-cap i{display:block;font-family:Caveat,cursive;font-style:normal;font-size:26px;line-height:1.1;color:var(--ink)}
+.lapse-controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:8px}
+.lapse-controls input{flex:1 1 220px;min-height:44px;accent-color:#c47f22;margin:0}
+.lapse-controls #lapse-play{white-space:nowrap}
+.speed{display:inline-flex;gap:4px}
+.speed[hidden]{display:none}
+.speed button{padding:0 14px;font-size:14px}
+.speed button[aria-pressed=true]{background:var(--btn);color:var(--btnink);box-shadow:none}
+.lapse-controls button[hidden]{display:none}
+.days-title{margin-top:40px}
+
 .daily-empty{color:var(--soft);margin:8px 0 0;font-size:17px}
 .daily-empty:empty{display:none}
 .days{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:26px 22px}
@@ -215,4 +272,4 @@ button.small{min-height:44px;padding:0 14px;font-size:14px;font-weight:500;flex:
   .notes p+p{display:none}
   .notes{grid-template-columns:minmax(0,1fr)}
 }
-@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.day .sheet.wet::after{animation:none}}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.day .sheet.wet::after{animation:none}.col:hover,.col.picked{transform:none}}

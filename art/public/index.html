@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>HAND, in watercolour</title>
-<meta name="description" content="A generative watercolour painting of the HAND Protocol code. Each pool of pigment is one folder, sized by its lines of code, with real lines of that code written faintly in the wash. Watch it grow month by month.">
+<meta name="description" content="A generative watercolour painting of the HAND Protocol code. Each pool of pigment is one HAND project, sized by its lines of code, with real lines of the public code written faintly in the wash. The projects worked on that day paint fresh. Watch it grow month by month.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#e6dfd2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1d1b18" media="(prefers-color-scheme: dark)">
 <meta property="og:title" content="HAND, in watercolour">
-<meta property="og:description" content="The HAND Protocol code, painted: one pool of pigment per folder.">
+<meta property="og:description" content="The HAND Protocol code, painted: one pool of pigment per project.">
 <meta property="og:image" content="https://art.handprotocol.org/icons/icon-512.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -26,7 +26,7 @@
   <header class="top">
     <div class="title">
       <h1>HAND, in watercolour</h1>
-      <p id="totals">The HAND Protocol code, painted from its main branch.</p>
+      <p id="totals">The HAND Protocol code, across its repos.</p>
     </div>
     <div class="actions">
       <a id="today-link" class="pill ghost" href="/" hidden>Today's piece</a>
@@ -43,7 +43,7 @@
       <div class="fit" id="fit">
         <div class="stage" id="stage">
           <figure class="sheet">
-            <canvas id="art" width="2400" height="1560" role="img" aria-label="A watercolour painting of the HAND code: one pool of pigment per folder. The colour map lists every folder."></canvas>
+            <canvas id="art" width="2400" height="1560" role="img" aria-label="A watercolour painting of the HAND code: one pool of pigment per project. The colour map lists every project."></canvas>
             <canvas id="overlay" width="2400" height="1560" aria-hidden="true"></canvas>
           </figure>
           <div id="card" class="card" role="region" aria-labelledby="card-title" hidden>
@@ -80,7 +80,7 @@
         <button id="fold" type="button" class="fold" aria-expanded="true" aria-controls="map-body" aria-label="Fold the colour map away"><span aria-hidden="true">›</span></button>
       </div>
       <div class="map-body" id="map-body">
-        <p class="hint">Each pool is one folder. Point at a row to circle its pool; press it for more.</p>
+        <p class="hint">Each pool is one project. The figure under a name is what changed that day. Point at a row to circle its pool; press it for more.</p>
         <ul id="key" class="key"></ul>
       </div>
     </aside>
@@ -88,12 +88,12 @@
 
   <div class="below">
     <section class="notes" aria-label="How it is made">
-      <p>Each pool of pigment is one folder of the HAND code, sized by its lines. The writing in each wash is that folder's own code, with anything personal taken out; a few pools are left as plain wash.</p>
-      <p>Faint channels join folders whose code names each other. The swatches along the bottom are commits by month. Repaint picks a new seed: the same code, a different afternoon.</p>
+      <p>Each pool of pigment is one HAND project, sized by its lines of code across every repo HAND works in. The writing in each wash is a public project's own code, with anything personal taken out. Private projects show only their name and size, as plain wash, and the smaller ones share one unnamed pool.</p>
+      <p>Pools worked on that day paint fresh, with a dark wet edge and new drops; the rest are dry. Faint channels join projects that name each other, and the swatches along the bottom are commits by month. Repaint picks a new seed: the same code, a different afternoon.</p>
     </section>
 
     <footer class="foot">
-      <p>Painted in your browser from the public code of HAND Protocol. <a href="https://github.com/HandProtocol/handprotocol">The code on GitHub</a> · <a href="https://handprotocol.org">handprotocol.org</a></p>
+      <p>Painted in your browser from HAND Protocol's code: public projects write their own lines into the wash, private ones show only their size. <a href="https://github.com/HandProtocol/handprotocol">The code on GitHub</a> · <a href="https://handprotocol.org">handprotocol.org</a></p>
     </footer>
   </div>
 </main>

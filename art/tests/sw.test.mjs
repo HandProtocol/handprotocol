@@ -25,7 +25,8 @@ test('shipped text files name no machine paths or emails', () => {
   assert.ok(text.length > 5);
   for (const f of text){
     const s = readFileSync(f, 'utf8');
-    assert.doesNotMatch(s, /\/home\/|\/Users\/|[A-Z]:\\\\Users|\.local\/bin/, f);
+    // An absolute path, not a relative import such as '../home/x' in painted code.
+    assert.doesNotMatch(s, /(?<![\w.])\/home\/|(?<![\w.])\/Users\/|[A-Z]:\\\\Users|\.local\/bin/, f);
     assert.doesNotMatch(s, /[\w.+-]+@[\w-]+\.[a-z]{2,}/i, f);
   }
 });
@@ -36,11 +37,13 @@ function loadWorker(){
   const store = name => {
     if (!stores.has(name)) stores.set(name, new Map());
     const m = stores.get(name);
-    return { match: async k => m.get(k)?.clone(), put: async (k, r) => { m.set(k, r); }, addAll: async () => {}, add: async () => {} };
+    const match = async (k, o = {}) => (o.ignoreSearch ? [...m].find(([x]) => x.split('?')[0] === k)?.[1] : m.get(k))?.clone();
+    return { match, put: async (k, r) => { m.set(k, r); }, addAll: async () => {}, add: async () => {},
+      keys: async () => [...m.keys()].map(k => ({ url: 'https://art.example' + k })), delete: async r => m.delete(new URL(r.url).pathname + new URL(r.url).search) };
   };
   const caches = { open: async n => store(n), keys: async () => [...stores.keys()], delete: async n => stores.delete(n) };
   const net = { calls: [], down: false, body: 'net' };
-  const fetch = async req => { net.calls.push(new URL(req.url).pathname); if (net.down) throw new TypeError('offline'); return new Response(net.body, { status: 200 }); };
+  const fetch = async req => { net.calls.push(new URL(req.url).pathname + new URL(req.url).search); if (net.down) throw new TypeError('offline'); return new Response(net.body, { status: 200 }); };
   const self = { addEventListener: (t, h) => { handlers[t] = h; }, location: { origin: 'https://art.example' }, skipWaiting: () => {}, clients: { claim: async () => {} } };
   new Function('self', 'caches', 'fetch', readFileSync(join(PUBLIC, 'sw.js'), 'utf8'))(self, caches, fetch);
   const get = async (path, mode = 'cors') => {
@@ -51,14 +54,14 @@ function loadWorker(){
   return { stores, handlers, net, get };
 }
 
-test('service worker: a kept day is cache-first, the archive index is network-first', async () => {
+test('service worker: a kept day is cache-first by its version, the archive index is network-first', async () => {
   const w = loadWorker();
-  assert.equal(await w.get('/data/archive/2026-12-12.json'), 'net');
+  assert.equal(await w.get('/data/archive/2026-12-12.json?v=abc1234-10'), 'net');
   w.net.body = 'changed';
-  assert.equal(await w.get('/data/archive/2026-12-12.json'), 'net', 'the second visit comes from the cache');
-  assert.equal(w.net.calls.filter(p => p.endsWith('2026-12-12.json')).length, 1);
-  await w.get('/data/archive/2026-12-12.webp');
-  assert.ok(w.stores.get('hand-watercolour-archive').has('/data/archive/2026-12-12.webp'));
+  assert.equal(await w.get('/data/archive/2026-12-12.json?v=abc1234-10'), 'net', 'the second visit comes from the cache');
+  assert.equal(w.net.calls.filter(p => p.includes('2026-12-12.json')).length, 1);
+  await w.get('/data/archive/2026-12-12.webp?v=abc1234-10');
+  assert.ok(w.stores.get('hand-watercolour-archive').has('/data/archive/2026-12-12.webp?v=abc1234-10'));
 
   w.net.body = 'index v1';
   assert.equal(await w.get('/data/archive/index.json'), 'index v1');
@@ -82,4 +85,18 @@ test('service worker: each page is its own cached copy, and the archive cache ou
   assert.ok(w.stores.has('hand-watercolour-archive'));
   assert.ok(!w.stores.has('hand-watercolour-old'));
   assert.equal(shell.length, 0);
+});
+
+test('service worker: a day rebuilt with --force is fetched again, and only its newest copy is kept', async () => {
+  const w = loadWorker();
+  w.net.body = 'built at 00:20';
+  assert.equal(await w.get('/data/archive/2026-12-11.json?v=abc1234-10-20261211062000'), 'built at 00:20');
+  w.net.body = 'rebuilt the next night';
+  assert.equal(await w.get('/data/archive/2026-12-11.json?v=abc1234-99-20261212062000'), 'rebuilt the next night', 'a new version goes to the network');
+  const keys = [...w.stores.get('hand-watercolour-archive').keys()].filter(k => k.includes('2026-12-11'));
+  assert.deepEqual(keys, ['/data/archive/2026-12-11.json?v=abc1234-99-20261212062000'], 'the older build is dropped');
+  w.net.body = 'unversioned';
+  assert.equal(await w.get('/data/archive/2026-12-11.json'), 'unversioned', 'without a version: network first');
+  w.net.down = true;
+  assert.equal(await w.get('/data/archive/2026-12-11.json'), 'unversioned', 'offline: the last copy kept');
 });

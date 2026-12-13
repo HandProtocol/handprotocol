@@ -20,23 +20,72 @@
 <script type="module" src="/js/daily.js"></script>
 </head>
 <body class="daily-page">
-<a class="skip" href="#days">Skip to the pieces</a>
+<a class="skip" href="#days-title">Skip to the pieces</a>
 <main>
   <header class="top">
     <div class="title">
       <h1>Daily pieces</h1>
-      <p id="daily-intro">One painting of the HAND code for each day: the code as it stood that day, painted with that day's own seed. Newest first.</p>
+      <p id="daily-intro">One painting of the HAND code for each day: the code as it stood that day, painted with that day's own seed. Where the work went, a timelapse of it all, and every day's piece, newest first.</p>
     </div>
     <div class="actions">
       <a class="pill ghost" href="/">Back to the painting</a>
     </div>
   </header>
 
+  <section id="film" class="film" aria-labelledby="film-title" hidden>
+    <div class="sec-head">
+      <h2 id="film-title">The timelapse, as a film</h2>
+      <a id="film-download" class="pill ghost" href="/video/timelapse.mp4" download="hand-in-watercolour-timelapse.mp4">Download the film</a>
+    </div>
+    <video id="film-video" controls playsinline preload="none" width="1920" height="1080"></video>
+  </section>
+
+  <section class="focus" aria-labelledby="focus-title">
+    <div class="sec-head">
+      <h2 id="focus-title">Focus over time</h2>
+      <p id="week-focus" class="week"></p>
+    </div>
+    <p class="hint">One column a day, coloured by the projects whose code changed and sized by how much. Point at a day to see what was worked on; press it to open that day's piece.</p>
+    <div class="strip-paper">
+      <div id="strip-scroll" class="strip-scroll" tabindex="-1">
+        <ol id="strip" class="strip" aria-label="Lines changed each day, oldest first. Use the arrow keys to move between days."></ol>
+      </div>
+    </div>
+    <p id="strip-detail" class="strip-detail" aria-live="polite"></p>
+    <div id="legend" class="legend" role="group" aria-label="Show the focus of one project"></div>
+  </section>
+
+  <section class="lapse" aria-labelledby="lapse-title">
+    <div class="sec-head">
+      <h2 id="lapse-title">The timelapse</h2>
+      <p class="hint">Every daily piece from the first day to today, painted where it stands: the pools grow in place.</p>
+    </div>
+    <div class="lapse-fit">
+      <figure class="sheet lapse-sheet">
+        <canvas id="lapse" width="1200" height="780" role="img" aria-label="The timelapse: the HAND code painted day by day."></canvas>
+      </figure>
+    </div>
+    <p class="lapse-cap"><i id="lapse-date">&nbsp;</i><span id="lapse-note"></span></p>
+    <div class="lapse-controls">
+      <button id="lapse-play" type="button" aria-pressed="false">Play the timelapse</button>
+      <input id="lapse-scrub" type="range" min="0" max="0" step="1" value="0" aria-label="Day of the timelapse">
+      <div id="lapse-speed" class="speed" role="group" aria-label="Speed">
+        <button type="button" class="ghost" data-speed="1" aria-pressed="true">1x</button>
+        <button type="button" class="ghost" data-speed="2" aria-pressed="false">2x</button>
+        <button type="button" class="ghost" data-speed="4" aria-pressed="false">4x</button>
+      </div>
+    </div>
+    <p id="lapse-motion" class="hint" hidden>Playing is off because your device asks for reduced motion. Move the slider to step through the days.</p>
+    <p id="lapse-status" class="vh" aria-live="polite"></p>
+  </section>
+
+  <h2 class="days-title" id="days-title">Every day's piece</h2>
   <p id="daily-status" class="daily-empty" role="status" aria-live="polite">Gathering the pieces…</p>
-  <ol id="days" class="days" aria-label="Daily pieces, newest first"></ol>
+  <ol id="days" class="days" aria-labelledby="days-title"></ol>
+  <p class="days-more-row"><button id="days-more" type="button" class="pill ghost" hidden>Show earlier days</button></p>
 
   <footer class="foot">
-    <p>Each piece is painted from the public code of HAND Protocol. <a href="https://github.com/HandProtocol/handprotocol">The code on GitHub</a> · <a href="https://handprotocol.org">handprotocol.org</a></p>
+    <p>Each piece is painted from HAND Protocol's code: public projects write their own lines into the wash, private ones show only their size. <a href="https://github.com/HandProtocol/handprotocol">The code on GitHub</a> · <a href="https://handprotocol.org">handprotocol.org</a></p>
   </footer>
 </main>
 </body>

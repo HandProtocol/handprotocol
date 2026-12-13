@@ -2,7 +2,8 @@
 // The site is public, so every rule here errs on the side of dropping a line.
 
 // Folders whose code is never written: their pools stay unwritten.
-export const UNWRITTEN = new Set(['rr', 'kc-collective', 'biz', 'funding', 'governance', 'docs', 'plans']);
+// Project slugs share the set: the Develop engine, its demo sites and the private-work pool stay unwritten too.
+export const UNWRITTEN = new Set(['rr', 'kc-collective', 'biz', 'funding', 'governance', 'docs', 'plans', 'develop', 'demo-sites', 'private-work', 'command']);
 export const isUnwritten = folder => !folder || folder.startsWith('.') || UNWRITTEN.has(folder);
 
 const EMAIL = /[\w.+-]+@[\w-]+(\.[\w-]+)+|\\x40|\\u0040|\\u\{40\}/i;
@@ -11,6 +12,8 @@ const WWW = /\bwww\./i;
 const TLDS = 'com|org|net|io|dev|app|co|lol|llc|ai|xyz|me|us|uk|ca|de|info|biz|edu|gov|so|sh|tv|fm|link|site|online|store|tech|cloud|page|studio|art|church|health|life|live|world|space|land|farm|shop|club|email|vercel|netlify|supabase|github';
 const DOMAIN = new RegExp(`\\b[a-z0-9-]+(\\.[a-z0-9-]+)*\\.(${TLDS})(?=$|[/'"\`\\s:,;)\\]>?#&])`, 'i');
 const DIGITS = /\d{7,}/;
+// Absolute paths into someone's home folder (real or play, as in a fake terminal).
+const HOME_PATH = /(?<![\w.])\/(home|Users)\/|[A-Z]:\\Users|~\/[A-Za-z]/;
 // Phone and card numbers written with spaces, dots, brackets or dashes, in the open or inside a
 // string literal (whose body is checked with those taken out).
 const PHONE = /(\+?\d{1,3}[\s.-]?)?\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b/;
@@ -55,6 +58,7 @@ const words = s => s.replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A
 // demo folder names), so no name ever has to be written into this public file.
 let DENY = new Set(), PHRASES = [];
 export function setDenyWords(list, phrases = []){
+  denyMemo.clear();
   DENY = new Set([...list].map(w => String(w).toLowerCase()));
   PHRASES = [...phrases].map(p => ' ' + words(String(p)).join(' ') + ' ').filter(p => p.trim().includes(' '));
 }
@@ -64,7 +68,7 @@ const hasPhrase = s => { if (!PHRASES.length) return false; const flat = ' ' + w
 export const splitWords = words;
 
 function sensitiveOnce(line){
-  return EMAIL.test(line) || SCHEME.test(line) || WWW.test(line) || DOMAIN.test(line) || DIGITS.test(line) ||
+  return EMAIL.test(line) || SCHEME.test(line) || WWW.test(line) || DOMAIN.test(line) || DIGITS.test(line) || HOME_PATH.test(line) ||
     PHONE.test(line) || CARD.test(line) || squashedLiteral(line) || ADDRESS.test(line) || ZIP.test(line) || AI_MODEL.test(line) ||
     IP.test(line) || HEX.test(line) || TOKENISH.test(line) || WORDS.test(line) || KEY_PREFIX.test(line) ||
     COORD.test(line) || ENV.test(line) || hasPhrase(line) ||
@@ -107,11 +111,18 @@ const TEXT_NODE = />([^<>]*[A-Za-z][^<>]*)</g;
 
 export function scrubLine(line, folder){
   if (isUnwritten(folder) || typeof line !== 'string') return null;
+  return scrubParts(line)?.out ?? null;
+}
+
+// The scrub of one line, with the text the sensitivity checks saw (`raw`): the line after its
+// trailing comment is cut, before string literals are blanked. -> { raw, out } or null.
+function scrubParts(line){
   let t = line.trim();
   if (!t || isCommentLine(t)) return null;
   // Trailing comments: `code // note`, `code /* note */`, `code  # note`.
   t = t.replace(/\/\*.*?\*\//g, '').replace(/\s+\/\/.*$/, '').replace(/\s+#\s.*$/, '').replace(/\s+--\s.*$/, '').trim();
   if (!t || isSensitive(t)) return null;
+  const raw = t;
   let blanked = 0;
   t = t.replace(LITERAL, (m, q, body) => blankLiteral(body) ? (blanked++, q + '…' + q) : m);
   t = t.replace(TEXT_NODE, (m, body) => body.trim() && blankLiteral(body.trim()) ? (blanked++, '>…<') : m);
@@ -126,7 +137,7 @@ export function scrubLine(line, folder){
   let run = 0;
   for (const w of bare.split(/\s+/)){ run = /^[A-Za-z']+$/.test(w) ? run + 1 : 0; if (run >= 6) return null; }
   if (t.length < 12 || t.length > 70 || !CODEISH.test(t)) return null;
-  return t;
+  return { raw, out: t };
 }
 
 // Remove block comments (/* */, <!-- -->, Python triple-quoted docstrings) keeping line breaks.
@@ -145,6 +156,28 @@ export function scrubText(text, folder, ext){
   for (const raw of stripBlockComments(text, ext).split('\n')){ const s = scrubLine(raw, folder); if (s) out.push(s); }
   return out;
 }
+
+// Candidate lines for the blob cache: the scrub with no deny list, so the result depends only on
+// the blob's text and can be cached by its git SHA. Each candidate is the written line, or
+// [line, raw] when literals were blanked; denyOk() applies the build's deny list to it later,
+// which gives exactly what scrubLine() with that deny list would have kept.
+export function scrubCandidates(text, ext){
+  const keep = [DENY, PHRASES]; DENY = new Set(); PHRASES = [];
+  try {
+    const out = [];
+    for (const l of stripBlockComments(text, ext).split('\n')){ const p = scrubParts(l); if (p) out.push(p.raw === p.out ? p.out : [p.out, p.raw]); }
+    return out;
+  } finally { [DENY, PHRASES] = keep; }
+}
+const denyMemo = new Map();
+// True when a cached candidate survives the current deny list.
+export function denyOk(c){
+  const raw = Array.isArray(c) ? c[1] : c;
+  let v = denyMemo.get(raw);
+  if (v === undefined){ v = !isSensitive(raw); denyMemo.set(raw, v); }
+  return v;
+}
+export const candidateLine = c => Array.isArray(c) ? c[0] : c;
 
 // Deterministic PRNG and string hash.
 export function hash(str){

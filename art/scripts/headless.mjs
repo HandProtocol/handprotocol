@@ -1,5 +1,5 @@
 // A headless Chromium page over a tiny static server on public/, for scripts that paint
-// (scripts/daily.mjs). Playwright is optional: when it or its browser is missing, open() says why
+// (scripts/daily.mjs, scripts/timelapse.mjs). Playwright is optional: when it or its browser is missing, open() says why
 // and returns null, and the caller carries on without pictures.
 // PLAYWRIGHT_MODULE and CHROME_PATH override where they are looked for.
 import { createServer } from 'node:http';
@@ -30,11 +30,17 @@ async function loadPlaywright(){
 }
 
 // -> { page, close } or { page: null, why }.
-export async function open(root){
+// extra maps a URL path to a file outside root (scripts/frame.js for scripts/timelapse.mjs).
+export async function open(root, { extra = {} } = {}){
   const pw = await loadPlaywright();
   if (!pw?.chromium) return { page: null, why: 'Playwright is not installed' };
   const server = createServer(async (req, res) => {
     if (req.url === '/__paint.html'){ res.writeHead(200, { 'content-type': 'text/html' }); res.end('<!doctype html><title>paint</title>'); return; }
+    if (Object.hasOwn(extra, req.url)){
+      try { const body = await readFile(extra[req.url]); res.writeHead(200, { 'content-type': TYPES[extname(req.url)] || 'application/octet-stream' }); res.end(body); }
+      catch { res.writeHead(404); res.end(); }
+      return;
+    }
     const p = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, '');
     try {
       const body = await readFile(join(root, p.endsWith('/') ? p + 'index.html' : p));

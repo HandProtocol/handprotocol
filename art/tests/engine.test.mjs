@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createPainter, makeRng, radiusFor, linesAt, W, H } from '../public/js/paint.js';
+import { createPainter, makeRng, radiusFor, linesAt, asFolders, W, H } from '../public/js/paint.js';
 import { parseHash, formatHash, monthName, firstPaintedIndex, joinsFor, topLangs, ariaLabel, DEFAULT_SEED } from '../public/js/state.js';
 
-const data = JSON.parse(readFileSync(new URL('../public/data/repo.json', import.meta.url), 'utf8'));
+const data = asFolders(JSON.parse(readFileSync(new URL('../public/data/repo.json', import.meta.url), 'utf8')));
 const keys = data.months.map(m => m.key);
 const latest = keys.at(-1);
 
@@ -16,7 +16,7 @@ function stubCanvas({ log = false } = {}){
   const ctx = new Proxy({}, {
     get(t, k){
       if (k in t) return t[k];
-      if (k === 'measureText') return s => ({ width: String(s).length * 10 });
+      if (k === 'measureText') return s => ({ width: String(s).length * (Number(/(\d+(?:\.\d+)?)px/.exec(t.font || '')?.[1]) || 24) * 0.42 });
       if (k === 'fillText') return (s, x, y) => { calls.fillText.push({ folder: calls.folder, text: String(s) }); if (log) calls.log.push('fillText ' + s + ' ' + state(t)); };
       if (log && /^(fill|stroke|fillRect|drawImage)$/.test(k)) return () => calls.log.push(k + ' ' + state(t));
       return () => {};
@@ -51,16 +51,19 @@ test('hash parsing and formatting', () => {
 });
 
 test('data helpers', () => {
-  assert.ok(firstPaintedIndex(data) > 0, 'the first months hold no lines');
-  const web = data.folders.find(f => f.name === 'web');
+  const fi = firstPaintedIndex(data);
+  assert.ok(fi >= 0 && fi < keys.length && data.folders.some(f => data.history[keys[fi]][f.name] > 0), 'the first painted month holds lines');
+  assert.ok(keys.slice(0, fi).every(k => data.folders.every(f => !(data.history[k][f.name] > 0))), 'and no month before it does');
+  const web = data.folders.find(f => f.code.length > 0); // the largest written pool
   assert.ok(topLangs(web).length <= 4);
   for (const f of data.folders) assert.ok(topLangs(f).every(l => l.share > 0), `${f.name} shows a 0% language`);
   assert.deepEqual(topLangs({ langs: { mjs: 500, html: 460, js: 30, sh: 2 } }).map(l => l.ext), ['mjs', 'html', 'js']);
-  assert.ok(joinsFor(data, 'web').every(j => j.name !== 'web'));
-  assert.equal(linesAt(data, 'web', latest), web.lines);
-  assert.equal(linesAt(data, 'web', null), web.lines);
-  assert.ok(ariaLabel(data, latest).includes(`web (${web.lines.toLocaleString('en-US')} lines, ${web.pigment})`));
-  assert.match(ariaLabel(data, keys[0]), /none of the code/);
+  assert.ok(joinsFor(data, web.name).every(j => j.name !== web.name));
+  assert.equal(linesAt(data, web.name, latest), web.lines);
+  assert.equal(linesAt(data, web.name, null), web.lines);
+  const big = data.folders[0];
+  assert.ok(ariaLabel(data, latest).includes(`${big.name} (${big.lines.toLocaleString('en-US')} lines, ${big.pigment})`));
+  assert.match(ariaLabel({ folders: [{ name: 'a', lines: 5, pigment: 'sepia' }], history: { '2020-01': { a: 0 } } }, '2020-01'), /none of the code/);
 });
 
 test('rng is deterministic', () => {
@@ -95,14 +98,14 @@ test('pools keep their place across months; absent folders are not painted', () 
     assert.ok(data.history[mid][p.name] > 0);
   }
   run(painter.paint(11, { asOf: keys[0], quality: 'draft' }));
-  assert.equal(painter.lastLayout.length, 0);
+  assert.equal(painter.lastLayout.length, data.folders.filter(f => data.history[keys[0]][f.name] > 0).length, 'only pools with lines in the first month');
 });
 
 test('status lines narrate each pool; unwritten pools get no code', () => {
   const { canvas, calls } = stubCanvas();
   const painter = createPainter(canvas, data);
   const statuses = run(painter.paint(3), calls).map(v => v.status).filter(Boolean);
-  assert.ok(statuses.includes('Laying down web in raw sienna…'));
+  assert.ok(statuses.includes('Laying down HAND Protocol in raw sienna…'));
   const empty = data.folders.filter(f => !f.code.length).map(f => f.name);
   assert.ok(empty.length > 0);
   const allCode = new Set(data.folders.flatMap(f => f.code));
@@ -131,4 +134,32 @@ test('a paint does not depend on what was painted before, even a cancelled paint
   run(p.paint(5, { asOf: B, quality: 'draft' }));
   assert.equal(after.calls.log.length, fresh.calls.log.length);
   assert.deepEqual(after.calls.log, fresh.calls.log);
+});
+
+test('the size scale follows the total, so a large codebase covers about as much paper as the design did', async () => {
+  const { scaleFor, totalOf } = await import('../public/js/paint.js');
+  assert.equal(scaleFor(100), 0.9, 'a small codebase keeps the designed scale');
+  assert.ok(Math.abs(scaleFor(4 * 461050) - 0.45) < 1e-9, 'four times the lines: half the scale');
+  const p = createPainter(stubCanvas().canvas, data);
+  assert.ok(Math.abs(p.k - scaleFor(totalOf(data))) < 1e-12);
+  const pools = p.layoutFor(DEFAULT_SEED);
+  const area = pools.reduce((n, q) => n + Math.PI * q.r * q.r, 0), zone = (W - 180) * (1250 - 90);
+  assert.ok(area / zone < 0.5, `pools cover ${(area / zone * 100).toFixed(0)}% of the zone`);
+  // A timelapse pins one total for every frame.
+  assert.equal(createPainter(stubCanvas().canvas, { ...data, scaleTotal: 461050 }).k, 0.9);
+});
+
+test("every pool name is written nearer its own pool's rim than any other pool's", () => {
+  for (const seed of [DEFAULT_SEED, 7, 123456]){
+    for (const opts of [{}, { pinLabels: true, steady: true }]){
+      const { canvas } = stubCanvas(), p = createPainter(canvas, data);
+      for (const _ of p.paint(seed, { quality: 'draft', ...opts }));
+      const pools = new Map(p.lastLayout.map(q => [q.index, q]));
+      assert.equal(p.lastLabels.length, p.lastLayout.length, 'every pool has a label');
+      for (const l of p.lastLabels){
+        const cx = l.nx, cy = l.ny, own = pools.get(l.index), d = q => Math.hypot(q.x - cx, q.y - cy) - q.r;
+        for (const q of pools.values()) if (q !== own) assert.ok(d(own) <= d(q), `seed ${seed}: "${l.name}" sits nearer ${q.name}`);
+      }
+    }
+  }
 });

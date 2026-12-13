@@ -4,97 +4,107 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scrubLine, isUnwritten } from '../scripts/scrub.mjs';
-import { build, PRIVATE } from '../scripts/build-data.mjs';
+import { build } from '../scripts/build-data.mjs';
+import { loadConfig, EXAMPLE_SOURCES, GROUPS } from '../scripts/engine.mjs';
 
 const ART = join(dirname(fileURLToPath(import.meta.url)), '..');
 const COMMITTED = join(ART, 'public', 'data', 'repo.json');
 const HEX = /^#[0-9a-f]{6}$/;
+const SLUG = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const KINDS = new Set(['core', 'platform', 'anchor', 'reciprocate', 'client', 'founder', 'legacy', 'private']);
 const LEAKS = [/[\w.+-]+@[\w-]+\.[\w.-]+/, /\b[a-z][a-z0-9+.-]*:\/\//i, /\bwww\./i, /\d{7,}/, /\b\d{1,3}(\.\d{1,3}){3}\b/];
-const NUMS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty';
 
 function checkContract(d){
   assert.match(d.generatedAt, /^\d{4}-\d{2}-\d{2}$/);
   assert.equal(typeof d.ref, 'string');
   assert.match(d.commit, /^[0-9a-f]{7,}$/);
-  for (const k of ['lines', 'files', 'folders', 'commits']) assert.ok(Number.isInteger(d.totals[k]) && d.totals[k] > 0, k);
-
-  assert.ok(Array.isArray(d.folders) && d.folders.length > 1);
-  const names = new Set();
-  let groups = 0;
-  for (let i = 0; i < d.folders.length; i++){
-    const f = d.folders[i];
-    assert.equal(typeof f.name, 'string'); assert.ok(!names.has(f.name), 'unique ' + f.name); names.add(f.name);
-    assert.ok(Number.isInteger(f.lines) && f.lines > 0); assert.ok(Number.isInteger(f.files) && f.files > 0);
-    if (i) assert.ok(d.folders[i - 1].lines >= f.lines, 'sorted by lines');
-    assert.ok(Object.keys(f.langs).length >= 1 && Object.keys(f.langs).length <= 4);
-    assert.ok(Object.values(f.langs).reduce((s, n) => s + n, 0) <= f.lines);
-    assert.match(f.color, HEX); assert.match(f.pigment, /^[a-z' ]+$/);
-    assert.ok(Array.isArray(f.code) && f.code.length <= 44);
-    assert.ok(!('members' in f), f.name + ': grouped folder names never ship');
-    assert.ok(!PRIVATE.has(f.name), f.name + ' is painted only inside the private pool');
-    if (f.memberCount){
-      groups++;
-      const m = new RegExp(`^(${NUMS}|a) (small|private) folders?$`).exec(f.name);
-      assert.ok(m, f.name);
-      if (m[1] !== 'a') assert.equal(m[1], NUMS.split('|')[f.memberCount - 1], 'spelled count matches memberCount');
-      if (m[2] === 'private') assert.deepEqual(f.code, [], 'the private pool stays unwritten');
-    } else {
-      assert.ok(f.lines >= 600, f.name + ' should be grouped');
-      if (isUnwritten(f.name)) assert.deepEqual(f.code, [], f.name + ' must stay unwritten');
-    }
-  }
-  assert.ok(groups <= 2);
-  assert.ok(d.links.length <= 20);
   assert.match(d.dict, /^[0-9a-f]{16}$/);
-  assert.equal(d.totals.lines, d.folders.reduce((s, f) => s + f.lines, 0));
+  for (const k of ['lines', 'files', 'projects', 'commits']) assert.ok(Number.isInteger(d.totals[k]) && d.totals[k] > 0, k);
+  assert.ok(!('folders' in d), 'v2 ships projects, not folders');
 
+  assert.ok(Array.isArray(d.projects) && d.projects.length > 1);
+  assert.equal(d.totals.projects, d.projects.length);
+  const slugs = new Set();
+  for (let i = 0; i < d.projects.length; i++){
+    const p = d.projects[i];
+    assert.match(p.slug, SLUG); assert.ok(!slugs.has(p.slug), 'unique ' + p.slug); slugs.add(p.slug);
+    assert.equal(typeof p.name, 'string'); assert.ok(p.name.length > 0);
+    assert.ok(Number.isInteger(p.lines) && p.lines > 0); assert.ok(Number.isInteger(p.files) && p.files > 0);
+    if (i) assert.ok(d.projects[i - 1].lines >= p.lines, 'sorted by lines');
+    assert.ok(Object.keys(p.langs).length >= 1 && Object.keys(p.langs).length <= 4);
+    assert.ok(Object.values(p.langs).reduce((s, n) => s + n, 0) <= p.lines);
+    assert.match(p.color, HEX); assert.match(p.pigment, /^[a-z' ]+$/);
+    assert.ok(Array.isArray(p.code) && p.code.length <= 44);
+    assert.ok(KINDS.has(p.kind), p.slug + ' kind');
+    assert.ok(p.visibility === 'public' || p.visibility === 'private');
+    assert.ok(!('members' in p), p.slug + ': grouped project names never ship');
+    if (p.visibility === 'private') assert.deepEqual(p.code, [], p.slug + ': a private project is never written');
+    if (isUnwritten(p.slug)) assert.deepEqual(p.code, [], p.slug + ' must stay unwritten');
+    if (p.group === 'private'){
+      assert.equal(p.slug, GROUPS.private.slug); assert.equal(p.name, GROUPS.private.name);
+      assert.equal(p.memberCount, undefined, 'the private pool does not count its projects');
+    }
+    if (p.group === 'legacy'){ assert.equal(p.slug, GROUPS.legacy.slug); assert.ok(p.memberCount >= 1); }
+    if (p.group) assert.ok(p.group in GROUPS);
+  }
+  assert.equal(d.totals.lines, d.projects.reduce((s, p) => s + p.lines, 0));
+  assert.equal(d.totals.files, d.projects.reduce((s, p) => s + p.files, 0));
+
+  assert.ok(d.links.length <= 20);
   for (const [a, b, w] of d.links){
-    assert.ok(names.has(a) && names.has(b) && a !== b, `${a} ${b}`);
-    assert.ok(!/private folder/.test(a + b), 'no channels to the private pool');
-    assert.ok(Number.isInteger(w) && w > 0);
+    assert.ok(slugs.has(a) && slugs.has(b) && a !== b, `${a} ${b}`);
+    assert.ok(a !== GROUPS.private.slug && b !== GROUPS.private.slug, 'no channels to the private pool');
+    assert.ok(Number.isInteger(w) && w >= 2);
   }
 
   assert.ok(d.months.length >= 1);
-  const sum = d.months.reduce((s, m) => s + m.commits, 0);
-  assert.equal(sum, d.totals.commits);
+  assert.equal(d.months.reduce((s, m) => s + m.commits, 0), d.totals.commits);
   for (let i = 0; i < d.months.length; i++){
     const m = d.months[i], [y, mo] = m.key.split('-').map(Number);
     assert.match(m.key, /^\d{4}-\d{2}$/);
     if (i){ const [py, pm] = d.months[i - 1].key.split('-').map(Number); assert.equal(y * 12 + mo, py * 12 + pm + 1, 'consecutive months'); }
     const withYear = i === 0 || mo === 1;
     assert.match(m.label, withYear ? /^[A-Z][a-z]{2} \d{2}$/ : /^[A-Z][a-z]{2}$/, m.key + ' ' + m.label);
-    if (withYear) assert.equal(m.label.slice(4), String(y).slice(2));
   }
+  assert.equal(d.months.at(-1).key, d.generatedAt.slice(0, 7));
 
   assert.deepEqual(Object.keys(d.history), d.months.map(m => m.key));
-  // Every folder with commits before the last month shows lines before it too.
   const keys = d.months.map(m => m.key);
-  assert.ok(d.folders.filter(f => keys.slice(0, -1).some(k => d.history[k][f.name] > 0)).length >= d.folders.length / 2, 'history is not all in the last month');
-  const last = d.history[d.months.at(-1).key];
-  for (const f of d.folders){
-    assert.equal(last[f.name], f.lines, 'history ends at current lines for ' + f.name);
-    for (const k of Object.keys(d.history)) assert.ok(Number.isInteger(d.history[k][f.name]) && d.history[k][f.name] >= 0);
+  assert.ok(d.projects.filter(p => keys.slice(0, -1).some(k => d.history[k][p.slug] > 0)).length >= d.projects.length / 2, 'history is not all in the last month');
+  const last = d.history[keys.at(-1)];
+  for (const p of d.projects){
+    assert.equal(last[p.slug], p.lines, 'history ends at the day\'s lines for ' + p.slug);
+    for (const k of keys) assert.ok(Number.isInteger(d.history[k][p.slug]) && d.history[k][p.slug] >= 0);
+  }
+
+  assert.equal(d.day.date, d.generatedAt);
+  for (const [slug, a] of Object.entries(d.day.projects)){
+    assert.match(slug, SLUG);
+    for (const k of ['added', 'removed', 'commits']) assert.ok(Number.isInteger(a[k]) && a[k] >= 0, `${slug}.${k}`);
   }
 }
 
 function checkCode(d){
-  for (const f of d.folders){
-    for (const line of f.code){
-      const folder = f.memberCount ? 'web' : f.name;
-      assert.equal(scrubLine(line, folder), line, `${f.name}: survives a second scrub: ${line}`);
-      for (const re of LEAKS) assert.doesNotMatch(line, re, `${f.name}: ${line}`);
+  for (const p of d.projects){
+    for (const line of p.code){
+      assert.equal(scrubLine(line, 'web'), line, `${p.slug}: survives a second scrub: ${line}`);
+      for (const re of LEAKS) assert.doesNotMatch(line, re, `${p.slug}: ${line}`);
     }
   }
 }
 
 // The builder runs in this process, so the scrub keeps the build's deny list (names from the
-// word list, the commit log and client folders) for the second scrub of every painted line.
+// word list, the commit logs and client folders) for the second scrub of every painted line.
+// Public sources only (the example config), at this checkout's HEAD.
 let built;
-test('the builder writes a valid repo.json for HEAD, and its code survives a second scrub with the deny list', () => {
-  built = build('HEAD');
+test('the builder writes a valid snapshot for HEAD, and its code survives a second scrub with the deny list', () => {
+  built = build({ config: loadConfig(EXAMPLE_SOURCES), ref: 'HEAD' });
   assert.equal(built.ref, 'HEAD');
   checkContract(built);
   checkCode(built);
+  const names = built.projects.map(p => p.slug);
+  for (const s of ['hand', 'learn', 'mystic-hearts', 'three-hands-healing', 'hamburguesas-emilia', 'demo-sites', 'earlier-work']) assert.ok(names.includes(s), s);
+  assert.match(built.projects.find(p => p.slug === 'demo-sites').name, /^\d+ demo sites$/);
 });
 
 test('committed repo.json matches the contract and its code is clean', { skip: !existsSync(COMMITTED) && 'run npm run data first' }, () => {
