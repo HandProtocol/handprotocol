@@ -87,7 +87,12 @@ document.addEventListener('DOMContentLoaded', () => {
         if (visible.has(t.id)) activeId = t.id;
       });
       const activeLink = activeId ? linkBySectionId.get(activeId) : null;
-      sameRefLinks.forEach((a) => a.classList.toggle('nav__link--active', a === activeLink));
+      sameRefLinks.forEach((a) => {
+        a.classList.toggle('nav__link--active', a === activeLink);
+        // The same "you are here" for screen readers as the highlight gives the eye.
+        if (a === activeLink) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
     }, {
       rootMargin: '-30% 0px -55% 0px',
       threshold: 0

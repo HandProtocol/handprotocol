@@ -25,7 +25,7 @@ const dest = a.dest ? (isAbsolute(String(a.dest)) ? String(a.dest) : join(REPO, 
 if (!existsSync(join(from, 'site.config.mjs'))) die(`template not found at ${from}`);
 if (existsSync(dest) && !a.force) die(`${relative(REPO, dest)} exists; pass --force to overwrite the engine + pack files in place`);
 
-copyTree(from, dest, { skipFiles: new Set(['HANDOFF.template.md', 'HANDOFF.md', 'README.md']) });
+copyTree(from, dest, { skipFiles: new Set(['HANDOFF.template.md', 'HANDOFF.md', 'README.md', 'DESIGN.md']) });
 // README is engine documentation; keep a copy but point at the template.
 writeFileSync(join(dest, 'README.md'), readFileSync(join(from, 'README.md'), 'utf8').replace(/^# .*$/m, `# ${name} — owner-editable site\n\nScaffolded from \`clients/_template\` (read that README for the architecture; this copy is identical).`));
 ok(`copied template → ${relative(REPO, dest)}`);

@@ -59,6 +59,8 @@ scripts/gen-netlify-toml.mjs
 scripts/make-placeholders.mjs
 scripts/render-static.mjs
 tests/admin.test.mjs
+tests/admin-ui.test.mjs
+tests/theme-contrast.test.mjs
 tests/blocks.test.mjs
 tests/booking.test.mjs
 tests/booking-api.test.mjs
