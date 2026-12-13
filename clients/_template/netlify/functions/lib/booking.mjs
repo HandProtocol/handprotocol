@@ -120,8 +120,9 @@ export function bookingSection() {
   const t = (key, label, max, help) => ({ key, type: 'text', label, max, ...(help ? { help } : {}) });
   return {
     key: SECTION_KEY,
-    label: 'Booking calendar',
-    help: 'When customers can ask for a visit. Requests are never exclusive: several people may ask for the same time and you decide who gets it in the Bookings tab.',
+    label: 'Hours and days off',
+    help: 'When customers can ask for a visit. Requests are never exclusive: several people may ask for the same time and you decide who gets it in Bookings.',
+    go: { to: 'bookings', label: 'Open Bookings' },
     fields: [
       {
         key: 'hours',
