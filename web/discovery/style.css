@@ -452,6 +452,12 @@ p { color: var(--color-text-secondary); line-height: 1.75; margin-bottom: var(--
     overscroll-behavior: contain;
     /* Opaque: the bar's own blur stops a second blur here from reaching the page below. */
     background: var(--color-bg);
+    /* The two soft glows belong to the panel's own background, so they stay
+       in place while the links scroll inside the panel on a short screen. */
+    background-image:
+      radial-gradient(circle at 84% 20%, rgba(217, 119, 6, 0.12), transparent 34%),
+      radial-gradient(circle at 18% 92%, rgba(13, 148, 136, 0.10), transparent 38%);
+    background-repeat: no-repeat;
     border: 1px solid rgba(13, 148, 136, 0.30);
     border-radius: var(--radius-lg);
     padding: var(--space-md);
@@ -460,16 +466,6 @@ p { color: var(--color-text-secondary); line-height: 1.75; margin-bottom: var(--
       0 16px 48px rgba(13, 148, 136, 0.12),
       0 4px 12px rgba(15, 23, 42, 0.10);
     gap: 0;
-  }
-  .nav__links.active::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    background:
-      radial-gradient(circle at 84% 20%, rgba(217, 119, 6, 0.12), transparent 34%),
-      radial-gradient(circle at 18% 92%, rgba(13, 148, 136, 0.10), transparent 38%);
-    pointer-events: none;
   }
   .nav__links.active .nav__hand {
     display: block;
