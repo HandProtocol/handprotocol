@@ -1,8 +1,9 @@
 /*
-  HAND — drop-in feedback widget.
+  HAND — "Ask HAND" chat bubble, with feedback beside it.
 
-  Adds an anonymous-by-default feedback button + modal to any standalone
-  presentation page (mosquitos, airstream, governance, …). Notes POST to
+  Adds an "Ask HAND" bubble to any page. Two tabs: "Ask us" (a question
+  and the asker's email, so a person at HAND can write back) and
+  "Feedback" (anonymous by default, quick tags). Both POST to
   /.netlify/functions/feedback, which pins them into command.feedback_pins
   so they show up in the Command Center at /pins and /inspector and page a
   human in the Telegram "🎯 Inspector" topic.
@@ -15,9 +16,11 @@
                  (falls back to document.title, then the path)
     data-accent  accent colour (default HAND amber #d97706)
     data-tags    comma-separated quick tags (default: the set below)
-    data-label   button text (default "Feedback")
+    data-label   button text (default "Ask HAND")
+    data-mode    tab open first: "ask" (default) or "feedback"
 
-  Privacy: anonymous by default — no name required, no email, no cookies,
+  Privacy: feedback is anonymous by default. An ask carries the email the
+  person typed, only so HAND can reply; no cookies,
   no tracking. localStorage is used only to (a) auto-fill a name the user
   chose to type before and (b) hold an offline retry queue so a note is
   never lost. Everything degrades gracefully when storage is blocked.
@@ -36,13 +39,16 @@
 
   var ENDPOINT = '/.netlify/functions/feedback';
   var ACCENT = ds.accent || '#d97706';
-  var BTN_LABEL = ds.label || 'Feedback';
+  var BTN_LABEL = ds.label || 'Ask HAND';
+  var START_MODE = ds.mode === 'feedback' ? 'feedback' : 'ask';
+  var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   var DEFAULT_TAGS = ['👍 love it', '🐛 issue', '💡 idea', '❓ question', '✍️ copy'];
   var TAGS = ds.tags
     ? ds.tags.split(',').map(function (t) { return t.trim(); }).filter(Boolean)
     : DEFAULT_TAGS;
 
   var LS_NAME = 'hand_fb_name_v1';
+  var LS_EMAIL = 'hand_ask_email_v1';
   var LS_QUEUE = 'hand_fb_queue_v1';
   var MAX_TEXT = 2000;
   var LIMITED_RETRY_MS = 10 * 60 * 1000; // matches the server's Retry-After
@@ -64,6 +70,7 @@
     '#hand-fb-root{--fb-accent:' + ACCENT + ';--fb-ink:#f5efe1;--fb-dim:#a8a29a;',
     'font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;}',
     '#hand-fb-root *{box-sizing:border-box;}',
+    '#hand-fb-root [hidden]{display:none!important;}',
 
     /* Launcher button */
     '#hand-fb-btn{position:fixed;right:max(18px,env(safe-area-inset-right));',
@@ -77,8 +84,7 @@
     '#hand-fb-btn:active{transform:translateY(0);}',
     '#hand-fb-btn:focus-visible{outline:2px solid var(--fb-accent);outline-offset:3px;}',
     '#hand-fb-btn svg{width:16px;height:16px;display:block;}',
-    '@media(max-width:520px){#hand-fb-btn span{position:absolute;width:1px;height:1px;',
-    'overflow:hidden;clip:rect(0 0 0 0);}#hand-fb-btn{padding:13px;}}',
+    '@media(max-width:520px){#hand-fb-btn{padding:10px 14px;font-size:13.5px;}}',
 
     /* Overlay + scrim */
     '#hand-fb-overlay{position:fixed;inset:0;z-index:2147483001;display:none;',
@@ -143,6 +149,26 @@
     '#hand-fb-done p{margin:10px 0 0;font-size:14px;color:var(--fb-ink);}',
     '#hand-fb-done .fb-sub2{font-size:12px;color:var(--fb-dim);margin-top:4px;}',
 
+    /* Chat head, tabs, bubbles */
+    '#hand-fb-head{display:flex;align-items:center;gap:10px;padding-right:36px;}',
+    '#hand-fb-ava{flex:none;width:34px;height:34px;border-radius:50%;background:var(--fb-accent);',
+    'color:#1b1206;display:grid;place-items:center;font-weight:750;font-size:15px;}',
+    '#hand-fb-tabs{display:flex;gap:4px;margin:14px 0 12px;padding:3px;border-radius:11px;',
+    'background:rgba(8,6,3,.5);border:1px solid rgba(245,239,225,.1);}',
+    '.hand-fb-tab{flex:1;border:0;border-radius:8px;padding:8px 10px;background:transparent;',
+    'color:var(--fb-dim);font:600 13px/1 inherit;font-family:inherit;cursor:pointer;transition:background .15s,color .15s;}',
+    '.hand-fb-tab[aria-selected="true"]{background:rgba(245,239,225,.1);color:var(--fb-ink);}',
+    '.hand-fb-bubble{max-width:88%;margin:0 0 10px;padding:10px 13px;border-radius:14px 14px 14px 4px;',
+    'background:rgba(245,239,225,.07);font-size:13.5px;line-height:1.5;color:var(--fb-ink);}',
+    '.hand-fb-bubble.me{margin-left:auto;border-radius:14px 14px 4px 14px;background:var(--fb-accent);color:#1b1206;white-space:pre-wrap;word-break:break-word;}',
+    '#hand-fb-email{width:100%;margin-top:8px;background:rgba(8,6,3,.5);',
+    'border:1px solid rgba(245,239,225,.14);border-radius:11px;padding:9px 12px;',
+    'color:var(--fb-ink);font-size:13px;font-family:inherit;transition:border-color .15s;}',
+    '#hand-fb-email:focus{outline:0;border-color:var(--fb-accent);}',
+    '#hand-fb-email::placeholder{color:#6f6a61;}',
+    '#hand-fb-thread{text-align:left;padding:4px 0 2px;}',
+    '#hand-fb-again{margin-top:6px;border:1px solid rgba(245,239,225,.18);background:transparent;color:var(--fb-ink);',
+    'border-radius:10px;padding:8px 14px;font:600 13px/1 inherit;font-family:inherit;cursor:pointer;}',
     '@media(prefers-reduced-motion:reduce){#hand-fb-root *{transition:none!important;}}',
   ].join('');
 
@@ -183,13 +209,22 @@
   overlay.innerHTML =
     '<div id="hand-fb-scrim"></div>' +
     '<div id="hand-fb-card" role="dialog" aria-modal="true" aria-labelledby="hand-fb-title">' +
-      '<button id="hand-fb-x" type="button" aria-label="Close feedback">✕</button>' +
+      '<button id="hand-fb-x" type="button" aria-label="Close">✕</button>' +
+      '<div id="hand-fb-head">' +
+        '<div id="hand-fb-ava" aria-hidden="true">H</div>' +
+        '<div><h2 id="hand-fb-title">Ask HAND</h2>' +
+        '<p class="fb-sub">A person at HAND reads every message.</p></div>' +
+      '</div>' +
       '<div id="hand-fb-form-wrap">' +
-        '<h2 id="hand-fb-title">Share feedback</h2>' +
-        '<p class="fb-sub">Anonymous unless you add your name. Goes straight to the team.</p>' +
+        '<div id="hand-fb-tabs" role="tablist" aria-label="Ask or give feedback">' +
+          '<button type="button" class="hand-fb-tab" role="tab" data-mode="ask" id="hand-fb-tab-ask">Ask us</button>' +
+          '<button type="button" class="hand-fb-tab" role="tab" data-mode="feedback" id="hand-fb-tab-feedback">Feedback</button>' +
+        '</div>' +
+        '<p class="hand-fb-bubble" id="hand-fb-hello"></p>' +
         '<div id="hand-fb-tags" role="group" aria-label="Quick tags">' + tagButtons + '</div>' +
-        '<textarea id="hand-fb-text" maxlength="' + MAX_TEXT + '" ' +
-          'placeholder="What works, what doesn’t, what’s missing…"></textarea>' +
+        '<textarea id="hand-fb-text" maxlength="' + MAX_TEXT + '"></textarea>' +
+        '<input id="hand-fb-email" type="email" autocomplete="email" maxlength="200" ' +
+          'placeholder="Your email, so we can write back">' +
         '<input id="hand-fb-name" type="text" autocomplete="name" maxlength="80" ' +
           'placeholder="Name (optional)">' +
         '<input class="hand-fb-hp" type="text" tabindex="-1" autocomplete="off" ' +
@@ -200,9 +235,8 @@
         '</div>' +
       '</div>' +
       '<div id="hand-fb-done" hidden>' +
-        '<div class="fb-check" aria-hidden="true">🙏</div>' +
-        '<p>Thank you — your note is in.</p>' +
-        '<p class="fb-sub2">The team sees it in the Command Center.</p>' +
+        '<div id="hand-fb-thread"></div>' +
+        '<button id="hand-fb-again" type="button">Send another</button>' +
       '</div>' +
     '</div>';
   root.appendChild(overlay);
@@ -221,6 +255,47 @@
   var sendEl = root.querySelector('#hand-fb-send');
   var formWrap = root.querySelector('#hand-fb-form-wrap');
   var doneEl = root.querySelector('#hand-fb-done');
+  var emailEl = root.querySelector('#hand-fb-email');
+  var helloEl = root.querySelector('#hand-fb-hello');
+  var threadEl = root.querySelector('#hand-fb-thread');
+  var againEl = root.querySelector('#hand-fb-again');
+  var tabEls = root.querySelectorAll('.hand-fb-tab');
+  var mode = START_MODE;
+
+  var WORDS = {
+    ask: {
+      hello: 'Hi! What can we help with? Joining HAND, a project, your website, anything.',
+      placeholder: 'Type your question…',
+      send: 'Send',
+    },
+    feedback: {
+      hello: 'Tell us what works, what does not, and what is missing. Anonymous unless you add your name.',
+      placeholder: 'What works, what doesn’t, what’s missing…',
+      send: 'Send feedback',
+    },
+  };
+
+  function setMode(next) {
+    mode = next === 'feedback' ? 'feedback' : 'ask';
+    Array.prototype.forEach.call(tabEls, function (t) {
+      var on = t.getAttribute('data-mode') === mode;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    helloEl.textContent = WORDS[mode].hello;
+    textEl.placeholder = WORDS[mode].placeholder;
+    sendEl.textContent = WORDS[mode].send;
+    tagsWrap.hidden = mode !== 'feedback';
+    emailEl.hidden = mode !== 'ask';
+    setStatus('');
+  }
+  Array.prototype.forEach.call(tabEls, function (t) {
+    t.addEventListener('click', function () { setMode(t.getAttribute('data-mode')); textEl.focus(); });
+  });
+  try {
+    var savedEmail = localStorage.getItem(LS_EMAIL);
+    if (savedEmail) emailEl.value = savedEmail;
+  } catch (_) {}
 
   var activeTags = {};
   var lastFocus = null;
@@ -249,7 +324,7 @@
       formWrap.hidden = false;
       doneEl.hidden = true;
       sendEl.disabled = false;
-      sendEl.textContent = 'Send';
+      setMode(mode);
     }, 200);
     if (lastFocus && lastFocus.focus) lastFocus.focus();
   }
@@ -274,7 +349,15 @@
     }
   }
 
+  setMode(START_MODE);
   btn.addEventListener('click', open);
+  againEl.addEventListener('click', function () {
+    formWrap.hidden = false;
+    doneEl.hidden = true;
+    sendEl.disabled = false;
+    setMode(mode);
+    textEl.focus();
+  });
   closeX.addEventListener('click', close);
   scrim.addEventListener('click', close);
 
@@ -311,13 +394,17 @@
       (document.documentElement.scrollHeight || 0) - window.innerHeight
     );
     var scrollPct = scrollMax > 0 ? Math.min(1, (window.scrollY || 0) / scrollMax) : 0;
+    var email = mode === 'ask' ? emailEl.value.trim() : '';
+    if (email) { try { localStorage.setItem(LS_EMAIL, email); } catch (_) {} }
     return {
+      kind: mode,
+      email: email,
       text: textEl.value.trim(),
       path: pathNow(),
       title: document.title || '',
       name: name,
       source: sourceLabel(),
-      tags: Object.keys(activeTags),
+      tags: mode === 'feedback' ? Object.keys(activeTags) : [],
       scroll: scrollPct,
       vw: window.innerWidth || null,
       vh: window.innerHeight || null,
@@ -330,8 +417,13 @@
   function submit() {
     var text = textEl.value.trim();
     if (text.length < 2) {
-      setStatus('Add a note before sending.', 'warn');
+      setStatus(mode === 'ask' ? 'Type your question first.' : 'Add a note before sending.', 'warn');
       textEl.focus();
+      return;
+    }
+    if (mode === 'ask' && !EMAIL_RE.test(emailEl.value.trim())) {
+      setStatus('Add your email so we can write back.', 'warn');
+      emailEl.focus();
       return;
     }
     var payload = buildPayload();
@@ -341,7 +433,7 @@
 
     send(payload).then(function (result) {
       if (result === 'ok') {
-        showDone();
+        showDone(payload);
         resetForm();
       } else if (result === 'limited') {
         // Server is rate limiting: keep the note, wait, don't hammer.
@@ -349,7 +441,7 @@
         resetForm();
         setStatus('Lots of notes right now. Yours is saved and will send in a few minutes.', 'warn');
         sendEl.disabled = false;
-        sendEl.textContent = 'Send';
+        sendEl.textContent = WORDS[mode].send;
         scheduleFlush(LIMITED_RETRY_MS);
       } else {
         enqueue(payload);
@@ -361,13 +453,18 @@
     });
   }
 
-  function showDone() {
+  // The sent message and HAND's answer, as a short chat thread. An ask stays
+  // open so the person can read where the reply will come.
+  function showDone(payload) {
+    var reply = payload.kind === 'ask'
+      ? 'Got it. A person at HAND will write back to ' + escapeHtml(payload.email) + '.'
+      : 'Thank you. Your note is in, and the team reads every one.';
+    threadEl.innerHTML =
+      '<p class="hand-fb-bubble me">' + escapeHtml(payload.text) + '</p>' +
+      '<p class="hand-fb-bubble">' + reply + '</p>';
     formWrap.hidden = true;
     doneEl.hidden = false;
-    setTimeout(function () {
-      // auto-close shortly after the thank-you
-      if (!doneEl.hidden) close();
-    }, 1900);
+    againEl.focus();
   }
 
   function resetForm() {
