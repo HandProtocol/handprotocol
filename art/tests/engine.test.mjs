@@ -40,14 +40,14 @@ test('month names', () => {
 });
 
 test('hash parsing and formatting', () => {
-  assert.deepEqual(parseHash('#seed=12&month=2026-02', keys), { seed: 12, month: '2026-02' });
-  assert.deepEqual(parseHash('', keys), { seed: DEFAULT_SEED, month: latest });
-  assert.deepEqual(parseHash('#seed=-4&month=1999-01', keys), { seed: DEFAULT_SEED, month: latest });
+  assert.deepEqual(parseHash('#seed=12&month=2026-02', keys), { seed: 12, month: '2026-02', day: null });
+  assert.deepEqual(parseHash('', keys), { seed: DEFAULT_SEED, month: latest, day: null });
+  assert.deepEqual(parseHash('#seed=-4&month=1999-01', keys), { seed: DEFAULT_SEED, month: latest, day: null });
   assert.deepEqual(parseHash('#seed=abc', keys).seed, DEFAULT_SEED);
   assert.deepEqual(parseHash('#seed=1e5', keys).seed, DEFAULT_SEED);
   assert.equal(formatHash({ seed: 426558, month: '2026-12' }), '#seed=426558&month=2026-12');
   const back = parseHash(formatHash({ seed: 99, month: '2026-06' }), keys);
-  assert.deepEqual(back, { seed: 99, month: '2026-06' });
+  assert.deepEqual(back, { seed: 99, month: '2026-06', day: null });
 });
 
 test('data helpers', () => {

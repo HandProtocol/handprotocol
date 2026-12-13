@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily pieces · HAND, in watercolour</title>
+<meta name="description" content="One watercolour of the HAND Protocol code for every day: the code as it stood that day, painted with that day's own seed.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#e6dfd2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1d1b18" media="(prefers-color-scheme: dark)">
+<meta property="og:title" content="Daily pieces · HAND, in watercolour">
+<meta property="og:description" content="The HAND Protocol code, painted once a day.">
+<meta property="og:image" content="https://art.handprotocol.org/icons/icon-512.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="preload" href="/fonts/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/caveat-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/app.css">
+<script type="module" src="/js/daily.js"></script>
+</head>
+<body class="daily-page">
+<a class="skip" href="#days">Skip to the pieces</a>
+<main>
+  <header class="top">
+    <div class="title">
+      <h1>Daily pieces</h1>
+      <p id="daily-intro">One painting of the HAND code for each day: the code as it stood that day, painted with that day's own seed. Newest first.</p>
+    </div>
+    <div class="actions">
+      <a class="pill ghost" href="/">Back to the painting</a>
+    </div>
+  </header>
+
+  <p id="daily-status" class="daily-empty" role="status" aria-live="polite">Gathering the pieces…</p>
+  <ol id="days" class="days" aria-label="Daily pieces, newest first"></ol>
+
+  <footer class="foot">
+    <p>Each piece is painted from the public code of HAND Protocol. <a href="https://github.com/HandProtocol/handprotocol">The code on GitHub</a> · <a href="https://handprotocol.org">handprotocol.org</a></p>
+  </footer>
+</main>
+</body>
+</html>

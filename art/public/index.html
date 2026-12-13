@@ -29,6 +29,8 @@
       <p id="totals">The HAND Protocol code, painted from its main branch.</p>
     </div>
     <div class="actions">
+      <a id="today-link" class="pill ghost" href="/" hidden>Today's piece</a>
+      <a class="pill ghost" href="/daily/">Daily pieces</a>
       <button id="repaint" type="button">Repaint</button>
       <button id="share" type="button" class="ghost">Share</button>
       <button id="save" type="button" class="ghost">Save image</button>
@@ -36,20 +38,22 @@
     </div>
   </header>
 
-  <div class="layout">
+  <div class="layout" id="layout">
     <section class="stage-wrap" aria-label="The painting">
-      <div class="stage" id="stage">
-        <figure class="sheet">
-          <canvas id="art" width="2400" height="1560" role="img" aria-label="A watercolour painting of the HAND code: one pool of pigment per folder. The colour map lists every folder."></canvas>
-          <canvas id="overlay" width="2400" height="1560" aria-hidden="true"></canvas>
-        </figure>
-        <div id="card" class="card" role="region" aria-labelledby="card-title" hidden>
-          <div class="card-head">
-            <span class="swatch" id="card-swatch" aria-hidden="true"></span>
-            <h2 id="card-title">web</h2>
-            <button type="button" class="close" id="card-close" aria-label="Close">×</button>
+      <div class="fit" id="fit">
+        <div class="stage" id="stage">
+          <figure class="sheet">
+            <canvas id="art" width="2400" height="1560" role="img" aria-label="A watercolour painting of the HAND code: one pool of pigment per folder. The colour map lists every folder."></canvas>
+            <canvas id="overlay" width="2400" height="1560" aria-hidden="true"></canvas>
+          </figure>
+          <div id="card" class="card" role="region" aria-labelledby="card-title" hidden>
+            <div class="card-head">
+              <span class="swatch" id="card-swatch" aria-hidden="true"></span>
+              <h2 id="card-title">web</h2>
+              <button type="button" class="close" id="card-close" aria-label="Close">×</button>
+            </div>
+            <dl id="card-body"></dl>
           </div>
-          <dl id="card-body"></dl>
         </div>
       </div>
       <div class="caption">
@@ -68,21 +72,30 @@
       </div>
     </section>
 
+    <div id="split" class="split" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="map" aria-label="Resize the painting and the colour map" aria-valuemin="0" aria-valuemax="100" aria-valuenow="75" title="Drag, or use the arrow keys. Double-click to reset."><span aria-hidden="true"></span></div>
+
     <aside id="map" class="map" aria-labelledby="map-title" tabindex="-1">
-      <h2 id="map-title">The colour map</h2>
-      <p class="hint">Each pool is one folder. Point at a row to circle its pool; press it for more.</p>
-      <ul id="key" class="key"></ul>
+      <div class="map-head">
+        <h2 id="map-title">The colour map</h2>
+        <button id="fold" type="button" class="fold" aria-expanded="true" aria-controls="map-body" aria-label="Fold the colour map away"><span aria-hidden="true">›</span></button>
+      </div>
+      <div class="map-body" id="map-body">
+        <p class="hint">Each pool is one folder. Point at a row to circle its pool; press it for more.</p>
+        <ul id="key" class="key"></ul>
+      </div>
     </aside>
   </div>
 
-  <section class="notes" aria-label="How it is made">
-    <p>Each pool of pigment is one folder of the HAND code, sized by its lines. The writing in each wash is that folder's own code, with anything personal taken out; a few pools are left as plain wash.</p>
-    <p>Faint channels join folders whose code names each other. The swatches along the bottom are commits by month. Repaint picks a new seed: the same code, a different afternoon.</p>
-  </section>
+  <div class="below">
+    <section class="notes" aria-label="How it is made">
+      <p>Each pool of pigment is one folder of the HAND code, sized by its lines. The writing in each wash is that folder's own code, with anything personal taken out; a few pools are left as plain wash.</p>
+      <p>Faint channels join folders whose code names each other. The swatches along the bottom are commits by month. Repaint picks a new seed: the same code, a different afternoon.</p>
+    </section>
 
-  <footer class="foot">
-    <p>Painted in your browser from the public code of HAND Protocol. <a href="https://github.com/HandProtocol/handprotocol">The code on GitHub</a> · <a href="https://handprotocol.org">handprotocol.org</a></p>
-  </footer>
+    <footer class="foot">
+      <p>Painted in your browser from the public code of HAND Protocol. <a href="https://github.com/HandProtocol/handprotocol">The code on GitHub</a> · <a href="https://handprotocol.org">handprotocol.org</a></p>
+    </footer>
+  </div>
 </main>
 <dialog id="big" class="big" aria-label="The painting, larger">
   <button id="big-close" type="button" class="close" aria-label="Close">×</button>

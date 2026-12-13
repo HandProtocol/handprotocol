@@ -1,5 +1,7 @@
 import { createPainter, fontsReady, makeRng, W, H } from './paint.js';
-import { parseHash, formatHash, monthName, fmt, linesFor, firstPaintedIndex, joinsFor, topLangs, ariaLabel } from './state.js';
+import { parseHash, parseDay, formatHash, monthName, fmt, linesFor, firstPaintedIndex, joinsFor, topLangs, ariaLabel } from './state.js';
+import { MAP_DEFAULT, STORE_KEY, clampMap, mapFromPointer, mapFromKey, splitValues, readStored, writeStored, toCanvasPoint } from './layout.js';
+import { chicagoDate, cleanIndex, dayLabel, seedForDate, snapshotPath } from './days.js';
 
 const STEP_MS = 600;
 
@@ -12,7 +14,7 @@ const card = $('card'), cardTitle = $('card-title'), cardBody = $('card-body'), 
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
 let data, keys, painter, bufPainter, buf;
-let state = { seed: 0, month: null };
+let state = { seed: 0, month: null, day: null };
 let run = 0, playing = false, painting = false;
 let layout = [];
 let hoverName = null, cardName = null, cardTrigger = null;
@@ -55,8 +57,13 @@ function syncMonthUI(){
   const i = keys.indexOf(state.month);
   slider.value = String(i);
   const name = monthName(state.month);
-  monthOut.textContent = i === keys.length - 1 ? name + ' (today)' : name;
-  $('caption-title').textContent = i === keys.length - 1 ? 'The HAND code, today' : `The HAND code, as it was in ${name}`;
+  monthOut.textContent = i === keys.length - 1 ? name + (state.day ? '' : ' (today)') : name;
+  const latest = i === keys.length - 1;
+  // A repainted daily piece is no longer the day's own painting: say whose code it is.
+  const dayWord = state.day && (state.seed === seedForDate(state.day) ? `Painted on ${dayLabel(state.day)}` : `From the code of ${dayLabel(state.day)}`);
+  $('caption-title').textContent = state.day
+    ? (latest ? dayWord : `${dayWord}, as it was in ${name}`)
+    : (latest ? 'The HAND code, today' : `The HAND code, as it was in ${name}`);
   slider.setAttribute('aria-valuetext', name);
   cv.setAttribute('aria-label', ariaLabel(data, state.month));
   const max = Math.max(...data.folders.map(f => f.lines));
@@ -79,7 +86,7 @@ function blit(){
 
 function dryCaption(){
   const date = dateText(data.generatedAt);
-  return `Pigment on paper, painted from commit ${data.commit} on ${date}. Seed ${state.seed}.`;
+  return `Pigment on paper, painted from commit ${data.commit} on ${state.day ? dayLabel(state.day) : date}. Seed ${state.seed}.`;
 }
 
 // Paint the current seed and month. Progressive shows the brush at work;
@@ -181,10 +188,8 @@ function drawRings(){
 function setHover(name){ if (hoverName === name) return; hoverName = name; drawRings(); }
 
 // ---------- hit testing ----------
-function toCanvas(e){
-  const b = cv.getBoundingClientRect();
-  return { x: (e.clientX - b.left) / b.width * W, y: (e.clientY - b.top) / b.height * H };
-}
+// Measured at every event, so it holds at any size the layout gives the sheet.
+const toCanvas = e => toCanvasPoint(e.clientX, e.clientY, cv.getBoundingClientRect(), W, H);
 function hit(p){
   let best = null, bs = Infinity;
   for (const it of layout){
@@ -227,13 +232,15 @@ function openCard(name, trigger, fromKey = false){
 function placeCard(name){
   const it = layout.find(p => p.name === name);
   const stage = $('stage').getBoundingClientRect(), b = cv.getBoundingClientRect();
+  if (!b.width) return;
   const s = b.width / W, cw = card.offsetWidth, ch = card.offsetHeight;
+  const ox = b.left - stage.left, oy = b.top - stage.top; // the sheet within the stage
   let x = 16, y = 16;
   if (it){
-    const px = it.x * s, py = it.y * s, pr = it.r * s;
+    const px = ox + it.x * s, py = oy + it.y * s, pr = it.r * s;
     x = px + pr + 14 + cw <= stage.width ? px + pr + 14 : px - pr - 14 - cw;
     if (x < 8) x = Math.min(Math.max(8, px - cw / 2), stage.width - cw - 8);
-    y = Math.min(Math.max(8, py - ch / 2), Math.max(8, b.height - ch - 8));
+    y = Math.min(Math.max(8, py - ch / 2), Math.max(8, oy + b.height - ch - 8));
   }
   card.style.setProperty('--x', Math.round(x) + 'px');
   card.style.setProperty('--y', Math.round(y) + 'px');
@@ -278,7 +285,7 @@ function dateText(s){
 }
 function header(){
   const t = data.totals;
-  $('totals').textContent = `${fmt(t.lines)} lines of code across ${fmt(t.folders)} folders and ${fmt(t.commits)} commits, painted from the main branch.`;
+  $('totals').textContent = `${fmt(t.lines)} lines of code across ${fmt(t.folders)} folders and ${fmt(t.commits)} commits, painted from the main branch${state.day ? ' on ' + dayLabel(state.day) : ''}.`;
 }
 
 function motionPrefs(){
@@ -347,8 +354,10 @@ function wire(){
     if (card.hidden || card.contains(e.target) || e.target === cv || keyEl.contains(e.target)) return;
     closeCard(false);
   });
-  addEventListener('resize', () => { if (cardName) placeCard(cardName); });
+  // The sheet changes size with the window, the splitter and the fold: keep the card by its pool.
+  new ResizeObserver(() => { if (cardName) placeCard(cardName); }).observe($('stage'));
   addEventListener('hashchange', () => {
+    if (parseDay(location.hash) !== state.day){ location.reload(); return; } // another day's snapshot
     const next = parseHash(location.hash, keys);
     if (next.seed === state.seed && next.month === state.month) return;
     stopPlay(false); state = next; paintNow();
@@ -356,19 +365,115 @@ function wire(){
   reduce.addEventListener('change', motionPrefs);
 }
 
-async function main(){
+// ---------- the splitter and the fold (desk layout only; the CSS hides both elsewhere) ----------
+const layoutEl = $('layout'), split = $('split'), fold = $('fold');
+let prefs = { map: MAP_DEFAULT, collapsed: false };
+const rowWidth = () => layoutEl.getBoundingClientRect().width;
+
+function loadPrefs(){
+  try { prefs = readStored(localStorage.getItem(STORE_KEY)); } catch { /* storage blocked: defaults */ }
+}
+function savePrefs(){
+  try { localStorage.setItem(STORE_KEY, writeStored(prefs)); } catch { /* storage blocked: this visit only */ }
+}
+function applyLayout(){
+  const total = rowWidth();
+  const w = total ? clampMap(prefs.map, total) : prefs.map;
+  layoutEl.style.setProperty('--map-w', w + 'px');
+  layoutEl.classList.toggle('folded', prefs.collapsed);
+  const v = splitValues(w, total || 1200);
+  split.setAttribute('aria-valuenow', v.now);
+  split.setAttribute('aria-valuemin', v.min);
+  split.setAttribute('aria-valuemax', v.max);
+  split.setAttribute('aria-valuetext', `Painting ${v.now}% of the width, colour map ${w} pixels`);
+  fold.setAttribute('aria-expanded', String(!prefs.collapsed));
+  fold.setAttribute('aria-label', prefs.collapsed ? 'Open the colour map' : 'Fold the colour map away');
+  if (prefs.collapsed && cardName && !card.hidden) placeCard(cardName);
+}
+function setMap(w, save = true){
+  prefs.map = w; applyLayout();
+  if (save) savePrefs();
+}
+function wireLayout(){
+  loadPrefs(); applyLayout();
+  split.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    split.setPointerCapture(e.pointerId);
+    split.classList.add('dragging'); document.documentElement.classList.add('resizing');
+    split.focus({ preventScroll: true });
+  });
+  split.addEventListener('pointermove', e => {
+    if (!split.hasPointerCapture(e.pointerId)) return;
+    const b = layoutEl.getBoundingClientRect();
+    setMap(mapFromPointer(e.clientX, b.left, b.right), false);
+  });
+  const end = e => {
+    if (!split.classList.contains('dragging')) return;
+    split.classList.remove('dragging'); document.documentElement.classList.remove('resizing');
+    if (split.hasPointerCapture(e.pointerId)) split.releasePointerCapture(e.pointerId);
+    savePrefs();
+  };
+  split.addEventListener('pointerup', end);
+  split.addEventListener('pointercancel', end);
+  split.addEventListener('lostpointercapture', end);
+  split.addEventListener('dblclick', () => setMap(MAP_DEFAULT));
+  split.addEventListener('keydown', e => {
+    if (e.key === 'Enter'){ e.preventDefault(); setMap(MAP_DEFAULT); return; }
+    const w = mapFromKey(e.key, clampMap(prefs.map, rowWidth()), rowWidth(), { shift: e.shiftKey });
+    if (w === null) return;
+    e.preventDefault(); setMap(w);
+  });
+  fold.addEventListener('click', () => {
+    prefs.collapsed = !prefs.collapsed; applyLayout(); savePrefs();
+    fold.focus({ preventScroll: true });
+  });
+  // A narrower window may leave less room for the map than it had: clamp, without saving.
+  new ResizeObserver(() => applyLayout()).observe(layoutEl);
+}
+
+// ---------- daily pieces ----------
+// The header offers today's piece once the daily run has kept one.
+async function todayLink(){
+  try {
+    const res = await fetch('/data/archive/index.json');
+    if (!res.ok) return;
+    const today = chicagoDate();
+    const e = cleanIndex(await res.json()).days.find(d => d.date === today);
+    if (!e || state.day === today) return;
+    const a = $('today-link');
+    a.href = '/' + formatHash({ day: today, seed: e.seed });
+    a.hidden = false;
+  } catch { /* no archive yet */ }
+}
+
+async function loadData(day){
+  if (day){
+    // Offline with the day not cached yet is like a day never kept: show today instead.
+    const res = await fetch(snapshotPath(day)).catch(() => null);
+    if (res?.ok) return { data: await res.json(), day };
+    toast(res ? `No daily piece was kept on ${dayLabel(day)}; showing today.` : `The piece from ${dayLabel(day)} needs a connection; showing today.`);
+  }
   const res = await fetch('/data/repo.json');
   if (!res.ok) throw new Error('data ' + res.status);
-  data = await res.json();
+  return { data: await res.json(), day: null };
+}
+
+async function main(){
+  wireLayout();
+  const got = await loadData(parseDay(location.hash));
+  data = got.data;
   keys = data.months.map(m => m.key);
   slider.max = String(keys.length - 1);
-  state = parseHash(location.hash, keys);
+  state = parseHash(got.day ? location.hash : location.hash.replace(/(^#|&)day=[^&]*/, '$1'), keys);
   header(); buildKey(); motionPrefs(); wire();
+  // The header settles (today's link or not) before the brush starts, so nothing moves mid-paint.
+  const linked = Promise.race([todayLink(), new Promise(r => setTimeout(r, 800))]);
   painter = createPainter(cv, data);
   buf = document.createElement('canvas');
   bufPainter = createPainter(buf, data);
   syncMonthUI();
-  await fontsReady();
+  await Promise.all([fontsReady(), linked]);
   paintNow();
 }
 

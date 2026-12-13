@@ -3,16 +3,21 @@
 // served from that cache, so a page never pairs new HTML with old scripts. VERSION is a hash of
 // the shell files, written by `npm run stamp` (the tests fail when it is out of date). A new
 // version installs in the background and is used from the next visit.
-// The data is fetched fresh when online, and from the cache when offline or slow.
-const VERSION = '13bfe22beb86';
+// The data is fetched fresh when online, and from the cache when offline or slow. The daily
+// pieces' index is network-first too; each day's snapshot and thumbnail never changes once kept,
+// so those are cache-first, in their own cache that outlives app versions.
+const VERSION = 'ef000e24c6f5';
 const CACHE = 'hand-watercolour-' + VERSION;
 const SHELL = [
-  '/', '/css/app.css', '/js/app.js', '/js/paint.js', '/js/state.js',
+  '/', '/daily/', '/css/app.css', '/js/app.js', '/js/paint.js', '/js/state.js', '/js/layout.js', '/js/days.js', '/js/daily.js',
   '/manifest.webmanifest', '/favicon.svg',
   '/fonts/caveat-latin.woff2', '/fonts/inter-tight-latin.woff2', '/fonts/jetbrains-mono-latin.woff2',
   '/icons/icon-192.png', '/icons/icon-512.png', '/icons/icon-maskable-512.png', '/icons/apple-touch-icon.png'
 ];
 const DATA = '/data/repo.json';
+const INDEX = '/data/archive/index.json';
+const ARCHIVE = 'hand-watercolour-archive';
+const DAY_FILE = /^\/data\/archive\/\d{4}-\d{2}-\d{2}\.(json|webp)$/;
 const SLOW_MS = 3000;
 
 self.addEventListener('install', e => {
@@ -23,22 +28,22 @@ self.addEventListener('install', e => {
 
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith('hand-watercolour-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('hand-watercolour-') && k !== CACHE && k !== ARCHIVE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
 // Fresh data when the network answers within SLOW_MS; otherwise the cached copy.
-async function dataFirst(req){
+async function dataFirst(req, key = DATA){
   const cache = await caches.open(CACHE);
-  const net = fetch(req).then(res => { if (res.ok) cache.put(DATA, res.clone()); return res; });
+  const net = fetch(req).then(res => { if (res.ok) cache.put(key, res.clone()); return res; });
   net.catch(() => {}); // a late failure after the cache has answered is not an error
   const slow = new Promise(r => setTimeout(r, SLOW_MS));
   try {
     const res = await Promise.race([net, slow.then(() => null)]);
     if (res) return res;
-    return await cache.match(DATA) || await net;
+    return await cache.match(key) || await net;
   } catch (err) {
-    const hit = await cache.match(DATA);
+    const hit = await cache.match(key);
     if (hit) return hit;
     throw err;
   }
@@ -54,13 +59,27 @@ async function shellFirst(req, key){
   return res;
 }
 
+// A kept day: from the archive cache once fetched.
+async function dayFirst(req, key){
+  const cache = await caches.open(ARCHIVE);
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const res = await fetch(req);
+  if (res.ok) cache.put(key, res.clone());
+  return res;
+}
+
+const page = path => path === '/daily' || path.startsWith('/daily/') ? '/daily/' : '/';
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname === DATA) e.respondWith(dataFirst(req));
-  // Every page visit, whatever its query string, is the one cached page.
-  else if (req.mode === 'navigate') e.respondWith(shellFirst(req, '/'));
+  else if (url.pathname === INDEX) e.respondWith(dataFirst(req, INDEX));
+  else if (DAY_FILE.test(url.pathname)) e.respondWith(dayFirst(req, url.pathname));
+  // Every visit to a page, whatever its query string, is that page's one cached copy.
+  else if (req.mode === 'navigate') e.respondWith(shellFirst(req, page(url.pathname)));
   else if (SHELL.includes(url.pathname)) e.respondWith(shellFirst(req, url.pathname));
 });

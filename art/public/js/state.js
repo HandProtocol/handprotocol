@@ -1,4 +1,5 @@
 // Small pure helpers shared by the app and the tests. No DOM here.
+import { isDay, seedForDate } from './days.js';
 
 export const DEFAULT_SEED = 426558;
 const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -12,21 +13,30 @@ export function monthName(key, { short = false } = {}){
   return (short ? name.slice(0, 3) : name) + ' ' + m[1];
 }
 
-// "#seed=426558&month=2026-12" -> { seed, month }. Anything unknown or
-// malformed falls back to the default seed and the latest month.
+// "#day=2026-12-12" -> the day whose archived snapshot to paint, or null.
+export function parseDay(hash){
+  const d = new URLSearchParams(String(hash || '').replace(/^#/, '')).get('day');
+  return isDay(d) ? d : null;
+}
+
+// "#seed=426558&month=2026-12" -> { seed, month, day }. Anything unknown or
+// malformed falls back to the default seed (a day's own seed for a daily
+// piece) and the latest month.
 export function parseHash(hash, monthKeys = []){
   const p = new URLSearchParams(String(hash || '').replace(/^#/, ''));
   const latest = monthKeys.length ? monthKeys[monthKeys.length - 1] : null;
+  const day = parseDay(hash);
   const rawSeed = p.get('seed');
   const n = rawSeed !== null && /^\d{1,9}$/.test(rawSeed) ? Number(rawSeed) : NaN;
-  const seed = Number.isSafeInteger(n) ? n : DEFAULT_SEED;
+  const seed = Number.isSafeInteger(n) ? n : day ? seedForDate(day) : DEFAULT_SEED;
   const rawMonth = p.get('month');
   const month = rawMonth && monthKeys.includes(rawMonth) ? rawMonth : latest;
-  return { seed, month };
+  return { seed, month, day };
 }
 
-export function formatHash({ seed, month }){
+export function formatHash({ seed, month, day = null }){
   const p = new URLSearchParams();
+  if (day) p.set('day', day);
   p.set('seed', String(seed >>> 0));
   if (month) p.set('month', month);
   return '#' + p.toString();

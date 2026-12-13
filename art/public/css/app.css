@@ -14,8 +14,26 @@
   --btnink:light-dark(#f6f1e6,#1d1b18);
   --focus:light-dark(#1f6f9c,#7cc0e6);
   --sheet-shadow:0 1px 2px rgba(0,0,0,.18),0 18px 40px -18px rgba(0,0,0,.45);
+  /* Scrollbars: a paper-toned track and a thumb of soft ink. */
+  --track:light-dark(#e0d8ca,#24221e);
+  --thumb:light-dark(rgba(70,60,46,.42),rgba(226,216,198,.34));
+  --thumb-hover:light-dark(rgba(46,40,32,.68),rgba(240,232,216,.6));
 }
 *{box-sizing:border-box;min-width:0}
+
+/* Themed scrollbars. Chromium and Safari take the ::-webkit-scrollbar rules (they can draw the
+   rounded, slightly uneven thumb); Firefox takes the standard properties. Chromium ignores the
+   ::-webkit rules on any element that sets the standard ones, so those are kept to Firefox (which
+   answers yes to selector(::-webkit-scrollbar), hence the -moz test) and to any browser that has
+   no ::-webkit-scrollbar at all. */
+@supports (-moz-appearance:none) or (not selector(::-webkit-scrollbar)){
+  *{scrollbar-color:var(--thumb) var(--track);scrollbar-width:thin}
+}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:var(--track);border-radius:7px 5px 6px 8px / 6px 8px 5px 7px}
+::-webkit-scrollbar-thumb{background-color:var(--thumb);background-image:linear-gradient(97deg,transparent 0 28%,rgba(255,255,255,.14) 46%,transparent 64%);background-clip:padding-box;border:2.5px solid transparent;border-radius:8px 5px 9px 6px / 6px 9px 5px 8px}
+::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background-color:var(--thumb-hover)}
+::-webkit-scrollbar-corner{background:transparent}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
 a{color:inherit;text-underline-offset:3px}
@@ -33,9 +51,14 @@ button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5p
 button:hover{filter:brightness(1.08)}
 button.ghost:hover{background:var(--line)}
 button:disabled{opacity:.45;cursor:not-allowed}
+a.pill{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;font:600 16px/1 "Inter Tight",system-ui,sans-serif;text-decoration:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+a.pill:hover{background:var(--line)}
+a.pill[hidden]{display:none}
 .toast{position:absolute;right:0;top:100%;margin:6px 0 0;font-size:14px;color:var(--soft);min-height:1.4em;white-space:nowrap}
 
 .layout{display:grid;gap:22px}
+.split,.fold{display:none}
+.map-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .stage{position:relative}
 .sheet{margin:0;background:var(--paper);border-radius:3px;box-shadow:var(--sheet-shadow);overflow:hidden;position:relative;aspect-ratio:2400/1560}
 .sheet canvas{display:block;width:100%;height:100%}
@@ -77,7 +100,7 @@ button.small{min-height:44px;padding:0 14px;font-size:14px;font-weight:500;flex:
 .key li:nth-child(4n+3) .swatch{border-radius:58% 42% 51% 49% / 49% 55% 45% 51%;transform:rotate(-9deg) scale(.94)}
 .key li:nth-child(4n) .swatch{border-radius:47% 53% 40% 60% / 53% 47% 53% 47%;transform:rotate(31deg)}
 
-.card{position:absolute;left:var(--x,16px);top:var(--y,16px);width:min(340px,calc(100% - 24px));background:var(--panel);color:var(--ink);border-radius:12px;padding:14px 16px 16px;box-shadow:0 2px 6px rgba(0,0,0,.18),0 22px 50px -20px rgba(0,0,0,.55),inset 0 0 0 1px var(--line);z-index:5}
+.card{position:absolute;left:var(--x,16px);top:var(--y,16px);width:min(340px,calc(100% - 24px));max-height:calc(100% - 16px);overflow:auto;overscroll-behavior:contain;background:var(--panel);color:var(--ink);border-radius:12px;padding:14px 16px 16px;box-shadow:0 2px 6px rgba(0,0,0,.18),0 22px 50px -20px rgba(0,0,0,.55),inset 0 0 0 1px var(--line);z-index:5}
 .card[hidden]{display:none}
 .card-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .card-head h2{flex:1;margin:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
@@ -88,6 +111,7 @@ button.small{min-height:44px;padding:0 14px;font-size:14px;font-weight:500;flex:
 .card dt{color:var(--soft)}
 .card dd{margin:0;font-variant-numeric:tabular-nums}
 
+.below{margin-top:36px}
 .notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px 40px;max-width:900px;margin-top:36px;color:var(--soft);font-size:15px}
 .notes p{margin:0}
 .foot{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);color:var(--soft);font-size:14px}
@@ -105,8 +129,90 @@ button.small{min-height:44px;padding:0 14px;font-size:14px;font-weight:500;flex:
   .toast{position:static;width:100%;margin:0;white-space:normal}
   .toast:empty{display:none}
 }
-@media (min-width:1000px){
-  .layout{grid-template-columns:minmax(0,1fr) 330px;align-items:start}
-  .map{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding-right:4px}
+/* Daily pieces */
+.daily-empty{color:var(--soft);margin:8px 0 0;font-size:17px}
+.daily-empty:empty{display:none}
+.days{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:26px 22px}
+.day{all:unset;box-sizing:border-box;display:block;cursor:pointer;border-radius:6px;color:var(--ink)}
+.day:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+.day .sheet{transition:transform .2s ease,box-shadow .2s ease}
+.day:hover .sheet{transform:translateY(-2px) rotate(-.4deg);box-shadow:0 2px 4px rgba(0,0,0,.18),0 24px 44px -18px rgba(0,0,0,.5)}
+.day img,.day canvas{display:block;width:100%;height:100%;object-fit:cover}
+.day .sheet.wet::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%) 0 0/200% 100%;animation:wet 1.6s linear infinite}
+@keyframes wet{to{background-position:-200% 0}}
+.day-cap{display:grid;gap:2px;margin:10px 2px 0}
+.day-cap b{font-family:Caveat,cursive;font-weight:600;font-size:24px;line-height:1.1}
+.day-cap small{color:var(--soft);font-size:13.5px;font-variant-numeric:tabular-nums}
+.daily-page .foot{margin-top:40px}
+
+/* The desk: on a wide, tall enough window the whole app fits the viewport. The painting scales
+   to the room it has (keeping 2400x1560), the colour map scrolls inside its own panel, a splitter
+   between them sets the map's width (--map-w, from js), and the map folds to a slim rail. */
+@media (min-width:900px) and (min-height:560px){
+  body:not(.daily-page)>main{max-width:1840px;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:10px}
+  .top{margin-bottom:12px;align-items:center}
+  h1{font-size:clamp(22px,2vw,28px)}
+  .title p{margin-top:4px;font-size:15px}
+  .layout{grid-template-columns:minmax(0,1fr) 14px var(--map-w,330px);gap:0;min-height:0}
+  .layout.folded{grid-template-columns:minmax(0,1fr) 10px 48px}
+
+  /* The painting column is a size container: the sheet takes the largest 2400x1560 box that fits
+     above a caption and time controls of fixed height, so nothing moves while it paints. */
+  .stage-wrap{container-type:size;min-height:0;display:flex;flex-direction:column;align-items:center;
+    --below:118px;--fitw:min(100cqw,(100cqh - var(--below)) * 2400 / 1560)}
+  .stage-wrap:has(#motion-note:not([hidden])){--below:140px}
+  .fit,.caption,.time{width:var(--fitw);flex:none}
+  /* The time controls keep a usable width when the window is short and the sheet small. */
+  .time{width:max(var(--fitw),min(100cqw,680px))}
+  .stage{width:100%}
+  .caption{height:44px;margin:8px 0 0;align-items:center}
+  .caption p{min-width:0;flex:1}
+  .caption i{font-size:22px}
+  .caption span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+  .time{margin-top:6px;padding-top:6px;height:60px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px;align-content:start}
+  .time-label{margin:0;white-space:nowrap;font-size:15px}
+  .time-label output{display:inline-block;min-width:6.6em}
+  .time-row{flex-wrap:nowrap;gap:12px}
+  .time-row input{flex:1 1 auto}
+  #play{white-space:nowrap}
+  #motion-note{grid-column:1/-1;margin-top:2px;font-size:13px}
+  /* A narrow painting column: the label goes above the slider and button, and the sheet gives up
+     the extra height (--fitw is declared again here because its --below was fixed on .stage-wrap). */
+  @container (max-width:660px){
+    .fit,.caption,.time{--fitw:min(100cqw,(100cqh - 142px) * 2400 / 1560)}
+    .stage-wrap:has(#motion-note:not([hidden])) :is(.fit,.caption,.time){--fitw:min(100cqw,(100cqh - 186px) * 2400 / 1560)}
+    .time{height:84px;grid-template-columns:minmax(0,1fr);row-gap:4px}
+  }
+
+  .split{display:grid;place-items:center;cursor:col-resize;touch-action:none;border-radius:8px;margin:0 2px}
+  .split span{width:4px;height:56px;border-radius:3px 2px 3px 2px;background:var(--thumb);transition:background-color .15s,height .15s}
+  .split:hover span,.split.dragging span{background:var(--thumb-hover);height:88px}
+  .split:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+  .layout.folded .split{visibility:hidden}
+  html.resizing,html.resizing *{cursor:col-resize!important;user-select:none}
+
+  .map{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);padding-left:8px}
+  .map h2{font-size:20px}
+  .fold{display:grid;place-items:center;min-height:0;width:40px;height:40px;padding:0;font-size:24px;font-weight:400;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);flex:none}
+  .fold:hover{background:var(--line)}
+  .fold span{display:block;line-height:1;transform:translateY(-1px)}
+  .map-body{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .map .hint{margin:2px 0 8px;font-size:13.5px}
+  .key{overflow:auto;overscroll-behavior:contain;padding-right:4px;align-content:start}
+  .layout.folded .map{padding-left:4px}
+  .layout.folded .map-head{flex-direction:column-reverse;justify-content:flex-end;gap:14px}
+  .layout.folded .map h2{writing-mode:vertical-rl;font-size:17px;white-space:nowrap}
+  .layout.folded .fold span{transform:scaleX(-1) translateY(-1px)}
+  .layout.folded .map-body{display:none}
+
+  .below{margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 32px;align-items:end;padding-top:8px;border-top:1px solid var(--line)}
+  .notes{margin:0;gap:4px 28px;max-width:none;font-size:12.5px;line-height:1.45;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .below .foot{margin:0;padding:0;border:0;font-size:12.5px;max-width:30ch;text-align:right}
+  .below .foot a{min-height:0}
 }
-@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+@media (min-width:900px) and (min-height:560px) and (max-height:760px){
+  .title p{display:none}
+  .notes p+p{display:none}
+  .notes{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.day .sheet.wet::after{animation:none}}

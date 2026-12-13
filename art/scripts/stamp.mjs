@@ -16,11 +16,14 @@ export function shellPaths(swText = readFileSync(SW, 'utf8')){
   return [...m[1].matchAll(/'([^']+)'/g)].map(x => x[1]);
 }
 
+// '/' -> index.html, '/daily/' -> daily/index.html, '/js/app.js' -> js/app.js.
+export const shellFile = p => p.endsWith('/') ? p.slice(1) + 'index.html' : p.slice(1);
+
 export function shellHash(swText = readFileSync(SW, 'utf8')){
   const h = createHash('sha256');
   for (const p of shellPaths(swText)){
     h.update(p + '\0');
-    h.update(readFileSync(join(PUBLIC, p === '/' ? 'index.html' : p.slice(1))));
+    h.update(readFileSync(join(PUBLIC, shellFile(p))));
   }
   // The worker's own code counts too, minus its VERSION line.
   h.update(swText.replace(/const VERSION = '[^']*';/, ''));
