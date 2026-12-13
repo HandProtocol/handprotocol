@@ -523,8 +523,20 @@ strong {
 }
 
 @media (max-width: 480px) {
-  .nav__logo-text {
-    display: none;
+  /* Hidden from view only: it stays the logo link's accessible name.
+     Sub-pages' wordmark is a bare span, so it is hidden too (otherwise the
+     menu button is pushed past the right edge on phones). */
+  .nav__logo-text,
+  .nav__logo > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
   }
   /* No wordmark to protect, and the logo image is its own opaque graphic.
      Drop the pill chrome so the logo doesn't read as a floating ring. */
