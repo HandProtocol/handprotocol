@@ -635,13 +635,30 @@
 .al-act--primary[aria-current="true"] { color: var(--cream); box-shadow: inset 0 0 0 2px var(--raspberry-band), inset 0 0 0 3px rgba(217, 165, 78, 0.8), inset 0 -5px 0 var(--gold); }
 
 @media (min-width: 960px) {
-  .al-nav { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
-  .al-acts { grid-column: 1; grid-row: 1; margin: 10px 56px 0 !important; }
+  /* Two halves that never grow past half. From 960px to about 1170px (a half-screen window)
+     the four ribbons at their full 116px do not fit the right half and the first one was cut
+     off at the spine (2026-12-12), so the ribbons, their gaps and the band's margins all give
+     way a little; from about 1300px up everything is at its full size as before. */
+  .al-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .al-acts { grid-column: 1; grid-row: 1; margin: 10px clamp(18px, 4.4vw, 56px) 0 !important; }
   .al-act { flex-direction: row; gap: 9px; min-height: 48px; font-size: 15px; }
-  .al-ribbons { grid-column: 2; grid-row: 1; display: flex; justify-content: flex-end; gap: 14px; height: 74px; padding: 0 52px 0 0 !important; }
-  .al-ribbon { width: 116px; max-width: none; height: 74px; padding-top: 21px; gap: 4px; }
+  .al-ribbons {
+    grid-column: 2;
+    grid-row: 1;
+    grid-template-columns: repeat(4, minmax(0, 116px));
+    justify-content: end;
+    gap: clamp(6px, 1.1vw, 14px);
+    height: 74px;
+    padding: 0 clamp(14px, 4vw, 52px) 0 12px !important;
+  }
+  .al-ribbon { max-width: none; height: 74px; padding-top: 21px; gap: 4px; }
   .al-ribbon-n { font-size: 16px; }
   .al-ribbon-t { font-size: 13.5px; white-space: nowrap; }
+}
+/* the narrow end of the two-page book: the three doors stay on one line each */
+@media (min-width: 960px) and (max-width: 1139px) {
+  .al-act { gap: 6px; font-size: 14px; white-space: nowrap; }
+  .al-act-mark { width: 17px; height: 17px; }
 }
 @media (max-width: 380px) {
   .al-ribbons { gap: 6px; padding: 0 8px !important; }

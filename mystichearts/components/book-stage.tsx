@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowRight, BookOpen } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
+import { ArrowRight, ArrowUp, BookOpen } from "lucide-react";
+import Image from "next/image";
+import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type RefObject } from "react";
 import type { Door } from "./contact-modal";
 import { CHAPTERS, COMING_SOON, THE_BOOK, type ChapterKey } from "./copy";
 import { NEWSLETTER, NEWSLETTER_WORDING, SUPPORT_EMAIL } from "./feedback-copy";
@@ -78,9 +79,11 @@ export function useBeats(run: RefObject<HTMLElement | null>, onBook: () => void,
       const now = performance.now();
       const coasting = now - lastWheel < 200;
       lastWheel = now;
-      if (Math.abs(e.deltaY) < 4 || (lockedAt && (coasting || now - lockedAt < 650))) return;
+      // a mouse wheel can report lines or pages instead of pixels
+      const dy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
+      if (Math.abs(dy) < 4 || (lockedAt && (coasting || now - lockedAt < 650))) return;
       const at = Math.round(((window.scrollY - el.offsetTop) / range) * 2);
-      const to = Math.min(2, Math.max(0, at + (e.deltaY > 0 ? 1 : -1)));
+      const to = Math.min(2, Math.max(0, at + (dy > 0 ? 1 : -1)));
       if (to === at) return;
       lockedAt = now;
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -107,8 +110,9 @@ export function useBeats(run: RefObject<HTMLElement | null>, onBook: () => void,
   return { beat, go };
 }
 
-// The three stops as a thin rail on the right edge, and the word "Scroll" under it until the
-// last stop. The rail is how a keyboard or a screen reader moves between the stops.
+// The three stops as a thin rail on the right edge, with a cue under it: "Scroll" on the way
+// down, "Top" at the last stop (the way home). The rail is how a keyboard or a screen reader
+// moves between the stops.
 export function StopRail({ beat, go }: { beat: Beat; go: (to: Beat) => void }) {
   return (
     <nav className="rail" aria-label="This page">
@@ -122,8 +126,15 @@ export function StopRail({ beat, go }: { beat: Beat; go: (to: Beat) => void }) {
           </li>
         ))}
       </ol>
-      <button type="button" className="rail-cue" onClick={() => go(Math.min(2, beat + 1) as Beat)} tabIndex={-1} aria-hidden="true">
-        <span>Scroll</span>
+      <button
+        type="button"
+        className="rail-cue"
+        data-way={beat === 2 ? "up" : "down"}
+        onClick={() => go(beat === 2 ? 0 : ((beat + 1) as Beat))}
+        tabIndex={-1}
+        aria-hidden="true"
+      >
+        <span>{beat === 2 ? THE_BOOK.backShort : "Scroll"}</span>
         <i />
       </button>
     </nav>
@@ -209,13 +220,95 @@ function StageNewsletter() {
   );
 }
 
-// Stop 1: when the first gatherings open, and the way to hear about them.
+// Words that arrive one after another as the scroll brings their stop in: each carries its
+// place (--i) and CSS turns the scroll into its rise. They stay plain words in a plain sentence
+// for a screen reader.
+function Words({ text, from = 0 }: { text: string; from?: number }) {
+  return text.split(" ").map((word, i) => (
+    <Fragment key={i}>
+      {i > 0 && " "}
+      <span className="w" style={{ "--i": from + i } as CSSProperties}>
+        {word}
+      </span>
+    </Fragment>
+  ));
+}
+
+// The builder's drawing along the foot of the coming-soon stop: the land's spaces as a
+// draughtsman's elevation in gold line, drafted from left to right as the scroll arrives. It is
+// a picture of the idea, not a plan: nothing in it says where anything stands.
+export function BuilderPlate() {
+  const rule = Array.from({ length: 24 }, (_, i) => `M${10 + i * 51.3} 200v${i % 4 === 0 ? 10 : 5}`).join("");
+  const rafters = Array.from({ length: 10 }, (_, i) => `M${699 + i * 29} 96v-9`).join("");
+  const lattice = Array.from({ length: 5 }, (_, i) => `M${370 + i * 36} 146l36 54M${406 + i * 36} 146l-36 54`).join("");
+  const [house, yurt, pergola, stay] = COMING_SOON.plate;
+  return (
+    <div className="plate" aria-hidden="true">
+      <div className="plate-draw">
+        <svg viewBox="0 0 1200 230" focusable="false">
+          <g fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
+            {/* the ground, ruled like a measuring staff */}
+            <path d="M10 200H1190" />
+            <path d={rule} opacity="0.7" />
+            {/* a tree, the house */}
+            <path d="M38 200v-48" />
+            <circle cx="38" cy="128" r="25" />
+            <path d="M80 200V128H240V200M66 132 160 74l94 58M148 200v-42h24v42M100 150h28v24h-28zM192 150h28v24h-28z" />
+            {/* the gathering yurt: lattice wall, roof poles, crown */}
+            <path d="M370 200V146H550V200M358 146l82-62h40l82 62M440 84q20-15 40 0M450 84l-30 62M470 84l30 62M460 76v8" />
+            <path d={lattice} opacity="0.55" />
+            <path d="M446 200v-40q14-11 28 0v40" fill="var(--night)" />
+            {/* the pergola and its string of lights */}
+            <path d="M700 200V104M830 200V104M960 200V104M690 200h20M820 200h20M950 200h20M676 104H984M676 96H984M676 96v8M984 96v8" />
+            <path d={rafters} />
+            <path d="M700 110q65 34 130 0q65 34 130 0" opacity="0.8" />
+            {/* a stay yurt, a tree, a surveyor's stake */}
+            <path d="M1045 200v-34h80v34M1038 166l38-32h18l38 32M1076 134q9-8 18 0" />
+            <path d="M1176 200v-56" />
+            <circle cx="1176" cy="120" r="27" />
+            <path d="M610 200v-46l22 8-22 8" />
+            {/* the draughtsman's measures */}
+            <g opacity="0.75">
+              <path d="M80 60H240M80 54v12M240 54v12M370 60H550M370 54v12M550 54v12M676 60H984M676 54v12M984 54v12M1045 116h80M1045 110v12M1125 110v12" />
+              <path d="M22 26h16M30 18v16M1162 26h16M1170 18v16" />
+            </g>
+          </g>
+          <g className="plate-bulbs" fill="#fff3cf">
+            <circle cx="732" cy="124" r="3.2" />
+            <circle cx="765" cy="127" r="3.2" />
+            <circle cx="798" cy="124" r="3.2" />
+            <circle cx="862" cy="124" r="3.2" />
+            <circle cx="895" cy="127" r="3.2" />
+            <circle cx="928" cy="124" r="3.2" />
+          </g>
+          <g className="plate-names" fill="currentColor" textAnchor="middle">
+            <text x="160" y="44">{house}</text>
+            <text x="460" y="44">{yurt}</text>
+            <text x="830" y="44">{pergola}</text>
+            <text x="1080" y="100">{stay}</text>
+          </g>
+        </svg>
+      </div>
+      <i className="plate-pen" />
+    </div>
+  );
+}
+
+// Stop 1: the land is being made ready. The collective's mark is stamped on, the words rise in
+// with the scroll, and under them is the way to hear when the first gatherings open.
 export function ComingSoon({ active, onNext }: { active: boolean; onNext: () => void }) {
+  const first = COMING_SOON.title[0].split(" ").length;
   return (
     <section className="beat beat-soon" aria-labelledby="cs-title" inert={!active}>
+      <span className="cs-seal" aria-hidden="true">
+        <Image src={`${basePath}/assets/images/logo-gold.png`} alt="" width={1161} height={312} className="cs-logo" />
+      </span>
       <p className="kicker">{COMING_SOON.kicker}</p>
       <h2 className="cs-title" id="cs-title">
-        {COMING_SOON.title[0]} <em>{COMING_SOON.title[1]}</em>
+        <Words text={COMING_SOON.title[0]} />{" "}
+        <em>
+          <Words text={COMING_SOON.title[1]} from={first} />
+        </em>
       </h2>
       <p className="lede">{COMING_SOON.body}</p>
       <StageNewsletter />
@@ -290,12 +383,15 @@ export function TheBook({
   onOpen,
   onChapter,
   onDoor,
+  onBack,
 }: {
   active: boolean;
   open: boolean;
   onOpen: () => void;
   onChapter: (key: ChapterKey) => void;
   onDoor: (door: Door) => void;
+  /** the way home: back up to the first stop */
+  onBack: () => void;
 }) {
   return (
     <section className="beat beat-book" aria-labelledby="book-title" inert={!active}>
@@ -303,11 +399,14 @@ export function TheBook({
       <div className="book-words">
         <p className="kicker">{THE_BOOK.kicker}</p>
         <h2 className="book-title" id="book-title">
-          {THE_BOOK.title[0]} <em>{THE_BOOK.title[1]}</em>
+          <Words text={THE_BOOK.title[0]} />{" "}
+          <em>
+            <Words text={THE_BOOK.title[1]} from={THE_BOOK.title[0].split(" ").length} />
+          </em>
         </h2>
         <ol className="contents">
           {CHAPTERS.map((item, index) => (
-            <li key={item.key}>
+            <li key={item.key} style={{ "--i": index } as CSSProperties}>
               <a
                 href={`${basePath}${item.path}`}
                 onClick={(event) => {
@@ -325,7 +424,7 @@ export function TheBook({
               </a>
             </li>
           ))}
-          <li>
+          <li style={{ "--i": 4 } as CSSProperties}>
             <button type="button" onClick={() => onDoor("whatson")}>
               <span className="contents-n" aria-hidden="true" />
               <span className="contents-t">{THE_BOOK.calendar}</span>
@@ -335,7 +434,7 @@ export function TheBook({
               </span>
             </button>
           </li>
-          <li>
+          <li style={{ "--i": 5 } as CSSProperties}>
             <button type="button" onClick={() => onDoor("hello")}>
               <span className="contents-n" aria-hidden="true" />
               <span className="contents-t">{THE_BOOK.hello}</span>
@@ -346,10 +445,19 @@ export function TheBook({
             </button>
           </li>
         </ol>
-        <button type="button" className="btn btn-gold book-open" onClick={onOpen}>
-          <BookOpen size={18} aria-hidden="true" />
-          {THE_BOOK.open}
-        </button>
+        {/* the book, and the way home: this stop is where a closed book leaves the visitor, so it
+            must never be a dead end */}
+        <div className="book-actions">
+          <button type="button" className="btn btn-gold book-open" onClick={onOpen}>
+            <BookOpen size={18} aria-hidden="true" />
+            {THE_BOOK.open}
+          </button>
+          <button type="button" className="btn btn-glass book-back" onClick={onBack} aria-label={THE_BOOK.back}>
+            <ArrowUp size={17} aria-hidden="true" />
+            <span className="long-only">{THE_BOOK.back}</span>
+            <span className="short-only">{THE_BOOK.backShort}</span>
+          </button>
+        </div>
       </div>
     </section>
   );

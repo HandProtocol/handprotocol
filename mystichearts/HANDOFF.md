@@ -23,9 +23,23 @@ twice and the almanac opens.
   per gesture (the browser's own snapping sprang back on a single notch); touch and keys use scroll snap.
 - **Kept safe:** reduced motion never opens the book by itself; the stops that are not on show are inert;
   without scripts, or on a screen under 480px tall, the page is the one plain screen it was.
+- **Second round, same day (koH's notes):** (1) closing the book left him on the almanac stop with no
+  visible way home, so that stop now has a "Back to the top" button beside "Open the almanac", the mark in
+  the header glides home instead of loading the page again, the rail names all three stops on a wide
+  screen, and its cue reads "Top" at the last stop. Closing still lands on the closed book, on purpose (he
+  likes that screen); throwing the visitor back to the top was the other option. (2) More to see while
+  scrolling: the film pushes in a little with each stop, the headlines rise in word by word, the contents
+  come in row by row, and the coming-soon stop has the mark stamped on, koH's words "Land under
+  development. Come see us soon!", and a builder's drawing in gold line (`BuilderPlate`) drafted from the
+  left as the stop arrives. The drawing is a picture of the idea, not a plan: it does not say where
+  anything stands. (3) The almanac's own bottom nav, also wrong on the live site: from 960px to about
+  1170px wide the four ribbons did not fit the right half and the first was cut off at the spine. Fixed
+  in `components/almanac/almanac.css` (ribbons, gaps and the door band give way; unchanged from about
+  1300px up).
 - **New words, waiting on a read:** `COMING_SOON` and `THE_BOOK` in `components/copy.ts`, the cover
-  ("The Almanac", "Ten acres in East Austin"), and the rail names (Welcome, Coming soon, The almanac).
-  "Almanac" was never a public word before. "First gatherings open fall 2027" now leads a whole screen,
+  ("The Almanac", "Ten acres in East Austin"), the rail names (Welcome, Coming soon, The almanac), "Back
+  to the top", and the names on the drawing (Main House, Gathering Yurt, The pergola, Stay yurts).
+  "Almanac" was never a public word before. "First gatherings open fall 2027" sits under the headline,
   and the Fairy Ball has already happened: Maria may want that line reworded.
 - **Checked** in headless Chromium at 1440x900, 1280x720, 820x1180, 390x844, 375x667 and 844x390, with
   and without reduced motion: no console errors; lint, typecheck and `next build` pass. **Not checked:** a

@@ -114,9 +114,12 @@ export const GATHERINGS = {
 // change them together.
 export const COMING_SOON = {
   kicker: "Coming soon",
-  title: ["First gatherings open", "fall 2027."],
-  body: "Until then, the story of the land is kept in an almanac. Scroll once more and it opens.",
+  // koH's words (2026-12-12): "LAND UNDER DEVELOPMENT COME SEE US SOON!", "or some text like that"
+  title: ["Land under development.", "Come see us soon!"],
+  body: "First gatherings open fall 2027. Until then, the story of the land is kept in an almanac. Scroll once more and it opens.",
   next: "On to the almanac",
+  // the names on the builder's drawing: spaces from LAND.spaces, and the pergola in the film
+  plate: ["Main House", "Gathering Yurt", "The pergola", "Stay yurts"],
 };
 
 export const THE_BOOK = {
@@ -126,6 +129,8 @@ export const THE_BOOK = {
   calendar: "The calendar",
   hello: "Say hello",
   open: "Open the almanac",
+  back: "Back to the top",
+  backShort: "Top",
 };
 
 // The What's on tab of the get-in-touch sheet, led by Kohsi's breathing calendar.

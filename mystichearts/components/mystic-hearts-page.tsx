@@ -5,7 +5,7 @@ import { ArrowUpRight, CalendarDays, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { AlmanacSheet } from "./almanac-sheet";
-import { ComingSoon, StopRail, TheBook, useBeats } from "./book-stage";
+import { BuilderPlate, ComingSoon, StopRail, TheBook, useBeats } from "./book-stage";
 import type { Door } from "./contact-modal";
 import { HappeningSoon } from "./happening-soon";
 import { CHAPTERS, chapterInfo, type ChapterKey } from "./copy";
@@ -186,10 +186,24 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
         <div className="stage-shade" aria-hidden="true" />
         <div className="stage-dusk" aria-hidden="true" />
         <div className="stage-grain" aria-hidden="true" />
+        <BuilderPlate />
         <HeroFireflies />
 
         <header className="stage-head">
-          <motion.a href="/" className="brand" variants={rise} initial="hidden" animate="visible" custom={0.1}>
+          {/* below the first stop the mark is the way home: it glides up instead of loading the page again */}
+          <motion.a
+            href="/"
+            className="brand"
+            variants={rise}
+            initial="hidden"
+            animate="visible"
+            custom={0.1}
+            onClick={(event) => {
+              if (beat === 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+              event.preventDefault();
+              go(0);
+            }}
+          >
             <Image src={asset("/assets/images/logo-gold.png")} alt="Mystic Hearts Healing Collective" width={132} height={132} priority className="brand-mark" />
           </motion.a>
           <motion.div className="head-right" variants={rise} initial="hidden" animate="visible" custom={0.25}>
@@ -245,6 +259,7 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
             onOpen={() => openBookAt("vision")}
             onChapter={openBookAt}
             onDoor={(next) => openBook(() => openDoor(next))}
+          onBack={() => go(0)}
           />
         </div>
 
