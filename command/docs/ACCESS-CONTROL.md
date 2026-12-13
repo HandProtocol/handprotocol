@@ -50,6 +50,49 @@ nav, page guards, and server actions stay consistent:
 of every **server action** — service-role writes bypass RLS, so this is the real
 write gate. RLS is defense-in-depth for the logged-in read path.
 
+### Capability proofs (2026-12-13)
+
+`requireCapability(cap)` returns a **proof**: a frozen object that carries the
+profile fields plus `capability`. Only `profile.ts` can make one (a
+module-private Symbol plus a private WeakSet of issued proofs), so a copy or a
+look-alike is refused. `serviceWriteClient(proof, ...caps)` in
+`src/lib/supabase/service-write.ts` is the one service-role client for action
+writes, and it refuses to build without a real proof. Helpers that write take
+the proof as their first argument, so a path that skipped the check does not
+type-check. Tests: `src/lib/supabase/proof.test.ts`.
+
+### Which action needs what
+
+| Module (`src/lib/...`) | Actions | Capability |
+|---|---|---|
+| `grants/actions.ts` | all five (status, frontmatter, section, fit score, create) | `grants.manage` |
+| `assistant/actions.ts` | accept a run, save a section to a grant | `grants.manage` |
+| `attachments/actions.ts` | upload, delete | `grants.manage` |
+| `inbox/actions.ts` | capture, to grant, discard, reopen | `grants.manage` |
+| `inbox/actions.ts` | to funder | `funders.manage` |
+| `boilerplate/actions.ts` | create, update, deactivate, reactivate | `boilerplate.manage` |
+| `develop/actions.ts` | all six (lead, status, touchpoint, campaign, assign, production) | `develop.manage` |
+| `inspector/actions.ts` | create pin, reply | `comment` |
+| `inspector/actions.ts` | edit or delete a pin | `comment`, own pin only; `feedback.triage` for any pin |
+| `inspector/actions.ts` | status, priority | `feedback.triage` |
+| `invites/actions.ts` | create, revoke | `users.manage` |
+| `applications/actions.ts` | approve, reject | `users.manage` |
+| `resend/actions.ts` | enable receiving, create webhook | `settings.manage` (always; no env bypass) |
+| `search/queries.ts` | universal search (read) | `grants.read` (every active role); empty result otherwise |
+
+Open on purpose: `submitApplication` (public apply form; honeypot, limits, rate
+limit) and `redeemInvite` (needs a signed-in user; the one-time code is the
+grant).
+
+API routes: the four AI routes call `guardApi(cap)` (`grants.manage` or
+`develop.manage`). `/api/inbox/capture` checks a shared secret header in
+constant time. `/api/notify/signin` needs a session user.
+
+`src/lib/supabase/action-guard.test.ts` scans the source and fails if a server
+action skips `requireCapability`, if an action module builds its own
+service-role client, or if an API route has no check. Add new open actions or
+routes to its lists only with a reason.
+
 ## Hand-off model
 
 ```
@@ -110,8 +153,11 @@ and apply acks. Env: `RESEND_API_KEY`, `EMAIL_FROM` (`team@handprotocol.org`),
 - **`develop_rep` "manage own"** is not yet enforceable — `biz_leads` has no uuid
   owner (`hand_lead` is free text). Reps currently share the full pipeline. Add
   `biz_leads.owner_id → profiles.id` to scope per-rep.
-- **Server-action guards**: wire `requireCapability()` into existing grants /
-  develop / boilerplate actions (they predate the capability layer).
+- **Server-action guards**: closed 2026-12-13. Every write action calls
+  `requireCapability()`; see "Which action needs what". Still open: the
+  middleware lets any signed-in user (even `pending`) load pages; reads rely on
+  RLS through the session client. `assistant/log.ts` keeps its own
+  service-role client (it is called from guarded API routes, not from forms).
 - **`inbox_items`** RLS needs a `funding_lead` policy (deferred from 019).
 - **First admin** is promoted manually in SQL (`update command.profiles set
   role='admin', status='active' where email='cshearer210@gmail.com'`).
