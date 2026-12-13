@@ -10,6 +10,17 @@ body.donate-crypto {
   background: var(--color-bg-warm);
 }
 
+/* Top bar: "Get in touch" in the darker action amber, as on the Discovery pages,
+   so its white label reads at 4.5:1 or better on the light bar. */
+.nav.nav--light .nav__cta {
+  background: var(--color-accent-action);
+  border-color: var(--color-accent-action);
+}
+.nav.nav--light .nav__cta:hover {
+  background: var(--color-accent-action-hover);
+  border-color: var(--color-accent-action-hover);
+}
+
 .dc-page {
   padding-top: calc(var(--space-3xl) + 4rem);
   padding-bottom: var(--space-3xl);
