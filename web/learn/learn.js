@@ -572,11 +572,14 @@
     if (signedIn()) {
       chip.classList.add('is-visible');
       chip.innerHTML =
-        '<span class="nav__account-dot" aria-hidden="true"></span>' + esc(store.learner.name);
+        '<span class="nav__account-dot" aria-hidden="true"></span><span class="nav__account-name">' +
+        esc(store.learner.name) + '</span>';
+      chip.setAttribute('title', store.learner.name);
       var joinLink = document.querySelector('[data-join-link]');
       if (joinLink) joinLink.style.display = 'none';
     } else {
       chip.classList.remove('is-visible');
+      if (chip.removeAttribute) chip.removeAttribute('title');
     }
   }
 
@@ -771,14 +774,28 @@
       });
       if (focus) tab.focus();
     }
-    // From a lesson's "Sign in" link: open on the Sign in tab.
-    if (window.location && window.location.hash === '#sign-in') {
-      var signInTab = card.querySelector('[data-auth-tab="login"]');
-      if (signInTab) {
-        selectTab(signInTab, false);
-        setTimeout(function () { card.scrollIntoView({ block: 'center' }); }, 0);
-      }
+    // Arriving on #sign-in (a lesson's "Sign in" link) or #join (every
+    // "Create a free account" link): that form open and in view, its first
+    // field focused. #join alone would land on the top of the section, which
+    // on a phone is the course notes, a screen or more above the form.
+    function arrive(name) {
+      var tab = card.querySelector('[data-auth-tab="' + name + '"]');
+      if (!tab || signedIn()) return;
+      selectTab(tab, false);
+      setTimeout(function () {
+        if (card.scrollIntoView) card.scrollIntoView({ block: name === 'login' ? 'center' : 'start' });
+        var panel = card.querySelector('[data-auth-panel="' + name + '"]');
+        var field = panel && panel.querySelector('input');
+        if (field && field.focus) field.focus({ preventScroll: true });
+      }, 0);
     }
+    function arriveFromHash() {
+      var hash = window.location && window.location.hash;
+      if (hash === '#sign-in') arrive('login');
+      else if (hash === '#join' || hash === '#sign-up') arrive('signup');
+    }
+    arriveFromHash();
+    if (window.addEventListener) window.addEventListener('hashchange', arriveFromHash);
     tabs.forEach(function (tab, i) {
       tab.addEventListener('click', function () { selectTab(tab, false); });
       tab.addEventListener('keydown', function (e) {
@@ -793,9 +810,18 @@
       });
     });
 
+    // Every error the panel shows is said (role=alert) and scrolled into
+    // view: on a phone the box can sit above the screen or under the bar.
     function showError(form, message) {
       var box = form.querySelector('.form-error');
-      if (box) { box.textContent = message; box.classList.add('is-visible'); }
+      if (!box) return;
+      box.textContent = message;
+      box.classList.add('is-visible');
+      if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    }
+    function clearError(form) {
+      var box = form && form.querySelector('.form-error');
+      if (box) { box.textContent = ''; box.classList.remove('is-visible'); }
     }
 
     function afterAuth(json, isNew) {
@@ -836,6 +862,7 @@
         e.preventDefault();
         var btn = signupForm.querySelector('button[type=submit]');
         btn.disabled = true;
+        clearError(signupForm);
         var payload = {
           name: signupForm.name.value,
           email: signupForm.email.value,
@@ -857,8 +884,8 @@
           if (err.status === 409 && loginTab && lf) {
             loginTab.click();
             if (lf.email) lf.email.value = signupForm.email.value;
+            if (lf.passcode) lf.passcode.focus({ preventScroll: true });
             showError(lf, 'That email already has an account. Sign in with your passcode. Forgot it? See below.');
-            if (lf.passcode) lf.passcode.focus();
             return;
           }
           showError(signupForm, err.message);
@@ -872,6 +899,7 @@
         e.preventDefault();
         var btn = loginForm.querySelector('button[type=submit]');
         btn.disabled = true;
+        clearError(loginForm);
         api('login', {
           email: loginForm.email.value,
           passcode: loginForm.passcode.value,
@@ -1016,7 +1044,6 @@
     // The label counts the numbered modules; the welcome (the first) is
     // named only while it is still open after all the others.
     var numbered = core().courseCounts(keys.slice(1), function (k) { return statusOf(currentCourse, k); });
-    var numberedTotal = core().numberedCount(total);
     var wrap = document.querySelector('[data-course-progress]');
     if (wrap && total) {
       var pct = Math.round((completed / total) * 100);
@@ -1026,27 +1053,23 @@
       var label = wrap.querySelector('[data-progress-label]');
       if (label) {
         // Skipped is never counted as complete; it is named beside the count.
-        label.textContent = completed === total
-          ? 'The welcome and all ' + numberedTotal + ' modules complete. You did it!'
-          : numbered.complete + ' of ' + numberedTotal + ' modules complete' +
-            (numbered.complete === numberedTotal ? ', the welcome still open' : '') +
-            (counts.skipped ? ', ' + counts.skipped + ' skipped for now' : '');
+        label.textContent = core().progressText(total, numbered.complete, completed, counts.skipped);
       }
     }
 
     renderRealCount(wrap);
 
-    var resume = document.querySelector('[data-resume-link]');
-    if (resume && total) {
-      if (nextKey) {
-        resume.href = lessonUrl(currentCourse, nextKey);
-        resume.textContent = completed > 0
-          ? 'Continue: ' + lessonTitle(currentCourse, nextKey) + ' →'
+    // The signed-in card's button and the hero's (signed in, the hero leads
+    // to where the learner left off instead of to the sign-up form).
+    if (total) {
+      var resumeHref = nextKey ? lessonUrl(currentCourse, nextKey) : lessonUrl(currentCourse, courseByKey(currentCourse).final);
+      var resumeText = !nextKey ? 'Revisit the final module →'
+        : completed > 0 ? 'Continue: ' + lessonTitle(currentCourse, nextKey) + ' →'
           : 'Start the course →';
-      } else {
-        resume.href = lessonUrl(currentCourse, courseByKey(currentCourse).final);
-        resume.textContent = 'Revisit the final module →';
-      }
+      Array.prototype.forEach.call(document.querySelectorAll('[data-resume-link]'), function (resume) {
+        resume.href = resumeHref;
+        resume.textContent = resumeText;
+      });
     }
   }
 
@@ -3333,8 +3356,13 @@
     var card = page.querySelector('[data-join-card]');
     var form = page.querySelector('[data-join-form]');
     var token = inviteToken();
+    // A link that cannot be used says only that, and what to do next: the
+    // heading changes, the lede steps aside, the note under it says the rest.
     function shut() {
-      lede.textContent = 'This invite link cannot be used.';
+      var title = page.querySelector('[data-join-title]');
+      if (title) title.textContent = 'This invite link cannot be used';
+      lede.textContent = '';
+      lede.hidden = true;
       closed.hidden = false;
       card.hidden = true;
     }

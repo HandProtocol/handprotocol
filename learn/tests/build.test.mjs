@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { REPO } from './helpers/fake-backend.mjs';
 import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
 import { buildOutputs, checkOutputs, writeOutputs, stamp, parseHome } from '../build.mjs';
-import { loadRegistry, defaultCourse, moduleNumber, moduleName, numberedCount, moduleUrl, modulePagePath } from '../lib/registry.mjs';
+import { loadRegistry, defaultCourse, moduleNumber, moduleName, numberedCount, moduleUrl, modulePagePath, builtCourses, courseHomePath } from '../lib/registry.mjs';
 import { LEGACY_REF, gitShow } from '../lib/legacy.mjs';
 import { sliceArticle, COPY_FIXES } from '../scripts/extract-legacy.mjs';
 
@@ -76,6 +76,8 @@ export const DECLARED_DIFFERENCES = [
       ['pinned while learning — the "I sort of get it" list', 'pinned while learning: the "I sort of get it" list'],
       ['Internal — do not share this page', '<a href="/learn/review/">My review list</a>'],
     ] },
+  { what: 'footer polish (2026-12-12): the dots between footer links are spans that step aside on a phone, and the first group\'s words are spans of their own',
+    strip: / class="footer__group"|<span class="footer__sep" aria-hidden="true">(?= · <\/span>)|(?<=<span class="footer__sep" aria-hidden="true"> · )<\/span>|<span>(?=(?:HAND Protocol|Austin, TX)<\/span>)|(?<=<span>(?:HAND Protocol|Austin, TX))<\/span>/g },
   { what: 'M8: the course home footer links the open numbers page',
     strip: / · <a href="\/learn\/numbers\/">Open numbers<\/a>/g },
   { what: '2026-12-11: every footer links How these lessons are made and Terms and privacy',
@@ -229,9 +231,15 @@ describe('generated chrome', () => {
       'learn-core.js': stamp(fs.readFileSync(path.join(REPO, 'learn/lib/core.js'), 'utf8')),
       'registry.js': stamp(outputs.get('web/learn/registry.js')),
     };
-    const pages = [...outputs.keys()].filter((k) => k.endsWith('.html'));
+    const NOT_FOUND = 'web/learn/404.html';
+    const pages = [...outputs.keys()].filter((k) => k.endsWith('.html') && k !== NOT_FOUND);
     // Each course's modules and home, plus review, coach, the two invite pages (join, join/stop), numbers, terms and about.
     assert.equal(pages.length, reg.courses.reduce((n, c) => n + c.modules.length + 1, 0) + 7);
+    // The not-found page loads the stylesheet only: no script, so a mistyped
+    // address counts no visit and loads no course.
+    const notFound = outputs.get(NOT_FOUND);
+    assert.ok(notFound.includes(`/learn/style.css?v=${want['style.css']}"`));
+    assert.doesNotMatch(notFound, /<script[^>]*\ssrc=/);
     for (const rel of pages) {
       const html = outputs.get(rel);
       for (const [name, hash] of Object.entries(want)) {
@@ -244,6 +252,24 @@ describe('generated chrome', () => {
   });
   test('learn-core.js is copied from learn/lib/core.js', () => {
     assert.equal(outputs.get('web/learn/learn-core.js'), fs.readFileSync(path.join(REPO, 'learn/lib/core.js'), 'utf8'));
+  });
+  test('every built course home says how many modules it has, true for one and for a single-lesson course', () => {
+    const now = buildOutputs(REPO);
+    const live = loadRegistry(REPO);
+    for (const c of builtCourses(live)) {
+      const html = now.get(courseHomePath(live, c));
+      const total = c.modules.length;
+      const n = total - 1;
+      const chip = total === 1 ? 'One lesson' : `A welcome and ${n} module${n === 1 ? '' : 's'}`;
+      assert.ok(html.includes(`<li>${chip}</li>`), `${c.key}: ${chip}`);
+      assert.doesNotMatch(html, /\b0 modules|zero modules|0 of 0|\bone modules|1 modules/, c.key);
+    }
+    // ai-basics is the single-lesson course today.
+    const ai = now.get('web/learn/ai-basics/index.html');
+    if (ai) {
+      assert.ok(ai.includes('<li>One lesson</li>'));
+      assert.ok(ai.includes('<span data-progress-label>0 of 1 lesson complete</span>'));
+    }
   });
   test('home page counts and module map come from the registry', () => {
     const html = outputs.get('web/learn/index.html');

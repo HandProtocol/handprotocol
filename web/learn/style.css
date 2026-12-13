@@ -169,7 +169,7 @@ a { color: var(--color-accent-hover); text-decoration: none; }
 a:hover { color: var(--color-accent-action-hover); }
 /* Links inside running text are underlined: colour alone is not enough. */
 .lesson :where(p, li, td) a:not(.btn):not([data-section-link]), .hero__lede a, .about a, .field__hint a, .page-lede a,
-.empty-note a, .modal a:not(.btn), .skip-bar__status a, .door-picker__status a {
+.empty-note a:not(.btn), .modal a:not(.btn), .skip-bar__status a, .door-picker__status a {
   text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px;
   border-radius: 2px; transition: color var(--transition-fast), box-shadow var(--transition-base);
   /* Inline padding grows the tap area (to about 28px on a phone) without
@@ -179,11 +179,11 @@ a:hover { color: var(--color-accent-action-hover); }
 /* Hover: a soft marker rises behind the words; press fills it. A shape, so
    the answer is more than a change of colour. */
 .lesson :where(p, li, td) a:not(.btn):not([data-section-link]):hover, .hero__lede a:hover, .about a:hover, .field__hint a:hover,
-.page-lede a:hover, .empty-note a:hover, .modal a:not(.btn):hover, .skip-bar__status a:hover, .door-picker__status a:hover {
+.page-lede a:hover, .empty-note a:not(.btn):hover, .modal a:not(.btn):hover, .skip-bar__status a:hover, .door-picker__status a:hover {
   box-shadow: inset 0 -0.65em 0 var(--color-accent-light);
 }
 .lesson :where(p, li, td) a:not(.btn):not([data-section-link]):active, .hero__lede a:active, .about a:active, .field__hint a:active,
-.page-lede a:active, .empty-note a:active, .modal a:not(.btn):active, .skip-bar__status a:active, .door-picker__status a:active {
+.page-lede a:active, .empty-note a:not(.btn):active, .modal a:not(.btn):active, .skip-bar__status a:active, .door-picker__status a:active {
   box-shadow: inset 0 -1.6em 0 var(--color-accent-light);
 }
 /* Quiet links (logo, crumbs, lists, footer): an underline draws in under
@@ -264,13 +264,17 @@ a:hover { color: var(--color-accent-action-hover); }
 }
 .nav__link:hover { color: var(--color-text); background-size: calc(100% - 8px) 1px; }
 .nav__link:active { background-size: calc(100% - 8px) 2px; }
+.nav__logo, .nav__link { flex: none; }
 .nav__account {
-  display: none; overflow: hidden; text-overflow: ellipsis; max-width: 28ch; align-items: center; gap: var(--space-2);
+  /* The chip takes what the bar has left; a long name ends in an ellipsis
+     inside it (the full name is its title). */
+  display: none; overflow: hidden; max-width: 28ch; min-width: 0; flex: 0 1 auto; align-items: center; gap: var(--space-2);
   font-size: var(--text-sm); color: var(--color-text-secondary);
   background: var(--color-bg-alt); border: 1px solid var(--color-border);
   padding: var(--space-1) var(--space-3); border-radius: var(--radius-full); white-space: nowrap;
 }
 .nav__account.is-visible { display: inline-flex; }
+.nav__account-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav__account-dot {
   width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--color-teal);
   flex: none;
@@ -371,6 +375,11 @@ html.js:not(.signed-in) body[data-gated] [data-stuck-fab] { display: none; }
 .hero__actions { margin-top: var(--space-6); display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .hero__actions .btn { min-height: 44px; }
 .hero__open-note { margin-top: var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); max-width: var(--measure); }
+/* Signed in (html.signed-in is set before first paint): the hero leads on
+   to the course instead of to the sign-up form. */
+.hero__actions [data-hero-in] { display: none; }
+html.signed-in .hero__actions [data-hero-in] { display: inline-flex; }
+html.signed-in .hero__actions [data-hero-out], html.signed-in .hero__open-note { display: none; }
 .auth-card__tab { min-height: 44px; }
 @media (min-width: 960px) {
   .hero--split {
@@ -665,6 +674,7 @@ html.js:not(.signed-in) body[data-gated] [data-stuck-fab] { display: none; }
   font-size: var(--text-sm); color: var(--color-text-muted);
 }
 .lesson-header__crumbs a { color: var(--color-text-secondary); padding: var(--space-3) var(--space-1); }
+.lesson-header__crumb { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .lesson-header__crumbs a:hover { color: var(--color-accent-hover); }
 .lesson-header__crumbs [aria-hidden] { color: var(--color-text-muted); }
 .lesson-header h1 {
@@ -1108,6 +1118,7 @@ html.js:not(.signed-in) body[data-gated] [data-stuck-fab] { display: none; }
 .empty-note__title { font-weight: 700; color: var(--color-text); font-size: var(--text-body); margin-bottom: var(--space-1); }
 .empty-note p { max-width: 36em; margin: 0 auto; }
 .empty-note__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-4); }
+.not-found__actions { justify-content: flex-start; margin-top: var(--space-6); margin-bottom: var(--space-16); }
 .empty-note__picture { display: flex; justify-content: center; margin-bottom: var(--space-3); color: var(--color-text-muted); }
 .empty-note__picture svg { width: 24px; height: 24px; }
 
@@ -1251,6 +1262,10 @@ html.js:not(.signed-in) body[data-gated] [data-stuck-fab] { display: none; }
 .footer__inner { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
 .footer a { color: var(--color-text-secondary); display: inline-block; padding: var(--space-3) 2px; }
 .footer a:hover { color: var(--color-accent-hover); }
+@media (max-width: 480px) {
+  .footer__group { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-4); }
+  .footer__sep { display: none; }
+}
 
 /* ------------------------------------------------------------- utilities -- */
 
@@ -1279,7 +1294,7 @@ html.js:not(.signed-in) body[data-gated] [data-stuck-fab] { display: none; }
   .nav__right { gap: var(--space-3); }
   .nav__link { white-space: nowrap; }
   .nav__link[href="/"], .nav__link[href="/learn/"] { display: none; }
-  .nav__account { max-width: 40vw; overflow: hidden; }
+  .nav__account { max-width: 40vw; }
   /* Form controls at 16px so iOS doesn't zoom the page on focus. */
   .field input, .field select, .field textarea,
   .pin-note input, .modal textarea { font-size: var(--text-body); }
@@ -1301,13 +1316,20 @@ html.js:not(.signed-in) body[data-gated] [data-stuck-fab] { display: none; }
 }
 /* Phones: a lesson's bar carries Course home and My review list (and the
    account chip once signed in), so the wordmark steps aside there (still
-   read out; the mark stays, and the crumbs under it say HAND Learn). The
-   narrowest phones do the same on every page. */
+   read out; the mark stays, and the crumbs under it say HAND Learn). Signed
+   in, the account chip needs the room on every page; the narrowest phones
+   do the same everywhere. */
 @media (max-width: 480px) {
   body[data-lesson] .nav__logo > span {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); white-space: nowrap;
   }
+  html.signed-in .nav__logo > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+  }
+  .nav__inner, .nav__right { gap: var(--space-2); }
+  .nav__account { padding: var(--space-1) var(--space-2); gap: 6px; }
 }
 @media (max-width: 360px) {
   .nav__logo > span {

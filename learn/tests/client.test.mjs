@@ -2390,3 +2390,192 @@ describe('the lesson account wall: who is signed in, on a lesson page', () => {
     assert.equal('hand_learn_toast' in left, false);
   });
 });
+
+describe('Learn site polish (2026-12-12): the account forms, the hero, the invite page', () => {
+  const wait = () => new Promise((r) => setTimeout(r, 5));
+  // The course home's auth card: two tabs, two forms, each with its error box.
+  function authDom() {
+    const scrolls = [];
+    const focused = [];
+    // Options come from the page's realm: copied into this one to compare.
+    const plain = (o) => JSON.parse(JSON.stringify(o));
+    const input = (id, value = '') => stubEl({ id, value, focus(o) { focused.push([id, plain(o)]); } });
+    const box = (name) => stubEl({ scrollIntoView(o) { scrolls.push([name, plain(o)]); } });
+    const form = (panel, fields, errBox) => {
+      const f = stubEl({
+        querySelector: (sel) => (sel === '.form-error' ? errBox : sel === 'input' ? fields.first : sel === 'button[type=submit]' ? fields.btn : null),
+      });
+      f.setAttribute('data-auth-panel', panel);
+      Object.assign(f, fields.values);
+      return f;
+    };
+    const tab = (name) => {
+      const t = stubEl({ click() { if (this.handlers.click) this.handlers.click(); } });
+      t.setAttribute('data-auth-tab', name);
+      return t;
+    };
+    const suName = input('su-name');
+    const liEmail = input('li-email');
+    const liPass = input('li-pass');
+    const signupBox = box('signup-error');
+    const loginBox = box('login-error');
+    const signup = form('signup', {
+      first: suName, btn: stubEl(),
+      values: { name: suName, email: { value: 'pat@example.com' }, passcode: { value: 'river-otter-42' }, mode: { value: 'solo' }, website: { value: '' } },
+    }, signupBox);
+    const login = form('login', { first: liEmail, btn: stubEl(), values: { email: liEmail, passcode: liPass } }, loginBox);
+    const tabs = [tab('signup'), tab('login')];
+    const parts = {
+      '[data-auth-tab="signup"]': tabs[0], '[data-auth-tab="login"]': tabs[1],
+      '[data-auth-panel="signup"]': signup, '[data-auth-panel="login"]': login,
+      '[data-signup-form]': signup, '[data-login-form]': login,
+    };
+    const card = stubEl({
+      querySelector: (sel) => parts[sel] || null,
+      querySelectorAll: (sel) => (sel === '.auth-card__tab' ? tabs : sel === '[data-auth-panel]' ? [signup, login] : []),
+      scrollIntoView(o) { scrolls.push(['card', plain(o)]); },
+    });
+    return { card, tabs, signup, login, signupBox, loginBox, scrolls, focused };
+  }
+  const bootHome = (dom, { hash = '', respond = () => okState(), storage = {} } = {}) => bootPage({
+    storage, bodyAttrs: { 'data-page': 'home' }, selectors: { '[data-auth-card]': dom.card },
+    windowExtra: { location: { hash, search: '', href: '', pathname: '/learn/' } }, respond,
+  });
+
+  test('a "Create a free account" link (#join) opens the sign-up form in view with its first field focused', async () => {
+    const dom = authDom();
+    bootHome(dom, { hash: '#join' });
+    await settle(); await wait();
+    assert.equal(dom.signup.hidden, false);
+    assert.equal(dom.login.hidden, true);
+    assert.deepEqual(dom.scrolls, [['card', { block: 'start' }]]);
+    assert.deepEqual(dom.focused, [['su-name', { preventScroll: true }]]);
+  });
+
+  test('"Sign in" (#sign-in) does the same for the sign-in form; no hash, nothing moves', async () => {
+    const dom = authDom();
+    bootHome(dom, { hash: '#sign-in' });
+    await settle(); await wait();
+    assert.equal(dom.login.hidden, false);
+    assert.deepEqual(dom.scrolls, [['card', { block: 'center' }]]);
+    assert.deepEqual(dom.focused, [['li-email', { preventScroll: true }]]);
+    const still = authDom();
+    bootHome(still);
+    await settle(); await wait();
+    assert.deepEqual([still.scrolls, still.focused], [[], []]);
+  });
+
+  test('a sign-up error is shown, scrolled into view and cleared on the next try', async () => {
+    const dom = authDom();
+    bootHome(dom, { respond: (b) => (b.action === 'signup' ? { status: 400, json: { error: 'Choose a longer passcode.' } } : okState()) });
+    await settle();
+    await dom.signup.handlers.submit({ preventDefault() {} });
+    await settle();
+    assert.equal(dom.signupBox.textContent, 'Choose a longer passcode.');
+    assert.ok(dom.signupBox.classList.contains('is-visible'));
+    assert.deepEqual(dom.scrolls.at(-1), ['signup-error', { block: 'nearest', behavior: 'smooth' }]);
+    const p = dom.signup.handlers.submit({ preventDefault() {} });
+    assert.equal(dom.signupBox.textContent, '', 'cleared while the next try is out, so the same words are said again');
+    await p; await settle();
+    assert.equal(dom.signupBox.textContent, 'Choose a longer passcode.');
+  });
+
+  test('an address that already has an account: Sign in opens, the passcode is focused without a jump, and the message is scrolled into view', async () => {
+    const dom = authDom();
+    bootHome(dom, { respond: (b) => (b.action === 'signup' ? { status: 409, json: { error: 'Taken.' } } : okState()) });
+    await settle();
+    await dom.signup.handlers.submit({ preventDefault() {} });
+    await settle();
+    assert.equal(dom.login.hidden, false);
+    assert.equal(dom.login.email.value, 'pat@example.com');
+    assert.deepEqual(dom.focused.at(-1), ['li-pass', { preventScroll: true }]);
+    assert.match(dom.loginBox.textContent, /^That email already has an account/);
+    assert.deepEqual(dom.scrolls.at(-1), ['login-error', { block: 'nearest', behavior: 'smooth' }]);
+  });
+
+  test('a sign-in error is scrolled into view too', async () => {
+    const dom = authDom();
+    bootHome(dom, { respond: (b) => (b.action === 'login' ? { status: 401, json: { error: 'No match.' } } : okState()) });
+    await settle();
+    await dom.login.handlers.submit({ preventDefault() {} });
+    await settle();
+    assert.equal(dom.loginBox.textContent, 'No match.');
+    assert.deepEqual(dom.scrolls.at(-1), ['login-error', { block: 'nearest', behavior: 'smooth' }]);
+  });
+
+  test('signed in, the hero button leads on to where the learner left off (the card\'s button says the same)', async () => {
+    const heroBtn = stubEl();
+    const cardBtn = stubEl();
+    const rows = [
+      { course_key: LEGACY, lesson_key: '00-welcome', status: 'complete', checkpoint: null },
+      { course_key: LEGACY, lesson_key: '01-what-is-claude-code', status: 'complete', checkpoint: null },
+    ];
+    const cards = ['00-welcome', '01-what-is-claude-code', '02-set-up'].map((k) => {
+      const c = stubEl({ querySelector: () => stubEl() });
+      c.setAttribute('data-lesson', k);
+      c.setAttribute('href', `/learn/${k}/`);
+      return c;
+    });
+    bootPage({
+      storage: signedInStore({ progress: rows, lastCourse: LEGACY }),
+      bodyAttrs: { 'data-page': 'home', 'data-course': LEGACY },
+      selectorsAll: { '[data-resume-link]': [heroBtn, cardBtn], '.module-card[data-lesson]': cards },
+      respond: () => okState(rows),
+    });
+    await settle();
+    for (const b of [heroBtn, cardBtn]) {
+      assert.match(b.textContent, /^Continue: .+ →$/);
+      assert.match(b.href, /02-set-up|set-up/);
+    }
+    assert.equal(heroBtn.textContent, cardBtn.textContent);
+  });
+
+  test('the course home\'s hero: signed out it offers the account, signed in it leads on (the CSS swaps them before first paint)', () => {
+    const home = fs.readFileSync(path.join(REPO, 'web/learn/index.html'), 'utf8');
+    const actions = /<div class="hero__actions">([\s\S]*?)<\/div>/.exec(home)[1];
+    assert.match(actions, /<a class="btn btn--primary" href="#join" data-hero-out>Create a free account<\/a>/);
+    assert.match(actions, /<a class="btn btn--primary" href="[^"]+" data-hero-in data-resume-link>Start the course →<\/a>/);
+    const css = fs.readFileSync(path.join(REPO, 'web/learn/style.css'), 'utf8');
+    assert.match(css, /\.hero__actions \[data-hero-in\] \{ display: none; \}/);
+    assert.match(css, /html\.signed-in \.hero__actions \[data-hero-in\] \{ display: inline-flex; \}/);
+    assert.match(css, /html\.signed-in \.hero__actions \[data-hero-out\], html\.signed-in \.hero__open-note \{ display: none; \}/);
+  });
+
+  test('a one-module course\'s progress line says one lesson, a two-module course says one module', async () => {
+    const core = loadCjs(path.join(REPO, 'learn/lib/core.js'));
+    assert.equal(core.progressText(1, 0, 0, 0), '0 of 1 lesson complete');
+    assert.equal(core.progressText(1, 0, 1, 0), 'Lesson complete. You did it!');
+    assert.equal(core.progressText(1, 0, 0, 1), '0 of 1 lesson complete, 1 skipped for now');
+    assert.equal(core.progressText(2, 0, 1, 0), '0 of 1 module complete');
+    assert.equal(core.progressText(2, 1, 1, 0), '1 of 1 module complete, the welcome still open');
+    assert.equal(core.progressText(2, 1, 2, 0), 'The welcome and the module complete. You did it!');
+    assert.equal(core.progressText(9, 3, 4, 2), '3 of 8 modules complete, 2 skipped for now');
+    assert.equal(core.courseSizeText(1), 'One lesson');
+    assert.equal(core.courseSizeText(2), 'A welcome and 1 module');
+    assert.equal(core.courseSizeText(2, true), 'A welcome and one module');
+    assert.equal(core.courseSizeText(10, true), 'A welcome and nine modules');
+  });
+
+  test('an invite link that cannot be used: the heading says so, the lede steps aside, the note says what to do', async () => {
+    const title = stubEl({ textContent: 'You are invited' });
+    const lede = stubEl();
+    const closed = stubEl();
+    const card = stubEl();
+    const page = stubEl({
+      querySelector: (sel) => ({ '[data-join-title]': title, '[data-join-lede]': lede, '[data-join-closed]': closed, '[data-join-card]': card, '[data-join-form]': stubEl() })[sel] || null,
+    });
+    bootPage({
+      storage: {}, bodyAttrs: { 'data-page': 'join' }, selectors: { '[data-join]': page },
+      windowExtra: { location: { search: '', href: '' } }, respond: () => okState(),
+    });
+    await settle();
+    assert.equal(title.textContent, 'This invite link cannot be used');
+    assert.equal(lede.hidden, true);
+    assert.equal(lede.textContent, '');
+    assert.equal(closed.hidden, false);
+    const html = fs.readFileSync(path.join(REPO, 'web/learn/join/index.html'), 'utf8');
+    const note = /<div class="empty-note" data-join-closed hidden>([\s\S]*?)<\/div>\s*<\/div>/.exec(html)[1];
+    assert.doesNotMatch(note, /cannot be used/, 'said once, in the heading');
+    assert.match(note, /Ask the person who invited you for a new link/);
+  });
+});

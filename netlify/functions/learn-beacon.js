@@ -35,6 +35,7 @@ const crypto = require('crypto');
 const {
   json, clientIp, networkOf, crossSiteRefusal, verifySession, sessionCurrent, getLearner, env,
 } = require('./_learn-shared.js');
+const { isBot } = require('./_bots.js');
 
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_EVENTS = 50;
@@ -141,6 +142,9 @@ function kohsiBody({ events, email, optIn, visitor }, requestId = crypto.randomU
 
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return json(405, { error: 'POST only.' });
+  // Crawlers, link previews and headless browsers are not visitors: the same
+  // skip as the site's visit beacon (visit.js), from the same list.
+  if (isBot(event.headers)) return noContent();
 
   const raw = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : String(event.body || '');
   if (Buffer.byteLength(raw) > MAX_BODY_BYTES) return json(413, { error: 'Too large.' });

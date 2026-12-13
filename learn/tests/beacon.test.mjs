@@ -5,6 +5,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { setup, REPO } from './helpers/fake-backend.mjs';
 import { loadCjs } from './helpers/load-cjs.mjs';
@@ -91,6 +92,33 @@ describe('learn-beacon: validation', () => {
     const h = withBeacon(t);
     const res = await h.beacon.handler({ httpMethod: 'GET', headers: {}, body: '' });
     assert.equal(res.statusCode, 405);
+  });
+
+  test('crawlers, link previews and headless browsers are skipped, with the site visit beacon\'s own list', async (t) => {
+    const h = withBeacon(t);
+    const agents = [
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36',
+      'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+      'facebookexternalhit/1.1',
+      'Mozilla/5.0 (compatible; UptimeRobot/2.0)',
+    ];
+    for (const ua of agents) {
+      assert.equal((await h.send({ events: [view()] }, { headers: { 'user-agent': ua } })).status, 204, ua);
+    }
+    assert.equal(h.kohsi.length, 0);
+    // A person's browser still counts.
+    const person = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+    assert.equal((await h.send({ events: [view()] }, { headers: { 'user-agent': person } })).status, 204);
+    assert.equal(h.kohsi.length, 1);
+    // One list: the site's visit beacons and this one read the same pattern.
+    const bots = loadCjs(path.join(REPO, 'netlify/functions/_bots.js'));
+    for (const ua of agents) assert.ok(bots.isBot({ 'user-agent': ua }), ua);
+    assert.equal(bots.isBot({ 'user-agent': person }), false);
+    for (const f of ['visit.js', 'biz-visit.js', 'learn-beacon.js']) {
+      const src = fs.readFileSync(path.join(REPO, 'netlify/functions', f), 'utf8');
+      assert.match(src, /require\('\.\/_bots\.js'\)/, f);
+      assert.doesNotMatch(src, /facebookexternalhit/, `${f} keeps no list of its own`);
+    }
   });
 
   test('a beacon with nothing left to send reaches nobody', async (t) => {

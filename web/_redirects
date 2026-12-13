@@ -141,5 +141,9 @@ http://fund.handprotocol.org/   /fund/index.html  200!
 
 # learn:retired END
 
+# A missing page under /learn/: Learn's own not-found page, which works under
+# Learn's Content-Security-Policy (the site-wide /404.html does not). Above the catch-all.
+/learn/*                /learn/404.html                        404
+
 # 404 fallback — branded compass page with radial sitemap (keep last; matches anything else)
 /*                      /404.html                              404
