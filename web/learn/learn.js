@@ -778,24 +778,67 @@
     // "Create a free account" link): that form open and in view, its first
     // field focused. #join alone would land on the top of the section, which
     // on a phone is the course notes, a screen or more above the form.
+    // True when a form was opened (signed out, and the card has that tab).
     function arrive(name) {
       var tab = card.querySelector('[data-auth-tab="' + name + '"]');
-      if (!tab || signedIn()) return;
+      if (!tab || signedIn()) return false;
       selectTab(tab, false);
       setTimeout(function () {
         if (card.scrollIntoView) card.scrollIntoView({ block: name === 'login' ? 'center' : 'start' });
         var panel = card.querySelector('[data-auth-panel="' + name + '"]');
         var field = panel && panel.querySelector('input');
-        if (field && field.focus) field.focus({ preventScroll: true });
+        if (!field || !field.focus) return;
+        field.focus({ preventScroll: true });
+        keepFocus(field);
       }, 0);
+      return true;
+    }
+    // A browser still settling the address's #fragment (Chromium, while a
+    // font is on its way) clears the focus a moment after the field takes
+    // it. Give it back once, unless the visitor has touched the page since.
+    function keepFocus(field) {
+      if (!field.addEventListener || !field.removeEventListener || !window.addEventListener || !window.removeEventListener) return;
+      var touched = false;
+      var kinds = ['pointerdown', 'mousedown', 'touchstart', 'keydown'];
+      function touch() { touched = true; }
+      function stop() {
+        field.removeEventListener('blur', lost);
+        kinds.forEach(function (k) { window.removeEventListener(k, touch, true); });
+      }
+      function lost() {
+        stop();
+        setTimeout(function () {
+          var at = document.activeElement;
+          if (!touched && (!at || at === document.body)) field.focus({ preventScroll: true });
+        }, 0);
+      }
+      field.addEventListener('blur', lost);
+      kinds.forEach(function (k) { window.addEventListener(k, touch, true); });
+      setTimeout(stop, 3000);
     }
     function arriveFromHash() {
       var hash = window.location && window.location.hash;
-      if (hash === '#sign-in') arrive('login');
-      else if (hash === '#join' || hash === '#sign-up') arrive('signup');
+      if (hash === '#sign-in') return arrive('login');
+      if (hash === '#join' || hash === '#sign-up') return arrive('signup');
+      return false;
+    }
+    // A second press of a link whose #hash the address already ends in
+    // changes nothing, so no hashchange comes and the browser would land on
+    // the top of the section again: arrive by hand instead.
+    function arriveOnPress(e) {
+      var link = e && e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      var loc = window.location;
+      if (!link || !loc || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (link.target && link.target !== '_self') return;
+      if (!link.hash || link.hash !== loc.hash) return;
+      if (String(link.href).split('#')[0] !== String(loc.href).split('#')[0]) return;
+      if (arriveFromHash()) e.preventDefault();
     }
     arriveFromHash();
-    if (window.addEventListener) window.addEventListener('hashchange', arriveFromHash);
+    if (window.addEventListener) {
+      window.addEventListener('hashchange', arriveFromHash);
+      window.addEventListener('click', arriveOnPress);
+    }
     tabs.forEach(function (tab, i) {
       tab.addEventListener('click', function () { selectTab(tab, false); });
       tab.addEventListener('keydown', function (e) {
@@ -3357,12 +3400,14 @@
     var form = page.querySelector('[data-join-form]');
     var token = inviteToken();
     // A link that cannot be used says only that, and what to do next: the
-    // heading changes, the lede steps aside, the note under it says the rest.
+    // heading changes, the lede steps out of sight, the note under it says
+    // the rest. The lede is the page's live region, so it still says the
+    // news to a screen reader (a heading's new words are not read out).
     function shut() {
       var title = page.querySelector('[data-join-title]');
       if (title) title.textContent = 'This invite link cannot be used';
-      lede.textContent = '';
-      lede.hidden = true;
+      lede.textContent = 'This invite link cannot be used.';
+      lede.classList.add('sr-only');
       closed.hidden = false;
       card.hidden = true;
     }

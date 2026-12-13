@@ -2556,7 +2556,7 @@ describe('Learn site polish (2026-12-12): the account forms, the hero, the invit
     assert.equal(core.courseSizeText(10, true), 'A welcome and nine modules');
   });
 
-  test('an invite link that cannot be used: the heading says so, the lede steps aside, the note says what to do', async () => {
+  test('an invite link that cannot be used: the heading says so, the lede says it to a screen reader out of sight, the note says what to do', async () => {
     const title = stubEl({ textContent: 'You are invited' });
     const lede = stubEl();
     const closed = stubEl();
@@ -2570,12 +2570,132 @@ describe('Learn site polish (2026-12-12): the account forms, the hero, the invit
     });
     await settle();
     assert.equal(title.textContent, 'This invite link cannot be used');
-    assert.equal(lede.hidden, true);
-    assert.equal(lede.textContent, '');
+    // The lede is the page's live region (aria-live): a heading's new words
+    // are not read out, so the lede still carries them, out of sight.
+    assert.equal(lede.textContent, 'This invite link cannot be used.');
+    assert.ok(lede.classList.contains('sr-only'));
+    assert.notEqual(lede.hidden, true);
     assert.equal(closed.hidden, false);
     const html = fs.readFileSync(path.join(REPO, 'web/learn/join/index.html'), 'utf8');
     const note = /<div class="empty-note" data-join-closed hidden>([\s\S]*?)<\/div>\s*<\/div>/.exec(html)[1];
     assert.doesNotMatch(note, /cannot be used/, 'said once, in the heading');
     assert.match(note, /Ask the person who invited you for a new link/);
+    assert.match(html, /<p class="page-lede" data-join-lede aria-live="polite">/);
+    assert.match(fs.readFileSync(path.join(REPO, 'web/learn/style.css'), 'utf8'), /^\.sr-only \{\n  position: absolute; width: 1px; height: 1px; overflow: hidden;/m);
+  });
+
+  // The course home with the window's own listeners kept, so a test can
+  // press a link (click) the way a visitor does. Long timers do not hold
+  // the test run open.
+  function bootLive(dom, hash) {
+    const listeners = {};
+    const boot = bootPage({
+      storage: {}, bodyAttrs: { 'data-page': 'home' }, selectors: { '[data-auth-card]': dom.card }, respond: () => okState(),
+      windowExtra: {
+        location: { hash, search: '', href: `https://handprotocol.org/learn/${hash}`, pathname: '/learn/' },
+        addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+        removeEventListener(type, fn) { listeners[type] = (listeners[type] || []).filter((f) => f !== fn); },
+        setTimeout: (fn, ms) => { const t = setTimeout(fn, ms); if (ms > 500) t.unref(); return t; },
+      },
+    });
+    const fire = (type, e = {}) => (listeners[type] || []).slice().forEach((fn) => fn(e));
+    return { ...boot, fire };
+  }
+  const press = (link, extra = {}) => {
+    const e = { target: { closest: () => link }, prevented: false, preventDefault() { this.prevented = true; }, ...extra };
+    return e;
+  };
+
+  test('a second press of "Create a free account" (the address already ends in #join) opens the form again, not the top of the section', async () => {
+    const dom = authDom();
+    const { fire } = bootLive(dom, '#join');
+    await settle(); await wait();
+    dom.scrolls.length = 0; dom.focused.length = 0;
+    // No hashchange comes for the same hash: the press itself must do it.
+    const same = press({ hash: '#join', href: 'https://handprotocol.org/learn/#join' });
+    fire('click', same);
+    await wait();
+    assert.equal(same.prevented, true, 'the browser does not jump to the top of the section');
+    assert.deepEqual(dom.scrolls, [['card', { block: 'start' }]]);
+    assert.deepEqual(dom.focused, [['su-name', { preventScroll: true }]]);
+    // Left to the browser: another page's link, a new-tab press, a link whose
+    // hash differs (hashchange handles that one), a press something else took.
+    dom.scrolls.length = 0; dom.focused.length = 0;
+    const others = [
+      press({ hash: '#join', href: 'https://handprotocol.org/learn/ai-basics/#join' }),
+      press({ hash: '#join', href: 'https://handprotocol.org/learn/#join' }, { ctrlKey: true }),
+      press({ hash: '#join', href: 'https://handprotocol.org/learn/#join' }, { button: 1 }),
+      press({ hash: '#join', href: 'https://handprotocol.org/learn/#join', target: '_blank' }),
+      press({ hash: '#modules', href: 'https://handprotocol.org/learn/#modules' }),
+      press({ hash: '#join', href: 'https://handprotocol.org/learn/#join' }, { defaultPrevented: true }),
+      press(null),
+    ];
+    for (const e of others) fire('click', e);
+    await wait();
+    assert.deepEqual(others.map((e) => e.prevented), others.map(() => false));
+    assert.deepEqual([dom.scrolls, dom.focused], [[], []]);
+  });
+
+  test('on a phone the wordmark steps aside for the account chip only where the bar has one (the coach and not-found pages keep it)', () => {
+    const css = fs.readFileSync(path.join(REPO, 'web/learn/style.css'), 'utf8');
+    assert.match(css, /html\.signed-in \.nav__inner:has\(\[data-account-chip\]\) \.nav__logo > span \{[^}]*clip: rect\(0 0 0 0\)/);
+    assert.doesNotMatch(css, /html\.signed-in \.nav__logo > span/);
+    for (const [file, has] of [['index.html', true], ['review/index.html', true], ['coach/index.html', false], ['404.html', false]]) {
+      const page = fs.readFileSync(path.join(REPO, 'web/learn', file), 'utf8');
+      assert.equal(/<nav class="nav"[\s\S]*?data-account-chip[\s\S]*?<\/nav>/.test(page), has, file);
+    }
+  });
+
+  test('signed in, a press of a #join link is the browser\'s own: there is no form to open', async () => {
+    const dom = authDom();
+    const listeners = {};
+    bootPage({
+      storage: signedInStore(), bodyAttrs: { 'data-page': 'home' }, selectors: { '[data-auth-card]': dom.card }, respond: () => okState(),
+      windowExtra: {
+        location: { hash: '#join', search: '', href: 'https://handprotocol.org/learn/#join', pathname: '/learn/' },
+        addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
+        removeEventListener() {},
+      },
+    });
+    await settle(); await wait();
+    const e = press({ hash: '#join', href: 'https://handprotocol.org/learn/#join' });
+    (listeners.click || []).forEach((fn) => fn(e));
+    await wait();
+    assert.equal(e.prevented, false);
+    assert.deepEqual([dom.scrolls, dom.focused], [[], []]);
+  });
+
+  test('focus the browser clears just after arriving (it is still settling the #fragment) is given back once; never after the visitor touched the page', async () => {
+    // field: the sign-up form's first input, with listeners a test can fire.
+    const arriveWith = async () => {
+      const dom = authDom();
+      const field = dom.signup.querySelector('input');
+      field.removeEventListener = (type, fn) => { if (field.handlers[type] === fn) delete field.handlers[type]; };
+      const boot = bootLive(dom, '#join');
+      await settle(); await wait();
+      assert.deepEqual(dom.focused, [['su-name', { preventScroll: true }]]);
+      assert.equal(typeof field.handlers.blur, 'function', 'the field is watched for a moment');
+      return { dom, field, ...boot };
+    };
+    // The browser clears focus (the page's body is the active element): given back.
+    const a = await arriveWith();
+    a.ctx.document.activeElement = a.ctx.document.body;
+    a.field.handlers.blur();
+    await wait();
+    assert.deepEqual(a.dom.focused, [['su-name', { preventScroll: true }], ['su-name', { preventScroll: true }]]);
+    assert.equal(a.field.handlers.blur, undefined, 'once only');
+    // The visitor pressed somewhere first: their choice stands.
+    const b = await arriveWith();
+    b.ctx.document.activeElement = b.ctx.document.body;
+    b.fire('pointerdown');
+    b.field.handlers.blur();
+    await wait();
+    assert.equal(b.dom.focused.length, 1);
+    // Focus moved on to another control (Tab): nothing is pulled back.
+    const c = await arriveWith();
+    c.ctx.document.activeElement = stubEl({ id: 'su-email' });
+    c.field.handlers.blur();
+    await wait();
+    assert.equal(c.dom.focused.length, 1);
   });
 });

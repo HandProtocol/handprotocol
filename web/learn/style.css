@@ -1317,14 +1317,15 @@ html.signed-in .hero__actions [data-hero-out], html.signed-in .hero__open-note {
 /* Phones: a lesson's bar carries Course home and My review list (and the
    account chip once signed in), so the wordmark steps aside there (still
    read out; the mark stays, and the crumbs under it say HAND Learn). Signed
-   in, the account chip needs the room on every page; the narrowest phones
+   in, the account chip needs the room on every page that has one (the coach
+   and not-found pages have none and keep the wordmark); the narrowest phones
    do the same everywhere. */
 @media (max-width: 480px) {
   body[data-lesson] .nav__logo > span {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); white-space: nowrap;
   }
-  html.signed-in .nav__logo > span {
+  html.signed-in .nav__inner:has([data-account-chip]) .nav__logo > span {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
     clip: rect(0 0 0 0); white-space: nowrap;
   }
