@@ -73,6 +73,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (nav.contains(e.target)) return;
       closeNav();
     });
+
+    // Wider than the phone layout the links sit in the bar and the button is
+    // hidden. A menu left open (a tablet turned on its side, a window made
+    // wider) is closed then, so the Tab handling above does not linger:
+    // Shift+Tab on the first link would aim at a button that is not there.
+    window.addEventListener('resize', () => {
+      if (navLinks.classList.contains('active') && !navToggle.getClientRects().length) closeNav();
+    });
   }
 
   const sameRefLinks = Array.from(navLinks ? navLinks.querySelectorAll('a[href^="#"]') : []);

@@ -64,6 +64,11 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!isOpen() || (nav && nav.contains(e.target))) return;
       closeNav();
     });
+    // Wider than the phone layout the button is hidden: close a menu left open,
+    // so Shift+Tab on the first link does not aim at a button that is not there.
+    window.addEventListener('resize', () => {
+      if (isOpen() && !navToggle.getClientRects().length) closeNav();
+    });
   }
 
   /* ---- Smooth scroll with nav offset ---- */

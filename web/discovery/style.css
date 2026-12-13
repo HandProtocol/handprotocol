@@ -368,6 +368,16 @@ p { color: var(--color-text-secondary); line-height: 1.75; margin-bottom: var(--
   min-width: 44px;
   min-height: 44px;
 }
+/* In the desktop bar the links sit side by side, 0.85rem apart below 1280px.
+   There a link's tap area takes its own half of the gap on each side and no
+   more: at 44px wide, the short "AI" link covered the last letters of
+   "Reciprocates" next to it, and a click there opened the wrong page. */
+@media (min-width: 1024px) {
+  .nav__link::before { min-width: 0; width: calc(100% + var(--space-xl)); }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .nav__link::before { width: calc(100% + 0.85rem); }
+}
 
 /* ---- Phone menu below 1024px: the homepage's menu button and glass panel
    (foundation-campaign/style.css), on this always-light bar ---- */
@@ -433,7 +443,13 @@ p { color: var(--color-text-secondary); line-height: 1.75; margin-bottom: var(--
     top: calc(100% + var(--space-sm));
     left: var(--space-md);
     right: var(--space-md);
-    overflow: hidden;
+    /* A short screen (a phone on its side) cannot show all eight links: the
+       panel then scrolls inside itself, so every link can still be reached. */
+    max-height: calc(100vh - 88px);
+    max-height: calc(100dvh - 88px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     /* Opaque: the bar's own blur stops a second blur here from reaching the page below. */
     background: var(--color-bg);
     border: 1px solid rgba(13, 148, 136, 0.30);
@@ -471,6 +487,7 @@ p { color: var(--color-text-secondary); line-height: 1.75; margin-bottom: var(--
   .nav__links.active .nav__link {
     position: relative;
     z-index: 1;
+    flex-shrink: 0;
     color: var(--color-text);
     padding: var(--space-md) var(--space-lg);
     font-size: 1rem;

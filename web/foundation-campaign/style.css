@@ -559,7 +559,13 @@ strong {
   top: calc(100% + var(--space-sm));
   left: var(--space-md);
   right: var(--space-md);
-  overflow: hidden;
+  /* A short screen (a phone on its side) cannot show all eight links: the
+     panel then scrolls inside itself, so every link can still be reached. */
+  max-height: calc(100vh - 88px);
+  max-height: calc(100dvh - 88px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: rgba(255, 255, 255, 0.72);
   backdrop-filter: blur(28px) saturate(1.8);
   -webkit-backdrop-filter: blur(28px) saturate(1.8);
@@ -637,6 +643,7 @@ strong {
 .nav__links.active .nav__link {
   position: relative;
   z-index: 1;
+  flex-shrink: 0;
   color: var(--color-text);
   padding: var(--space-md) var(--space-lg);
   font-size: 1rem;
