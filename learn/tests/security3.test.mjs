@@ -206,7 +206,11 @@ describe('item 3: the stuck reserve is for established learners', () => {
     const rate = h.backend.rate;
     h.backend.rate = (bucket, ...rest) => (bucket === 'learn:alert:all-minute' ? true : rate(bucket, ...rest));
     for (let i = 0; i < 150; i++) assert.equal((await signupAt(h, `2001:db8:${(i + 1).toString(16)}::1`)).status, 200);
-    assert.equal(h.backend.telegram.length, 150);
+    // One new-learner ping each. When an earlier test leaves LEARN_EMAIL_DAILY_CAP
+    // high, the welcome mails reach the shared mail ceiling and _email.js adds its
+    // one cap alert for the day; that alert is not a learner ping.
+    assert.equal(h.backend.telegram.filter((m) => /New course learner/.test(m.text)).length, 150);
+    assert.ok(h.backend.telegram.filter((m) => /mail (capped|ceiling)/i.test(m.text)).length <= 1);
     const flood = [];
     for (let a = 0; a < 6; a++) flood.push((await signupAt(h, `2001:db9:${a + 1}::1`)).json.token);
     for (const token of flood) {

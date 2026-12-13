@@ -92,6 +92,9 @@ exports.handler = async (event) => {
   }
   if (!body || typeof body !== 'object' || Array.isArray(body)) return json(400, { error: 'Bad JSON.' });
   const action = String(body.action || '');
+  // No action at all is a malformed request, not a lapsed session: say so
+  // before the session check would answer "Please sign in again."
+  if (!action) return json(400, { error: 'Unknown action.' });
   // Limits key on the network, not the address: an IPv6 host holds a /64.
   const ip = networkOf(clientIp(event));
   const course = resolveCourse(body);

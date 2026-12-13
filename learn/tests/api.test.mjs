@@ -37,6 +37,15 @@ describe('transport', () => {
     const { token } = await h.signup();
     assert.equal((await h.call({ action: 'nope', token })).status, 400);
   });
+  test('no action (empty body, {}, or a token alone) is a 400, not "sign in again"', async (t) => {
+    const h = withApi(t);
+    const { token } = await h.signup();
+    for (const [name, req] of [['empty body', [null, { raw: '' }]], ['{}', [{}]], ['token only', [{ token }]], ['blank action', [{ action: '', token }]]]) {
+      const res = await h.call(...req);
+      assert.equal(res.status, 400, name);
+      assert.equal(res.json.error, 'Unknown action.', name);
+    }
+  });
   test('Supabase failure becomes a generic 500', async (t) => {
     const h = withApi(t);
     const { token } = await h.signup();

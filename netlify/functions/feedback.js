@@ -13,7 +13,7 @@
 //      up in /pins and /inspector
 //   2. POST a one-line summary into the Telegram "🎯 Inspector" topic
 //      so a human is paged within seconds
-//   3. Send a transactional email to EMAIL_TO_OPS via Resend (best-effort;
+//   3. Send a transactional email to EMAIL_TO_OPS (hand@ when unset) via Resend (best-effort;
 //      no-op until the Resend sending domain is verified — see _email.js)
 //
 // Abuse rails (2026-10-23), so a flood cannot spend the shared Resend quota.
@@ -258,12 +258,18 @@ async function notifyEmail(payload, pin) {
     `Open in kanban: ${link}`,
   ].join('\n');
 
-  return sendEmail({
-    to: process.env.EMAIL_TO_OPS,
+  // Same fallback as subscribe.js: an unset EMAIL_TO_OPS must not drop the
+  // note's mail. The daily feedback limit is sendEmail's `share`, so a day the
+  // site cap is full doesn't spend it.
+  const sent = await sendEmail({
+    to: process.env.EMAIL_TO_OPS || 'hand@handprotocol.org',
     subject,
     html,
     text,
+    tag: 'feedback',
+    share: { bucket: 'email:feedback', key: 'all', windowSeconds: DAY, limit: LIMITS.emailDaily },
   });
+  return sent.ok || sent.reason !== 'email-share-cap' ? sent : { ok: false, reason: 'email-feedback-cap' };
 }
 
 exports.handler = async (event) => {
@@ -329,12 +335,10 @@ exports.handler = async (event) => {
   // Insert first so the Telegram message and email can link to the pin row.
   const pinResult = await insertPin(normalized);
   const tgResult = await notifyTelegram(normalized, pinResult.pin);
-  // Third best-effort sink, capped per day: past the cap the note still lands
-  // as a pin + Telegram, it just doesn't spend a Resend email.
-  const emailBudget = await take('email:feedback', 'all', DAY, LIMITS.emailDaily);
-  const emailResult = emailBudget.ok && emailBudget.allowed
-    ? await notifyEmail(normalized, pinResult.pin)
-    : { ok: false, reason: emailBudget.ok ? 'email-feedback-cap' : emailBudget.reason };
+  // Third best-effort sink, capped per day (FEEDBACK_EMAIL_DAILY_CAP, inside
+  // notifyEmail): past the cap the note still lands as a pin + Telegram, it
+  // just doesn't spend a Resend email.
+  const emailResult = await notifyEmail(normalized, pinResult.pin);
 
   if (!pinResult.ok && !tgResult.ok && !emailResult.ok) {
     return json(502, {

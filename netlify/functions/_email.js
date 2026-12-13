@@ -23,11 +23,15 @@
 //                      mail (Supabase Auth for yuhm and Command, the client
 //                      sites' sign-in links), which never counts here. Set the
 //                      same value on every site that uses the account.
+//   When either cap stops a send, one Telegram alert a day goes to the alerts
+//   topic (_telegram.js: TELEGRAM_BOT_TOKEN, FORUM_GROUP_ID, ALERTS_TOPIC_ID),
+//   counted in rate_hits bucket email:cap-alert. It never holds up a send.
 //
 // Best-effort: never throws. Underscore prefix keeps Netlify from deploying
 // this helper as its own function endpoint.
 
 const { take, count, hashKey } = require('./_ratelimit.js');
+const { notify } = require('./_telegram.js');
 
 const DEFAULT_DAILY_CAP = 50;
 const DAY_SECONDS = 24 * 60 * 60;
@@ -50,6 +54,111 @@ async function takeAccountBudget() {
   const cap = accountCap();
   if (cap === null) return { ok: true, allowed: true };
   return take('email:hand-account', 'all', DAY_SECONDS, cap);
+}
+
+// True only when the counter says (bucket, key) is already full. Any doubt
+// (no rate_count before migration 066, a read error) says "not full", and the
+// atomic take() that follows decides as before.
+async function isFull(bucket, key, limit) {
+  const seen = await count(bucket, key, DAY_SECONDS);
+  return seen.ok && seen.n >= limit;
+}
+
+// One Telegram alert the first time a cap stops mail in a rolling day, so a
+// held receipt or list-signup ops mail is not seen only in function logs. It
+// names the cap and the caller's tag, never the visitor. Best-effort: a
+// counter or Telegram that is down, slow or unset never changes the send
+// path; the alert just does not go.
+const CAP_ALERT_TIMEOUT_MS = 3000;
+const CAP_ALERTS = {
+  site: (label) => ({
+    title: '📪 Site mail capped',
+    lines: [
+      `handprotocol.org reached its daily mail cap (EMAIL_DAILY_CAP ${dailyCap()}). The first send it held: ${label}.`,
+      'Until slots free up in the rolling 24 hours, ops notes and intakes show the visitor an error, and receipts and list-signup ops mails are dropped.',
+      'Only the first block in a day is reported. Details: [email] lines in the function logs.',
+    ],
+  }),
+  account: (label) => ({
+    title: '📪 Shared mail ceiling reached',
+    lines: [
+      `The shared account ceiling (EMAIL_ACCOUNT_DAILY_CAP ${accountCap()}) held a handprotocol.org send: ${label}.`,
+      'The forwarder, Command Center and the client sites take from the same ceiling. Sign-in mail is not counted and still goes.',
+      'Only the first block in a day is reported.',
+    ],
+  }),
+};
+async function alertCapOnce(which, label) {
+  let timer;
+  try {
+    const first = await take('email:cap-alert', which, DAY_SECONDS, 1);
+    if (!first.ok || !first.allowed) return;
+    const sent = notify('alerts', CAP_ALERTS[which](label)).catch(() => null);
+    const late = new Promise((resolve) => { timer = setTimeout(resolve, CAP_ALERT_TIMEOUT_MS); });
+    await Promise.race([sent, late]);
+  } catch (err) {
+    console.warn(`[email] cap alert not sent: ${err && err.message}`);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// The budget for one send: the caller's own share if it has one (receipts,
+// feedback), the site cap, then the shared account ceiling. { ok: true } or
+// { ok: false, reason }. Fails closed when a counter can't be read.
+//
+// A slot taken from one counter can't be handed back (rate_take only adds),
+// so a refused send would leave the earlier slots spent: with the account
+// ceiling full, every site send used to burn a site slot and keep the site
+// capped after the ceiling freed up. So a counter that is already full is
+// read first (rate_count) and nothing is taken. Only two sends racing for the
+// last slot can still leave one slot spent, and then always on the narrower
+// counter (the share, then the site), never on the shared ceiling.
+async function takeSendBudget(label, share) {
+  const site = dailyCap();
+  const acct = accountCap();
+  if (acct !== null && (await isFull('email:hand-account', 'all', acct))) {
+    console.warn(`[email] skipped, account ceiling reached: ${label}`);
+    await alertCapOnce('account', label);
+    return { ok: false, reason: 'email-account-cap' };
+  }
+  if (share) {
+    if (await isFull('email:day', 'site', site)) {
+      console.warn(`[email] skipped, daily cap ${site} reached: ${label}`);
+      await alertCapOnce('site', label);
+      return { ok: false, reason: 'email-daily-cap' };
+    }
+    const own = await take(share.bucket, share.key, share.windowSeconds || DAY_SECONDS, share.limit);
+    if (!own.ok) {
+      console.warn(`[email] skipped, ${share.bucket} budget unreadable (${own.reason}): ${label}`);
+      return { ok: false, reason: 'email-budget-unknown' };
+    }
+    if (!own.allowed) {
+      console.warn(`[email] skipped, ${share.bucket} share (${share.limit}) spent: ${label}`);
+      return { ok: false, reason: 'email-share-cap' };
+    }
+  }
+  const budget = await take('email:day', 'site', DAY_SECONDS, site);
+  if (!budget.ok) {
+    console.warn(`[email] skipped, daily budget unreadable (${budget.reason}): ${label}`);
+    return { ok: false, reason: 'email-budget-unknown' };
+  }
+  if (!budget.allowed) {
+    console.warn(`[email] skipped, daily cap ${site} reached: ${label}`);
+    await alertCapOnce('site', label);
+    return { ok: false, reason: 'email-daily-cap' };
+  }
+  const account = await takeAccountBudget();
+  if (!account.ok) {
+    console.warn(`[email] skipped, account budget unreadable (${account.reason}): ${label}`);
+    return { ok: false, reason: 'email-budget-unknown' };
+  }
+  if (!account.allowed) {
+    console.warn(`[email] skipped, account ceiling reached: ${label}`);
+    await alertCapOnce('account', label);
+    return { ok: false, reason: 'email-account-cap' };
+  }
+  return { ok: true };
 }
 
 // For logs: "ana@example.com" -> "a***@example.com". Accepts any value
@@ -80,7 +189,9 @@ function headerSafe(input, max = 200) {
 
 // `tag` names the caller in logs (e.g. 'subscribe:ops'), so a skipped send is
 // traceable without writing a visitor's name or subject line to the log.
-async function sendEmail({ to, subject, html, text, replyTo, tag } = {}) {
+// `share` ({ bucket, key, limit, windowSeconds }) is the caller's own part of
+// the daily cap, taken only when the site cap and the ceiling have room.
+async function sendEmail({ to, subject, html, text, replyTo, tag, share } = {}) {
   const label = tag ? String(tag).slice(0, 40) : 'untagged';
   const apiKey = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
@@ -95,20 +206,8 @@ async function sendEmail({ to, subject, html, text, replyTo, tag } = {}) {
     return { ok: false, reason: 'email-unconfigured' };
   }
 
-  const budget = await take('email:day', 'site', DAY_SECONDS, dailyCap());
-  if (!budget.ok) {
-    console.warn(`[email] skipped, daily budget unreadable (${budget.reason}): ${label}`);
-    return { ok: false, reason: 'email-budget-unknown' };
-  }
-  if (!budget.allowed) {
-    console.warn(`[email] skipped, daily cap ${dailyCap()} reached: ${label}`);
-    return { ok: false, reason: 'email-daily-cap' };
-  }
-  const account = await takeAccountBudget();
-  if (!account.ok || !account.allowed) {
-    console.warn(`[email] skipped, ${account.ok ? 'account ceiling reached' : `account budget unreadable (${account.reason})`}: ${label}`);
-    return { ok: false, reason: account.ok ? 'email-account-cap' : 'email-budget-unknown' };
-  }
+  const budget = await takeSendBudget(label, share);
+  if (!budget.ok) return budget;
 
   const body = {
     from,
@@ -181,13 +280,18 @@ function receiptCap() {
   const share = Math.floor(dailyCap() * 0.4);
   return Number.isFinite(n) && n >= 0 ? Math.min(n, dailyCap()) : share;
 }
-async function receiptShare() {
-  const r = await take('email:receipt', 'site', DAY_SECONDS, receiptCap());
-  if (!r.ok || !r.allowed) {
-    console.warn(`[email] receipt skipped: ${r.ok ? `receipt share (${receiptCap()}) of the daily cap spent` : 'receipt budget unreadable'}`);
-    return false;
+// The receipts' share, as sendEmail's `share`: taken only when the site cap
+// and the account ceiling have room, so a capped day doesn't spend it.
+function receiptShare() {
+  return { bucket: 'email:receipt', key: 'site', limit: receiptCap() };
+}
+async function sendReceiptMail(email, { subject, text, html }, tag) {
+  const sent = await sendEmail({ to: email, subject, text, html, tag, share: receiptShare() });
+  if (!sent.ok && sent.reason === 'email-share-cap') {
+    console.warn(`[email] receipt skipped: receipt share (${receiptCap()}) of the daily cap spent`);
+    return { ok: false, reason: 'receipt-cap' };
   }
-  return true;
+  return sent;
 }
 
 // Receipt to the person who filled in a public form. Anyone can type anyone's
@@ -196,7 +300,8 @@ async function receiptShare() {
 // Counts against the site-wide daily cap like every other send, and first
 // against its own share of it (receiptCap, 40%): a flood of throwaway
 // signups can spend the receipts' share but never the slots the ops emails
-// need, and those carry the only copy of a note or an intake.
+// need, and those carry the only copy of a note or an intake. The share is
+// taken only when the site cap and the ceiling still have room.
 //
 // The once-a-day slot is looked at first (rate_count) and taken only after
 // Resend accepts the send, so a capped or failed send doesn't block that
@@ -217,8 +322,7 @@ async function sendReceipt(bucket, email, { subject, text, html } = {}) {
     const claim = await take(`${b}:claim`, key, RECEIPT_CLAIM_SECONDS, 1);
     if (!claim.ok) return { ok: false, reason: 'receipt-budget-unknown' };
     if (!claim.allowed) return { ok: false, reason: 'receipt-already-sent' };
-    if (!(await receiptShare())) return { ok: false, reason: 'receipt-cap' };
-    const sent = await sendEmail({ to: email, subject, text, html, tag });
+    const sent = await sendReceiptMail(email, { subject, text, html }, tag);
     if (sent.ok) await take(b, key, DAY_SECONDS, 1);
     return sent;
   }
@@ -226,8 +330,7 @@ async function sendReceipt(bucket, email, { subject, text, html } = {}) {
   const once = await take(b, key, DAY_SECONDS, 1);
   if (!once.ok) return { ok: false, reason: 'receipt-budget-unknown' };
   if (!once.allowed) return { ok: false, reason: 'receipt-already-sent' };
-  if (!(await receiptShare())) return { ok: false, reason: 'receipt-cap' };
-  return sendEmail({ to: email, subject, text, html, tag });
+  return sendReceiptMail(email, { subject, text, html }, tag);
 }
 
 // Plain, light HTML for receipts: paragraphs and links only.
@@ -269,6 +372,7 @@ module.exports = {
   receiptCap,
   DAY_SECONDS,
   takeAccountBudget,
+  takeSendBudget,
   accountCap,
   maskEmails,
 };
