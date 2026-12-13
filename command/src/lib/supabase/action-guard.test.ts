@@ -118,3 +118,28 @@ test("the scan itself flags an ungated action and passes a gated one", () => {
   assert.equal(/\brequireCapability\(/.test(actions[0].body), false);
   assert.equal(/\brequireCapability\(/.test(actions[1].body), true);
 });
+
+// API routes: the proxy lets all of /api/ through, so each route checks.
+const OPEN_ROUTES: Record<string, string> = {
+  "app/api/inbox/capture/route.ts": "machine capture: shared secret header, compared in constant time; 503 when unset",
+  "app/api/notify/signin/route.ts": "reads the session user; 401 without one; only posts a sign-in notice",
+};
+
+test("every API route calls guardApi() or is listed with its own check", () => {
+  const routes = walk(path.join(SRC, "app", "api"))
+    .filter((f) => f.endsWith(`${path.sep}route.ts`))
+    .map((f) => ({ rel: path.relative(SRC, f).split(path.sep).join("/"), source: fs.readFileSync(f, "utf8") }));
+  assert.ok(routes.length >= 6, "the scan should see the API routes");
+  const missing = routes
+    .filter((r) => !OPEN_ROUTES[r.rel])
+    .filter((r) => !/\bguardApi\(\s*["'][a-z.]+["']\s*\)/.test(r.source))
+    .map((r) => r.rel);
+  assert.deepEqual(missing, [], `API routes with no guardApi():\n  ${missing.join("\n  ")}`);
+  for (const rel of Object.keys(OPEN_ROUTES)) {
+    assert.ok(routes.some((r) => r.rel === rel), `${rel} no longer exists`);
+  }
+  const capture = routes.find((r) => r.rel === "app/api/inbox/capture/route.ts");
+  assert.match(capture!.source, /timingSafeEqual/);
+  const signin = routes.find((r) => r.rel === "app/api/notify/signin/route.ts");
+  assert.match(signin!.source, /auth\.getUser\(\)/);
+});
