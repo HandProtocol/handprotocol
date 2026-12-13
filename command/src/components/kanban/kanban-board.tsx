@@ -14,6 +14,8 @@ import { updateGrantStatus } from "@/lib/grants/actions";
 import { pulse, burst } from "@/lib/motion/anime";
 import { GrantCard } from "./grant-card";
 import { StatusChip } from "./status-chip";
+import { buttonVariants } from "@/components/ui/button";
+import { money } from "@/lib/dashboard/summary";
 
 /*
   Pipeline kanban. Phase 1 feature H1 plus the polish pass.
@@ -34,14 +36,13 @@ import { StatusChip } from "./status-chip";
 
 type SortMode = "deadline" | "fit";
 
+/* Commas, no rounding (DESIGN.md); a dot for an empty column. */
 function formatTotalValue(amount: number): string {
-  if (amount === 0) return "·";
-  if (amount >= 1_000_000)
-    return `$${(amount / 1_000_000).toFixed(amount >= 10_000_000 ? 0 : 1)}M`;
-  if (amount >= 10_000)
-    return `$${Math.round(amount / 1_000).toLocaleString()}K`;
-  return `$${amount.toLocaleString()}`;
+  return amount === 0 ? "·" : money(amount);
 }
+
+/* Same set the home page's "Expected" uses (lib/dashboard/summary.ts). */
+const OPEN_STATUSES: GrantStatus[] = ["discovery", "drafting", "submitted"];
 
 function expectedValue(g: GrantRecord): number {
   const ask = g.amount_requested ?? 0;
@@ -86,8 +87,12 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
     });
   }, [grants, sorter]);
 
+  // Open grants only, weighted by fit, so it matches the home page.
   const totalPipelineValue = useMemo(
-    () => grants.reduce((sum, g) => sum + expectedValue(g), 0),
+    () =>
+      grants
+        .filter((g) => OPEN_STATUSES.includes(g.status))
+        .reduce((sum, g) => sum + expectedValue(g), 0),
     [grants],
   );
 
@@ -135,21 +140,24 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
     <div className="space-y-4" ref={boardRef}>
       {/* Toolbar */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <div className="flex items-center gap-3 display-eyebrow">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--ink-dim)]">
           <span>
-            PIPELINE · <span className="amber">{grants.length}</span> ACTIVE
+            <b className="font-medium tabular-nums text-[var(--ink)]">{grants.length}</b> grants
           </span>
-          <span aria-hidden className="text-[var(--ink-faint)]">·</span>
+          <span aria-hidden>·</span>
           <span>
-            EXPECTED · <span className="amber">{formatTotalValue(totalPipelineValue)}</span>
+            <b className="font-medium tabular-nums text-[var(--ink)]">{formatTotalValue(totalPipelineValue)}</b> expected from open grants
           </span>
-          <span aria-hidden className="text-[var(--ink-faint)]">·</span>
-          <span>DRAG · TO · TRANSITION</span>
+          <span aria-hidden>·</span>
+          <span className="italic">Drag a card to move it</span>
           {pending && (
-            <>
-              <span aria-hidden className="text-[var(--ink-faint)]">·</span>
-              <span className="amber">SYNCING</span>
-            </>
+            <span
+              data-tone="live"
+              className="status-chip inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] uppercase tracking-[0.08em]"
+            >
+              <span className="status-dot live-dot" aria-hidden />
+              Syncing
+            </span>
           )}
         </div>
 
@@ -158,7 +166,7 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
           onClick={() =>
             setSortMode((m) => (m === "deadline" ? "fit" : "deadline"))
           }
-          className="inline-flex items-center gap-2 rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-1.5 text-xs text-[var(--ink-dim)] hover:text-[var(--ink)] hover:border-[rgba(217,119,6,0.35)] transition-colors"
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
           title="Toggle sort"
         >
           {sortMode === "fit" ? (
@@ -166,14 +174,22 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
           ) : (
             <ArrowUpDown className="h-3.5 w-3.5" aria-hidden />
           )}
-          <span className="font-mono uppercase tracking-[0.18em]">
-            SORT · {sortMode === "fit" ? "FIT" : "DEADLINE"}
+          <span className="">
+            Sort by {sortMode === "fit" ? "fit" : "deadline"}
           </span>
         </button>
       </div>
 
       {/* Columns */}
-      <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+      {/* Phone: one column. md to xl: sideways scroll with a right-edge fade
+          until the end. xl+: all six fit, Declined and Withdrawn narrower. */}
+      <div
+        className="kanban-scroll grid grid-cols-1 gap-3 md:grid-flow-col md:grid-cols-none md:auto-cols-[minmax(15rem,1fr)] md:overflow-x-auto md:snap-x md:snap-mandatory md:pb-2 xl:grid-flow-row xl:auto-cols-auto xl:grid-cols-[repeat(4,minmax(9rem,1fr))_repeat(2,minmax(9rem,0.7fr))] xl:snap-none"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          el.dataset.end = String(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
+        }}
+      >
         {columns.map((col) => {
           const isOver = overColumn === col.status;
           return (
@@ -195,38 +211,46 @@ export function KanbanBoard({ grants }: { grants: GrantRecord[] }) {
                 handleDrop(col.status, e.currentTarget as HTMLElement);
               }}
               className={cn(
-                "kanban-column panel flex flex-col min-h-[24rem] relative",
+                "kanban-column panel relative flex min-h-[24rem] snap-start flex-col",
                 isOver &&
                   "border-[rgba(217,119,6,0.45)] shadow-[0_0_24px_rgba(217,119,6,0.15)]",
               )}
               data-status={col.status}
             >
-              <header className="flex items-start justify-between border-b border-[rgba(245,239,225,0.06)] px-3 py-2.5 gap-2">
-                <div className="flex flex-col gap-1 min-w-0">
-                  <span className="display-eyebrow truncate">
-                    {col.eyebrow}
+              {/* Money sits on the eyebrow line so the chip row never
+                  overflows the narrow Declined and Withdrawn columns. */}
+              <header className="space-y-1.5 border-b border-[rgba(245,239,225,0.06)] px-3 py-2.5">
+                <div className="flex items-baseline gap-2">
+                  <span className="min-w-0 truncate pr-0.5 text-xs italic text-[var(--ink-dim)]">
+                    {col.eyebrow.charAt(0) + col.eyebrow.slice(1).toLowerCase()}
                   </span>
-                  <div className="flex items-center gap-2">
-                    <StatusChip status={col.status} />
-                    <span className="display-stat text-base leading-none">
-                      {col.grants.length}
-                    </span>
-                  </div>
-                </div>
-                <div className="text-right shrink-0">
-                  <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-                    EXPECTED
-                  </span>
-                  <span className="block display-stat text-xs text-[var(--amber-soft)]">
+                  <span
+                    className="relative ml-auto shrink-0 display-stat text-xs text-[var(--ink-dim)]"
+                    title="Expected value of this column"
+                  >
+                    <span className="sr-only">Expected </span>
                     {formatTotalValue(col.totalValue)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <StatusChip status={col.status} />
+                  <span className="display-stat text-base leading-none">
+                    {col.grants.length}
                   </span>
                 </div>
               </header>
 
               <div className="flex-1 space-y-2 overflow-y-auto p-2">
                 {col.grants.length === 0 && (
-                  <p className="px-3 py-8 text-center text-xs text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
-                    {isOver ? "DROP HERE" : "EMPTY"}
+                  <p
+                    className={cn(
+                      "rounded-md border border-dashed px-3 py-8 text-center text-xs transition-colors",
+                      isOver
+                        ? "border-[var(--amber-line)] text-[var(--amber-soft)]"
+                        : "border-[var(--hairline-strong)] text-[var(--ink-dim)]",
+                    )}
+                  >
+                    {isOver ? "Drop to move it here" : `Nothing in ${col.label}.`}
                   </p>
                 )}
                 {col.grants.map((g) => (

@@ -7,6 +7,7 @@ import { Check, X, AlertTriangle, Send } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { updateGrantStatus } from "@/lib/grants/actions";
 import type { GrantFrontmatter } from "@/lib/grants/types";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Pre-submit checklist. Rendered before the status flip is confirmed.
@@ -142,16 +143,16 @@ export function SubmitChecklist(props: SubmitChecklistProps) {
             className={cn(
               "flex items-start gap-3 rounded-md border px-3 py-2",
               c.passed
-                ? "border-[rgba(16,185,129,0.3)] bg-[rgba(16,185,129,0.04)]"
-                : "border-[rgba(220,38,38,0.3)] bg-[rgba(220,38,38,0.04)]",
+                ? "border-[color-mix(in_oklab,var(--status-won)_30%,transparent)] bg-[color-mix(in_oklab,var(--status-won)_4%,transparent)]"
+                : "border-[color-mix(in_oklab,var(--danger)_30%,transparent)] bg-[color-mix(in_oklab,var(--danger)_4%,transparent)]",
             )}
           >
             <span
               className={cn(
                 "mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full",
                 c.passed
-                  ? "bg-[rgba(16,185,129,0.2)] text-[#86efac]"
-                  : "bg-[rgba(220,38,38,0.2)] text-[#fda4a4]",
+                  ? "bg-[color-mix(in_oklab,var(--status-won)_20%,transparent)] text-[var(--status-won-ink)]"
+                  : "bg-[color-mix(in_oklab,var(--danger)_20%,transparent)] text-[var(--danger-ink)]",
               )}
               aria-hidden
             >
@@ -160,7 +161,7 @@ export function SubmitChecklist(props: SubmitChecklistProps) {
             <div className="min-w-0 flex-1">
               <p className="text-sm text-[var(--ink)]">{c.label}</p>
               {!c.passed && c.hint && (
-                <p className="mt-0.5 text-[11px] text-[var(--ink-dim)]">
+                <p className="mt-0.5 text-xs text-[var(--ink-dim)]">
                   {c.hint}
                 </p>
               )}
@@ -182,7 +183,7 @@ export function SubmitChecklist(props: SubmitChecklistProps) {
                 : `${failingCount} checks are failing.`}{" "}
               Fix what you can, or override if you have already submitted out of band.
             </p>
-            <label className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-dim)]">
+            <label className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
               <input
                 type="checkbox"
                 checked={force}
@@ -200,7 +201,7 @@ export function SubmitChecklist(props: SubmitChecklistProps) {
           type="button"
           onClick={props.onCancel}
           disabled={pending}
-          className="rounded-md px-3 py-1.5 text-sm text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-[rgba(245,239,225,0.04)] disabled:opacity-40"
+          className={buttonVariants({ variant: "ghost", size: "md" })}
         >
           Cancel
         </button>

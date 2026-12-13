@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ExternalLink, Eye, ShieldCheck } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { BizLead } from "@/lib/develop/types";
+import { type StatusTone } from "@/lib/status-tone";
 
 /*
   Registry of live owned sites for the Develop pillar. Each row is a business
@@ -10,22 +10,20 @@ import type { BizLead } from "@/lib/develop/types";
   screens, stacked panel cards on narrow. Built to stay legible at 50+ rows.
 */
 
-// SSL state chip, same mono/uppercase HUD register as the status chip. Issued
-// reads green, pending amber, none/null dimmed.
-const SSL_STYLES: Record<string, string> = {
-  issued: "text-[#86efac] border-[rgba(34,197,94,0.45)]",
-  pending: "text-[var(--amber-soft)] border-[rgba(217,119,6,0.4)]",
-  none: "text-[var(--ink-faint)] border-[rgba(245,239,225,0.1)]",
+// SSL state chip, the shared status chip. Issued is won (green), pending
+// waits on the certificate issuer (blue), none has ended (faint).
+const SSL_TONE: Record<string, StatusTone> = {
+  issued: "won",
+  pending: "theirs",
+  none: "ended",
 };
 
 function SslChip({ state }: { state: string | null }) {
-  const key = state && state in SSL_STYLES ? state : "none";
+  const key = state && state in SSL_TONE ? state : "none";
   return (
     <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em]",
-        SSL_STYLES[key],
-      )}
+      data-tone={SSL_TONE[key]}
+      className="status-chip inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] uppercase tracking-[0.08em]"
       title={`SSL ${key}`}
     >
       <ShieldCheck className="h-3 w-3" aria-hidden />
@@ -65,7 +63,7 @@ function DomainLink({ lead }: { lead: BizLead }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1.5 font-mono text-sm text-[var(--amber-soft)] hover:text-[var(--amber)] hover:underline decoration-[var(--amber-soft)] underline-offset-2"
+      className="inline-flex items-center gap-1.5 font-mono text-sm text-[var(--amber-soft)] hover:text-[var(--amber)] hover:underline decoration-[var(--amber-soft)] underline-offset-2 max-lg:min-h-11"
     >
       {lead.live_domain}
       <ExternalLink className="h-3 w-3 shrink-0" aria-hidden />
@@ -75,20 +73,20 @@ function DomainLink({ lead }: { lead: BizLead }) {
 
 function SecondaryLinks({ lead }: { lead: BizLead }) {
   return (
-    <span className="inline-flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+    <span className="inline-flex items-center gap-3 text-xs text-[var(--ink-dim)]">
       {lead.demo_url && (
         <a
           href={lead.demo_url}
           target="_blank"
           rel="noopener noreferrer"
-          className="hover:text-[var(--ink-dim)]"
+          className="hover:text-[var(--ink)] max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center max-lg:justify-center"
         >
           demo
         </a>
       )}
       <Link
         href={`/projects/${lead.slug}`}
-        className="hover:text-[var(--ink-dim)]"
+        className="hover:text-[var(--ink)] max-lg:inline-flex max-lg:min-h-11 max-lg:min-w-11 max-lg:items-center max-lg:justify-center"
       >
         lead
       </Link>
@@ -107,39 +105,36 @@ export function SitesTable({
     <>
       {/* Wide screens: scannable table. */}
       <div className="panel hidden overflow-x-auto p-0 lg:block">
-        <table className="w-full border-collapse text-sm">
+        <table className="data-table">
           <thead>
-            <tr className="border-b border-[rgba(245,239,225,0.07)] text-left">
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+            <tr>
+              <th>
                 Business
               </th>
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <th>
                 Live domain
               </th>
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <th>
                 SSL
               </th>
-              <th className="px-4 py-3 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <th>
                 Went live
               </th>
-              <th className="px-4 py-3 text-right font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <th className="num">
                 Visits
               </th>
-              <th className="px-4 py-3 text-right font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <th className="num">
                 Links
               </th>
             </tr>
           </thead>
           <tbody>
             {sites.map((lead) => (
-              <tr
-                key={lead.slug}
-                className="border-b border-[rgba(245,239,225,0.05)] last:border-0 transition-colors hover:bg-[rgba(217,119,6,0.04)]"
-              >
-                <td className="px-4 py-3 align-top">
+              <tr key={lead.slug}>
+                <td>
                   <Link
                     href={`/projects/${lead.slug}`}
-                    className="font-medium text-[var(--ink)] hover:text-[var(--amber-soft)]"
+                    className="text-sm font-medium text-[var(--ink)] hover:text-[var(--amber-soft)]"
                   >
                     {lead.name}
                   </Link>
@@ -151,7 +146,7 @@ export function SitesTable({
                     </span>
                     {lead.campaign && (
                       <span
-                        className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]"
+                        className="text-xs text-[var(--ink-dim)]"
                         style={
                           lead.campaign.color
                             ? { color: lead.campaign.color }
@@ -163,19 +158,19 @@ export function SitesTable({
                     )}
                   </div>
                 </td>
-                <td className="px-4 py-3 align-top">
+                <td>
                   <DomainLink lead={lead} />
                 </td>
-                <td className="px-4 py-3 align-top">
+                <td>
                   <SslChip state={lead.ssl_state} />
                 </td>
-                <td className="px-4 py-3 align-top text-[var(--ink-dim)]">
+                <td className="text-[var(--ink-2)]">
                   {wentLive(lead.live_at)}
                 </td>
-                <td className="px-4 py-3 align-top text-right">
+                <td className="num">
                   <VisitCount count={visitCounts[lead.slug] ?? 0} />
                 </td>
-                <td className="px-4 py-3 align-top text-right">
+                <td className="num">
                   <SecondaryLinks lead={lead} />
                 </td>
               </tr>
@@ -192,7 +187,7 @@ export function SitesTable({
               <div className="min-w-0 space-y-0.5">
                 <Link
                   href={`/projects/${lead.slug}`}
-                  className="font-medium text-[var(--ink)] hover:text-[var(--amber-soft)]"
+                  className="text-sm font-medium text-[var(--ink)] hover:text-[var(--amber-soft)]"
                 >
                   {lead.name}
                 </Link>
@@ -209,7 +204,7 @@ export function SitesTable({
 
             <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--ink-dim)]">
               <span>
-                <span className="text-[var(--ink-faint)]">Went live </span>
+                <span className="text-[var(--ink-dim)]">Went live </span>
                 {wentLive(lead.live_at)}
               </span>
               <VisitCount count={visitCounts[lead.slug] ?? 0} />
@@ -218,7 +213,7 @@ export function SitesTable({
             <div className="flex flex-wrap items-center justify-between gap-3">
               {lead.campaign ? (
                 <span
-                  className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]"
+                  className="text-xs text-[var(--ink-dim)]"
                   style={
                     lead.campaign.color
                       ? { color: lead.campaign.color }

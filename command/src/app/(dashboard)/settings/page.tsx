@@ -1,9 +1,10 @@
 import Link from "next/link";
-import { Settings as SettingsIcon, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import { getCurrentUser, getCurrentProfile, can } from "@/lib/supabase/profile";
 import { InvitesSection } from "@/components/settings/invites-section";
 import { ApplicationsSection } from "@/components/settings/applications-section";
 import { ReplayOrientation } from "@/components/onboarding/replay-orientation";
+import { PageHeader } from "@/components/ui/page-header";
 
 /*
   Settings. Operator identity + a read-only system status board.
@@ -23,7 +24,7 @@ function Dot({ on }: { on: boolean }) {
       aria-hidden
       className={
         on
-          ? "h-2 w-2 rounded-full bg-[var(--amber)] shadow-[0_0_8px_var(--amber-glow)]"
+          ? "h-2 w-2 rounded-full bg-[var(--status-won)]"
           : "h-2 w-2 rounded-full border border-[rgba(245,239,225,0.25)]"
       }
     />
@@ -48,8 +49,8 @@ function StatusRow({
         <span className="text-sm text-[var(--ink)]">{label}</span>
       </div>
       <span
-        className={`font-mono text-[10px] uppercase tracking-[0.18em] ${
-          on ? "text-[var(--amber-soft)]" : "text-[var(--ink-faint)]"
+        className={`font-mono text-xs uppercase tracking-[0.08em] ${
+          on ? "text-[var(--status-won-ink)]" : "text-[var(--ink-dim)]"
         }`}
       >
         {on ? onText : offText}
@@ -91,39 +92,34 @@ export default async function SettingsPage() {
 
   return (
     <div className="max-w-3xl space-y-6">
-      <header className="space-y-2">
-        <p className="eyebrow">ADMIN · SETTINGS</p>
-        <h1 className="text-2xl font-medium tracking-tight">
-          <SettingsIcon className="mr-2 -mt-1 inline-block h-5 w-5" aria-hidden />
-          Settings
-        </h1>
-        <p className="text-sm text-[var(--ink-dim)] max-w-2xl">
-          Who&apos;s signed in, and what the bridge is wired to. Identity and
-          access live in Supabase; this board reflects the live environment.
-        </p>
-      </header>
+      <PageHeader
+        lead="Tools"
+        eyebrow="access and wiring"
+        title="Settings"
+        intro="Who is signed in and what the desk is wired to. Identity and access live in Supabase; this page reflects the live environment."
+      />
 
       {/* Operator identity */}
       <section aria-labelledby="identity-heading" className="panel p-5 space-y-4">
         <h2 id="identity-heading" className="display-eyebrow">
-          OPERATOR
+          Operator
         </h2>
         <div className="flex items-center gap-4">
-          <div className="grid h-12 w-12 place-items-center rounded-xl border border-[rgba(217,119,6,0.35)] bg-[rgba(217,119,6,0.12)] font-mono text-lg uppercase text-[var(--amber-soft)]">
+          <div className="grid h-12 w-12 place-items-center rounded-xl border border-[rgba(245,239,225,0.12)] bg-[rgba(245,239,225,0.04)] font-mono text-lg uppercase text-[var(--ink)]">
             {email.charAt(0)}
           </div>
           <div className="min-w-0">
             <p className="truncate text-base text-[var(--ink)]">{displayName}</p>
             <p className="truncate text-sm text-[var(--ink-dim)]">{email}</p>
           </div>
-          <span className="ml-auto inline-flex items-center gap-2 rounded-full border border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.08)] px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[var(--amber)]" />
+          <span className="ml-auto inline-flex items-center gap-2 rounded-full border border-[rgba(245,239,225,0.12)] px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--ink-dim)]" />
             {role}
           </span>
         </div>
         <p className="border-t border-[rgba(245,239,225,0.06)] pt-3 text-xs text-[var(--ink-dim)]">
           Password and role are managed in Supabase Auth and{" "}
-          <code className="font-mono text-[11px]">command.profiles</code>. Admins
+          <code className="font-mono text-xs">command.profiles</code>. Admins
           promote roles with a direct update; rotate a password from the
           Supabase dashboard or the password-reset flow.
         </p>
@@ -138,7 +134,7 @@ export default async function SettingsPage() {
       {/* System status */}
       <section aria-labelledby="status-heading" className="panel p-5 space-y-1">
         <h2 id="status-heading" className="display-eyebrow pb-1">
-          SYSTEM · STATUS
+          System · status
         </h2>
         <div className="divide-y divide-[rgba(245,239,225,0.06)]">
           <StatusRow
@@ -168,7 +164,7 @@ export default async function SettingsPage() {
         </div>
         <p className="border-t border-[rgba(245,239,225,0.06)] pt-3 text-xs text-[var(--ink-dim)]">
           Integrations are configured by environment variables. See{" "}
-          <code className="font-mono text-[11px]">command/.env.example</code> for
+          <code className="font-mono text-xs">command/.env.example</code> for
           the full list and how each row activates.
         </p>
       </section>
@@ -176,19 +172,19 @@ export default async function SettingsPage() {
       {/* Build */}
       <section aria-labelledby="build-heading" className="panel p-5 space-y-3">
         <h2 id="build-heading" className="display-eyebrow">
-          BUILD
+          Build
         </h2>
         <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
           <div>
-            <dt className="display-eyebrow">VERSION</dt>
-            <dd className="display-stat mt-1 text-[var(--amber-soft)]">0.1.0</dd>
+            <dt className="display-eyebrow">Version</dt>
+            <dd className="display-stat mt-1 text-[var(--ink)]">0.1.0</dd>
           </div>
           <div>
-            <dt className="display-eyebrow">NODE</dt>
+            <dt className="display-eyebrow">Node</dt>
             <dd className="display-stat mt-1">01</dd>
           </div>
           <div>
-            <dt className="display-eyebrow">CANON</dt>
+            <dt className="display-eyebrow">Canon</dt>
             <dd className="mt-1 text-xs text-[var(--ink-dim)]">
               Markdown is canonical · Git is the audit log
             </dd>

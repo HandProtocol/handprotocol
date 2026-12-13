@@ -84,11 +84,11 @@ export const INSPECTOR_PAGES: InspectorPage[] = [
   { path: "/fiscal/", label: "Fiscal", group: "Foundation" },
   { path: "/fiscal/decision/", label: "Fiscal Sponsor Decision", group: "Foundation" },
 
-  { path: "/mystichearts/airstreamstudio/", label: "Mystic Hearts — Airstream", group: "Mystic Hearts" },
-  { path: "/mystichearts/brief/", label: "Mystic Hearts — Brief", group: "Mystic Hearts" },
+  { path: "/mystichearts/airstreamstudio/", label: "Mystic Hearts: Airstream", group: "Mystic Hearts" },
+  { path: "/mystichearts/brief/", label: "Mystic Hearts: Brief", group: "Mystic Hearts" },
 
-  { path: "/mosquitos/", label: "Mosquitos — Bucket of Doom", group: "Land" },
-  { path: "/reimagineranch/compost-latrine/", label: "Reimagine Ranch — Compost Latrine", group: "Land" },
+  { path: "/mosquitos/", label: "Mosquitos: Bucket of Doom", group: "Land" },
+  { path: "/reimagineranch/compost-latrine/", label: "Reimagine Ranch: Compost Latrine", group: "Land" },
 
   { path: "/discovery/", label: "Discovery", group: "Research" },
   { path: "/discovery/impact-org-landscape.html", label: "Impact org landscape", group: "Research" },

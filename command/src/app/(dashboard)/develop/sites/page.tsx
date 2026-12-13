@@ -38,7 +38,7 @@ export default async function DevelopSitesPage() {
 
       {sites.length === 0 ? (
         <div className="panel p-6 text-center space-y-3">
-          <Globe className="mx-auto h-5 w-5 text-[var(--ink-faint)]" />
+          <Globe className="mx-auto h-5 w-5 text-[var(--ink-dim)]" />
           <p className="display-eyebrow">No live sites yet</p>
           <p className="text-sm text-[var(--ink-dim)] max-w-md mx-auto">
             A project appears here once a lead graduates to its own owned

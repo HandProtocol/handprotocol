@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { differenceInDays, parseISO, format } from "date-fns";
-import { ArrowLeft, CalendarClock } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { listGrants } from "@/lib/grants/queries";
 import { StatusChip } from "@/components/kanban/status-chip";
 import { FitScoreChip } from "@/components/kanban/fit-score-chip";
 import type { GrantRecord } from "@/lib/grants/types";
+import { buttonVariants } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { Notice, NoticeCode } from "@/components/states/notice";
 
 /*
   Deadline radar, full calendar. The dashboard tile links here.
@@ -57,7 +60,7 @@ export default async function DeadlinesPage() {
       key: "overdue",
       label: "Overdue",
       eyebrow: "PAST · DUE",
-      tone: "text-[#fda4a4]",
+      tone: "text-[var(--status-yours)]",
       items: dated.filter((g) => g.daysOut < 0),
     },
     {
@@ -88,46 +91,41 @@ export default async function DeadlinesPage() {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-3">
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs text-[var(--ink-dim)] hover:text-[var(--ink)]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
-          Dashboard
-        </Link>
-        <div className="space-y-2">
-          <p className="eyebrow">
-            <span className="amber">D</span> · DEVELOP · DEADLINE RADAR
-          </p>
-          <h1 className="text-2xl font-medium tracking-tight">
-            <CalendarClock className="mr-2 -mt-1 inline-block h-5 w-5" aria-hidden />
-            Full calendar
-          </h1>
-          <p className="text-sm text-[var(--ink-dim)] max-w-2xl">
+      <PageHeader
+        lead="Funding"
+        eyebrow="every live deadline"
+        title="Deadlines"
+        intro={
+          <>
             {dated.length} grant{dated.length === 1 ? "" : "s"} with a live
             deadline.
             {nextUp
               ? ` Next up: ${nextUp.name} in ${nextUp.daysOut}d.`
               : " Nothing pending on the clock."}
-          </p>
-        </div>
-      </header>
+          </>
+        }
+        actions={
+          <Link
+            href="/dashboard"
+            className={buttonVariants({ variant: "ghost", size: "md" })}
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
+            Dashboard
+          </Link>
+        }
+      />
 
       {!configured && (
-        <div className="panel border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.04)] p-4">
-          <p className="eyebrow text-[var(--amber-soft)]">CONFIG · PENDING</p>
-          <p className="mt-2 text-sm text-[var(--ink)]">
+        <Notice label="Configuration pending">
             Supabase env vars are not set, so the radar is empty in the
-            preview. Run <code className="font-mono text-xs">npm run ingest:grants</code>{" "}
+            preview. Run <NoticeCode>npm run ingest:grants</NoticeCode>{" "}
             once the migrations are applied.
-          </p>
-        </div>
+          </Notice>
       )}
 
       {configured && dated.length === 0 && rolling.length === 0 && (
         <div className="panel p-6 text-center space-y-2">
-          <p className="eyebrow">RADAR · CLEAR</p>
+          <p className="eyebrow">Radar · clear</p>
           <p className="text-sm text-[var(--ink-dim)]">
             Nothing on the clock.{" "}
             <Link href="/grants/new" className="text-[var(--amber-soft)] hover:underline">
@@ -144,7 +142,7 @@ export default async function DeadlinesPage() {
             <h2 id={`band-${band.key}`} className="display-eyebrow">
               {band.label}
             </h2>
-            <span className={`font-mono text-[10px] uppercase tracking-[0.2em] ${band.tone}`}>
+            <span className={`font-mono text-xs uppercase tracking-[0.08em] ${band.tone}`}>
               {band.eyebrow} · {band.items.length}
             </span>
           </div>
@@ -166,7 +164,7 @@ export default async function DeadlinesPage() {
                     <FitScoreChip score={g.fit_score} />
                     <StatusChip status={g.status} />
                     <span
-                      className={`w-20 text-right font-mono text-[10px] uppercase tracking-[0.18em] ${band.tone}`}
+                      className={`w-20 text-right font-mono text-xs uppercase tracking-[0.08em] ${band.tone}`}
                     >
                       {dayLabel(g.daysOut)}
                     </span>
@@ -184,7 +182,7 @@ export default async function DeadlinesPage() {
             <h2 id="band-rolling" className="display-eyebrow">
               Rolling / no deadline
             </h2>
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[var(--ink-faint)]">
+            <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
               OPEN · {rolling.length}
             </span>
           </div>

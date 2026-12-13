@@ -133,7 +133,7 @@ function LoginForm() {
           </Link>
         </p>
 
-        <p className="text-center font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--ink-faint)]">
+        <p className="text-center font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
           HAND Protocol, 501(c)(3) in formation, Austin, TX
         </p>
       </div>

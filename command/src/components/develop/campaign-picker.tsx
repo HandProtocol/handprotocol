@@ -42,12 +42,12 @@ export function CampaignPicker({
 
   return (
     <div className="panel p-4 space-y-2">
-      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+      <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
         Campaign
       </p>
       <div className="flex items-center gap-2">
         <Layers
-          className="h-4 w-4 shrink-0 text-[var(--ink-faint)]"
+          className="h-4 w-4 shrink-0 text-[var(--ink-dim)]"
           aria-hidden
         />
         <select
