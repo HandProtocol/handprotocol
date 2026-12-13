@@ -10,7 +10,11 @@
 import fs from "node:fs";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { requireCapability, type CapabilityProof } from "@/lib/supabase/profile";
+import {
+  serviceWriteClient,
+  serviceWriteConfigured as configured,
+} from "@/lib/supabase/service-write";
 import {
   grantMarkdownPath,
   grantMarkdownRelPath,
@@ -27,27 +31,15 @@ import { GRANT_STATUSES, type GrantFrontmatter, type GrantStatus } from "./types
 import { snapshotForSubmission } from "./submission-archive";
 import path from "node:path";
 
-function adminClient() {
-  return createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      db: { schema: "command" },
-      auth: { persistSession: false, autoRefreshToken: false },
-    },
-  );
-}
-
-function configured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
-  );
-}
-
-async function ensureFunder(name: string | null | undefined, url: string | null) {
+// Every exported action starts with requireCapability("grants.manage").
+// The proof it returns is the only way to get a service-role client.
+async function ensureFunder(
+  proof: CapabilityProof,
+  name: string | null | undefined,
+  url: string | null,
+) {
   if (!configured() || !name) return null;
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
   const slug = kebabCase(name);
   if (!slug) return null;
 
@@ -68,14 +60,16 @@ async function ensureFunder(name: string | null | undefined, url: string | null)
 }
 
 async function upsertGrantRow(
+  proof: CapabilityProof,
   slug: string,
   fm: GrantFrontmatter,
   cs: string,
 ): Promise<void> {
   if (!configured()) return;
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
 
   const funder_id = await ensureFunder(
+    proof,
     fm.funder ?? null,
     fm.funder_url ?? null,
   );
@@ -142,9 +136,9 @@ function normalizeDate(raw: unknown): string | null {
   return null;
 }
 
-async function markStaleSync(slug: string) {
+async function markStaleSync(proof: CapabilityProof, slug: string) {
   if (!configured()) return;
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
   await client
     .from("grants")
     .update({ last_synced_at: null })
@@ -153,6 +147,7 @@ async function markStaleSync(slug: string) {
 
 // ─── Status change ───────────────────────────────────────────────────────
 export async function updateGrantStatus(slug: string, status: GrantStatus) {
+  const proof = await requireCapability("grants.manage");
   if (!(GRANT_STATUSES as readonly string[]).includes(status)) {
     throw new Error(`Invalid status: ${status}`);
   }
@@ -198,9 +193,9 @@ export async function updateGrantStatus(slug: string, status: GrantStatus) {
   }
 
   try {
-    await upsertGrantRow(slug, next, newChecksum);
+    await upsertGrantRow(proof, slug, next, newChecksum);
   } catch {
-    await markStaleSync(slug);
+    await markStaleSync(proof, slug);
   }
 
   revalidatePath("/grants");
@@ -212,6 +207,7 @@ export async function updateGrantFrontmatter(
   slug: string,
   patch: Partial<GrantFrontmatter>,
 ) {
+  const proof = await requireCapability("grants.manage");
   const filePath = grantMarkdownPath(slug);
   const { frontmatter, body, checksum } = readGrantFile(filePath);
 
@@ -239,9 +235,9 @@ export async function updateGrantFrontmatter(
   }
 
   try {
-    await upsertGrantRow(slug, next, newChecksum);
+    await upsertGrantRow(proof, slug, next, newChecksum);
   } catch {
-    await markStaleSync(slug);
+    await markStaleSync(proof, slug);
   }
 
   revalidatePath("/grants");
@@ -254,6 +250,7 @@ export async function updateGrantSection(
   sectionHeading: string,
   newContent: string,
 ) {
+  const proof = await requireCapability("grants.manage");
   const filePath = grantMarkdownPath(slug);
   const { frontmatter, body, checksum } = readGrantFile(filePath);
 
@@ -273,9 +270,9 @@ export async function updateGrantSection(
   // Body changes do not change Supabase fields, but the checksum and
   // last_synced_at must update so the reconciler sees the fresh state.
   try {
-    await upsertGrantRow(slug, frontmatter, newChecksum);
+    await upsertGrantRow(proof, slug, frontmatter, newChecksum);
   } catch {
-    await markStaleSync(slug);
+    await markStaleSync(proof, slug);
   }
 
   revalidatePath(`/grants/${slug}`);
@@ -283,12 +280,14 @@ export async function updateGrantSection(
 
 // ─── Fit-score (slider on kanban + detail) ──────────────────────────────
 export async function updateGrantFitScore(slug: string, score: number | null) {
+  await requireCapability("grants.manage");
   const next = score == null ? null : Math.min(5, Math.max(1, Math.round(score)));
   await updateGrantFrontmatter(slug, { fit_score: next ?? "" });
 }
 
 // ─── New grant scaffold ─────────────────────────────────────────────────
 export async function createGrant(formData: FormData) {
+  const proof = await requireCapability("grants.manage");
   const name = String(formData.get("name") ?? "").trim();
   const funder = String(formData.get("funder") ?? "").trim();
   const program_url = String(formData.get("program_url") ?? "").trim();
@@ -339,9 +338,9 @@ export async function createGrant(formData: FormData) {
   const { checksum } = await writeGrantFileAtomic(filePath, content);
 
   try {
-    await upsertGrantRow(slug, fm, checksum);
+    await upsertGrantRow(proof, slug, fm, checksum);
   } catch {
-    await markStaleSync(slug);
+    await markStaleSync(proof, slug);
   }
 
   revalidatePath("/grants");
