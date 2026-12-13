@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-import { designPreviewEnabled } from "./design-preview";
+import { designPreviewEnabled, isDesignPreviewPath } from "./design-preview";
 
 test("off in production, even with the flag", () => {
   assert.equal(
@@ -27,4 +27,11 @@ test("on only in development with the flag set to 1", () => {
     designPreviewEnabled({ NODE_ENV: "development", COMMAND_DESIGN_PREVIEW: "1" }),
     true,
   );
+});
+
+test("preview paths cover /dev and below only", () => {
+  assert.equal(isDesignPreviewPath("/dev"), true);
+  assert.equal(isDesignPreviewPath("/dev/design"), true);
+  assert.equal(isDesignPreviewPath("/develop"), false);
+  assert.equal(isDesignPreviewPath("/dashboard"), false);
 });

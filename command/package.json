@@ -8,6 +8,7 @@
     "start": "next start -H 127.0.0.1",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test 'src/**/*.test.ts'",
+    "check:preview-build": "node scripts/check-no-preview-in-build.mjs",
     "ingest:grants": "tsx scripts/ingest-grants.ts",
     "db:push": "supabase db push"
   },
