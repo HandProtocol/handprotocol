@@ -15,9 +15,17 @@
 */
 
 import { revalidatePath } from "next/cache";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient as createServerClient } from "@/lib/supabase/server";
-import { getCurrentProfile, getCurrentUser } from "@/lib/supabase/profile";
+import {
+  can,
+  getCurrentUser,
+  requireCapability,
+  type CapabilityProof,
+} from "@/lib/supabase/profile";
+import {
+  serviceWriteClient,
+  serviceWriteConfigured as configured,
+} from "@/lib/supabase/service-write";
 import { notifyTelegram } from "./notify";
 import {
   PIN_PRIORITIES,
@@ -29,33 +37,22 @@ import {
   type PinElementContext,
 } from "./types";
 
-function adminClient() {
-  return createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      db: { schema: "command" },
-      auth: { persistSession: false, autoRefreshToken: false },
-    },
-  );
-}
-
-function configured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
-  );
-}
-
-async function writeClient() {
+// Pins write through the session client so RLS applies too. The service
+// role is only a fallback, and it needs the proof like every other write.
+async function writeClient(proof: CapabilityProof) {
   if (!configured()) {
     throw new Error("Supabase env vars are not set");
   }
   try {
     return await createServerClient();
   } catch {
-    return adminClient();
+    return serviceWriteClient(proof);
   }
+}
+
+// Triagers may edit or delete any pin; everyone else only their own.
+function mayEditAny(proof: CapabilityProof): boolean {
+  return can(proof, "feedback.triage");
 }
 
 export type CreatePinInput = {
@@ -75,6 +72,7 @@ export type CreatePinInput = {
 };
 
 export async function createPin(input: CreatePinInput): Promise<FeedbackPin> {
+  const proof = await requireCapability("comment");
   if (!input.comment?.trim()) throw new Error("Comment is required");
   if (!input.selector_primary?.trim())
     throw new Error("selector_primary is required");
@@ -83,7 +81,6 @@ export async function createPin(input: CreatePinInput): Promise<FeedbackPin> {
     throw new Error(`Invalid priority: ${input.priority}`);
   }
 
-  const profile = await getCurrentProfile();
   const user = await getCurrentUser();
 
   const row = {
@@ -98,15 +95,15 @@ export async function createPin(input: CreatePinInput): Promise<FeedbackPin> {
     comment: input.comment.trim(),
     priority: input.priority,
     status: "open" as PinStatus,
-    author_id: profile?.id ?? null,
+    author_id: proof.id,
     author_email: user?.email ?? null,
-    author_name: profile?.display_name ?? user?.email ?? null,
+    author_name: proof.display_name ?? user?.email ?? null,
     element_context: input.element_context ?? null,
     viewport_width: input.viewport_width ?? null,
     screenshot_url: input.screenshot_url ?? null,
   };
 
-  const client = await writeClient();
+  const client = await writeClient(proof);
   const { data, error } = await client
     .from("feedback_pins")
     .insert(row)
@@ -130,10 +127,11 @@ export async function createPin(input: CreatePinInput): Promise<FeedbackPin> {
 }
 
 export async function updatePinStatus(id: string, status: PinStatus) {
+  const proof = await requireCapability("feedback.triage");
   if (!(PIN_STATUSES as readonly string[]).includes(status)) {
     throw new Error(`Invalid status: ${status}`);
   }
-  const client = await writeClient();
+  const client = await writeClient(proof);
   const { error } = await client
     .from("feedback_pins")
     .update({ status })
@@ -144,22 +142,29 @@ export async function updatePinStatus(id: string, status: PinStatus) {
 }
 
 export async function updatePinComment(id: string, comment: string) {
+  const proof = await requireCapability("comment");
   const trimmed = comment.trim();
   if (!trimmed) throw new Error("Comment cannot be empty");
-  const client = await writeClient();
-  const { error } = await client
+  const client = await writeClient(proof);
+  let query = client
     .from("feedback_pins")
     .update({ comment: trimmed })
     .eq("id", id);
+  if (!mayEditAny(proof)) query = query.eq("author_id", proof.id);
+  const { data, error } = await query.select("id");
   if (error) throw new Error(`Could not update comment: ${error.message}`);
+  if (!data || data.length === 0) {
+    throw new Error("You can only edit your own pins.");
+  }
   revalidatePath("/pins");
 }
 
 export async function updatePinPriority(id: string, priority: PinPriority) {
+  const proof = await requireCapability("feedback.triage");
   if (!(PIN_PRIORITIES as readonly string[]).includes(priority)) {
     throw new Error(`Invalid priority: ${priority}`);
   }
-  const client = await writeClient();
+  const client = await writeClient(proof);
   const { error } = await client
     .from("feedback_pins")
     .update({ priority })
@@ -169,27 +174,30 @@ export async function updatePinPriority(id: string, priority: PinPriority) {
 }
 
 export async function deletePin(id: string) {
-  const client = await writeClient();
-  const { error } = await client
-    .from("feedback_pins")
-    .delete()
-    .eq("id", id);
+  const proof = await requireCapability("comment");
+  const client = await writeClient(proof);
+  let query = client.from("feedback_pins").delete().eq("id", id);
+  if (!mayEditAny(proof)) query = query.eq("author_id", proof.id);
+  const { data, error } = await query.select("id");
   if (error) throw new Error(`Could not delete pin: ${error.message}`);
+  if (!data || data.length === 0) {
+    throw new Error("You can only delete your own pins.");
+  }
   revalidatePath("/pins");
   revalidatePath("/inspector");
 }
 
 export async function addPinReply(id: string, text: string) {
+  const proof = await requireCapability("comment");
   const trimmed = text.trim();
   if (!trimmed) throw new Error("Reply cannot be empty");
 
-  const profile = await getCurrentProfile();
   const user = await getCurrentUser();
-  const author = profile?.display_name ?? user?.email ?? "anon";
+  const author = proof.display_name ?? user?.email ?? "anon";
 
-  const client = await writeClient();
-  // Read current thread, append, write back. RLS gates this; in the
-  // unauth fallback the admin client bypasses RLS anyway.
+  const client = await writeClient(proof);
+  // Read current thread, append, write back. The session client keeps RLS
+  // on; the service-role fallback needs the proof above.
   const { data: existing, error: readErr } = await client
     .from("feedback_pins")
     .select("thread")
