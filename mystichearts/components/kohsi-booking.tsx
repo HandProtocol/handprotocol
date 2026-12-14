@@ -26,8 +26,13 @@ export function loadWidget(): Promise<void> {
   return scriptPromise;
 }
 
-// date: a day to open on (from the calendar's visit day), passed as data-date with the visit
-// service; the element opens on it when it is offered and on the first open day otherwise.
+// This door books one thing: a visit to the land. data-service pins the element to it, so the
+// widget never offers another service the Kohsi account holds (the local demo account is a
+// mechanic and also has "Oil change").
+const VISIT_SERVICE = "visit";
+
+// date: a day to open on (from the calendar's visit day), passed as data-date; the element
+// opens on it when it is offered and on the first open day otherwise.
 // onHello: someone who already sent a request pressed "Get in touch" on it; the element's
 // `kohsi-hello` event carries the service and the time in words, so Say hello opens with a first
 // line about that visit (data-hello tells the element the page answers it).
@@ -91,7 +96,7 @@ export function KohsiBooking({ fallbackEmail, date = null, onHello }: { fallback
   return (
     <div className="kohsi-shell" data-status={status} ref={shell}>
       {status === "loading" && <p className="door-fallback">Opening the calendar…</p>}
-      {createElement("kohsi-booking", { key: date ?? "any", "data-key": KOHSI_KEY, "data-api": KOHSI_URL, "data-lang": "en", "data-heading": "3", "data-email": fallbackEmail, ...(onHello ? { "data-hello": "" } : {}), ...(date ? { "data-service": "visit", "data-date": date } : {}) })}
+      {createElement("kohsi-booking", { key: date ?? "any", "data-key": KOHSI_KEY, "data-api": KOHSI_URL, "data-lang": "en", "data-heading": "3", "data-email": fallbackEmail, "data-service": VISIT_SERVICE, ...(onHello ? { "data-hello": "" } : {}), ...(date ? { "data-date": date } : {}) })}
     </div>
   );
 }
