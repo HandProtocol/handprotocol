@@ -15,7 +15,7 @@ import { TERMS_DRAFT_NOTE, SHARE_TIME_TEXT, FOOTER_ABOUT } from '../lib/template
 import fs from 'node:fs';
 import path from 'node:path';
 
-const TODAY = '2026-12-11';
+const TODAY = '2026-12-14';
 const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
 const pagesOf = (out) => [...out].filter(([rel]) => rel.endsWith('.html'));
 
@@ -124,7 +124,7 @@ describe('how these lessons are made', () => {
   });
 
   test('the page does not change with the day it is built', () => {
-    const a = buildOutputs(REPO, marketingLive(), { today: '2026-12-11' }).get('web/learn/about/index.html');
+    const a = buildOutputs(REPO, marketingLive(), { today: '2026-12-14' }).get('web/learn/about/index.html');
     const b = buildOutputs(REPO, marketingLive(), { today: '2027-01-20' }).get('web/learn/about/index.html');
     assert.equal(a, b);
   });
