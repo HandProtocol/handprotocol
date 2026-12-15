@@ -1,0 +1,289 @@
+/* ---------- the work cube (prototype) ---------- */
+
+.flow .work-cube {
+  --work-cube-size: clamp(190px, 16vw, 252px);
+  --work-cube-half: calc(var(--work-cube-size) / 2);
+  position: absolute;
+  z-index: 2;
+  top: 48%;
+  left: var(--flow-edge);
+  width: var(--work-cube-size);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 calc(-50% + 10px);
+  transition:
+    opacity 340ms ease,
+    translate 340ms ease,
+    visibility 0s linear 340ms;
+}
+
+.flow .work-cube[data-side='right'] {
+  left: calc(100% - var(--flow-edge) - var(--work-cube-size));
+}
+
+.flow .work-cube[data-open='true'] {
+  opacity: 1;
+  visibility: visible;
+  translate: 0 -50%;
+  /* a beat after the slab, so the eye lands on booking first */
+  transition:
+    opacity 800ms ease 260ms,
+    translate 1000ms var(--flow-ease) 260ms,
+    visibility 0s;
+}
+
+/* ---------- the cube itself ---------- */
+
+.flow .work-cube__stage {
+  width: var(--work-cube-size);
+  height: var(--work-cube-size);
+  perspective: calc(var(--work-cube-size) * 3.6);
+  perspective-origin: 50% 40%;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.flow .work-cube[data-dragging='true'] .work-cube__stage {
+  cursor: grabbing;
+}
+
+.flow .work-cube__body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  /* at rest it leans a little so it reads as a block; it squares up under the hand */
+  transform: translateZ(calc(var(--work-cube-half) * -1)) rotateX(-7deg) rotateY(calc(var(--work-cube-angle) - 9deg));
+  transition: transform 900ms var(--flow-ease);
+}
+
+.flow .work-cube__stage:hover .work-cube__body,
+.flow .work-cube[data-dragging='true'] .work-cube__body {
+  transform: translateZ(calc(var(--work-cube-half) * -1)) rotateX(0deg) rotateY(var(--work-cube-angle));
+}
+
+.flow .work-cube[data-dragging='true'] .work-cube__body {
+  transition: none;
+}
+
+.flow .work-cube__face,
+.flow .work-cube__cap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border: 1px solid var(--flow-hair-strong);
+  background: var(--flow-teal);
+}
+
+.flow .work-cube__face[data-side='0'] { transform: rotateY(0deg) translateZ(var(--work-cube-half)); }
+.flow .work-cube__face[data-side='1'] { transform: rotateY(90deg) translateZ(var(--work-cube-half)); }
+.flow .work-cube__face[data-side='2'] { transform: rotateY(180deg) translateZ(var(--work-cube-half)); }
+.flow .work-cube__face[data-side='3'] { transform: rotateY(270deg) translateZ(var(--work-cube-half)); }
+
+/* the faces turning away dim, as stone does out of the light */
+.flow .work-cube__face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(5 9 8 / 0.55);
+  opacity: 1;
+  transition: opacity 700ms ease;
+  pointer-events: none;
+}
+
+.flow .work-cube__face[data-front='true']::after {
+  opacity: 0;
+}
+
+.flow .work-cube__face video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.flow .work-cube__cap {
+  border-color: var(--flow-hair);
+  background:
+    radial-gradient(120% 90% at 30% 20%, rgb(255 255 255 / 0.1), transparent 60%),
+    linear-gradient(135deg, var(--flow-stone) 0%, var(--flow-stone-shadow) 100%);
+}
+
+.flow .work-cube__cap--top { transform: rotateX(90deg) translateZ(var(--work-cube-half)); }
+.flow .work-cube__cap--bottom { transform: rotateX(-90deg) translateZ(var(--work-cube-half)); filter: brightness(0.45); }
+
+/* the encouragement face: carved, not screened */
+.flow .work-cube__face[data-kind='note'] {
+  background:
+    radial-gradient(110% 80% at 25% 15%, rgb(255 255 255 / 0.12), transparent 62%),
+    linear-gradient(150deg, var(--flow-stone) 0%, #b9b19b 55%, var(--flow-stone-shadow) 100%);
+}
+
+.flow .work-cube__note {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  color: var(--flow-ink);
+}
+
+.flow .work-cube__note-title {
+  margin: 0;
+  font-family: var(--flow-display);
+  font-weight: 400;
+  font-size: clamp(24px, 2.1vw, 31px);
+  line-height: 1.02;
+  letter-spacing: -0.005em;
+}
+
+.flow .work-cube__note-line {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: rgb(6 24 26 / 0.72);
+}
+
+/* ---------- caption and controls, on a plate like the slab's ---------- */
+
+.flow .work-cube__plate {
+  box-sizing: border-box;
+  padding: 14px 14px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--flow-slab-bg);
+  -webkit-backdrop-filter: blur(10px) saturate(1.05);
+  backdrop-filter: blur(10px) saturate(1.05);
+  border: 1px solid var(--flow-hair);
+  border-radius: 1px;
+  box-shadow: 0 18px 36px -18px rgb(0 0 0 / 0.6);
+}
+
+.flow .work-cube__caption {
+  animation: work-cube-caption 700ms var(--flow-ease) both;
+}
+
+@keyframes work-cube-caption {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+.flow .work-cube__name {
+  margin: 0 0 4px;
+  font-family: var(--flow-display);
+  font-weight: 400;
+  font-size: 21px;
+  line-height: 1.1;
+  color: var(--flow-text);
+}
+
+.flow .work-cube__line {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.42;
+  color: var(--flow-text-quiet);
+}
+
+.flow .work-cube__controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--flow-text-quiet);
+}
+
+.flow .work-cube__controls button {
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--flow-hair);
+  border-radius: 50%;
+  background: rgb(8 20 22 / 0.5);
+  color: var(--flow-text);
+  cursor: pointer;
+  transition: border-color 200ms ease, background 200ms ease;
+}
+
+.flow .work-cube__controls button:hover {
+  border-color: var(--flow-hair-strong);
+  background: rgb(8 20 22 / 0.78);
+}
+
+.flow .work-cube__controls svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.flow .work-cube__count {
+  min-width: 34px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.flow .work-cube__visit {
+  margin-left: auto;
+  color: var(--flow-accent-pale);
+  text-decoration: none;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 12px rgb(5 9 8 / 0.8);
+}
+
+.flow .work-cube__visit:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------- where it does not fit ---------- */
+
+/* Needs room beside the slab: no cube on phones, tablets or short windows. */
+@media (max-width: 1099px), (max-aspect-ratio: 4/5), (max-height: 620px) {
+  .flow .work-cube {
+    display: none;
+  }
+}
+
+/* Reduced motion: a flat card, faces fade instead of turning, nothing plays. */
+.flow .work-cube[data-reduced-motion='true'] .work-cube__stage {
+  cursor: default;
+}
+
+.flow .work-cube[data-reduced-motion='true'] .work-cube__body,
+.flow .work-cube[data-reduced-motion='true'] .work-cube__stage:hover .work-cube__body {
+  transform: none;
+  transition: none;
+}
+
+.flow .work-cube[data-reduced-motion='true'] .work-cube__face {
+  transform: none;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+
+.flow .work-cube[data-reduced-motion='true'] .work-cube__face[data-front='true'] {
+  opacity: 1;
+}
+
+.flow .work-cube[data-reduced-motion='true'] .work-cube__cap {
+  display: none;
+}

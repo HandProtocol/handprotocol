@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { resolveAdapter } from './booking/adapter'
 import type { BookingStep } from './booking/types'
 import { useBooking } from './booking/useBooking'
@@ -30,6 +30,14 @@ const REST_FOR_STEP: Record<BookingStep, RestStateId> = {
 }
 
 const STEP_ORDER: BookingStep[] = ['service', 'date', 'time', 'details', 'done']
+
+/**
+ * PROTOTYPE: the work cube beside the slab. Development and Netlify deploy
+ * previews only (VITE_WORK_CUBE in netlify.toml); production builds drop it,
+ * clips and all.
+ */
+const WorkCube =
+  import.meta.env.DEV || import.meta.env.VITE_WORK_CUBE === '1' ? lazy(() => import('./showcase/WorkCube')) : null
 
 /** How long the cube may hold the door while the film buffers. Booking is never blocked longer. */
 const MEDIA_PATIENCE_MS = 6000
@@ -196,6 +204,16 @@ export default function FlowPage() {
           express={express}
           onExpress={setExpress}
         />
+        {WorkCube && (
+          <Suspense fallback={null}>
+            <WorkCube
+              visible={uiVisible && !express}
+              side={uiPosition === 'right' ? 'left' : 'right'}
+              step={STEP_ORDER.indexOf(state.step)}
+              reducedMotion={reducedMotion}
+            />
+          </Suspense>
+        )}
       </main>
 
       <ExperienceControls

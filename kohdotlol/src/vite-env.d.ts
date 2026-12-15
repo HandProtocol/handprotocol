@@ -7,4 +7,6 @@ interface ImportMetaEnv {
   readonly VITE_KOHSI_API?: string
   /** The business's publishable key (kohsi_pk_...). Public by design. */
   readonly VITE_KOHSI_PUBLISHABLE_KEY?: string
+  /** '1' shows the work cube prototype (deploy previews). Always on in development. */
+  readonly VITE_WORK_CUBE?: string
 }
