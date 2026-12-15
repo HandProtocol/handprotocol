@@ -24,15 +24,50 @@ document.addEventListener('DOMContentLoaded', () => {
   const navLinks = document.getElementById('navLinks');
 
   if (navToggle && navLinks) {
-    navToggle.addEventListener('click', () => {
-      const isOpen = navLinks.classList.toggle('active');
-      navToggle.setAttribute('aria-expanded', String(isOpen));
+    // Same behaviour as the homepage menu (foundation-campaign/main.js).
+    const isOpen = () => navLinks.classList.contains('active');
+    const closeNav = () => {
+      if (!isOpen()) return;
+      navLinks.classList.remove('active');
+      navToggle.setAttribute('aria-expanded', 'false');
+    };
+    navToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = navLinks.classList.toggle('active');
+      navToggle.setAttribute('aria-expanded', String(open));
     });
     navLinks.querySelectorAll('.nav__link').forEach((link) => {
-      link.addEventListener('click', () => {
-        navLinks.classList.remove('active');
-        navToggle.setAttribute('aria-expanded', 'false');
+      link.addEventListener('click', closeNav);
+    });
+    // The links come before the button in the page, so Tab from the open button
+    // goes to the first link, and Shift+Tab from the first link comes back.
+    const firstLink = navLinks.querySelector('.nav__link');
+    navToggle.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || e.shiftKey || !isOpen() || !firstLink) return;
+      e.preventDefault();
+      firstLink.focus();
+    });
+    if (firstLink) {
+      firstLink.addEventListener('keydown', (e) => {
+        if (e.key !== 'Tab' || !e.shiftKey || !isOpen()) return;
+        e.preventDefault();
+        navToggle.focus();
       });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen()) {
+        closeNav();
+        navToggle.focus();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (!isOpen() || (nav && nav.contains(e.target))) return;
+      closeNav();
+    });
+    // Wider than the phone layout the button is hidden: close a menu left open,
+    // so Shift+Tab on the first link does not aim at a button that is not there.
+    window.addEventListener('resize', () => {
+      if (isOpen() && !navToggle.getClientRects().length) closeNav();
     });
   }
 

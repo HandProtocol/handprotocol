@@ -45,6 +45,22 @@ document.addEventListener('DOMContentLoaded', () => {
       link.addEventListener('click', closeNav);
     });
 
+    // The links come before the button in the page, so Tab from the open button
+    // goes to the first link, and Shift+Tab from the first link comes back.
+    const firstLink = navLinks.querySelector('.nav__link');
+    navToggle.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || e.shiftKey || !navLinks.classList.contains('active') || !firstLink) return;
+      e.preventDefault();
+      firstLink.focus();
+    });
+    if (firstLink) {
+      firstLink.addEventListener('keydown', (e) => {
+        if (e.key !== 'Tab' || !e.shiftKey || !navLinks.classList.contains('active')) return;
+        e.preventDefault();
+        navToggle.focus();
+      });
+    }
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && navLinks.classList.contains('active')) {
         closeNav();
@@ -56,6 +72,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!navLinks.classList.contains('active')) return;
       if (nav.contains(e.target)) return;
       closeNav();
+    });
+
+    // Wider than the phone layout the links sit in the bar and the button is
+    // hidden. A menu left open (a tablet turned on its side, a window made
+    // wider) is closed then, so the Tab handling above does not linger:
+    // Shift+Tab on the first link would aim at a button that is not there.
+    window.addEventListener('resize', () => {
+      if (navLinks.classList.contains('active') && !navToggle.getClientRects().length) closeNav();
     });
   }
 
@@ -113,6 +137,57 @@ document.addEventListener('DOMContentLoaded', () => {
       window.scrollTo({ top: targetPosition, behavior: 'smooth' });
     });
   });
+
+  // Arriving with a #hash (a shared /#contact link, or "Get in touch" on another page).
+  // The browser's own jump runs as a smooth scroll whose end point is fixed before the
+  // web font swaps in; the font makes every section taller, so the scroll stops short.
+  // Jump again, without animation, each time the layout settles, until the visitor
+  // scrolls on their own. Back/forward and reload keep the browser's restored position.
+  (function settleHashArrival() {
+    let id = '';
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch (_) { return; }
+    const target = id && document.getElementById(id);
+    if (!target) return;
+    const navEntry = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+    if (navEntry && (navEntry.type === 'back_forward' || navEntry.type === 'reload')) return;
+
+    const root = document.documentElement;
+    let done = false;
+    let resizeObserver = null;
+    const stopEvents = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+    const finish = () => {
+      if (done) return;
+      done = true;
+      stopEvents.forEach((ev) => window.removeEventListener(ev, finish, true));
+      if (resizeObserver) resizeObserver.disconnect();
+    };
+    stopEvents.forEach((ev) => window.addEventListener(ev, finish, { capture: true, passive: true }));
+
+    const aim = () => {
+      if (done) return;
+      const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || (nav ? nav.offsetHeight + 16 : 0);
+      const top = Math.max(0, Math.round(target.getBoundingClientRect().top + window.scrollY - margin));
+      const prev = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
+      window.scrollTo(0, top);
+      root.style.scrollBehavior = prev;
+    };
+
+    if ('ResizeObserver' in window) {
+      resizeObserver = new ResizeObserver(aim);
+      resizeObserver.observe(document.body);
+    }
+    aim();
+    const loaded = document.readyState === 'complete'
+      ? Promise.resolve()
+      : new Promise((ok) => window.addEventListener('load', ok, { once: true }));
+    const fontsReady = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+    Promise.all([loaded, fontsReady.catch(() => {})]).then(() => {
+      aim();
+      setTimeout(() => { aim(); finish(); }, 1500);
+    });
+    setTimeout(finish, 15000);
+  })();
 
   const tabs = Array.from(document.querySelectorAll('.serve__tab'));
   const panels = Array.from(document.querySelectorAll('.serve__panel'));

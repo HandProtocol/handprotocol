@@ -18,6 +18,8 @@
     data-tags    comma-separated quick tags (default: the set below)
     data-label   button text (default "Ask HAND")
     data-mode    tab open first: "ask" (default) or "feedback"
+    data-avoid   CSS selector; the button lifts above any matching element
+                 it would cover (e.g. a hero button on a phone)
 
   Privacy: feedback is anonymous by default. An ask carries the email the
   person typed, only so HAND can reply; no cookies,
@@ -40,6 +42,7 @@
   var ENDPOINT = '/.netlify/functions/feedback';
   var ACCENT = ds.accent || '#d97706';
   var BTN_LABEL = ds.label || 'Ask HAND';
+  var AVOID = ds.avoid || '';
   var START_MODE = ds.mode === 'feedback' ? 'feedback' : 'ask';
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   var DEFAULT_TAGS = ['👍 love it', '🐛 issue', '💡 idea', '❓ question', '✍️ copy'];
@@ -74,12 +77,15 @@
 
     /* Launcher button */
     '#hand-fb-btn{position:fixed;right:max(18px,env(safe-area-inset-right));',
-    'bottom:max(18px,env(safe-area-inset-bottom));z-index:2147483000;',
+    'bottom:calc(max(18px,env(safe-area-inset-bottom)) + var(--fb-lift,0px));z-index:2147483000;',
     'display:inline-flex;align-items:center;gap:8px;border:0;cursor:pointer;',
     'padding:11px 16px;border-radius:999px;font-size:14px;font-weight:600;',
     'color:#1b1206;background:var(--fb-accent);',
     'box-shadow:0 6px 22px rgba(0,0,0,.28),0 0 0 1px rgba(255,255,255,.06) inset;',
     'transition:transform .18s ease,box-shadow .18s ease,opacity .18s ease;}',
+    /* 44px to tap, with no change to the look */
+    '#hand-fb-btn::before{content:"";position:absolute;top:50%;left:50%;width:100%;height:100%;',
+    'min-width:44px;min-height:44px;transform:translate(-50%,-50%);}',
     '#hand-fb-btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,0,0,.34);}',
     '#hand-fb-btn:active{transform:translateY(0);}',
     '#hand-fb-btn:focus-visible{outline:2px solid var(--fb-accent);outline-offset:3px;}',
@@ -242,6 +248,53 @@
   root.appendChild(overlay);
 
   (document.body || document.documentElement).appendChild(root);
+
+  // ---------- Keep clear of data-avoid elements ---------------------------
+  // When the button's resting spot covers a matching element, lift it to sit
+  // just above that element; it drops back once the element scrolls clear.
+  if (AVOID) {
+    var lift = 0;
+    var queued = false;
+    var placeLauncher = function () {
+      queued = false;
+      var els;
+      try { els = document.querySelectorAll(AVOID); } catch (_) { return; }
+      var b = btn.getBoundingClientRect();
+      var restTop = b.top + lift;
+      var restBottom = b.bottom + lift;
+      var next = 0;
+      for (var pass = 0; pass < 4; pass++) {
+        var hit = null;
+        for (var i = 0; i < els.length; i++) {
+          var r = els[i].getBoundingClientRect();
+          if (!r.width || !r.height) continue;
+          if (r.left < b.right && r.right > b.left &&
+              r.top < restBottom - next && r.bottom > restTop - next) { hit = r; break; }
+        }
+        if (!hit) break;
+        next = Math.ceil(restBottom - hit.top + 8);
+      }
+      if (next !== lift) {
+        lift = next;
+        btn.style.setProperty('--fb-lift', lift + 'px');
+      }
+    };
+    var queuePlace = function () {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(placeLauncher);
+    };
+    window.addEventListener('scroll', queuePlace, { passive: true });
+    window.addEventListener('resize', queuePlace);
+    window.addEventListener('load', queuePlace);
+    // Entrance animations move the element after load without resizing the page.
+    document.addEventListener('animationend', queuePlace, true);
+    document.addEventListener('transitionend', function (e) {
+      if (e.target !== btn) queuePlace();
+    }, true);
+    if (window.ResizeObserver) new ResizeObserver(queuePlace).observe(document.body);
+    queuePlace();
+  }
 
   // ---------- Refs --------------------------------------------------------
   var scrim = root.querySelector('#hand-fb-scrim');
@@ -445,7 +498,7 @@
         scheduleFlush(LIMITED_RETRY_MS);
       } else {
         enqueue(payload);
-        setStatus('Saved offline — will send when you’re back online.', 'warn');
+        setStatus('Saved offline. It will send when you’re back online.', 'warn');
         sendEl.disabled = false;
         sendEl.textContent = 'Retry';
         scheduleFlush(3000);
