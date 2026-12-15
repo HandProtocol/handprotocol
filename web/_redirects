@@ -14,6 +14,20 @@ http://discord.handprotocol.org/*   https://discord.gg/Qfb9cpAaR8  301!
 https://fund.handprotocol.org/  /fund/index.html  200!
 http://fund.handprotocol.org/   /fund/index.html  200!
 
+# Working files next to the pages (notes, sources, build scripts): never served.
+# Keep in step with netlify.toml; netlify/tests/published-files.test.mjs checks both.
+/landingpage/*                      /404.html  404!
+/3d-test/HANDOFF.md                 /404.html  404!
+/3handshealing/assets/README.md     /404.html  404!
+/assets/biz-samples/LICENSES.md     /404.html  404!
+/deck/HANDOFF.md                    /404.html  404!
+/kc-collective/assets/README.md     /404.html  404!
+/kitties/README.md                  /404.html  404!
+/kitties/package.json               /404.html  404!
+/reciprocates/ONBOARDING-DESIGN.md  /404.html  404!
+/sprint/build-video.sh              /404.html  404!
+/sprint/assets/video-source/*       /404.html  404!
+
 /                       /foundation-campaign/index.html 200
 /campaign               /                          301
 /discovery              /discovery/                301

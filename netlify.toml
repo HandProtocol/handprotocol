@@ -145,6 +145,76 @@
   status = 200
   force = true
 
+# Working files that live next to the pages but are not pages: notes, sources,
+# build scripts. Forced, because the files exist and would be served otherwise.
+# Keep in step with web/_redirects; netlify/tests/published-files.test.mjs fails
+# when a new such file appears under web/ without a rule here and there.
+[[redirects]]
+  from = "/landingpage/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/3d-test/HANDOFF.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/3handshealing/assets/README.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/assets/biz-samples/LICENSES.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/deck/HANDOFF.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/kc-collective/assets/README.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/kitties/README.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/kitties/package.json"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/reciprocates/ONBOARDING-DESIGN.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/sprint/build-video.sh"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/sprint/assets/video-source/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
 # Root serves the foundation campaign as the canonical public surface.
 [[redirects]]
   from = "/"
@@ -655,6 +725,14 @@ status = 301
     # Allow Google Fonts; lock down everything else. /3d-test, /3dhand-test, and
     # /experiments/* relax this individually below for three.js + anime.js.
     Content-Security-Policy = "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self';"
+
+# Demo sites built to show a business what it could have. The businesses have not
+# taken them up, so search engines must not list them as theirs. (Not in
+# robots.txt: a crawler has to be able to fetch the page to see this header.)
+[[headers]]
+  for = "/demos/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
 
 # Three Hands Healing design-style portfolio — client preview, keep out of search.
 [[headers]]
