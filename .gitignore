@@ -77,8 +77,8 @@ biz/*/photos/
 # Only the built client site under clients/<name>/ is committed.
 clients/.source/
 
-# Three Hands Healing: raw client photo drops (240 MB) stay local; web-sized copies live in web/threehandshealing/assets/photos
-threehandshealing/*.zip
+# Three Hands Healing: raw client photo drops (240 MB) stay local; web-sized copies live in web/3handshealing/assets/photos
+3handshealing/*.zip
 
 # Kohsi (ex Akosi, ex koordi, ex koord) lives in its own PRIVATE repo HandProtocol/kohsi (records 0014, 0022, 0084, 0089).
 # The folder is kohsi/; koordi and koord are symlinks to it, akosi is a symlink to the archived drop folder.
@@ -93,6 +93,9 @@ akosi
 koordi-wl/
 koordi-wt/
 viz3d/
+/kohsi-*/
+/.kohsi-*/
+/wt-*/
 
 # PrecisionFix is self-hosted on the owner's own accounts since 2026-11-02 (his Supabase, his Netlify).
 # Its code lives in HandProtocol/precisionfix-mobile; the local copy and HAND-DB migrations stay out of this repo.
@@ -103,7 +106,10 @@ command/supabase/migrations/*precisionfix*
 mystichearts/design/
 mystichearts/*.mp4
 mystichearts/*.jpeg
-threehandshealing/*.jpeg
+mystichearts/*.zip
+mystichearts/*.docx
+mystichearts/*.pdf
+3handshealing/*.jpeg
 kc-collective/*.mp4
 kc-collective/*.zip
 kc-collective/*.pdf
@@ -112,3 +118,17 @@ kc-collective/KC_Collective_Visual_Reference_Frames/
 omnione/
 world3d-assets/
 *.tsbuildinfo
+
+# Private work folders at the root, several GB. This repo is public: one wrong
+# "git add" here cannot be taken back. Keep them on this machine.
+/Artworks/
+/film/
+/palace-atlas/
+/artifact-exports/
+# Loose papers and recordings dropped at the root
+/*.pdf
+/*.docx
+/*.zip
+/*.mp4
+/*.mov
+*.pid
