@@ -1185,7 +1185,7 @@ async function lockedRefusal(learner, course) {
   const access = await accessFor(learner, course);
   if (access.open) return null;
   return json(403, {
-    error: `You can read every lesson of this course. Saved progress, the quiz and the certificate open when you finish "${requiredTitle(course)}" or have an invite.`,
+    error: `You can read every lesson of this course. Saved progress and the quiz open when you finish "${requiredTitle(course)}" or have an invite. The certificate is coming and is not ready yet.`,
     code: 'locked',
     requires: course.requires,
   });
