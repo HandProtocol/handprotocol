@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../discovery/style.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../discovery/style.css?v=20261212">
+  <link rel="stylesheet" href="style.css?v=20261215">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <link rel="mask-icon" href="../assets/favicon.svg" color="#D97706">
   <meta name="theme-color" content="#D97706">
@@ -35,11 +35,46 @@
         <span class="nav__crumb-sep">/</span>
         <span class="nav__crumb-current" aria-current="page">Grants</span>
       </div>
+      <div class="nav__links" id="navLinks">
+        <div class="nav__hand" aria-hidden="true">
+          <svg class="nav__hand-svg" viewBox="0 0 220 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g class="nav__hand-drift">
+              <path class="nav__hand-line nav__hand-line--soft" d="M98 132L84 68C81 55 90 44 101 43C109 42 116 48 118 57L127 103L127 36C127 24 136 15 147 15C158 15 166 24 166 36L166 104L174 57C176 46 186 39 197 42C207 45 213 55 211 66L195 155C192 174 185 191 173 205L151 230C141 242 125 248 110 244L76 235C56 230 41 214 36 194L24 149C21 138 28 127 39 124C49 121 60 127 64 137L73 161L61 104C58 91 66 79 78 77C88 75 98 82 100 92L111 150L98 132Z"/>
+              <path class="nav__hand-line" d="M63 142L85 174L119 184L156 177L187 151"/>
+              <path class="nav__hand-line" d="M85 174L98 132L127 103L166 104L195 155"/>
+              <path class="nav__hand-line" d="M119 184L111 150L127 103L147 15"/>
+              <path class="nav__hand-line" d="M156 177L166 104L197 42"/>
+              <path class="nav__hand-line" d="M76 235L85 174L36 194"/>
+              <path class="nav__hand-line" d="M110 244L119 184L151 230"/>
+              <path class="nav__hand-line" d="M84 68L127 103L98 132L61 104"/>
+              <path class="nav__hand-line" d="M101 43L127 103L166 36"/>
+              <path class="nav__hand-line" d="M39 124L85 174L24 149"/>
+              <circle class="nav__hand-node" cx="85" cy="174" r="2.5"/>
+              <circle class="nav__hand-node" cx="119" cy="184" r="2.5"/>
+              <circle class="nav__hand-node" cx="156" cy="177" r="2.5"/>
+              <circle class="nav__hand-node" cx="127" cy="103" r="2.5"/>
+              <circle class="nav__hand-node" cx="166" cy="104" r="2.5"/>
+              <circle class="nav__hand-node" cx="98" cy="132" r="2.5"/>
+            </g>
+          </svg>
+        </div>
+        <a href="/#about" class="nav__link">About</a>
+        <a href="/learn/" class="nav__link">Learn <span class="nav__free">Free</span></a>
+        <a href="/#problem" class="nav__link">Approach</a>
+        <a href="/discovery/" class="nav__link">Discovery</a>
+        <a href="/reciprocates/" class="nav__link">Reciprocates</a>
+        <a href="/sovereign-reciprocates/" class="nav__link">AI</a>
+        <a href="/governance/" class="nav__link">Governance</a>
+        <a href="/fiscal/" class="nav__link">Giving</a>
+      </div>
       <div class="nav__actions">
         <span class="grants-lock-pill" aria-label="Authenticated session">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
           Internal
         </span>
+        <button class="nav__toggle" id="navToggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="navLinks">
+          <span></span><span></span><span></span>
+        </button>
       </div>
     </div>
   </nav>
@@ -123,7 +158,7 @@
                 <span class="grant-card__chip grant-card__chip--submitted">Submitted · In review</span>
                 <h3 class="grant-card__title">Arcee AI · Trinity Builders Program</h3>
                 <p class="grant-card__sub">
-                  Community credit grant — free inference on the Arcee API for builders,
+                  Community credit grant: free inference on the Arcee API for builders,
                   researchers, and open-source projects working with Trinity models.
                 </p>
               </div>
@@ -141,7 +176,7 @@
               <div><dt>Award size</dt><dd>Tiered: &lt;50M → &gt;1B tokens (90-day validity)</dd></div>
               <div><dt>Match required</dt><dd>None</dd></div>
               <div><dt>Reporting</dt><dd>Feedback appreciated, not required</dd></div>
-              <div><dt>HAND fit</dt><dd>Strong — Sovereign Reciprocates workstream</dd></div>
+              <div><dt>HAND fit</dt><dd>Strong: Sovereign Reciprocates workstream</dd></div>
             </dl>
 
             <div class="grant-card__body prose">
@@ -150,7 +185,7 @@
                 HAND's Sovereign Reciprocates workstream commits to building custom
                 open-source agent systems for each Reciprocate group, owned by the
                 group itself. Arcee's Trinity-Large-Thinking is Apache-2.0 weights,
-                post-trained with agentic RL and extended chain-of-thought —
+                post-trained with agentic RL and extended chain-of-thought:
                 exactly the agent-loop substrate we'd otherwise have to fine-tune
                 ourselves. Credits move us from one-off prototypes to evaluable
                 multi-turn runs without paying retail inference.
@@ -192,7 +227,7 @@
               <ul>
                 <li><strong>Framing:</strong> lead with Sovereign Reciprocates; Mystic Hearts is named as the first concrete instance.</li>
                 <li><strong>Applicant:</strong> Russell Herod (HAND Protocol Foundation), aka koH.</li>
-                <li><strong>Eval publication:</strong> aggregate results and the harness, yes — individual practitioner sessions stay private unless that practitioner opts in.</li>
+                <li><strong>Eval publication:</strong> aggregate results and the harness, yes; individual practitioner sessions stay private unless that practitioner opts in.</li>
               </ul>
             </div>
 
@@ -250,7 +285,7 @@
               <div class="grant-card__head-text">
                 <span class="grant-card__chip grant-card__chip--drafting">Drafting · Fiscal sponsor</span>
                 <h3 class="grant-card__title">Hack Club Bank · Fiscal Sponsorship</h3>
-                <p class="grant-card__sub">501(c)(3) umbrella with a flat 7% revenue fee. Adult-led caveat — apply anyway; intro call is the real screen.</p>
+                <p class="grant-card__sub">501(c)(3) umbrella with a flat 7% revenue fee. Adult-led caveat: apply anyway; intro call is the real screen.</p>
               </div>
               <a class="grant-card__source" href="https://hackclub.com/fiscal-sponsorship/" target="_blank" rel="noopener">
                 hackclub.com
@@ -261,7 +296,7 @@
               <div><dt>Type</dt><dd>Fiscal sponsorship</dd></div>
               <div><dt>Fee</dt><dd>7% flat of revenue</dd></div>
               <div><dt>Onboarding</dt><dd>~1 week (intro call)</dd></div>
-              <div><dt>Fit</dt><dd>3/5 — culture yes, demographic no</dd></div>
+              <div><dt>Fit</dt><dd>3/5: culture yes, demographic no</dd></div>
             </dl>
             <footer class="grant-card__foot">
               <div class="grant-card__links">
@@ -288,7 +323,7 @@
               <div><dt>Type</dt><dd>Fiscal sponsorship + back-office</dd></div>
               <div><dt>Fee</dt><dd>Sliding scale (8–15% typical)</dd></div>
               <div><dt>App fee</dt><dd>$150 non-refundable</dd></div>
-              <div><dt>Fit</dt><dd>5/5 — mission language match</dd></div>
+              <div><dt>Fit</dt><dd>5/5: mission language match</dd></div>
             </dl>
             <footer class="grant-card__foot">
               <div class="grant-card__links">
@@ -314,8 +349,8 @@
             <dl class="grant-card__facts">
               <div><dt>Award</dt><dd>$3,600 + Starter Pack</dd></div>
               <div><dt>Cycle</dt><dd>Quarterly cohort</dd></div>
-              <div><dt>Status</dt><dd>Reopens May 2026 — watch</dd></div>
-              <div><dt>Fit</dt><dd>4/5 — marketplace clause to navigate</dd></div>
+              <div><dt>Status</dt><dd>Reopens May 2026: watch</dd></div>
+              <div><dt>Fit</dt><dd>4/5: marketplace clause to navigate</dd></div>
             </dl>
             <footer class="grant-card__foot">
               <div class="grant-card__links">
@@ -358,7 +393,7 @@
               <div class="grant-card__head-text">
                 <span class="grant-card__chip grant-card__chip--drafting">Drafting · Infra credits</span>
                 <h3 class="grant-card__title">Netlify · Open Source Plan</h3>
-                <p class="grant-card__sub">Lowest-effort win — we already deploy here. Free production deploys, monthly credits, unlimited seats. Ticket submission.</p>
+                <p class="grant-card__sub">Lowest-effort win: we already deploy here. Free production deploys, monthly credits, unlimited seats. Ticket submission.</p>
               </div>
               <a class="grant-card__source" href="https://www.netlify.com/legal/open-source-policy/" target="_blank" rel="noopener">
                 netlify.com
@@ -444,5 +479,6 @@
   </footer>
 
   <script defer src="/assets/feedback-widget.js?v=4" data-source="Grants"></script>
+  <script src="/discovery/nav.js" defer></script>
 </body>
 </html>
