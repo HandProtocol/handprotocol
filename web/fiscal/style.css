@@ -29,7 +29,7 @@
   font-size: 0.72rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   margin-bottom: var(--space-md);
 }
 .fiscal-eyebrow__dot {
@@ -51,7 +51,8 @@
   color: var(--color-text-secondary);
 }
 .fiscal-section--dark .fiscal-section__lede { color: var(--color-text-on-dark-secondary); }
-.u-accent { color: var(--color-accent); }
+.u-accent { color: var(--color-accent-text); }
+footer .u-accent { color: var(--color-accent-warm); }
 
 /* --- Verdict banner ------------------------------------------------------- */
 .verdict {
@@ -71,7 +72,7 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--color-bg);
-  background: var(--color-accent);
+  background: var(--color-accent-action);
   padding: 0.35rem 0.6rem;
   border-radius: var(--radius-sm);
   white-space: nowrap;
@@ -145,7 +146,7 @@
   font-family: var(--font-mono);
   font-size: 1.15rem;
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 .leak__bars { display: grid; gap: var(--space-sm); }
 .leak__row {
@@ -267,7 +268,7 @@
 .heat__s1 { background: var(--color-warning-tint); color: var(--color-warning-dark); }
 .heat__s2 { background: #FDF0D9; color: #92400E; }
 .heat__s3 { background: #FCE4A6; color: #92400E; }
-.heat__s4 { background: var(--color-accent); color: #fff; }
+.heat__s4 { background: var(--color-accent-action); color: #fff; }
 .heat__total .heat__cell { font-size: 1rem; }
 .heat__rowhead--total { background: var(--color-bg-dark); color: var(--color-text-on-dark); font-weight: 700; }
 .heat__totcell {
@@ -320,7 +321,7 @@
   font-size: 0.7rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  background: var(--color-accent);
+  background: var(--color-accent-action);
   color: #fff;
   padding: 0.2rem 0.6rem;
   border-radius: var(--radius-full);
@@ -441,11 +442,11 @@
   padding: 0.2rem 0.5rem;
   border-radius: var(--radius-full);
 }
-.cand--primary .cand__rank { background: var(--color-accent); color: #fff; }
+.cand--primary .cand__rank { background: var(--color-accent-action); color: #fff; }
 .cand--backup .cand__rank { background: var(--color-teal-light); color: var(--color-teal-dark); }
 .cand--out .cand__rank { background: var(--color-bg-alt); color: var(--color-text-muted); }
 .cand__name { font-family: var(--font-serif); font-size: 1.25rem; margin: 0 0 var(--space-xs); }
-.cand__fee { font-family: var(--font-mono); font-size: 0.85rem; color: var(--color-accent); margin-bottom: var(--space-md); }
+.cand__fee { font-family: var(--font-mono); font-size: 0.85rem; color: var(--color-accent-text); margin-bottom: var(--space-md); }
 .cand__why { font-size: 0.9rem; line-height: 1.55; color: var(--color-text-secondary); margin: 0 0 var(--space-md); }
 .cand__meta { display: grid; gap: 4px; font-family: var(--font-mono); font-size: 0.74rem; color: var(--color-text-muted); }
 .cand--out { opacity: 0.7; }

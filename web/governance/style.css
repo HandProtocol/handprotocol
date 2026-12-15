@@ -57,7 +57,7 @@
 }
 
 .gov-card__icon {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-size: 1.25rem;
   line-height: 1;
   transition: transform 0.18s ease;

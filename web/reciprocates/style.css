@@ -64,7 +64,7 @@ body.reciprocates {
   font-size: 0.75rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-accent-action-hover);
   font-weight: 500;
   margin-bottom: var(--space-xl);
 }
@@ -296,7 +296,7 @@ body.reciprocates {
   gap: 0.4rem;
   font-weight: 600;
   font-size: 0.9375rem;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   margin-top: auto;
 }
 .who-card__cta svg {
@@ -362,7 +362,7 @@ body.reciprocates {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   font-weight: 400;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   letter-spacing: 0.02em;
 }
 
@@ -397,7 +397,7 @@ body.reciprocates {
   position: absolute;
   left: 0;
   top: 0;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-weight: 600;
 }
 
@@ -511,7 +511,7 @@ body.reciprocates {
   font-weight: 500;
 }
 .intake-tab[aria-selected="true"] .intake-tab__role {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .intake-tab__label {
@@ -741,8 +741,8 @@ body.reciprocates {
 
 .intake-radio input:checked + span,
 .intake-check input:checked + span {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+  background: var(--color-accent-action);
+  border-color: var(--color-accent-action);
   color: #fff;
 }
 
@@ -892,7 +892,7 @@ body.reciprocates {
   color: var(--color-text-secondary);
 }
 .intake-success__links a {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-weight: 600;
   text-decoration: none;
 }
@@ -941,7 +941,7 @@ body.reciprocates {
   font-family: var(--font-mono);
   font-size: 2rem;
   font-weight: 500;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   letter-spacing: -0.02em;
   line-height: 1;
 }
@@ -991,7 +991,7 @@ body.reciprocates {
   font-size: 0.75rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-accent-action-hover);
   font-weight: 500;
   margin-bottom: var(--space-md);
 }
