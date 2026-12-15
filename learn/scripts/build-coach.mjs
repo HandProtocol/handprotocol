@@ -28,19 +28,19 @@ export const COACH_TARGETS = [
       '---',
       '',
     ].join('\n'),
-    connectionHelp: 'Ask the learner to paste /plugin configure hand-learn@hand-protocol, put in the code from the "Connect your coding agent" card on their course home, then quit Claude Code and start it again.',
+    connectionHelp: 'Ask the learner to type /mcp, choose hand-learn and choose Authenticate, then sign in on the Learn with HAND page that opens in their browser. If that does not work, the "Connect your AI app" card on their course home has a code to use instead.',
   },
   {
     agent: 'codex',
     rel: 'learn/plugin/codex/AGENTS.md',
     head: '',
-    connectionHelp: 'Ask the learner to follow the Codex steps on the "Connect your coding agent" card on their course home, then start Codex again in this folder.',
+    connectionHelp: 'Ask the learner to run codex mcp login hand_learn in a terminal and sign in on the Learn with HAND page that opens (the Codex steps on the "Connect your AI app" card on their course home show how, with a code to use instead), then start Codex again in this folder.',
   },
   {
     agent: 'gemini-cli',
     rel: 'learn/plugin/gemini/GEMINI.md',
     head: '',
-    connectionHelp: 'Ask the learner to follow the Gemini CLI steps on the "Connect your coding agent" card on their course home, then start Gemini CLI again in this folder.',
+    connectionHelp: 'Ask the learner to type /mcp auth hand-learn and sign in on the Learn with HAND page that opens (the Gemini CLI steps on the "Connect your AI app" card on their course home show how, with a code to use instead), then start Gemini CLI again in this folder.',
   },
 ];
 

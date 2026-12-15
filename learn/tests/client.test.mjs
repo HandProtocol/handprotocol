@@ -1638,10 +1638,9 @@ describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
     assert.match(box, /It shows only this once/);
     assert.match(box, /<code>hl_FAKEfake/);
     assert.match(box, /role="tab"[^>]*>Claude Code<\/button>[\s\S]*>Codex<\/button>[\s\S]*>Gemini CLI<\/button>/);
-    // The first tab (Claude Code) asks for the code itself; {endpoint} filling
-    // is pinned by core.fillAgentStep in agent-setup.test.
-    assert.match(box, /claude plugin install hand-learn@hand-protocol/);
-    assert.match(box, /<li><p>[^<]*secure storage[^<]*<\/p><div class="agent-copy"><code>hl_FAKEfake/);
+    // The first tab (Claude Code) holds the code in its one command, filled in;
+    // {endpoint} filling is pinned by core.fillAgentStep in agent-setup.test.
+    assert.match(box, /claude mcp add --transport http --scope user hand-learn [^<]*--header &quot;Authorization: Bearer hl_FAKEfake/);
     assert.doesNotMatch(box, /\{token\}|\{endpoint\}/);
     assert.doesNotMatch(box, /Connect your coding agent<\/button>/, 'the button is replaced by the code');
     assert.ok(!JSON.stringify(page.store()).includes('hl_FAKE'), 'the code is never kept on the device');
@@ -1685,7 +1684,7 @@ describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
     assert.doesNotMatch(card(), /Use a code instead|Make a code/, 'this app takes no code');
     assert.match(card(), /Connected apps[\s\S]*Claude[\s\S]*>Disconnect<\/button>[\s\S]*An app with a code/);
     tabs[1].handlers.click();
-    assert.match(card(), /claude mcp add --transport http --scope user hand-learn https?:\/\/[^<]*\/api\/learn-mcp<\/code>/);
+    assert.match(card(), /claude plugin install hand-learn@hand-protocol/);
     assert.ok(card().indexOf('<code>/mcp</code>') < card().indexOf('Use a code instead'), 'signing in comes first');
     assert.match(card(), /<details class="agent-code" data-agent-code><summary>Use a code instead<\/summary>[\s\S]*>Make a code<\/button>/);
     go.handlers.click();

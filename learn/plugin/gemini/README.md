@@ -2,9 +2,19 @@
 
 Take your Learn with HAND course inside Gemini CLI. Gemini CLI reaches the course through its tools, and the coach notes in `GEMINI.md` tell it how to teach: one part at a time, you do each step for real, it checks off only what really happened, and it runs your checkpoints with your own answers.
 
-Your code comes from the course site: open your course home, press **Connect your coding agent**, choose Gemini CLI and copy the code (it shows only once). The card on the site fills your code into these commands for you.
+## Connect by signing in
 
-## The way that works today
+1. Paste this in a terminal (Terminal on a Mac, PowerShell on Windows):
+
+   ```
+   gemini mcp add --scope user --transport http hand-learn https://handprotocol.org/api/learn-mcp
+   ```
+
+2. Start Gemini CLI with `gemini` and type `/mcp auth hand-learn`. A Learn with HAND page opens in your browser: sign in with your Learn with HAND email and passcode and press **Sign in and allow**. Gemini CLI keeps the sign-in; there is no code to copy.
+
+## Or use a code instead
+
+If signing in does not work for you, make a code on the course site: open your course home, find **Connect your AI app**, choose Gemini CLI and press **Use a code instead** (the code shows only once). The card on the site fills your code into these commands for you. These steps use only what the Gemini CLI docs describe. Start Gemini CLI from a terminal opened after step 1, or the same one.
 
 These steps use only what the Gemini CLI docs describe. Start Gemini CLI from a terminal opened after step 1, or the same one.
 
@@ -13,7 +23,7 @@ These steps use only what the Gemini CLI docs describe. Start Gemini CLI from a 
    On a Mac or Linux, paste this in a terminal, then paste your code when it asks (nothing shows as you paste):
 
    ```
-   printf 'Paste your Learn with HAND code and press Enter (it stays hidden): '; read -rs t; echo; if printf '%s' "$t" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then d=~/.config/hand-learn; mkdir -p "$d"; chmod 700 "$d"; (umask 077; printf "export HAND_LEARN_TOKEN='%s'\n" "$t" > "$d/env"); chmod 600 "$d/env"; l='gemini() { ( . ~/.config/hand-learn/env && command gemini "$@" ); } # hand-learn gemini'; eval "$l"; for f in ~/.zshrc ~/.bashrc; do grep -qsxF "$l" "$f" || echo "$l" >> "$f"; done; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn https://handprotocol.org/.netlify/functions/learn-mcp; else echo 'That is not a Learn with HAND code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi; unset t
+   printf 'Paste your Learn with HAND code and press Enter (it stays hidden): '; read -rs t; echo; if printf '%s' "$t" | grep -Eqx 'hl_[A-Za-z0-9_-]{43}'; then d=~/.config/hand-learn; mkdir -p "$d"; chmod 700 "$d"; (umask 077; printf "export HAND_LEARN_TOKEN='%s'\n" "$t" > "$d/env"); chmod 600 "$d/env"; l='gemini() { ( . ~/.config/hand-learn/env && command gemini "$@" ); } # hand-learn gemini'; eval "$l"; for f in ~/.zshrc ~/.bashrc; do grep -qsxF "$l" "$f" || echo "$l" >> "$f"; done; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn https://handprotocol.org/api/learn-mcp; else echo 'That is not a Learn with HAND code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.'; fi; unset t
    ```
 
    It keeps the code in `~/.config/hand-learn/env`, a file only you can read, and adds one line to `~/.zshrc` and `~/.bashrc` so that only `gemini` loads it when it starts (the code is not put into every program your terminal runs).
@@ -21,7 +31,7 @@ These steps use only what the Gemini CLI docs describe. Start Gemini CLI from a 
    On Windows, paste this in PowerShell, then paste your code when it asks:
 
    ```
-   $t = Read-Host 'Paste your Learn with HAND code'; if ($t -cmatch '^hl_[A-Za-z0-9_-]{43}$') { [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn https://handprotocol.org/.netlify/functions/learn-mcp } else { Write-Host 'That is not a Learn with HAND code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.' }
+   $t = Read-Host 'Paste your Learn with HAND code'; if ($t -cmatch '^hl_[A-Za-z0-9_-]{43}$') { [Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $t, 'User'); $env:HAND_LEARN_TOKEN = $t; gemini mcp add --scope user --transport http --header 'Authorization: Bearer $HAND_LEARN_TOKEN' hand-learn https://handprotocol.org/api/learn-mcp } else { Write-Host 'That is not a Learn with HAND code, so nothing was saved. Copy the code from your course page (it starts with hl_) and run this again.' }
    ```
 
    It keeps the code in your Windows user environment variable `HAND_LEARN_TOKEN`. The Gemini CLI docs say any text in `settings.json` may name an environment variable as `$NAME`, and Gemini CLI fills it in when it starts; that is how the saved header reaches your code.
@@ -48,7 +58,7 @@ If you would rather edit the settings file yourself, this is the entry `gemini m
 
 ```json
 "hand-learn": {
-  "httpUrl": "https://handprotocol.org/.netlify/functions/learn-mcp",
+  "httpUrl": "https://handprotocol.org/api/learn-mcp",
   "headers": { "Authorization": "Bearer $HAND_LEARN_TOKEN" }
 }
 ```
@@ -73,7 +83,7 @@ Gemini CLI asks for your Learn with HAND code while it installs. If `/mcp` then 
 
 - New code: run step 1 again and paste the new code (remove the old entry first with `gemini mcp remove --scope user hand-learn`).
 - Remove the code from your computer: on a Mac or Linux, delete `~/.config/hand-learn/env` and the line ending in `# hand-learn gemini` from `~/.zshrc` and `~/.bashrc`. On Windows, run `[Environment]::SetEnvironmentVariable('HAND_LEARN_TOKEN', $null, 'User')`.
-- Remove: `gemini mcp remove --scope user hand-learn`, delete the Learn with HAND part of your `GEMINI.md`, and press **Revoke** next to the agent on your course home.
+- Remove: `gemini mcp remove --scope user hand-learn`, delete the Learn with HAND part of your `GEMINI.md`, and press **Disconnect** next to the agent on your course home.
 
 ## If it does not work
 

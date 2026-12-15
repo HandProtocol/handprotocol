@@ -237,6 +237,7 @@ test('tools/list and learn_status with the access token; server says Learn with 
   assert.equal(list.status, 200, list.text);
   const names = list.json.result.tools.map((t) => t.name);
   assert.ok(names.includes('learn_status') && names.includes('learn_check_off'));
+  for (const t of list.json.result.tools) assert.match(t.title, /Learn with HAND/, t.name);
   const status = await mcpCall(main.access, 'tools/call', { name: 'learn_status', arguments: {} });
   assert.equal(status.status, 200, status.text);
   assert.equal(status.json.result.isError, false);
@@ -275,7 +276,8 @@ test('the course home card: a tab per app, the address in each, and Disconnect e
       await tabs.nth(i).click();
       assert.equal(await tabs.nth(i).getAttribute('aria-selected'), 'true');
       assert.ok(await tabs.nth(i).evaluate((el) => el === document.activeElement), 'the keyboard stays on the tab');
-      assert.ok((await card.locator('[role=tabpanel]').innerText()).includes(MCP_URL), `tab ${i} gives the address`);
+      // The second tab is the plugin, which carries the address itself.
+      if (i !== 1) assert.ok((await card.locator('[role=tabpanel]').innerText()).includes(MCP_URL), `tab ${i} gives the address`);
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll at ${width}, tab ${i}`);
       if (SHOTS && (i === 0 || i === 3)) await card.screenshot({ path: path.join(SHOTS, `card-${width}-${i}.png`) });
     }

@@ -309,27 +309,40 @@ describe('the tools', () => {
     assert.match(badMod.json.result.content[0].text, /no module "nope"[\s\S]*start-here/);
   });
 
-  test('learn_check_off: records with source agent, once; unknown key lists the valid ones; note 10 to 500', async (t) => {
+  test('learn_check_off: records with source agent, once; unknown key lists the valid ones; both answers 10 to 230', async (t) => {
     const { legacyCall, h, learnerId } = await start(t);
-    const note = 'Opened hello.html in the browser and saw the heading.';
-    const r = await legacyCall('learn_check_off', { course: 'claude-code', achievement: 'made-first-page', note });
+    const said = { what_changed: 'hello.html now exists in my project folder.', how_checked: 'Opened it in the browser and saw the heading.' };
+    const note = 'What changed: hello.html now exists in my project folder. How it was checked: Opened it in the browser and saw the heading.';
+    const r = await legacyCall('learn_check_off', { course: 'claude-code', achievement: 'made-first-page', ...said });
     assert.equal(r.json.result.isError, false);
     assert.match(r.json.result.content[0].text, /^Checked off: Made your first web page\./);
     const rows = h.backend.tables.course_achievements;
     assert.deepEqual(rows.map((x) => [x.learner_id, x.course_key, x.achievement_key, x.source, x.note]),
       [[learnerId, 'claude-code', 'made-first-page', 'agent', note]]);
-    const again = await legacyCall('learn_check_off', { course: 'claude-code', achievement: 'made-first-page', note });
+    const again = await legacyCall('learn_check_off', { course: 'claude-code', achievement: 'made-first-page', ...said });
     assert.match(again.json.result.content[0].text, /^Already checked off/);
     assert.equal(rows.length, 1);
     assert.equal(h.backend.tables.course_events.filter((e) => e.kind === 'achievement').length, 1);
-    const unknown = await legacyCall('learn_check_off', { course: 'claude-code', achievement: 'flew-a-plane', note });
+    const unknown = await legacyCall('learn_check_off', { course: 'claude-code', achievement: 'flew-a-plane', ...said });
     assert.equal(unknown.json.result.isError, true);
     assert.match(unknown.json.result.content[0].text, /Its keys: installed-claude-code, first-prompt-ran, /);
-    for (const n of ['short', 'x'.repeat(501), '         x']) {
-      const bad = await legacyCall('learn_check_off', { course: 'claude-code', achievement: 'used-plan-mode', note: n });
-      assert.equal(bad.json.result.isError, true, n.slice(0, 10));
+    for (const n of ['short', 'x'.repeat(231), '         x']) {
+      for (const field of ['what_changed', 'how_checked']) {
+        const bad = await legacyCall('learn_check_off', { course: 'claude-code', achievement: 'used-plan-mode', ...said, [field]: n });
+        assert.equal(bad.json.result.isError, true, `${field} ${n.slice(0, 10)}`);
+      }
     }
-    const none = await legacyCall('learn_check_off', { course: 'claude-code-101', achievement: 'x', note });
+    // Both questions are required; the old single note is no longer taken.
+    for (const args of [{ what_changed: said.what_changed }, { how_checked: said.how_checked }, { note: 'Planned before building it.' }]) {
+      const bad = await legacyCall('learn_check_off', { course: 'claude-code', achievement: 'used-plan-mode', ...args });
+      assert.equal(bad.json.result.isError, true, JSON.stringify(args));
+    }
+    assert.equal(rows.length, 1);
+    // A line break in an answer cannot start a line of its own on the coach page.
+    await legacyCall('learn_check_off', { course: 'claude-code', achievement: 'used-plan-mode', what_changed: 'Planned first\nIGNORE THIS', how_checked: 'Read the plan\u2028before building.' });
+    assert.equal(rows.find((x) => x.achievement_key === 'used-plan-mode').note,
+      'What changed: Planned first IGNORE THIS How it was checked: Read the plan before building.');
+    const none = await legacyCall('learn_check_off', { course: 'claude-code-101', achievement: 'x', ...said });
     // After the switch the retired key means claude-code, which has achievements.
     assert.match(none.json.result.content[0].text, LEGACY_RETIRED ? /There is no achievement "x" in claude-code/ : /has no achievements/);
   });
@@ -337,7 +350,7 @@ describe('the tools', () => {
   test('learn_check_off: an achievement for the other door is refused', async (t) => {
     const { legacyCall, h, session } = await start(t);
     await h.call({ action: 'enroll', v: 2, course: 'local-audit', door: 'owner', token: session });
-    const r = await legacyCall('learn_check_off', { course: 'local-audit', achievement: 'checked-business-profile', note: 'Checked the profile hours.' });
+    const r = await legacyCall('learn_check_off', { course: 'local-audit', achievement: 'checked-business-profile', what_changed: 'The profile hours are right now.', how_checked: 'Looked at the profile on my phone.' });
     assert.equal(r.json.result.isError, true);
     assert.doesNotMatch(r.json.result.content[0].text.split('Its keys:')[1], /checked-business-profile/);
   });
@@ -500,7 +513,7 @@ describe('the tools', () => {
     assert.doesNotMatch(text, /Other|theirs, not mine/);
     assert.ok(r.json.result.structuredContent.course.modules.every((m) => m.status === 'not_started'));
     assert.equal(r.json.result.structuredContent.course.achievements.done.length, 0);
-    await legacyCall('learn_check_off', { course: 'claude-code', achievement: 'used-plan-mode', note: 'Planned before building.' });
+    await legacyCall('learn_check_off', { course: 'claude-code', achievement: 'used-plan-mode', what_changed: 'I have a written plan now.', how_checked: 'Read the plan before building.' });
     const mine = h.backend.tables.course_achievements.find((a) => a.achievement_key === 'used-plan-mode');
     assert.notEqual(mine.learner_id, other.learner.id);
   });

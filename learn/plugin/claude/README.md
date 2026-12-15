@@ -2,7 +2,7 @@
 
 Take your Learn with HAND course inside Claude Code. The plugin reads your progress, teaches the next lesson one part at a time, has you do each step for real, checks off what you really did and runs your checkpoints. Your progress shows on the course site too.
 
-You need Claude Code and a Learn with HAND account. Your code comes from the course site: open your course home, press **Connect your coding agent**, and copy the code it shows (it shows only once).
+You need Claude Code and a Learn with HAND account. There is no code to copy: you sign in to Learn with HAND once, in your browser.
 
 ## Install in three steps
 
@@ -20,19 +20,14 @@ You need Claude Code and a Learn with HAND account. Your code comes from the cou
    claude plugin install hand-learn@hand-protocol
    ```
 
-3. Start Claude Code in your project folder with `claude`. If it does not ask for your Learn with HAND code on its own, paste this to open the box, then paste your code and save:
+3. Start Claude Code in your project folder with `claude`, type `/mcp`, choose hand-learn and choose **Authenticate**. A Learn with HAND page opens in your browser: sign in with your Learn with HAND email and passcode and press **Sign in and allow**.
 
-   ```
-   /plugin configure hand-learn@hand-protocol
-   ```
+   Then say **Start my Learn with HAND course**. You can also type `/hand-learn:next` any time to pick up where you left off.
 
-   Quit Claude Code and start it again, then say **Start my Learn with HAND course**. You can also type `/hand-learn:next` any time to pick up where you left off.
+## Your sign-in
 
-## Your code
-
-- Claude Code keeps the code in your computer's secure storage, not in a settings file, and it is never in this repository.
-- To change it (for example after you revoke a code on the course site and make a new one), paste `/plugin configure hand-learn@hand-protocol` in Claude Code, put in the new code, then quit and start Claude Code again.
-- To stop an agent from reaching your course, press **Revoke** next to it under Connected agents on your course home.
+- Claude Code keeps the sign-in in your computer's secure storage. Your passcode never reaches Claude Code.
+- To stop Claude Code from reaching your course, press **Disconnect** next to it under Connected apps on your course home. Signing out everywhere on the course site ends it too.
 
 ## Remove it
 
@@ -41,23 +36,31 @@ claude plugin uninstall hand-learn@hand-protocol
 claude plugin marketplace remove hand-protocol
 ```
 
-The second line also removes HAND's plugin list. Revoke the code on the course site too.
+The second line also removes HAND's plugin list. Press **Disconnect** next to it on your course home too.
 
 ## If it does not work
 
-- Type `/mcp` in Claude Code. The Learn with HAND server shows as failed when the code is missing, wrong or revoked. Make a new code on your course home and set it as above.
+- Type `/mcp` in Claude Code. hand-learn shows as needing authentication until you sign in, and again after you disconnect it on the course site: choose **Authenticate** and sign in again.
 - If Claude Code says a command or option is unknown, update Claude Code and try again.
 - If the plugin list will not download, try step 1 without `--sparse` and the folders after it.
 
 ## Without the plugin
 
-If you only want the course tools, without the coach skill, this one command connects them. It saves the code in your own Claude Code settings file (`~/.claude.json`), so prefer the plugin:
+If you only want the course tools, without the coach skill, this adds them; then type `/mcp` in Claude Code and choose **Authenticate** to sign in:
 
 ```
-claude mcp add --transport http hand-learn https://handprotocol.org/.netlify/functions/learn-mcp --header "Authorization: Bearer YOUR_CODE"
+claude mcp add --transport http --scope user hand-learn https://handprotocol.org/api/learn-mcp
 ```
 
-The code also lands in your shell history this way. To remove it later: `claude mcp remove hand-learn`, then press **Revoke** next to the agent on your course home.
+## Or use a code instead
+
+If signing in does not work for you, find **Connect your AI app** on your course home, choose Claude Code and press **Use a code instead** (the code shows only once). This saves the code in your own Claude Code settings file (`~/.claude.json`) and in your shell history, which is why signing in is better:
+
+```
+claude mcp add --transport http --scope user hand-learn https://handprotocol.org/api/learn-mcp --header "Authorization: Bearer YOUR_CODE"
+```
+
+To remove it later: `claude mcp remove hand-learn`, then press **Disconnect** next to it on your course home.
 
 ## For HAND
 

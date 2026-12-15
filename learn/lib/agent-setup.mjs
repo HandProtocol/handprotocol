@@ -19,7 +19,6 @@ export const AGENT_ENDPOINT_PATH = '/.netlify/functions/learn-mcp';
 // The live endpoint the agent wrappers in learn/plugin/ point at (a test
 // holds every wrapper to it; the card above uses the page's own origin).
 export const AGENT_SITE = 'https://handprotocol.org';
-export const AGENT_ENDPOINT = AGENT_SITE + AGENT_ENDPOINT_PATH;
 
 // learn/content/agent-signin.json: one entry per app, for the card once sign-in
 // from an app is open (learn-api's agent_tokens says so; until then the card
@@ -37,6 +36,7 @@ export const AGENT_LINK_HOSTS = ['claude.ai'];
 export const AGENT_LABEL_MAX = 40;
 // The same server as AGENT_ENDPOINT_PATH, at its shorter address.
 export const AGENT_SIGNIN_PATH = '/api/learn-mcp';
+export const AGENT_ENDPOINT = AGENT_SITE + AGENT_SIGNIN_PATH;
 
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
 
