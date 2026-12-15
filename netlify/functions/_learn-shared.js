@@ -1231,34 +1231,103 @@ function touchLastSeen(learnerId) {
 // ctx = { course, v2 }: the resolved course and whether the caller reads the
 // v2 response shape (see loadState).
 
+// The sign-up form's rules, in one place for actionSignup and the /start/
+// funnel (start-signup.js). Lengths first, before any other work on the
+// values. { error, field } with words for the person, or { name, email, passcode }.
+function signupFields(body) {
+  const bad = (field, error) => ({ field, error });
+  const passcode = String(body.passcode || '');
+  if (passcode.length > PASSCODE_MAX) return bad('passcode', `Pick a passcode of at most ${PASSCODE_MAX} characters.`);
+  if (String(body.email == null ? '' : body.email).trim().length > EMAIL_MAX) return bad('email', 'That email doesn’t look right.');
+  if (String(body.name == null ? '' : body.name).length > NAME_MAX_RAW) return bad('name', 'Please use a shorter name.');
+  const name = cleanName(body.name);
+  const email = clip(body.email, EMAIL_MAX).toLowerCase();
+  if (!name) return bad('name', 'Please tell us your name.');
+  if (!SIGNUP_EMAIL_RE.test(email)) return bad('email', 'That email doesn’t look right.');
+  if (passcode.length < 6) return bad('passcode', 'Pick a passcode of at least 6 characters.');
+  if (weakPasscode(passcode, { email, name })) return bad('passcode', WEAK_PASSCODE_RULE);
+  return { name, email, passcode };
+}
+
+// Makes the account and its enrollment. Returns the row, or 'taken' when the
+// email has one. The caller has taken its LIMITS.signupIp slot first, so the
+// lookup cannot be used to test addresses in bulk; mail, alerts and the
+// 'signup' event are the caller's too. afterCreate: an invite's work (mark it
+// joined, its clearances) before the course decides whether this learner may
+// enroll (_learn-invites.js).
+async function createLearner({ name, email, passcode, mode, course, door = null, ip, learnerFields, afterCreate }) {
+  const existing = await sb(
+    `/course_learners?email=eq.${encodeURIComponent(email)}&select=id`
+  );
+  if (existing && existing.length) return 'taken';
+
+  let rows;
+  try {
+    rows = await sb('/course_learners', {
+      method: 'POST',
+      prefer: 'return=representation',
+      body: { name, email, passcode_hash: hashPasscode(passcode), mode, ...(learnerFields || {}) },
+    });
+  } catch (err) {
+    // Two sign-ups for one email at once (a double tap, two tabs) both pass
+    // the check above; the unique index refuses the second with a 409.
+    if (err.status === 409) return 'taken';
+    throw err;
+  }
+  const learner = rows && rows[0];
+  if (!learner) return null;
+  if (afterCreate) await afterCreate(learner);
+  // A course whose certification track is locked to them: the account is
+  // made, reading stays open, and they enroll once they may.
+  if (!(await lockedRefusal(learner, course))) {
+    await upsertEnrollment(learner.id, course.key, door ? { door } : {});
+  }
+  await rememberNetwork(email, ip);
+  return learner;
+}
+
+// The /start/ funnel (start-signup.js): make the account, or sign in when the
+// email has one and the passcode is right. The same limits as the Learn page:
+// a sign-up slot for the network, and a try on a taken email goes through
+// checkPasscode, so this door cannot be used to guess passcodes. Sends no
+// mail and no alerts. `fields` is what signupFields returned; `ip` is a
+// network (networkOf). Returns { status, learner?, token?, response? }:
+//   created | signed_in   with learner and token
+//   exists                the email is taken, and the passcode was wrong or
+//                         could not be tried now (never said which)
+//   limited               response is the 429 or 503 to act on
+async function openLearnerAccount({ fields, ip, course, mode = 'solo', source }) {
+  const limited = await limit(LIMITS.signupIp, `ip:${coarseNetworkOf(ip)}`, false);
+  if (limited) return { status: 'limited', response: limited };
+  const { name, email, passcode } = fields;
+  const detail = source ? { source } : null;
+  const made = await createLearner({ name, email, passcode, mode, course, ip });
+  if (!made) throw new Error('learner insert returned no row');
+  if (made !== 'taken') {
+    await logEvent(made.id, course.key, null, 'signup', { mode, ...detail });
+    return { status: 'created', learner: made, token: sessionFor(made) };
+  }
+  const tried = await checkPasscode({ email, passcode, ip });
+  if (!tried.learner) return { status: 'exists' };
+  const learner = tried.learner;
+  if (!(await lockedRefusal(learner, course))) {
+    await upsertEnrollment(learner.id, course.key, {}, { ignore: true });
+  }
+  await touchLastSeen(learner.id);
+  await logEvent(learner.id, course.key, null, 'login', detail);
+  return { status: 'signed_in', learner, token: sessionFor(learner) };
+}
+
 async function actionSignup(body, ip, ctx) {
   // Honeypot: real form leaves "website" empty.
   if (clip(body.website, 10)) return json(200, { ok: true });
 
-  // Lengths first, before any other work on the values.
-  const passcode = String(body.passcode || '');
-  if (passcode.length > PASSCODE_MAX) {
-    return json(400, { error: `Pick a passcode of at most ${PASSCODE_MAX} characters.` });
-  }
-  if (String(body.email == null ? '' : body.email).trim().length > EMAIL_MAX) {
-    return json(400, { error: 'That email doesn’t look right.' });
-  }
-  if (String(body.name == null ? '' : body.name).length > NAME_MAX_RAW) {
-    return json(400, { error: 'Please use a shorter name.' });
-  }
-
+  const fields = signupFields(body);
+  if (fields.error) return json(400, { error: fields.error });
+  const { name, email, passcode } = fields;
   const course = ctx.course;
-  const name = cleanName(body.name);
-  const email = clip(body.email, EMAIL_MAX).toLowerCase();
   const mode = body.mode === 'guided' ? 'guided' : 'solo';
   const door = parseDoor(body.door, course);
-
-  if (!name) return json(400, { error: 'Please tell us your name.' });
-  if (!SIGNUP_EMAIL_RE.test(email)) return json(400, { error: 'That email doesn’t look right.' });
-  if (passcode.length < 6) {
-    return json(400, { error: 'Pick a passcode of at least 6 characters.' });
-  }
-  if (weakPasscode(passcode, { email, name })) return json(400, { error: WEAK_PASSCODE_RULE });
   if (!door.ok) return json(400, { error: 'Unknown door.' });
 
   // Only now, so a typo on the form costs the network nothing. Fail closed:
@@ -1267,37 +1336,11 @@ async function actionSignup(body, ip, ctx) {
   const limited = await limit(LIMITS.signupIp, `ip:${coarseNetworkOf(ip)}`, false);
   if (limited) return limited;
 
-  const existing = await sb(
-    `/course_learners?email=eq.${encodeURIComponent(email)}&select=id`
-  );
-  if (existing && existing.length) {
-    return json(409, { error: 'That email already has an account. Sign in instead.' });
-  }
-
-  let rows;
-  try {
-    rows = await sb('/course_learners', {
-      method: 'POST',
-      prefer: 'return=representation',
-      body: { name, email, passcode_hash: hashPasscode(passcode), mode, ...(ctx.learnerFields || {}) },
-    });
-  } catch (err) {
-    // Two sign-ups for one email at once (a double tap, two tabs) both pass
-    // the check above; the unique index refuses the second with a 409.
-    if (err.status === 409) return json(409, { error: 'That email already has an account. Sign in instead.' });
-    throw err;
-  }
-  const learner = rows && rows[0];
+  const learner = await createLearner({
+    name, email, passcode, mode, course, door: door.door, ip, learnerFields: ctx.learnerFields, afterCreate: ctx.afterCreate,
+  });
+  if (learner === 'taken') return json(409, { error: 'That email already has an account. Sign in instead.' });
   if (!learner) return json(500, { error: 'Could not create your account. Try again.' });
-  // An invite's work (mark it joined, its clearances) before the course
-  // decides whether this learner may enroll (learn-api: _learn-invites.js).
-  if (ctx.afterCreate) await ctx.afterCreate(learner);
-  // A course whose certification track is locked to them: the account is
-  // made, reading stays open, and they enroll once they may.
-  if (!(await lockedRefusal(learner, course))) {
-    await upsertEnrollment(learner.id, course.key, door.door ? { door: door.door } : {});
-  }
-  await rememberNetwork(email, ip);
 
   const alertSent = await alertSlot('signup');
   await logEvent(learner.id, course.key, null, 'signup', withHeld(door.door ? { mode, door: door.door } : { mode }, alertSent));
@@ -1379,6 +1422,20 @@ async function actionLogin(body, ip, ctx) {
   const email = clip(rawEmail, EMAIL_MAX).toLowerCase();
 
   if (!EMAIL_RE.test(email) || !passcode) return fail();
+  const { refused, learner } = await checkPasscode({ email, passcode, ip });
+  if (refused) return refused;
+  if (!learner) return fail();
+
+  await touchLastSeen(learner.id);
+  await logEvent(learner.id, ctx.course.key, null, 'login', null);
+  const state = await loadState(learner.id, ctx);
+  return json(200, { token: sessionFor(learner), learner: publicLearner(learner), ...state });
+}
+
+// One passcode try, inside every sign-in limit. { learner } when it is right,
+// { refused } with the 429 or 503 to send when it may not be tried now, {}
+// when the email has no account or the passcode is wrong.
+async function checkPasscode({ email, passcode, ip }) {
   // Every check below comes before the lookup and the scrypt work, so a
   // flood costs us little. Fail closed: with no counter, guessing would have
   // no bound at all.
@@ -1403,22 +1460,22 @@ async function actionLogin(body, ip, ctx) {
   if (sprayed.ok) {
     if (sprayed.n >= LIMITS.loginIp[2]) {
       const known = await rateCount(LIMITS.loginKnownNet[0], knownKey, LIMITS.loginKnownNet[1]);
-      if (!known.ok) return unreadable();
-      if (known.n < 1) return tooMany(LIMITS.loginIp[1]);
+      if (!known.ok) return { refused: unreadable() };
+      if (known.n < 1) return { refused: tooMany(LIMITS.loginIp[1]) };
     }
     const wrongNet = await rateCount(LIMITS.loginWrongNet[0], netKey, LIMITS.loginWrongNet[1]);
-    if (!wrongNet.ok) return unreadable();
-    if (wrongNet.n >= LIMITS.loginWrongNet[2]) return tooMany(LIMITS.loginWrongNet[1]);
+    if (!wrongNet.ok) return { refused: unreadable() };
+    if (wrongNet.n >= LIMITS.loginWrongNet[2]) return { refused: tooMany(LIMITS.loginWrongNet[1]) };
     const wrongAll = await rateCount(LIMITS.loginWrongEmail[0], emailKey, LIMITS.loginWrongEmail[1]);
-    if (!wrongAll.ok) return unreadable();
+    if (!wrongAll.ok) return { refused: unreadable() };
     if (wrongAll.n >= LIMITS.loginWrongEmail[2]) {
       const netHour = await rateCount(LIMITS.loginWrongNet[0], netKey, LIMITS.loginWrongEmail[1]);
-      if (!netHour.ok) return unreadable();
-      if (netHour.n >= LOGIN_STRICT_PER_NET) return tooMany(LIMITS.loginWrongNet[1]);
+      if (!netHour.ok) return { refused: unreadable() };
+      if (netHour.n >= LOGIN_STRICT_PER_NET) return { refused: tooMany(LIMITS.loginWrongNet[1]) };
     }
     const okEmail = await rateCount(LIMITS.loginOkEmail[0], emailKey, LIMITS.loginOkEmail[1]);
-    if (!okEmail.ok) return unreadable();
-    if (okEmail.n >= LIMITS.loginOkEmail[2]) return tooMany(LIMITS.loginOkEmail[1]);
+    if (!okEmail.ok) return { refused: unreadable() };
+    if (okEmail.n >= LIMITS.loginOkEmail[2]) return { refused: tooMany(LIMITS.loginOkEmail[1]) };
   } else if (sprayed.missing) {
     // Migration 066 not applied yet: every try counts, as before.
     legacyRules = true;
@@ -1426,10 +1483,10 @@ async function actionLogin(body, ip, ctx) {
       (await limit(LIMITS.loginIp, `ip:${net}`, false)) ||
       (await limit(LIMITS.loginEmailNet, `email:${email}|net:${ip}`, false)) ||
       (await limit(LIMITS.loginEmail, emailKey, false));
-    if (limited) return limited;
+    if (limited) return { refused: limited };
   } else {
     console.warn('learn-api limiter unreachable, refusing sign-in');
-    return unreadable();
+    return { refused: unreadable() };
   }
   const rows = await sb(`/course_learners?email=eq.${encodeURIComponent(email)}&select=*`);
   const learner = rows && rows[0];
@@ -1444,17 +1501,13 @@ async function actionLogin(body, ip, ctx) {
       await take(LIMITS.loginWrongNet[0], hashKey(netKey), LIMITS.loginWrongEmail[1], LIMITS.loginWrongNet[2] * 4);
       await take(LIMITS.loginWrongEmail[0], hashKey(emailKey), LIMITS.loginWrongEmail[1], LIMITS.loginWrongEmail[2]);
     }
-    return fail();
+    return {};
   }
   if (!legacyRules) {
     await take(LIMITS.loginOkEmail[0], hashKey(emailKey), LIMITS.loginOkEmail[1], LIMITS.loginOkEmail[2]);
     await rememberNetwork(email, ip);
   }
-
-  await touchLastSeen(learner.id);
-  await logEvent(learner.id, ctx.course.key, null, 'login', null);
-  const state = await loadState(learner.id, ctx);
-  return json(200, { token: sessionFor(learner), learner: publicLearner(learner), ...state });
+  return { learner };
 }
 
 // The page asks this on every load; the fresh token it carries keeps an
@@ -2537,6 +2590,7 @@ module.exports = {
   cleanName, greetingName, weakPasscode, WEAK_PASSCODE_RULE, sendLearnEmail, env, signToken, verifyToken, verifySession, sessionCurrent, sessionFor, SESSION_DAYS, constantTimeEqual,
   sb, sbAll, publicLearner, loadState, loadProgressRow, loadEnrollment, upsertEnrollment, parseDoor, missingMigration,
   getLearner, logEvent, touchLastSeen, graduate, finalQuizPassed,
+  signupFields, openLearnerAccount,
   actionSignup, actionLogin, actionMe, actionSignout, actionView, actionProgress, actionStuck, actionPin, actionUnpin,
   actionEnroll, actionBaseline, actionCoach, actionCoachSignout, COACH_TOKEN_MAX_DAYS,
   actionFiguredOut, actionReview, actionCoachReachedOut, coachInsight, quietDigest, stuckForm, stuckResponseText, STUCK_RESPONSE_DEFAULT, missing067,

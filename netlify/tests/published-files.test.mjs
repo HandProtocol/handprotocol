@@ -25,6 +25,7 @@ const SERVED_ON_PURPOSE = [
   [/^\/learn\/fonts\/[^/]+\/OFL\.txt$/, 'font licence, must travel with the font'],
   [/^\/learn\/review\/[^/]+\.json$/, 'read by the Learn review page'],
   [/^\/learn\/[^/]+\/nuggets\.json$/, 'read by the Learn app and Kohsi'],
+  [/^\/start\/event\.json$/, 'the one event file, read by the /start/ page and start-signup.js'],
   [/^\/demos\/portfolio\.json$/, 'behind the demos login'],
   [/^\/demos\/[^/]+\/pitch\/img\/manifest\.json$/, 'behind the demos login'],
   [/^\/assets\/biz-samples\/manifest\.json$/, 'picture list for the demo builder'],
