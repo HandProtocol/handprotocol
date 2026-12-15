@@ -3,7 +3,10 @@
 // agent" (learn.js). Checked here and merged into registry.js by the build.
 //
 //   [ { "key": "claude-code", "name": "Claude Code",
-//       "steps": [ { "text": "...", "copy"?: "... {endpoint} ... {token} ..." } ] } ]
+//       "steps": [ { "os"?: "unix", "text": "...", "copy"?: "... {endpoint} ... {token} ..." } ] } ]
+//
+// os is "unix" (Mac or Linux) or "windows", for a step that differs: the card
+// then asks which computer it is and shows only those steps. Both must be there.
 //
 // In a step, {endpoint} becomes the endpoint URL and {token} the code just
 // made; no other {placeholder} is allowed.
@@ -13,6 +16,7 @@ export const AGENT_NAME_MAX = 40;
 export const AGENT_STEPS = [1, 6];
 export const AGENT_TEXT_MAX = 240;
 export const AGENT_COPY_MAX = 800;
+export const AGENT_OS = ['unix', 'windows'];
 export const AGENT_PLACEHOLDERS = ['endpoint', 'token'];
 // Where learn-mcp answers, on the site's own origin.
 export const AGENT_ENDPOINT_PATH = '/.netlify/functions/learn-mcp';
@@ -42,12 +46,12 @@ const isText = (v) => typeof v === 'string' && v.trim() !== '';
 
 // Returns a list of problems; empty means the file is usable.
 export function validateAgentSetup(def) {
-  return validate(def, { fields: ['key', 'name', 'steps'], stepFields: ['text', 'copy'], placeholders: AGENT_PLACEHOLDERS });
+  return validate(def, { fields: ['key', 'name', 'steps'], stepFields: ['text', 'copy', 'os'], placeholders: AGENT_PLACEHOLDERS });
 }
 
 // setup: the parsed agent-setup.json, for the entries "code" names.
 export function validateAgentSignin(def, setup = []) {
-  const errors = validate(def, { fields: ['key', 'name', 'steps', 'code'], stepFields: ['text', 'copy', 'link', 'label'], placeholders: ['endpoint'] });
+  const errors = validate(def, { fields: ['key', 'name', 'steps', 'code'], stepFields: ['text', 'copy', 'link', 'label', 'os'], placeholders: ['endpoint'] });
   if (!Array.isArray(def)) return errors;
   const known = (Array.isArray(setup) ? setup : []).map((a) => a && a.key);
   def.forEach((a) => {
@@ -82,11 +86,14 @@ function validate(def, { fields, stepFields, placeholders }) {
       errors.push(`${where}: steps must be a list of ${min} to ${max}`);
       return;
     }
+    const oses = AGENT_OS.filter((os) => a.steps.some((s) => s && s.os === os));
+    if (oses.length === 1) errors.push(`${where}: has steps for ${oses[0]} only; add the ${AGENT_OS.find((os) => os !== oses[0])} ones`);
     a.steps.forEach((s, j) => {
       const at = `${where} step ${j + 1}`;
       if (!s || typeof s !== 'object' || Array.isArray(s)) { errors.push(`${at}: must be { text, copy? }`); return; }
       if (!isText(s.text) || s.text.length > AGENT_TEXT_MAX) errors.push(`${at}: text is required, ${AGENT_TEXT_MAX} characters at most`);
       if (s.copy !== undefined && (!isText(s.copy) || s.copy.length > AGENT_COPY_MAX)) errors.push(`${at}: copy must be text, ${AGENT_COPY_MAX} characters at most`);
+      if (s.os !== undefined && !AGENT_OS.includes(s.os)) errors.push(`${at}: os must be ${AGENT_OS.join(' or ')}`);
       for (const k of Object.keys(s)) if (!stepFields.includes(k)) errors.push(`${at}: unknown field "${k}"`);
       for (const field of stepFields) {
         for (const [, name] of String(s[field] || '').matchAll(/\{([^{}\s]*)\}/g)) {

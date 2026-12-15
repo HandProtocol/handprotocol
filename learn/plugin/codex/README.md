@@ -2,7 +2,7 @@
 
 Take your Learn with HAND course inside Codex. Codex reaches the course through its tools, and the coach notes in `AGENTS.md` tell it how to teach: one part at a time, you do each step for real, it checks off only what really happened, and it runs your checkpoints with your own answers.
 
-Your code comes from the course site: open your course home, press **Connect your coding agent**, choose Codex and copy the code (it shows only once). The card on the site fills your code into these commands for you.
+Your code comes from the course site: open your course home, find **Connect your coding agent**, choose Codex, press **Make my code** and copy the code (it shows only once). The card on the site fills your code into these commands for you.
 
 ## 1. Save your code and connect Learn with HAND
 
