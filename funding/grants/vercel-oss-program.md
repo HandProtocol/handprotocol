@@ -72,7 +72,7 @@ Mystic Hearts is built on Next.js, and the SR reference template will ship Next.
 
 ### Code of Conduct
 
-(Need to publish to repo before applying — TODO)
+[CODE_OF_CONDUCT.md](https://github.com/HandProtocol/handprotocol/blob/main/CODE_OF_CONDUCT.md): Contributor Covenant 2.1. Reports go to hand@handprotocol.org.
 
 ### Maintainers
 
@@ -86,7 +86,7 @@ Mystic Hearts is built on Next.js, and the SR reference template will ship Next.
 
 ## TODO before applying
 
-- [ ] Publish a Code of Conduct in the repo (CODE_OF_CONDUCT.md — Contributor Covenant 2.1)
+- [x] Publish a Code of Conduct in the repo ([CODE_OF_CONDUCT.md](../../CODE_OF_CONDUCT.md), Contributor Covenant 2.1, 2026-12-15)
 - [ ] Create `github.com/HandProtocol/sovereign-reciprocates` with at least scaffolding + README
 - [ ] Confirm application form opens (currently "reopens in May")
 - [ ] Verify the "marketplace exclusion" doesn't bite by emailing the program team if uncertain
