@@ -277,6 +277,8 @@ export const moduleLabel = (index) => core.moduleLabel(index);
 export const moduleName = (course, index) => core.moduleName(index, course.modules[index].title);
 export const numberedCount = (course) => core.numberedCount(course.modules.length);
 export const numberWord = (n) => core.numberWord(n);
+// "A welcome and 8 modules", "A welcome and 1 module", "One lesson"; words: "eight".
+export const courseSize = (course, words = false) => core.courseSizeText(course.modules.length, words);
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // Cross-references in lesson prose and course data are tokens, so moving or

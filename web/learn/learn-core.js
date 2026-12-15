@@ -1124,6 +1124,29 @@
     return NUMBER_WORDS[n] || String(n);
   }
 
+  // What a course of `total` modules holds, in words: "A welcome and 8
+  // modules", "A welcome and 1 module", or "One lesson" when the course is a
+  // single page (there is no welcome apart from it). words: "eight", not "8".
+  function courseSizeText(total, words) {
+    if (total <= 1) return 'One lesson';
+    var n = numberedCount(total);
+    return 'A welcome and ' + (words ? numberWord(n) : n) + ' module' + (n === 1 ? '' : 's');
+  }
+
+  // The progress line under a course's module map. numberedDone: numbered
+  // modules complete; completed: every module complete, the welcome too.
+  function progressText(total, numberedDone, completed, skipped) {
+    var n = numberedCount(total);
+    var skip = skipped ? ', ' + skipped + ' skipped for now' : '';
+    if (total <= 1) return completed >= total ? 'Lesson complete. You did it!' : '0 of 1 lesson complete' + skip;
+    if (completed === total) {
+      return n === 1 ? 'The welcome and the module complete. You did it!'
+        : 'The welcome and all ' + n + ' modules complete. You did it!';
+    }
+    return numberedDone + ' of ' + n + ' module' + (n === 1 ? '' : 's') + ' complete' +
+      (numberedDone === n ? ', the welcome still open' : '') + skip;
+  }
+
   // ------------------------------------------------------------- baseline --
   // The "Start here" check: one or two questions per module, scored here.
 
@@ -1499,6 +1522,8 @@
     moduleName: moduleName,
     numberedCount: numberedCount,
     numberWord: numberWord,
+    courseSizeText: courseSizeText,
+    progressText: progressText,
     START_HERE_KEY: START_HERE_KEY,
     scoreBaseline: scoreBaseline,
     baselinePlan: baselinePlan,

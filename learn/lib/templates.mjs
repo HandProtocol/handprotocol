@@ -2,8 +2,9 @@
 // The build passes in registry entries, parsed fragments and asset stamps;
 // nothing here reads files. Registry strings are plain text and escaped here.
 
-import { moduleNumber, moduleLabel, moduleName, numberedCount, numberWord, moduleUrl } from './registry.mjs';
+import { moduleNumber, moduleLabel, moduleName, numberedCount, courseSize, moduleUrl } from './registry.mjs';
 import { helpSpans } from './help-switch.mjs';
+import core from './core-esm.mjs';
 import { longDate, FRESH_MONTHS, HISTORY_BASE } from './versions.mjs';
 
 // The "I'm stuck" form says one of two things, by the help switch (M2b):
@@ -24,8 +25,6 @@ export const PAUSED_STUCK_DONE =
   'marked stuck. Help is paused right now: a person at HAND reads it when help ' +
   "reopens. Meanwhile, try the lesson's own fixes first.";
 
-// "8 modules": the numbered ones; the welcome comes before them.
-const modulesCount = (course) => `${numberedCount(course)} module${numberedCount(course) === 1 ? '' : 's'}`;
 
 // Text nodes keep their quotes as typed; attribute values escape them too.
 const escText = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -227,31 +226,36 @@ ${NAV_LINKS[kind].map((l) => `        ${l.replace('href="HOME"', `href="${homeUr
   </nav>`;
 }
 
+// The dots between footer links: on a phone, where a line may break after
+// any of them, they step aside and the links sit apart in rows instead.
+const SEP = '<span class="footer__sep" aria-hidden="true"> · </span>';
 const FOOTER_RIGHT = {
   lesson: '<a href="/learn/review/">My review list</a>',
-  home: '<a href="/learn/review/">My review list</a> · <a href="/learn/numbers/">Open numbers</a> · <a href="/learn/coach/">Coach view</a>',
+  home: `<a href="/learn/review/">My review list</a>${SEP}<a href="/learn/numbers/">Open numbers</a>${SEP}<a href="/learn/coach/">Coach view</a>`,
   review: '<a href="/learn/">Course home</a>',
   coach: '<a href="/learn/review/">My review list</a>',
 };
 
 // On every Learn page: how the lessons are made, and the terms.
-export const FOOTER_ABOUT = '<span><a href="/learn/about/">How these lessons are made</a> · <a href="/learn/terms/">Terms and privacy</a></span>';
+export const FOOTER_ABOUT = `<span class="footer__group"><a href="/learn/about/">How these lessons are made</a>${SEP}<a href="/learn/terms/">Terms and privacy</a></span>`;
 
-function footer(kind, stamps) {
+// scripts: false for the not-found page, which runs no script (it is served
+// at any mistyped address, so it counts no visit and loads no course).
+function footer(kind, stamps, { scripts = true } = {}) {
   return `  <footer class="footer">
     <div class="footer__inner container">
-      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span class="footer__group"><span>HAND Protocol</span>${SEP}<span>Austin, TX</span>${SEP}<a href="/">handprotocol.org</a></span>
       ${FOOTER_ABOUT}
-      <span>${FOOTER_RIGHT[kind]}</span>
+      <span class="footer__group">${FOOTER_RIGHT[kind]}</span>
       <span>Building something for your community? <a href="/reciprocates/">Tell us about it</a></span>
     </div>
   </footer>
-
+${scripts ? `
   <script src="${asset(stamps, 'registry.js')}" defer></script>
   <script src="${asset(stamps, 'learn-core.js')}" defer></script>
   <script src="${asset(stamps, 'learn.js')}" defer></script>
   <script defer src="/assets/visit-beacon.js"></script>
-</body>
+` : ''}</body>
 </html>
 `;
 }
@@ -271,11 +275,14 @@ ${indent}</div>`;
 
 // course: { short, home } or null. The first crumb goes to the course home
 // too, while /learn/ may be another course.
+// Each slash rides with the crumb after it (one wrapped item), so a narrow
+// screen breaks the line before a slash, never leaving one at a line's end.
+const crumbStep = (inner) => `<span class="lesson-header__crumb"><span aria-hidden="true">/</span> ${inner}</span>`;
 function crumbs(label, course = null) {
   const home = course ? course.home : '/learn/';
-  const mid = course ? ` <span aria-hidden="true">/</span> <a href="${home}">${esc(course.short)}</a>` : '';
+  const mid = course ? ` ${crumbStep(`<a href="${home}">${esc(course.short)}</a>`)}` : '';
   return `      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
-        <a href="${home}">Learn with HAND</a>${mid} <span aria-hidden="true">/</span> <span>${label}</span>
+        <a href="${home}">Learn with HAND</a>${mid} ${crumbStep(`<span>${label}</span>`)}
       </nav>`;
 }
 
@@ -596,7 +603,6 @@ ${shareTimeBox('signed-share', { toggle: true, indent: '          ' })}
 }
 
 function moduleMap(course) {
-  const n = numberedCount(course);
   // The welcome's card has no number: a small "Hi" mark in the number's place.
   const cards = course.modules.map((m, i) => `        <a class="module-card${i === 0 ? ' module-card--welcome' : ''}" data-lesson="${esc(m.key)}" href="${moduleUrl(course, m)}">
           <span class="module-card__num"${i === 0 ? ' aria-hidden="true"' : ''}>${i === 0 ? 'Hi' : moduleNumber(i)}</span>
@@ -608,10 +614,10 @@ function moduleMap(course) {
         </a>`).join('\n');
   return `    <section class="modules container" id="modules">
       <div class="modules__head">
-        <h2>A welcome and ${numberWord(n)} modules, ${esc(course.mapTagline)}</h2>
+        <h2>${esc(courseSize(course, true))}, ${esc(course.mapTagline)}</h2>
         <div class="course-progress" data-course-progress aria-hidden="true">
           <div class="course-progress__bar"><div class="course-progress__fill"></div></div>
-          <span data-progress-label>0 of ${n} modules complete</span>
+          <span data-progress-label>${esc(core.progressText(course.modules.length, 0, 0, 0))}</span>
         </div>
       </div>
 
@@ -699,7 +705,7 @@ function lessonFigure(sample) {
 export function renderHomePage({ course, home, stamps, baseline = null, homeUrl = '/learn/', sample = null, gate = null }) {
   // A chip is plain text, or { open, paused } when it promises human help.
   const chip = (c) => (c && typeof c === 'object' ? helpSpans(esc(stripEmoji(c.open)), esc(stripEmoji(c.paused))) : esc(stripEmoji(c)));
-  const chips = [esc(`A welcome and ${modulesCount(course)}`), ...(course.homeChips || []).map(chip)];
+  const chips = [esc(courseSize(course)), ...(course.homeChips || []).map(chip)];
   return `${head({
     title: fitTitle([course.title, 'Learn with HAND']),
     description: course.summary,
@@ -717,8 +723,10 @@ ${home.hero}      <ul class="hero__meta">
 ${chips.map((c) => `        <li>${c}</li>`).join('\n')}
       </ul>${gate ? '' : `
       <div class="hero__actions">
-        <a class="btn btn--primary" href="#join">Create a free account</a>
-        <a class="btn btn--quiet" href="${moduleUrl(course, course.modules[0])}">Read the welcome first</a>
+        <a class="btn btn--primary" href="#join" data-hero-out>Create a free account</a>
+        <a class="btn btn--quiet" href="${moduleUrl(course, course.modules[0])}" data-hero-out>Read the welcome first</a>
+        <a class="btn btn--primary" href="${moduleUrl(course, course.modules[0])}" data-hero-in data-resume-link>Start the course →</a>
+        <a class="btn btn--quiet" href="#modules" data-hero-in>See the course map</a>
       </div>
       <p class="hero__open-note">A free account opens every lesson, saves your progress and lets you send notes to HAND. Rather not? Every lesson is open source <a href="${LESSONS_ON_GITHUB}${esc(course.key)}">on GitHub</a>.</p>`}
       </div>${lessonFigure(sample)}
@@ -747,7 +755,7 @@ export function renderPickerPage({ courses, stamps }) {
             <span class="module-card__desc">${esc(course.summary)}</span>${gate ? `
             <span class="module-card__access" data-access-note="${esc(course.key)}">Free account to read. Saved progress and the certificate open after ${esc(gate.title)} or with an invite.</span>` : ''}
           </span>
-          <span class="module-card__state">A welcome and ${modulesCount(course)}</span>
+          <span class="module-card__state">${esc(courseSize(course))}</span>
         </a>`).join('\n');
   return `${head({
     title: 'Learn with HAND: free courses from HAND Protocol',
@@ -926,15 +934,14 @@ ${nav('review', homeUrl)}
   <main id="main" data-join>
     <header class="lesson-header container container--doc">
 ${crumbs('Join')}
-      <h1>You are invited</h1>
+      <h1 data-join-title>You are invited</h1>
       <p class="page-lede" data-join-lede aria-live="polite">Checking your invite.</p>
     </header>
 
     <div class="container container--doc">
       <div class="empty-note" data-join-closed hidden>
-        <p class="empty-note__title">This invite link cannot be used</p>
-        <p>It has expired, was already used, or was taken back. You can still make a free account on the course page.</p>
-        <div class="empty-note__actions"><a class="btn btn--primary" href="${homeUrl}">Go to the course page</a></div>
+        <p>It has expired, was already used, or was taken back. Ask the person who invited you for a new link, or make a free account on the course page.</p>
+        <div class="empty-note__actions"><a class="btn btn--primary" href="${homeUrl}#join">Make a free account</a></div>
       </div>
 
       <div class="auth-card join-card" data-join-card hidden>
@@ -979,6 +986,38 @@ ${shareTimeBox('join-share', { indent: '          ' })}
   </main>
 
 ${footer('review', stamps)}`;
+}
+
+// /learn/404.html: what a mistyped or moved Learn address shows (netlify.toml
+// and web/_redirects serve it with a 404 for /learn/*). It is served under
+// Learn's Content-Security-Policy, so it carries only the head script the
+// policy allows by hash, Learn's own stylesheet and fonts, and no other script.
+export function renderNotFoundPage({ stamps, homeUrl = '/learn/' }) {
+  return `${head({
+    title: 'Page not found · Learn with HAND',
+    description: 'This Learn with HAND address has no page. The course home has every lesson.',
+    stamps,
+    path: '/learn/404.html',
+  })}
+<body data-page="not-found">
+${nav('coach', homeUrl)}
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+${crumbs('Page not found')}
+      <h1>This page is not here</h1>
+      <p class="page-lede">The address may be mistyped, or the page has moved. Every lesson starts from the course home.</p>
+    </header>
+
+    <div class="container container--doc">
+      <div class="empty-note__actions not-found__actions">
+        <a class="btn btn--primary" href="${homeUrl}">Go to the course home</a>
+        <a class="btn btn--quiet" href="/">handprotocol.org</a>
+      </div>
+    </div>
+  </main>
+
+${footer('review', stamps, { scripts: false })}`;
 }
 
 // /learn/join/stop/?i=<token>: "do not email me again". A button confirms;
