@@ -35,8 +35,8 @@
     "name": "Codex",
     "code": "codex",
     "steps": [
-      { "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds Learn with HAND to Codex.", "copy": "codex mcp add hand_learn --url {endpoint}" },
-      { "text": "Paste this. A Learn with HAND page opens: sign in and press Sign in and allow.", "copy": "codex mcp login hand_learn" },
+      { "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds Learn with HAND to Codex and opens a Learn with HAND page: sign in and press Sign in and allow.", "copy": "codex mcp add hand_learn --url {endpoint}" },
+      { "text": "If no page opened, paste this and sign in on the page it opens.", "copy": "codex mcp login hand_learn" },
       { "text": "Go to your project folder and start Codex.", "copy": "codex" },
       { "text": "Say this to start. It reads your progress and picks up at the one next thing.", "copy": "Start my Learn with HAND course" }
     ]
