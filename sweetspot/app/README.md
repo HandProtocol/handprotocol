@@ -48,17 +48,12 @@ cd SweetSpot
 pnpm install
 ```
 
-3. Copy the sample environment file and configure environment variables
+3. Create a `.env` file
 
-```sh
-cp sample.env .env
-```
-
-4. Configure the following environment variables in `.env`:
+4. Set these variables in `.env`:
 
 - `NEXT_PUBLIC_RAINBOW_KIT_PROJECT_ID`: Get from [WalletConnect Cloud](https://cloud.walletconnect.com/)
 - `NEXT_PUBLIC_STS_TOKEN_URL`: Get from [4EVERLAND STS API](https://docs.4everland.org/storage/bucket/4ever-security-token-service-api)
-- `NEXT_PUBLIC_PASSPORT_SCORER_API_KEY`: Get from [Gitcoin Passport](https://developer.passport.xyz/)
 
 5. Start the development server
 
@@ -67,6 +62,8 @@ pnpm dev
 ```
 
 The app will be available at [http://localhost:3000](http://localhost:3000)
+
+`pnpm build` writes plain static files to `out/`: there is no server part. Every `NEXT_PUBLIC_` value ends up in the visitor's browser, so never put a secret in one.
 
 ### This repo is a fork of a starter pach that includes :
 

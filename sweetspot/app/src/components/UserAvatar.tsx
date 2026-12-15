@@ -58,7 +58,7 @@ export function UserAvatar({ address, size = 'md' }: UserAvatarProps) {
   )
 
   return (
-    <Link href={`/profile/${address}`} className="no-underline">
+    <Link href={`/profile/?address=${address}`} className="no-underline">
       <motion.div
         initial="initial"
         whileHover={{ scale: 1.05 }}
