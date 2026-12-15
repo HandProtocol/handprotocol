@@ -85,7 +85,7 @@ published as a private artifact. Nothing on the live page has changed yet.
 | Internal copy deck / gap map | `3handshealing/copy-deck.md` | untracked (this session) |
 | Maria-facing info sheet (source) | `3handshealing/maria-info-sheet.html` (fonts inlined, ~170 KB) | untracked (this session) |
 | Info sheet — published artifact | https://claude.ai/code/artifact/0db9eac8-2b14-477a-9845-8032a0377b95 | private; koH shares with Maria |
-| Media notes | `web/3handshealing/assets/README.md` | photos = **watermarked Aneta Hayne proofs**, not licensed finals |
+| Media notes | `3handshealing/media-notes.md` | photos = **watermarked Aneta Hayne proofs**, not licensed finals |
 
 `3handshealing/` (repo root) is the project workspace: docs, copy, client
 comms. `web/3handshealing/` is the deployed surface. Keep that split.

@@ -9,6 +9,8 @@ on:
     paths:
       - "netlify/functions/**"
       - "netlify/tests/**"
+      - "netlify.toml"
+      - "web/**"
       - "command/**"
       - ".github/workflows/site-command-ci.yml"
   push:
@@ -16,6 +18,8 @@ on:
     paths:
       - "netlify/functions/**"
       - "netlify/tests/**"
+      - "netlify.toml"
+      - "web/**"
       - "command/**"
       - ".github/workflows/site-command-ci.yml"
   workflow_dispatch:

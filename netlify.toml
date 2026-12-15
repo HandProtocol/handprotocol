@@ -145,6 +145,35 @@
   status = 200
   force = true
 
+# Working files that have to stay under web/: the retired homepage source, and
+# three files that are also behind a login. Forced, because the files exist.
+# Anything new goes to docs/site/ or scripts/ instead: a rule matches one exact
+# spelling, while Netlify finds a file whatever the capitals.
+# Keep in step with web/_redirects; netlify/tests/published-files.test.mjs checks both.
+[[redirects]]
+  from = "/landingpage/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/kc-collective/assets/README.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/kitties/README.md"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/kitties/package.json"
+  to = "/404.html"
+  status = 404
+  force = true
+
 # Root serves the foundation campaign as the canonical public surface.
 [[redirects]]
   from = "/"
@@ -655,6 +684,14 @@ status = 301
     # Allow Google Fonts; lock down everything else. /3d-test, /3dhand-test, and
     # /experiments/* relax this individually below for three.js + anime.js.
     Content-Security-Policy = "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; connect-src 'self';"
+
+# Demo sites built to show a business what it could have. The businesses have not
+# taken them up, so search engines must not list them as theirs. (Not in
+# robots.txt: a crawler has to be able to fetch the page to see this header.)
+[[headers]]
+  for = "/demos/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
 
 # Three Hands Healing design-style portfolio — client preview, keep out of search.
 [[headers]]

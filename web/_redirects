@@ -14,6 +14,13 @@ http://discord.handprotocol.org/*   https://discord.gg/Qfb9cpAaR8  301!
 https://fund.handprotocol.org/  /fund/index.html  200!
 http://fund.handprotocol.org/   /fund/index.html  200!
 
+# Working files that have to stay under web/. New ones go to docs/site/ or scripts/.
+# Keep in step with netlify.toml; netlify/tests/published-files.test.mjs checks both.
+/landingpage/*                      /404.html  404!
+/kc-collective/assets/README.md     /404.html  404!
+/kitties/README.md                  /404.html  404!
+/kitties/package.json               /404.html  404!
+
 /                       /foundation-campaign/index.html 200
 /campaign               /                          301
 /discovery              /discovery/                301
