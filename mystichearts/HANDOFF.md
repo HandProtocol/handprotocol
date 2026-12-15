@@ -1,13 +1,13 @@
 # Mystic Hearts site: handoff
 
-*Updated 2026-12-12. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
+*Updated 2026-12-14. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
 
 **State in one line:** the site is live at https://mysticheartshealing.com. Booking is at
 https://book.mysticheartshealing.com/ and the collective's admin at
 https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
 board is built in Kohsi but not landed.
 
-## 2026-12-13: the calendar and visit pages, the sky over the land, more ways to write (BRANCH ONLY, not live)
+## 2026-12-13: the calendar and visit pages, the sky over the land, more ways to write (LIVE 2026-12-14)
 
 On `feat/mh-book-landing`, after the landing work below. koH asked to make "come out to the land" and
 the calendar more beautiful, "add some mystics", and offer more than emailing Maria.
@@ -30,13 +30,15 @@ the calendar more beautiful, "add some mystics", and offer more than emailing Ma
 - **Checked** in headless Chromium at 1440x900, 1280x720 and 390x844 against a local Kohsi with the demo
   gatherings: no page errors, reduced motion stops the halo, both routes reachable by Tab, the note
   route opens Say hello with the right first line. Lint, typecheck and the build pass.
-- **Not checked:** the live Kohsi (the public key refuses localhost), a real phone, Safari, Firefox.
+- **Published 2026-12-14** from main (PR #60) on koH's word; deploy `6b20c56f0a174cec1720da60`, the one before it
+  `6b19a339628fa7f5b1ed124f`. Checked live at 1440x900 and 390x844: calendar, moon and visit days load, no errors.
+- **Not checked:** a real phone, Safari, Firefox, sending a real visit request or note.
 - **Words waiting on a read:** `WHATS_ON.visit`, `WHATS_ON.routes` and `SKY` in `components/copy.ts`,
   and the Wheel of the Year names (the newsletter already says "Follow the Wheel of the Year").
 
-## 2026-12-12: the landing page as three stops, ending on the almanac (BRANCH ONLY, not live)
+## 2026-12-12: the landing page as three stops, ending on the almanac (LIVE 2026-12-14)
 
-Branch `feat/mh-book-landing` (worktree `~/Documents/handprotocol-mh-book`). Not merged, not published.
+Merged in PR #60 and published 2026-12-14.
 koH asked for a landing page that feels like "coming soon" and leads into reading the book: scroll
 twice and the almanac opens.
 - **What it is:** the page is three screens tall and the stage stays pinned. Stop 0 is the hero as it
