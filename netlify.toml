@@ -533,7 +533,7 @@ status = 301
 
 [[redirects]]
   from = "/claude-code"
-  to = "/learn/"
+  to = "/learn/claude-code/"
   status = 301
 
 # learn:retired BEGIN (written by learn/scripts/switch-to-rebuilt-course.mjs from learn/courses.json; do not edit by hand)
@@ -625,16 +625,6 @@ status = 301
 [[redirects]]
   from = "/learn/08-level-up/"
   to = "/learn/claude-code/loop-engineering/"
-  status = 301
-
-[[redirects]]
-  from = "/learn/claude-code"
-  to = "/learn/"
-  status = 301
-
-[[redirects]]
-  from = "/learn/claude-code/"
-  to = "/learn/"
   status = 301
 # learn:retired END
 

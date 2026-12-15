@@ -286,11 +286,12 @@ const ALL_PAGE_TYPES = [
   ['the course home sign-up (guided choice)', 'web/learn/claude-code/index.html', /while help is open, as it is now/, /Guided help runs only while HAND/],
 ];
 // After the switch (claude-code replaces claude-code-101) the legacy pages are gone:
-// the lesson stuck form is checked on a rebuilt lesson, the course home and its
-// sign-up on /learn/, and the legacy welcome has no successor page.
+// the lesson stuck form is checked on a rebuilt lesson, the course home on its own
+// address (/learn/ is the course list since Design opened, 2026-12-14), and the
+// legacy welcome has no successor page.
 const SWITCHED = {
   'web/learn/02-set-up/index.html': 'web/learn/claude-code/setup/index.html',
-  'web/learn/claude-code/index.html': 'web/learn/index.html',
+  'web/learn/index.html': null,
   'web/learn/00-welcome/index.html': null,
 };
 const PAGE_TYPES = LEGACY_RETIRED

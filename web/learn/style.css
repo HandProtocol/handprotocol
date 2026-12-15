@@ -1697,6 +1697,21 @@ html[data-door] .door-tag { display: none; }
 .numbers__note { font-size: var(--text-sm); color: var(--color-text-muted); }
 [data-numbers] { padding-bottom: var(--space-16); }
 
+/* Reviewed by a person (2026-12-14): the mark under a chapter's title and
+   the list at the foot of a course home. */
+.review-mark { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--text-sm); color: var(--color-text-secondary); }
+.review-mark svg { flex: none; width: 1.15em; height: 1.15em; margin-top: 0.18em; }
+.review-mark--read { color: var(--color-teal-dark); font-weight: 600; }
+.reviewed { padding-bottom: var(--space-24); }
+.reviewed h2 { font-size: var(--text-h2); letter-spacing: -0.022em; }
+.reviewed__lede { margin-top: var(--space-3); max-width: var(--measure); color: var(--color-text-secondary); }
+.reviewed__count { margin-top: var(--space-4); font-variant-numeric: tabular-nums; }
+.review-list { list-style: none; margin-top: var(--space-4); padding: 0; border-bottom: 1px solid var(--color-border-light); }
+.review-list__row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-1) var(--space-6); padding: var(--space-3) 0; border-top: 1px solid var(--color-border-light); }
+.review-list__title { font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+.review-list .review-mark { margin-top: 0; }
+.reviewed__more { margin-top: var(--space-4); font-size: var(--text-ui); }
+
 /* The share-time choice (unticked as built), and the two plain pages:
    Terms and privacy, and How these lessons are made (2026-12-11). */
 .field--check label { display: flex; gap: var(--space-3); align-items: flex-start; font-weight: 400; font-size: var(--text-ui); line-height: 1.45; cursor: pointer; margin-bottom: 0; }

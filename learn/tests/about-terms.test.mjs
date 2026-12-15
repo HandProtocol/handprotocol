@@ -88,7 +88,7 @@ describe('how these lessons are made', () => {
         links += sourceLinks(items).length;
       }
     }
-    assert.equal(chapters, 24, 'marketing-basics (9) and marketing-pro (15)');
+    assert.equal(chapters, 25, 'marketing-basics (9), marketing-pro (15) and design (1)');
     assert.ok(links > 80, `${links} source links`);
   });
 
@@ -100,7 +100,7 @@ describe('how these lessons are made', () => {
   test('the change log lists every change, newest first, and links the open numbers', () => {
     const html = live.get('web/learn/about/index.html');
     const log = /<ol class="about__log" reversed>([\s\S]*?)<\/ol>/.exec(html)[1];
-    const total = ['marketing-basics', 'marketing-pro']
+    const total = ['marketing-basics', 'marketing-pro', 'design']
       .map((k) => Object.values(JSON.parse(read(`learn/content/${k}/changes.json`))).flat().length)
       .reduce((a, b) => a + b, 0);
     assert.equal((log.match(/<li>/g) || []).length, total);
@@ -120,7 +120,11 @@ describe('how these lessons are made', () => {
   test('draft courses stay off it, as on the open numbers page', () => {
     const html = asBuilt.get('web/learn/about/index.html');
     assert.ok(!html.includes('sources-of-marketing'));
-    assert.ok(html.includes('No course on this list keeps chapter sources and versions yet.'));
+    assert.ok(html.includes('sources-of-design-picture-to-page'), 'a live versioned course is on it');
+    const none = loadRegistry(REPO);
+    none.courses.find((c) => c.key === 'design').status = 'draft';
+    assert.ok(buildOutputs(REPO, none, { today: TODAY }).get('web/learn/about/index.html')
+      .includes('No course on this list keeps chapter sources and versions yet.'));
   });
 
   test('the page does not change with the day it is built', () => {

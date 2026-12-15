@@ -294,8 +294,42 @@ const PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 // the registry loses any leading emoji.
 const stripEmoji = (s) => String(s).replace(/^[\p{Extended_Pictographic}\u200d\ufe0f\s]+/u, '');
 
-// A versioned chapter's line under the title: its version, the day a person
-// last read it against its sources, and a link down to its change list.
+// Who has read the chapter, in words (lib/reviews.mjs).
+// review: { state: 'read' | 'changed' | 'none', by, date }
+export function reviewText(review) {
+  const when = review.date ? `<time datetime="${esc(review.date)}">${longDate(review.date)}</time>` : '';
+  if (review.state === 'read') return `Read in full by ${esc(review.by)} on ${when}`;
+  if (review.state === 'changed') return `Changed since ${esc(review.by)} read it on ${when}, not read again yet`;
+  return 'Not yet read in full by one of us at HAND';
+}
+
+function reviewLine(review) {
+  if (!review) return '';
+  return `
+      <p class="review-mark review-mark--${review.state}">${review.state === 'read' ? CHECK_SVG : CLOCK_SVG}<span>${reviewText(review)}</span></p>`;
+}
+
+// The course home's "Reviewed by a person" section: every chapter and where it stands.
+function reviewSection(course, reviews) {
+  if (!reviews) return '';
+  const rows = course.modules.map((m) => `        <li class="review-list__row">
+          <a class="review-list__title" href="${moduleUrl(course, m)}">${esc(m.title)}</a>${reviewLine(reviews[m.key])}
+        </li>`).join('\n');
+  const read = course.modules.filter((m) => reviews[m.key].state === 'read').length;
+  return `
+    <section class="reviewed container" id="reviewed" aria-labelledby="reviewed-title">
+      <h2 id="reviewed-title">Reviewed by a person</h2>
+      <p class="reviewed__lede">These lessons are drafted with AI, so we show which ones one of us at HAND has read from start to finish, and when. If the words change later, the mark comes off until they are read again.</p>
+      <p class="reviewed__count"><strong>${read} of ${course.modules.length}</strong> ${course.modules.length === 1 ? 'lesson' : 'lessons'} read so far</p>
+      <ul class="review-list">
+${rows}
+      </ul>
+      <p class="reviewed__more"><a href="/learn/about/#process">How a chapter is made</a></p>
+    </section>`;
+}
+
+// A versioned chapter's line under the title: its version, the day it was
+// last compared with its sources, and a link down to its change list.
 function versionLine(version) {
   if (!version) return '';
   return `
@@ -314,14 +348,14 @@ function changesSection(version) {
 ${items}
         </ol>
         <p class="chapter-changes__note">
-          A person reads every chapter against its sources at least every ${FRESH_MONTHS} months.
+          Every chapter is checked against its sources at least every ${FRESH_MONTHS} months.
           Every word that changed, and when: <a href="${esc(version.history)}">this chapter's history on GitHub</a>.
         </p>
       </section>
 `;
 }
 
-function lessonHeader(course, index, homeUrl, version = null) {
+function lessonHeader(course, index, homeUrl, version = null, review = null) {
   const mod = course.modules[index];
   // "Welcome", or "Module 3 of 8": the welcome has no number and is not counted.
   const place = index === 0 ? 'Welcome' : `Module ${moduleNumber(index)} of ${numberedCount(course)}`;
@@ -334,7 +368,7 @@ ${crumbs(label, { short: course.short || course.title, home: homeUrl })}
         <span>${esc(mod.tagline)}</span>
         <span class="lesson-status" data-lesson-status></span>${course.doors && course.doors.length ? `
         <button class="btn btn--small btn--ghost door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch">Pick your door</button>` : ''}
-      </div>${versionLine(version)}
+      </div>${versionLine(version)}${reviewLine(review)}
     </header>`;
 }
 
@@ -478,7 +512,8 @@ function accessNote(course, gate, indent = '    ') {
 // homeUrl: the course home (registry.courseHomeUrl).
 // sections: the fragment's pinnable sections; video: see videoSlot.
 // version: the chapter's { version, checked, changes, history } (versioned courses), or null.
-export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/', sections = [], video = null, gate = null, version = null }) {
+// review: who has read it, { state, by, date }, or null to say nothing.
+export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/', sections = [], video = null, gate = null, version = null, review = null }) {
   const mod = course.modules[index];
   return `${head({
     title: fitTitle([moduleName(course, index), course.short, 'Learn with HAND']),
@@ -491,7 +526,7 @@ export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/
 ${nav('lesson', homeUrl)}
 
   <main id="main">
-${lessonHeader(course, index, homeUrl, version)}${index > 0 ? lessonWall(course, homeUrl) : ''}${accessNote(course, gate)}${hasDoors(course) ? doorSwitch(course) : ''}
+${lessonHeader(course, index, homeUrl, version, review)}${index > 0 ? lessonWall(course, homeUrl) : ''}${accessNote(course, gate)}${hasDoors(course) ? doorSwitch(course) : ''}
     <div class="lesson-body">${hasDoors(course) && index === 0 ? doorPicker(course, true) : ''}
 ${lessonTools(mod, sections)}${sectionRail(sections)}${videoSlot(video)}
     <article class="lesson container container--doc">${fragment}${changesSection(version)}${lessonNav(course, index, homeUrl)}
@@ -702,7 +737,7 @@ function lessonFigure(sample) {
       </figure>`;
 }
 
-export function renderHomePage({ course, home, stamps, baseline = null, homeUrl = '/learn/', sample = null, gate = null }) {
+export function renderHomePage({ course, home, stamps, baseline = null, homeUrl = '/learn/', sample = null, gate = null, reviews = null }) {
   // A chip is plain text, or { open, paused } when it promises human help.
   const chip = (c) => (c && typeof c === 'object' ? helpSpans(esc(stripEmoji(c.open)), esc(stripEmoji(c.paused))) : esc(stripEmoji(c)));
   const chips = [esc(courseSize(course)), ...(course.homeChips || []).map(chip)];
@@ -739,7 +774,7 @@ ${home.about}      </div>
 ${authCard(course)}
     </section>
 ${baseline ? baselineCard(baseline) : ''}
-${moduleMap(course)}
+${moduleMap(course)}${reviewSection(course, reviews)}
   </main>
 
 ${footer('home', stamps)}`;
@@ -1115,7 +1150,7 @@ ${people}
 
       <h2>How fresh each chapter is</h2>
       <p>
-        A person reads every chapter against its sources at least every ${FRESH_MONTHS} months,
+        Every chapter is checked against its sources at least every ${FRESH_MONTHS} months,
         and the site will not build with a chapter older than that. Each chapter lists what
         changed at its foot.
       </p>
@@ -1128,7 +1163,7 @@ ${footer('review', stamps)}`;
 
 // Terms and privacy (/learn/terms/). A draft until a lawyer has read it:
 // the HTML comment under <body> says so, and the page itself does not.
-export const TERMS_UPDATED = '2026-12-11';
+export const TERMS_UPDATED = '2026-12-14';
 export const TERMS_DRAFT_NOTE = '<!-- Draft, not legal advice. A lawyer should read it before it is final. -->';
 export const HAND_EMAIL = 'hand@handprotocol.org';
 
@@ -1176,7 +1211,8 @@ ${crumbs('Terms and privacy')}
 
       <h2 id="accuracy">How we keep them accurate</h2>
       <ul>
-        <li>Each chapter lists its sources and the date a person last checked it against them.</li>
+        <li>Each chapter lists its sources and the date it was last checked against them. Once
+          one of us at HAND has read it in full, it says who and when.</li>
         <li>Changes are made in the open. Each chapter keeps a list of what changed and when,
           and the full history is public.</li>
         <li>Anyone can report an error. <a href="/learn/about/#fix">How to suggest a fix</a>.</li>
@@ -1257,7 +1293,7 @@ ${footer('review', stamps)}`;
 // of the live courses that keep chapter versions.
 export function renderAboutPage({ stamps, homeUrl = '/learn/', courses = [] }) {
   const mail = `<a href="mailto:${HAND_EMAIL}">${HAND_EMAIL}</a>`;
-  const sourceLists = courses.map(({ course, versions, sources }) => `      <h3>${esc(course.title)}</h3>
+  const sourceLists = courses.map(({ course, versions, sources, reviews = {} }) => `      <h3>${esc(course.title)}</h3>
 ${course.modules.map((m) => {
     const v = versions[m.key];
     const list = sources[m.key] || [];
@@ -1267,7 +1303,7 @@ ${list.map((item) => `            <li>${item}</li>`).join('\n')}
           </ul>`
       : '          <p>This chapter does not list its sources on its page yet.</p>';
     return `      <details class="about__chapter" id="sources-of-${esc(course.key)}-${esc(m.key)}">
-        <summary><span class="about__chapter-title">${esc(m.title)}</span> <span class="about__chapter-meta">Version ${v.version} · checked <time datetime="${esc(v.checked)}">${longDate(v.checked)}</time> · ${list.length} source${list.length === 1 ? '' : 's'}</span></summary>
+        <summary><span class="about__chapter-title">${esc(m.title)}</span> <span class="about__chapter-meta">Version ${v.version} · checked <time datetime="${esc(v.checked)}">${longDate(v.checked)}</time> · ${list.length} source${list.length === 1 ? '' : 's'}${reviews[m.key] ? ` · ${reviewText(reviews[m.key])}` : ''}</span></summary>
         <div class="about__chapter-body">
           <p><a href="${esc(moduleUrl(course, m))}">Read the chapter</a> · <a href="${esc(moduleUrl(course, m))}#chapter-changes">What changed</a></p>
 ${body}
@@ -1317,8 +1353,10 @@ ${crumbs('How these lessons are made')}
           they help, and open models we can run ourselves where control matters.</li>
         <li><strong>Fact-checked against sources.</strong> Each claim is checked against the
           sources listed at the foot of the chapter. A claim we cannot check is softened or cut.</li>
-        <li><strong>Read by a person.</strong> A person reads every chapter before it is published.</li>
-        <li><strong>Checked again.</strong> A person reads each chapter against its sources at
+        <li><strong>Read by a person.</strong> When one of us at HAND has read a chapter from start to
+          finish, it says who and when. If the words change later, the mark comes off until it is
+          read again. A chapter nobody has read in full yet says so.</li>
+        <li><strong>Checked again.</strong> Each chapter is checked against its sources at
           least every ${FRESH_MONTHS} months. The site will not build with a chapter older than that.</li>
       </ol>
 
