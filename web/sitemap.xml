@@ -5,35 +5,35 @@
     <loc>https://handprotocol.org/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-15</lastmod>
   </url>
 
   <url>
     <loc>https://handprotocol.org/discovery/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-15</lastmod>
   </url>
 
   <url>
     <loc>https://handprotocol.org/discovery/skill-exchange-vision.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-15</lastmod>
   </url>
 
   <url>
     <loc>https://handprotocol.org/discovery/skill-exchange-models.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-15</lastmod>
   </url>
 
   <url>
     <loc>https://handprotocol.org/discovery/impact-org-landscape.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
-    <lastmod>2026-12-04</lastmod>
+    <lastmod>2026-12-15</lastmod>
   </url>
 
   <url>
@@ -61,14 +61,14 @@
     <loc>https://handprotocol.org/donate-crypto/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-15</lastmod>
   </url>
 
   <url>
     <loc>https://handprotocol.org/audio/</loc>
-    <changefreq>weekly</changefreq>
+    <changefreq>yearly</changefreq>
     <priority>0.85</priority>
-    <lastmod>2026-10-24</lastmod>
+    <lastmod>2026-12-15</lastmod>
   </url>
 
   <url>

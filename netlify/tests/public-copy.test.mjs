@@ -47,3 +47,13 @@ test('the check reads text, descriptions and alt, not addresses or comments', ()
   assert.ok(named('<img src="/a.png" alt="The Llama logo">'));
   assert.ok(!named('<a href="/learn/claude-code/">Start the course</a><!-- Claude -->'));
 });
+
+// Claims that went out of date or could not be shown to be true, taken down 2026-12-15.
+const RETIRED = [/\$66K\b/i, /\$66,666/, /40\+ (sources )?cited/i, /other two are landing/i, /\bindiegogo\b/i, /refreshed (sundays|wednesdays)/i, /in legal review/i, /supporter wall/i, /up to \d+% rewards/i, /tax-deductible once HAND/i];
+
+test('claims taken down do not come back', () => {
+  const files = [...pages, 'web/assets/og-card.html'];
+  const found = [...new Set(files)].filter((f) => !f.startsWith('web/legacy/')).flatMap((file) => words(readFileSync(path.join(ROOT, file), 'utf8'))
+    .filter((line) => RETIRED.some((re) => re.test(line))).map((line) => `${file}: ${line.slice(0, 160)}`));
+  assert.deepEqual(found, []);
+});

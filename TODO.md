@@ -6,7 +6,6 @@ A working list of what's next for the public website. Items added at the bottom;
 
 - [ ] **Make Kohsi booking onboarding seamless** for everything built so far (koH, 2026-12-04): one easy rollout of a customer's booking and website, whether they embed Kohsi in their own custom site or use our template. Plan: `docs/plans/2026-12-04-customer-rollout.md` on Kohsi branch `docs/customer-rollout-plan` (slices R1-R7; first R1, R3, R2). Waits on koH's answers to its 9 open questions.
 - [ ] **Final impeccable audit pass against the live site**, now that the homepage has its Learn and get-in-touch calls to action (2026-12-12). Includes making the nav button the same on every page: the homepage says "Get in touch", the discovery, governance, sovereign-reciprocates and donate-crypto pages still say "Support". koH picks the wording.
-- [ ] **More discovery iteration.** Audit each doc for v0.1-sounding language; fold resolved questions into prose; mark genuinely-open ones with a consistent "Open question →" pattern so they read as deliberately-public unknowns rather than "we don't know what we're doing."
 - [ ] **yuhm pickup runs:** screen tests, entry links, then koH's go to apply migration 050 (take a fresh number first) and deploy.
 
 ## Waiting on koH (a decision, a dashboard or a key)
@@ -23,7 +22,6 @@ A working list of what's next for the public website. Items added at the bottom;
 ## Soon
 
 - [ ] **Kohsi: custom booking themes for owners** (koH, 2026-12-05, "later"): on the console Looks page, an owner sets 3 basic colours (background, accent, text) and picks one of the styles we already have (Kohsi glass, Soft steps night/day, Candlelight, Plain), with contrast checked so text stays readable. Builds on the named looks (records 0189, 0190) and Kohsi glass (record 0205, branch `feat/kohsi-glass-look`).
-- [ ] Pull a few of the strongest pieces of evidence from discovery INTO campaign sections inline. The research-pointer cross-links land readers in the right doc; consider also lifting 1–2 specific worked examples (Marcus the roofer, Anya the reiki practitioner, named peer orgs) directly into campaign so the proof shows up where funders actually read.
 - [ ] PrecisionFix: turn on reply-by-email for customer questions once Resend receiving is set up on the shop's domain; delete the old interim Netlify site when koH says; lift the booking email polish into `clients/_template`. (The owner's Stripe connection is done.)
 - [ ] Sync the engine's password sign-in (2026-10-23) to Three Hands Healing and Legacy Care: apply `gen-migration.mjs --passwords` on each live site first, then sync. Check first that it still applies to Three Hands Healing, whose booking moved to Kohsi on 2026-11-15.
 - [ ] SolarPunk driver portal (plan and seven open questions in `solarpunk/PLAN-driver-portal.md`).
@@ -34,6 +32,7 @@ A working list of what's next for the public website. Items added at the bottom;
 
 ## Done (recent)
 
+- **Public copy caught up with the facts** (2026-12-15). The three discovery documents mark open questions one way and read the settled ones as prose; the roofer and reiki examples are on the homepage; old figures, dates and promises are gone from the audio, crypto and discovery pages and the share card.
 - **Homepage calls to action, confirmation emails, a free account for lessons** (2026-12-12, PR #49). The keep-in-touch and intake forms email the person a confirmation (one per mailbox per form per day); the homepage links to Learn and takes a note; lessons after the welcome ask for a free account. A live note was sent and its confirmation arrived.
 - **Mailing list plumbing finished**: the Resend audience and `RESEND_AUDIENCE_ID` are set and the live form works (checked 2026-12-12 with a note; a plain signup was not re-checked in the audience that day). `hand@handprotocol.org` is forwarded and read, with a daily mail-routes check.
 - **GoFundMe fundraiser is live** at gofundme.handprotocol.org (redirects to the campaign).

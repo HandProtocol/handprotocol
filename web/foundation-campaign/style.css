@@ -2273,6 +2273,22 @@ strong {
   .qf-link:focus-visible .qf-link__tip { transform: translateX(0) translateY(0); width: max-content; padding: 0.625rem 0.875rem; overflow: visible; }
 }
 
+/* Two worked examples in the Solution section */
+.examples { margin-top: var(--space-3xl); }
+.examples__title { font-size: 1.375rem; line-height: 1.3; margin-bottom: var(--space-sm); }
+.examples__note { color: var(--color-text-secondary); max-width: 60ch; margin-bottom: var(--space-lg); }
+.examples__row { display: grid; gap: var(--space-sm) var(--space-2xl); padding: var(--space-xl) 0; border-top: 1px solid var(--color-border); }
+.examples__who { font-size: 1.125rem; font-weight: 600; color: var(--color-text); }
+.examples__story { color: var(--color-text-secondary); line-height: 1.65; max-width: 62ch; }
+.examples__swap { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-xs) var(--space-md); align-content: start; font-size: 0.9375rem; line-height: 1.5; }
+.examples__swap dt { color: var(--color-text-muted); }
+.examples__swap dd { color: var(--color-text); font-weight: 500; }
+.examples__more { padding-top: var(--space-lg); border-top: 1px solid var(--color-border); }
+.examples__more a { color: var(--color-accent-hover); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+@media (min-width: 900px) {
+  .examples__row { grid-template-columns: 11rem minmax(0, 1.6fr) minmax(0, 1fr); }
+}
+
 /* ========================================
    Research pointer, discreet inline cross-link from a campaign
    section to the relevant discovery doc. One per section, placed
@@ -2532,6 +2548,7 @@ strong {
   margin: 0;
   line-height: 1.55;
 }
+.crypto__primary-desc a { color: var(--color-accent-hover); text-decoration: underline; text-underline-offset: 3px; }
 .crypto__primary-cta {
   position: relative;
   flex-shrink: 0;
