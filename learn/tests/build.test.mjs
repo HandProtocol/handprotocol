@@ -108,6 +108,8 @@ export const DECLARED_DIFFERENCES = [
     fix: [['<span>HAND<span class="nav__logo-suffix">·learn</span></span>', '<span>Learn with HAND</span>']] },
   { what: 'visit alerts (koH 2026-12-12): every Learn page loads the anonymous visit beacon',
     strip: /\n {2}<script defer src="\/assets\/visit-beacon\.js"><\/script>/g },
+  { what: 'Ask HAND (2026-12-15): every lesson loads the site\'s Ask HAND bubble, for readers with no account',
+    strip: /\n {2}<script defer src="\/assets\/feedback-widget\.js[^>]*><\/script>/g },
   { what: 'home conversion (koH 2026-12-12): every footer links back to HAND\'s support for builders',
     strip: /\n {6}<span>Building something for your community\? <a href="\/reciprocates\/">Tell us about it<\/a><\/span>/g },
   { what: 'home conversion (koH 2026-12-12): the course home hero has "Start reading now" and "Create a free account", and says no account is needed to read',

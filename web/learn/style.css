@@ -1060,6 +1060,30 @@ html.signed-in .hero__actions [data-hero-out], html.signed-in .hero__open-note {
   body[data-lesson] .toast { bottom: calc(var(--dock) + var(--space-4)); }
 }
 
+/* "Ask HAND" (/assets/feedback-widget.js) on a lesson, for a reader with no
+   account. Signed in, "I'm stuck" is the way to write to HAND. Below 1080px
+   it takes the same bar, so it never sits over the text or the account card;
+   the welcome, which has both, splits the bar between them. Wider, it floats
+   in the corner; on the welcome the left one, clear of "I'm stuck" and the
+   section rail. */
+html.signed-in #hand-fb-root { display: none; }
+@media (max-width: 1079px) {
+  body[data-lesson] #hand-fb-btn {
+    left: 0; right: 0; bottom: 0; z-index: 90; width: 100%; min-height: var(--dock); justify-content: center;
+    border-radius: 0; border-top: 1px solid var(--color-border);
+    padding: var(--space-2) var(--space-4) env(safe-area-inset-bottom);
+    background: var(--color-bg); color: var(--color-text); box-shadow: none; transform: none; font-size: var(--text-ui);
+  }
+  body[data-lesson] #hand-fb-btn:focus-visible { outline: var(--focus-ring); outline-offset: -4px; }
+  html:not(.signed-in) body[data-lesson]:not([data-gated]) #hand-fb-btn { right: 50%; width: 50%; }
+  html:not(.signed-in) body[data-lesson]:not([data-gated]):has(#hand-fb-btn) .stuck-fab {
+    left: 50%; width: 50%; border-left: 1px solid var(--color-border);
+  }
+}
+@media (min-width: 1080px) {
+  body[data-lesson]:not([data-gated]) #hand-fb-btn { right: auto; left: var(--space-6); }
+}
+
 .modal {
   margin: auto; border: 0; color: var(--color-text);
   background: var(--color-bg); border-radius: var(--radius-lg);
@@ -1489,7 +1513,7 @@ html[data-door] .door-tag { display: none; }
    the scorecard alone: learn.js marks the path down to it (.print-path). */
 
 @media print {
-  .nav, .footer, .skip-link, .stuck-fab, .modal, .toast, .lesson-tools, .section-rail,
+  .nav, .footer, .skip-link, .stuck-fab, #hand-fb-root, .modal, .toast, .lesson-tools, .section-rail,
   .door-picker, .door-switch, .door-chip, .section-tools, .lesson-nav, .pin-btn,
   .scorecard__actions, .checkpoint__actions .btn { display: none !important; }
   body { background: var(--color-bg); color: var(--color-text); padding-bottom: 0 !important; }

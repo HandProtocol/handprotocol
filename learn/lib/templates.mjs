@@ -241,6 +241,13 @@ export const FOOTER_ABOUT = `<span class="footer__group"><a href="/learn/about/"
 
 // scripts: false for the not-found page, which runs no script (it is served
 // at any mistyped address, so it counts no visit and loads no course).
+// "Ask HAND" on lesson pages, for a reader with no account: "I'm stuck" needs
+// one. style.css hides it while somebody is signed in and docks it below
+// 1080px, so it never sits over the lesson or the account card. It opens on
+// Feedback (anonymous); "Ask us" is the tab beside it. The file is cached for
+// a year, so the number moves with every page of the site that loads it.
+export const ASK_HAND = '<script defer src="/assets/feedback-widget.js?v=4" data-source="Learn with HAND" data-mode="feedback"></script>';
+
 function footer(kind, stamps, { scripts = true } = {}) {
   return `  <footer class="footer">
     <div class="footer__inner container">
@@ -255,7 +262,8 @@ ${scripts ? `
   <script src="${asset(stamps, 'learn-core.js')}" defer></script>
   <script src="${asset(stamps, 'learn.js')}" defer></script>
   <script defer src="/assets/visit-beacon.js"></script>
-` : ''}</body>
+${kind === 'lesson' ? `  ${ASK_HAND}
+` : ''}` : ''}</body>
 </html>
 `;
 }
@@ -1163,7 +1171,7 @@ ${footer('review', stamps)}`;
 
 // Terms and privacy (/learn/terms/). A draft until a lawyer has read it:
 // the HTML comment under <body> says so, and the page itself does not.
-export const TERMS_UPDATED = '2026-12-14';
+export const TERMS_UPDATED = '2026-12-15';
 export const TERMS_DRAFT_NOTE = '<!-- Draft, not legal advice. A lawyer should read it before it is final. -->';
 export const HAND_EMAIL = 'hand@handprotocol.org';
 
@@ -1225,6 +1233,10 @@ ${crumbs('Terms and privacy')}
         lesson stays on screen, and when a lesson is finished. There is no cookie and no ID,
         and nothing ties these counts to you. If you mark progress without an account, it stays
         in your own browser and is not sent to us.
+      </p>
+      <p>
+        If you write to us with the Ask HAND button, we keep your note, the page you sent it
+        from and what kind of browser it was, and your name or email only if you type them.
       </p>
       <h3>If you make an account</h3>
       <p>
