@@ -287,6 +287,10 @@ describe('an address that already has an account', () => {
     assert.equal(h.backend.emails.length, mailsBefore + 1);
     assert.match(mail.subject, /^You now have access: /);
     assert.doesNotMatch(mail.text, /\/learn\/join\/\?i=/, 'no join link');
+    for (const words of [mail.text, mail.html]) {
+      assert.match(words, /Saved progress and the quiz are open now\. The certificate is coming and is not ready yet\./);
+      assert.doesNotMatch(words, /certificate (is|are) open/, 'nothing issues a certificate yet');
+    }
     assert.match(mail.text, /\/learn\/join\/stop\/\?i=hi_/, 'the stop link is always there');
     assert.ok(rows(h)[0].joined_at);
   });

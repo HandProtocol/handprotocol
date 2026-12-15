@@ -124,7 +124,7 @@ describe('API: the gate', () => {
       assert.equal(res.status, 403, c.action);
       assert.equal(res.json.code, 'locked');
       assert.equal(res.json.requires, A);
-      assert.match(res.json.error, /You can read every lesson of this course\. Saved progress, the quiz and the certificate open when you finish ".+" or have an invite\./);
+      assert.match(res.json.error, /You can read every lesson of this course\. Saved progress and the quiz open when you finish ".+" or have an invite\. The certificate is coming and is not ready yet\./);
       assert.doesNotMatch(res.json.error, /—|--/);
     }
     assert.equal(h.backend.tables.course_progress.length, before, 'nothing saved');
@@ -248,7 +248,7 @@ describe('build: the access note', () => {
     const page = (suffix) => [...out].find(([rel]) => rel.endsWith(suffix))[1];
     const bLesson = page(`/${B}/start/index.html`);
     assert.match(bLesson, new RegExp(`data-access-note="${B}"`));
-    assert.match(bLesson, /A free account opens every lesson\. Saved progress, the graded quiz and the certificate open when you finish <a href="[^"]+">Build your first app with Claude Code<\/a> or have an invite\./);
+    assert.match(bLesson, /A free account opens every lesson\. Saved progress and the graded quiz open when you finish <a href="[^"]+">Build your first app with Claude Code<\/a> or have an invite\. The certificate is coming and is not ready yet\./);
     assert.ok(bLesson.indexOf('data-access-note') < bLesson.indexOf('<article'), 'above the lesson, which stays whole');
     assert.match(page(`/${B}/index.html`), /data-access-note/);
     assert.doesNotMatch(page('/00-welcome/index.html'), /data-access-note/);

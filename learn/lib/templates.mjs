@@ -505,8 +505,8 @@ const hasDoors = (course) => !!(course.doors && course.doors.length);
 function accessNote(course, gate, indent = '    ') {
   if (!gate) return '';
   return `${indent}<div class="container container--doc"><p class="access-note" role="note" data-access-note="${esc(course.key)}">` +
-    `A free account opens every lesson. Saved progress, the graded quiz and the certificate open when you finish ` +
-    `<a href="${esc(gate.home)}">${esc(gate.title)}</a> or have an invite.</p></div>\n`;
+    `A free account opens every lesson. Saved progress and the graded quiz open when you finish ` +
+    `<a href="${esc(gate.home)}">${esc(gate.title)}</a> or have an invite. The certificate is coming and is not ready yet.</p></div>\n`;
 }
 
 // homeUrl: the course home (registry.courseHomeUrl).
@@ -788,7 +788,7 @@ export function renderPickerPage({ courses, stamps }) {
           <span>
             <span class="module-card__title">${esc(course.title)}</span>
             <span class="module-card__desc">${esc(course.summary)}</span>${gate ? `
-            <span class="module-card__access" data-access-note="${esc(course.key)}">Free account to read. Saved progress and the certificate open after ${esc(gate.title)} or with an invite.</span>` : ''}
+            <span class="module-card__access" data-access-note="${esc(course.key)}">Free account to read. Saved progress opens after ${esc(gate.title)} or with an invite. The certificate is coming, not ready yet.</span>` : ''}
           </span>
           <span class="module-card__state">${esc(courseSize(course))}</span>
         </a>`).join('\n');

@@ -138,11 +138,11 @@ function accessEmail({ row, token, course, clearsTitles, name }) {
     subject: `You now have access: ${clearsTitles[0]}`,
     text:
       `Hi ${greetingName(name)},\n\n` +
-      `${who} opened ${list} for you on Learn with HAND. Saved progress, the quiz and the certificate are open now.\n\n` +
+      `${who} opened ${list} for you on Learn with HAND. Saved progress and the quiz are open now. The certificate is coming and is not ready yet.\n\n` +
       `Sign in with your usual email and passcode:\n${SITE}${courseHomeUrl(course)}\n` + f.text,
     html:
       `<p>Hi ${escapeHtml(greetingName(name))},</p>` +
-      `<p>${escapeHtml(who)} opened ${escapeHtml(list)} for you on Learn with HAND. Saved progress, the quiz and the certificate are open now.</p>` +
+      `<p>${escapeHtml(who)} opened ${escapeHtml(list)} for you on Learn with HAND. Saved progress and the quiz are open now. The certificate is coming and is not ready yet.</p>` +
       `<p><a href="${SITE}${courseHomeUrl(course)}">Go to the course</a></p>` + f.html,
   };
 }
