@@ -665,6 +665,38 @@ status = 301
   to = "/learn/404.html"
   status = 404
 
+# Learn with HAND: sign-in for a learner's own AI app (OAuth 2.1, netlify/functions/learn-oauth.js)
+# and the agent endpoint's own address. Same rules as web/_redirects (which Netlify reads first).
+[[redirects]]
+  from = "/.well-known/oauth-protected-resource"
+  to = "/.netlify/functions/learn-oauth/.well-known/oauth-protected-resource"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-protected-resource/*"
+  to = "/.netlify/functions/learn-oauth/.well-known/oauth-protected-resource/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/.well-known/oauth-authorization-server"
+  to = "/.netlify/functions/learn-oauth/.well-known/oauth-authorization-server"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/oauth/learn/*"
+  to = "/.netlify/functions/learn-oauth/oauth/learn/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/learn-mcp"
+  to = "/.netlify/functions/learn-mcp"
+  status = 200
+  force = true
+
 # 404 fallback → branded compass page with radial sitemap (3D hand pointing to sections).
 # Serves /404.html with HTTP 404. The previous rule pointed at /foundation-campaign/, which
 # broke relative CSS/JS paths because the browser kept the original (missing) URL as base.

@@ -5,8 +5,11 @@
 //   - applies the netlify.toml [[headers]] blocks that match (so the real
 //     /learn/* Content-Security-Policy reaches the browser);
 //   - applies the /learn redirect rules of web/_redirects, then netlify.toml;
-//   - runs netlify/functions/learn-api.js and learn-mcp.js at
-//     /.netlify/functions/<name>, loaded as CommonJS the way the tests do;
+//   - runs netlify/functions/learn-api.js, learn-mcp.js and learn-oauth.js at
+//     /.netlify/functions/<name>[/<more>], loaded as CommonJS the way the
+//     tests do, and the forced 200 rewrites to them (the sign-in door's
+//     /.well-known, /oauth/learn and /api/learn-mcp addresses) with the
+//     request's own path, as Netlify hands it to a function;
 //   - proxies /rest/v1/* to the local PostgREST, so SUPABASE_URL can be this
 //     server, the same shape as a Supabase project URL.
 //
@@ -62,8 +65,9 @@ function headersFor(blocks, urlPath) {
 
 // ---- redirects --------------------------------------------------------------
 function learnRules(root) {
-  const file = parseRedirectsFile(fs.readFileSync(path.join(root, 'web/_redirects'), 'utf8')).filter(isLearn);
-  const toml = parseToml(fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8')).filter(isLearn);
+  const mine = (r) => isLearn(r) || r.to.startsWith('/.netlify/functions/learn-');
+  const file = parseRedirectsFile(fs.readFileSync(path.join(root, 'web/_redirects'), 'utf8')).filter(mine);
+  const toml = parseToml(fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8')).filter(mine);
   return [...file, ...toml];
 }
 
@@ -108,6 +112,7 @@ function loadFunctions() {
   return {
     'learn-api': loadCjs(path.join(ROOT, 'netlify/functions/learn-api.js')),
     'learn-mcp': loadCjs(path.join(ROOT, 'netlify/functions/learn-mcp.js')),
+    'learn-oauth': loadCjs(path.join(ROOT, 'netlify/functions/learn-oauth.js')),
   };
 }
 
@@ -121,6 +126,7 @@ async function runFunction(fn, req, res, body, urlObj) {
     path: urlObj.pathname,
     headers,
     queryStringParameters: Object.fromEntries(urlObj.searchParams),
+    rawQuery: urlObj.search.replace(/^\?/, ''),
     body: body.toString('utf8'),
     isBase64Encoded: false,
   };
@@ -178,11 +184,22 @@ export function createServer({ env, port }) {
         return;
       }
       if (p.startsWith('/rest/v1/')) return proxyRest(env, req, res, body, urlObj);
-      const fnName = /^\/\.netlify\/functions\/([a-z-]+)$/.exec(p);
+      const fnName = /^\/\.netlify\/functions\/([a-z-]+)(\/.*)?$/.exec(p);
       if (fnName) {
         const fn = fns[fnName[1]];
         if (!fn) { res.writeHead(404); res.end('no such function'); return; }
         return runFunction(fn, req, res, body, urlObj);
+      }
+
+      // A forced 200 rewrite to a function runs it with this request's path.
+      for (const r of rules) {
+        const to = r.force && r.status === 200 ? matchRule(r, p) : null;
+        const fnTo = to && /^\/\.netlify\/functions\/([a-z-]+)(\/.*)?$/.exec(to);
+        if (fnTo) {
+          const fn = fns[fnTo[1]];
+          if (!fn) { res.writeHead(404); res.end('no such function'); return; }
+          return runFunction(fn, req, res, body, urlObj);
+        }
       }
 
       const found = staticFile(p);
@@ -230,6 +247,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   process.env.LEARN_COACH_PASSWORD = env.COACH_PASSWORD;
   // Netlify sets URL to the site's own address; learn-mcp allows it as an Origin.
   process.env.URL = `http://127.0.0.1:${port}`;
+  // The sign-in door names this server as its issuer and the MCP resource.
+  process.env.LEARN_OAUTH_BASE = `http://127.0.0.1:${port}`;
   createServer({ env, port }).listen(port, '127.0.0.1', () => {
     console.log(`learn-e2e server on http://127.0.0.1:${port}/ serving ${WEB}`);
   });
