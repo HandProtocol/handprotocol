@@ -63,6 +63,8 @@ HAND Protocol welcomes contributors. If you'd like to donate skills, partner as 
 
 For technical contributions to the website, read [`AGENTS.md`](AGENTS.md) for working conventions (no em dashes, no side-stripe borders, accessibility requirements, brand vocabulary including the term **Reciprocates**).
 
+Everyone taking part follows our [Code of Conduct](CODE_OF_CONDUCT.md). To report a problem, write to hand@handprotocol.org.
+
 ## License
 
 The code in this repository is released under the [MIT License](LICENSE). Content (documentation, copy, research notes in `web/discovery/`) is released under [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The HAND Protocol name and logo are reserved.
