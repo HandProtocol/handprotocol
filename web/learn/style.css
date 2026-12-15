@@ -1617,6 +1617,10 @@ html[data-door] .door-tag { display: none; }
 .agent-steps { padding-left: var(--space-6); margin: 0; }
 .agent-steps li { margin-bottom: var(--space-2); }
 .agent-steps p { font-size: var(--text-ui); line-height: var(--leading-ui); margin: 0; }
+.agent-steps .agent-steps__go { margin: var(--space-2) 0; }
+.agent-card__note { color: var(--color-text-secondary); font-size: var(--text-ui); line-height: var(--leading-ui); margin-bottom: var(--space-4); }
+.agent-code { margin-top: var(--space-4); }
+.agent-code > summary { cursor: pointer; padding: var(--space-3) 0; font-weight: 600; }
 .agent-list { list-style: none; padding: 0; margin: 0; }
 .agent-list__item {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);

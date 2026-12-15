@@ -1,0 +1,65 @@
+[
+  {
+    "key": "claude",
+    "name": "Claude",
+    "steps": [
+      { "text": "On claude.ai or in the Claude desktop app, press this button, check that the name says Learn with HAND, and press Add.", "link": "https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Learn%20with%20HAND&connectorUrl={endpoint}", "label": "Add Learn with HAND" },
+      { "text": "If the button does not open the box: in Claude, open Settings, then Connectors, choose Add custom connector, name it Learn with HAND and paste this address.", "copy": "{endpoint}" },
+      { "text": "Press Connect next to Learn with HAND. A Learn with HAND page opens: sign in with your Learn with HAND email and passcode and press Sign in and allow. It then works in the Claude phone app too." },
+      { "text": "In a new chat, say this to start. It reads your progress and picks up at the one next thing.", "copy": "Start my Learn with HAND course" }
+    ]
+  },
+  {
+    "key": "claude-code",
+    "name": "Claude Code",
+    "code": "claude-code",
+    "steps": [
+      { "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds Learn with HAND to Claude Code.", "copy": "claude mcp add --transport http --scope user hand-learn {endpoint}" },
+      { "text": "Go to your project folder and start Claude Code.", "copy": "claude" },
+      { "text": "Type this in Claude Code, choose hand-learn and choose Authenticate. A Learn with HAND page opens: sign in and press Sign in and allow.", "copy": "/mcp" },
+      { "text": "Say this to start. It reads your progress and picks up at the one next thing.", "copy": "Start my Learn with HAND course" }
+    ]
+  },
+  {
+    "key": "chatgpt",
+    "name": "ChatGPT",
+    "steps": [
+      { "text": "On chatgpt.com, open Plugins, press the plus button and choose Add custom MCP server. Not every plan offers this; if you do not see it, use another app on this list." },
+      { "text": "Name it Learn with HAND and paste this address.", "copy": "{endpoint}" },
+      { "text": "When ChatGPT asks, a Learn with HAND page opens: sign in with your Learn with HAND email and passcode and press Sign in and allow." },
+      { "text": "In a new chat, say this to start. It reads your progress and picks up at the one next thing.", "copy": "Start my Learn with HAND course" }
+    ]
+  },
+  {
+    "key": "codex",
+    "name": "Codex",
+    "code": "codex",
+    "steps": [
+      { "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds Learn with HAND to Codex.", "copy": "codex mcp add hand_learn --url {endpoint}" },
+      { "text": "Paste this. A Learn with HAND page opens: sign in and press Sign in and allow.", "copy": "codex mcp login hand_learn" },
+      { "text": "Go to your project folder and start Codex.", "copy": "codex" },
+      { "text": "Say this to start. It reads your progress and picks up at the one next thing.", "copy": "Start my Learn with HAND course" }
+    ]
+  },
+  {
+    "key": "gemini-cli",
+    "name": "Gemini CLI",
+    "code": "gemini-cli",
+    "steps": [
+      { "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds Learn with HAND to Gemini CLI.", "copy": "gemini mcp add --scope user --transport http hand-learn {endpoint}" },
+      { "text": "Go to your project folder and start Gemini CLI.", "copy": "gemini" },
+      { "text": "Type this in Gemini CLI. A Learn with HAND page opens: sign in and press Sign in and allow.", "copy": "/mcp auth hand-learn" },
+      { "text": "Say this to start. It reads your progress and picks up at the one next thing.", "copy": "Start my Learn with HAND course" }
+    ]
+  },
+  {
+    "key": "gemini",
+    "name": "Gemini app",
+    "steps": [
+      { "text": "In the Gemini app on the web, open Settings, then Connected apps, and choose Add a custom app. It is offered only in some countries and on personal accounts; if you do not see it, use another app on this list." },
+      { "text": "Name it Learn with HAND and paste this address.", "copy": "{endpoint}" },
+      { "text": "When Gemini asks, a Learn with HAND page opens: sign in with your Learn with HAND email and passcode and press Sign in and allow." },
+      { "text": "In a new chat, say this to start. It reads your progress and picks up at the one next thing.", "copy": "Start my Learn with HAND course" }
+    ]
+  }
+]

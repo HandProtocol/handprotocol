@@ -57,6 +57,8 @@ const {
   actionKohsiInvite,
 } = require('./_learn-invites.js');
 const { actionNumbers } = require('./_learn-numbers.js');
+// Whether a learner's own app can sign in by itself yet (migration 068).
+const { doorState } = require('./_learn-oauth.js');
 
 // Actions that take no session token are the ones a hostile page could make
 // its visitors post: JSON from our own pages only.
@@ -151,7 +153,7 @@ exports.handler = async (event) => {
     if (action === 'review') return await actionReview(learner, body, ctx);
     // A coding agent's connection (learn-mcp.js reads the token).
     if (action === 'agent_link') return await actionAgentLink(learner, body, ctx);
-    if (action === 'agent_tokens') return await actionAgentTokens(learner, ctx);
+    if (action === 'agent_tokens') return await actionAgentTokens(learner, { signinOpen: (await doorState()) === 'open' });
     if (action === 'agent_revoke') return await actionAgentRevoke(learner, body, ctx);
 
     return json(400, { error: 'Unknown action.' });

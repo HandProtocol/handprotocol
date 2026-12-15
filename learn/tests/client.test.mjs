@@ -1649,6 +1649,54 @@ describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
     await settle();
     assert.ok(page.calls.some((c) => c.action === 'agent_revoke' && c.id === 'tok-1'));
     assert.match(inserted[inserted.length - 1].innerHTML, /None yet\./);
+    assert.doesNotMatch(box, /Connect your AI app|Use a code instead|api\/learn-mcp/, 'nothing of sign-in shows until the server says it is open');
+  });
+
+  test('once the server says apps can sign in: a tab per app, sign-in first, the code folded away where one is taken, and Disconnect', async () => {
+    const inserted = [];
+    const join = stubEl();
+    join.parentNode = { insertBefore(node) { inserted.push(node); } };
+    const go = stubEl();
+    const off = stubEl({ getAttribute: (k) => (k === 'data-agent-revoke' ? 'tok-1' : null) });
+    const tabs = [0, 1, 2].map((i) => stubEl({ getAttribute: (k) => (k === 'data-agent-tab' ? String(i) : null) }));
+    const mine = { id: 'tok-1', label: 'Claude', created_at: sameTime, last_used_at: null };
+    const page = bootPage({
+      storage: signedInStore({ lastCourse: CCK }),
+      bodyAttrs: { 'data-page': 'home', 'data-course': CCK },
+      selectors: { '#join': join },
+      docExtra: {
+        createElement: () => stubEl({
+          querySelector: (sel) => (sel === '[data-agent-link]' ? go : null),
+          querySelectorAll: (sel) => (sel === '[data-agent-revoke]' ? [off] : sel === '[data-agent-tab]' ? tabs : []),
+        }),
+      },
+      respond: (b) => {
+        if (b.action === 'agent_tokens') return { status: 200, json: { ok: true, signin: true, tokens: [mine, { ...mine, id: 'tok-2', label: null }] } };
+        if (b.action === 'agent_link') return { status: 200, json: { ok: true, token: 'hl_FAKEfakeFAKEfakeFAKEfakeFAKEfakeFAKEfakeFAK', tokens: [mine] } };
+        if (b.action === 'agent_revoke') return { status: 200, json: { ok: true, tokens: [] } };
+        return okState();
+      },
+    });
+    await settle();
+    const card = () => inserted[inserted.length - 1].innerHTML;
+    assert.match(card(), /<h2 id="agent-connect-title">Connect your AI app<\/h2>/);
+    assert.match(card(), />Claude<\/button>[\s\S]*>Claude Code<\/button>[\s\S]*>ChatGPT<\/button>[\s\S]*>Codex<\/button>[\s\S]*>Gemini CLI<\/button>[\s\S]*>Gemini app<\/button>/);
+    assert.match(card(), /href="https:\/\/claude\.ai\/customize\/connectors\?modal=add-custom-connector&amp;connectorName=Learn%20with%20HAND&amp;connectorUrl=https?%3A%2F%2F[^"]*%2Fapi%2Flearn-mcp" target="_blank" rel="noopener noreferrer"/);
+    assert.doesNotMatch(card(), /Use a code instead|Make a code/, 'this app takes no code');
+    assert.match(card(), /Connected apps[\s\S]*Claude[\s\S]*>Disconnect<\/button>[\s\S]*An app with a code/);
+    tabs[1].handlers.click();
+    assert.match(card(), /claude mcp add --transport http --scope user hand-learn https?:\/\/[^<]*\/api\/learn-mcp<\/code>/);
+    assert.ok(card().indexOf('<code>/mcp</code>') < card().indexOf('Use a code instead'), 'signing in comes first');
+    assert.match(card(), /<details class="agent-code" data-agent-code><summary>Use a code instead<\/summary>[\s\S]*>Make a code<\/button>/);
+    go.handlers.click();
+    await settle();
+    assert.match(card(), /It shows only this once[\s\S]*<code>hl_FAKEfake/);
+    assert.doesNotMatch(card(), /\{token\}|\{endpoint\}|Make a code/);
+    assert.ok(!JSON.stringify(page.store()).includes('hl_FAKE'), 'the code is never kept on the device');
+    off.handlers.click();
+    await settle();
+    assert.ok(page.calls.some((c) => c.action === 'agent_revoke' && c.id === 'tok-1'));
+    assert.match(card(), /None yet\./);
   });
 
   test('signed out, the course home makes no agent calls and shows no card', async () => {

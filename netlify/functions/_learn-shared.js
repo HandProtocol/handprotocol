@@ -2568,9 +2568,11 @@ async function actionAgentLink(learner, body, ctx) {
   return json(200, { ok: true, token, created: publicAgentToken(row), tokens: [...live, row].map(publicAgentToken) });
 }
 
-async function actionAgentTokens(learner) {
+// signinOpen: an app can sign in by itself (migration 068 is applied), so the
+// course home shows the sign-in card. Not said at all until then.
+async function actionAgentTokens(learner, { signinOpen = false } = {}) {
   const live = await liveAgentTokens(learner.id);
-  return json(200, { ok: true, tokens: live.map(publicAgentToken) });
+  return json(200, { ok: true, tokens: live.map(publicAgentToken), ...(signinOpen ? { signin: true } : {}) });
 }
 
 // Turns a token off for good. { id }
