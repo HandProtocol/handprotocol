@@ -45,6 +45,13 @@ export class RunsUnreachable extends Error {}
 /** The database answered and said no. Retrying the same request will not help. */
 export class RunsRefused extends Error {}
 
+/**
+ * The database has no run-sheet functions or tables yet: migration 050 is not
+ * applied where this app points. The tool stays closed instead of queueing
+ * changes that can never land.
+ */
+export class RunsNotReady extends RunsRefused {}
+
 const byId = <T extends { id: string }>(rows: T[] | null | undefined): Record<string, T> =>
   Object.fromEntries((rows ?? []).map((row) => [row.id, row]))
 
@@ -66,6 +73,15 @@ export function boardToState(board: BoardPayload): RunsState {
 const looksUnreachable = (error: { message: string; code?: string }): boolean =>
   !error.code && /fetch|network|load failed|timed? ?out|connection|aborted/i.test(error.message)
 
+// PostgREST: function (PGRST202) or table (PGRST205) not in its schema cache.
+// Postgres: undefined function (42883) or undefined table (42P01).
+const NOT_READY_CODES = new Set(['PGRST202', 'PGRST205', '42883', '42P01'])
+
+/** True when the answer means "this database does not have the run sheet yet". */
+export const looksNotReady = (error: { message: string; code?: string }): boolean =>
+  (error.code ? NOT_READY_CODES.has(error.code) : false)
+  || /could not find the (function|table) .*food_(run|mission)/i.test(error.message)
+
 export type RunsRepository = ReturnType<typeof createRunsRepository>
 
 export function createRunsRepository(client: RunsClient | null) {
@@ -79,6 +95,7 @@ export function createRunsRepository(client: RunsClient | null) {
     }
     if (result.error) {
       if (looksUnreachable(result.error)) throw new RunsUnreachable(result.error.message)
+      if (looksNotReady(result.error)) throw new RunsNotReady(result.error.message)
       throw new RunsRefused(result.error.message)
     }
     return result.data as T
