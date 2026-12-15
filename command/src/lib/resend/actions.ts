@@ -14,19 +14,11 @@ export type ResendActionState = {
   signingSecret?: string;
 };
 
-async function requireSettingsAccess() {
-  if (
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  ) {
-    await requireCapability("settings.manage");
-  }
-}
-
 export async function enableReceivingAction(
   _prevState: ResendActionState,
 ): Promise<ResendActionState> {
-  await requireSettingsAccess();
+  // Fails closed: with no Supabase env there is no profile, so no access.
+  await requireCapability("settings.manage");
 
   const snapshot = await getResendControlSnapshot();
   if (!snapshot.domain) {
@@ -57,7 +49,8 @@ export async function enableReceivingAction(
 export async function createInboundWebhookAction(
   _prevState: ResendActionState,
 ): Promise<ResendActionState> {
-  await requireSettingsAccess();
+  // Fails closed: with no Supabase env there is no profile, so no access.
+  await requireCapability("settings.manage");
 
   const result = await createInboundWebhook();
   revalidatePath("/resend");

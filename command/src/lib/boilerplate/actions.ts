@@ -8,28 +8,15 @@
 */
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { requireCapability } from "@/lib/supabase/profile";
+import {
+  serviceWriteClient,
+  serviceWriteConfigured as configured,
+} from "@/lib/supabase/service-write";
 import { kebabCase } from "@/lib/grants/slug";
 
-function adminClient() {
-  return createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      db: { schema: "command" },
-      auth: { persistSession: false, autoRefreshToken: false },
-    },
-  );
-}
-
-function configured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
-  );
-}
-
 export async function createBoilerplate(formData: FormData) {
+  const proof = await requireCapability("boilerplate.manage");
   if (!configured()) throw new Error("Supabase env vars are not set");
 
   const title = String(formData.get("title") ?? "").trim();
@@ -50,7 +37,7 @@ export async function createBoilerplate(formData: FormData) {
     : [];
 
   // Make a unique slug. Append a numeric suffix if needed.
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
   const baseSlug = kebabCase(title);
   let slug = baseSlug;
   let n = 1;
@@ -83,6 +70,7 @@ export async function createBoilerplate(formData: FormData) {
 }
 
 export async function updateBoilerplate(id: string, formData: FormData) {
+  const proof = await requireCapability("boilerplate.manage");
   if (!configured()) throw new Error("Supabase env vars are not set");
 
   const title = String(formData.get("title") ?? "").trim();
@@ -102,7 +90,7 @@ export async function updateBoilerplate(id: string, formData: FormData) {
         .filter(Boolean)
     : [];
 
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
 
   const { data: existing, error: readErr } = await client
     .from("boilerplate")
@@ -133,8 +121,9 @@ export async function updateBoilerplate(id: string, formData: FormData) {
 }
 
 export async function deactivateBoilerplate(id: string) {
+  const proof = await requireCapability("boilerplate.manage");
   if (!configured()) throw new Error("Supabase env vars are not set");
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
   const { error } = await client
     .from("boilerplate")
     .update({ active: false, updated_at: new Date().toISOString() })
@@ -145,8 +134,9 @@ export async function deactivateBoilerplate(id: string) {
 }
 
 export async function reactivateBoilerplate(id: string) {
+  const proof = await requireCapability("boilerplate.manage");
   if (!configured()) throw new Error("Supabase env vars are not set");
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
   const { error } = await client
     .from("boilerplate")
     .update({ active: true, updated_at: new Date().toISOString() })
