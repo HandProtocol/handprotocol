@@ -13,7 +13,7 @@ import { modelNamesIn } from '../lib/about.mjs';
 import { parseNugget, readModule, answerKeyProblems, wordCount, markdownProblems, modelNamesInText, MODES } from '../lib/nuggets.mjs';
 
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
-const TODAY = '2026-12-11';
+const TODAY = '2026-12-14';
 const COURSE = 'ai-basics';
 const JSON_REL = `web/learn/${COURSE}/nuggets.json`;
 const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');

@@ -804,6 +804,37 @@
           "video": null
         }
       ]
+    },
+    {
+      "key": "design",
+      "slug": "design",
+      "status": "draft",
+      "doors": null,
+      "baseline": false,
+      "versioned": true,
+      "title": "Design with AI, from a picture",
+      "short": "Design",
+      "summary": "Start from a picture, not a paragraph: turn a design you like into one clear build prompt, hand it to a coding agent, and shape what comes back until it is yours. Taught from a real project's own prompts, with credit and links.",
+      "final": "picture-to-page",
+      "mapTagline": "your own page, built from a picture",
+      "homeChips": [
+        "⏱ Six short parts",
+        "🖼 Start from a picture",
+        "🔗 The real prompts, credited"
+      ],
+      "modules": [
+        {
+          "key": "picture-to-page",
+          "title": "From a picture to a page",
+          "desc": "How one real project went from a screenshot to a page people play with, prompt by prompt.",
+          "summary": "Six short parts: start from a picture, make it your own, ask for the pieces on their own, turn the picture into one detailed prompt, build and keep shaping it, and study the original.",
+          "minutes": 14,
+          "minutesLabel": "About 14 minutes",
+          "tagline": "🖼 Six short parts",
+          "testOut": false,
+          "video": null
+        }
+      ]
     }
   ]
 }
