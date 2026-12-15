@@ -3802,24 +3802,12 @@ window.HAND_LEARN = {
         "name": "Claude Code",
         "steps": [
           {
-            "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds HAND's plugin list to Claude Code.",
-            "copy": "claude plugin marketplace add HandProtocol/handprotocol --sparse .claude-plugin learn/plugin/claude"
+            "text": "Paste this in a terminal. It saves your code in Claude Code's own settings file and in your shell history, which is why signing in is better.",
+            "copy": "claude mcp add --transport http --scope user hand-learn {endpoint} --header \"Authorization: Bearer {token}\""
           },
           {
-            "text": "Paste this to install the Learn with HAND plugin.",
-            "copy": "claude plugin install hand-learn@hand-protocol"
-          },
-          {
-            "text": "Go to your project folder and start Claude Code.",
+            "text": "Start Claude Code in your project folder.",
             "copy": "claude"
-          },
-          {
-            "text": "If Claude Code does not ask for your Learn with HAND code on its own, paste this to open the box for it.",
-            "copy": "/plugin configure hand-learn@hand-protocol"
-          },
-          {
-            "text": "Paste your code in the box and save. Claude Code keeps it in your computer's secure storage. Then quit Claude Code and start it again.",
-            "copy": "{token}"
           },
           {
             "text": "Say this to start. It reads your progress and picks up at the one next thing.",
@@ -3919,8 +3907,12 @@ window.HAND_LEARN = {
           "code": "claude-code",
           "steps": [
             {
-              "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds Learn with HAND to Claude Code.",
-              "copy": "claude mcp add --transport http --scope user hand-learn {endpoint}"
+              "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds HAND's plugin list to Claude Code.",
+              "copy": "claude plugin marketplace add HandProtocol/handprotocol --sparse .claude-plugin learn/plugin/claude"
+            },
+            {
+              "text": "Paste this to install the Learn with HAND plugin.",
+              "copy": "claude plugin install hand-learn@hand-protocol"
             },
             {
               "text": "Go to your project folder and start Claude Code.",
@@ -3962,15 +3954,23 @@ window.HAND_LEARN = {
           "code": "codex",
           "steps": [
             {
-              "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds Learn with HAND to Codex.",
+              "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds Learn with HAND to Codex and opens a Learn with HAND page: sign in and press Sign in and allow.",
               "copy": "codex mcp add hand_learn --url {endpoint}"
             },
             {
-              "text": "Paste this. A Learn with HAND page opens: sign in and press Sign in and allow.",
+              "text": "If no page opened, paste this and sign in on the page it opens.",
               "copy": "codex mcp login hand_learn"
             },
             {
-              "text": "Go to your project folder and start Codex.",
+              "text": "Go to your project folder. On a Mac or Linux, paste this to add the coach notes to AGENTS.md there. Run it once.",
+              "copy": "curl -fsSL https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/codex/AGENTS.md >> AGENTS.md"
+            },
+            {
+              "text": "On Windows, paste this in PowerShell in your project folder instead.",
+              "copy": "Invoke-RestMethod https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/codex/AGENTS.md | Add-Content AGENTS.md"
+            },
+            {
+              "text": "Start Codex in the same folder.",
               "copy": "codex"
             },
             {
@@ -3989,7 +3989,15 @@ window.HAND_LEARN = {
               "copy": "gemini mcp add --scope user --transport http hand-learn {endpoint}"
             },
             {
-              "text": "Go to your project folder and start Gemini CLI.",
+              "text": "Go to your project folder. On a Mac or Linux, paste this to add the coach notes to GEMINI.md there. Run it once.",
+              "copy": "curl -fsSL https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/gemini/GEMINI.md >> GEMINI.md"
+            },
+            {
+              "text": "On Windows, paste this in PowerShell in your project folder instead.",
+              "copy": "Invoke-RestMethod https://raw.githubusercontent.com/HandProtocol/handprotocol/main/learn/plugin/gemini/GEMINI.md | Add-Content GEMINI.md"
+            },
+            {
+              "text": "Start Gemini CLI in the same folder.",
               "copy": "gemini"
             },
             {

@@ -3,11 +3,8 @@
     "key": "claude-code",
     "name": "Claude Code",
     "steps": [
-      { "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds HAND's plugin list to Claude Code.", "copy": "claude plugin marketplace add HandProtocol/handprotocol --sparse .claude-plugin learn/plugin/claude" },
-      { "text": "Paste this to install the Learn with HAND plugin.", "copy": "claude plugin install hand-learn@hand-protocol" },
-      { "text": "Go to your project folder and start Claude Code.", "copy": "claude" },
-      { "text": "If Claude Code does not ask for your Learn with HAND code on its own, paste this to open the box for it.", "copy": "/plugin configure hand-learn@hand-protocol" },
-      { "text": "Paste your code in the box and save. Claude Code keeps it in your computer's secure storage. Then quit Claude Code and start it again.", "copy": "{token}" },
+      { "text": "Paste this in a terminal. It saves your code in Claude Code's own settings file and in your shell history, which is why signing in is better.", "copy": "claude mcp add --transport http --scope user hand-learn {endpoint} --header \"Authorization: Bearer {token}\"" },
+      { "text": "Start Claude Code in your project folder.", "copy": "claude" },
       { "text": "Say this to start. It reads your progress and picks up at the one next thing.", "copy": "Start my Learn with HAND course" }
     ]
   },
