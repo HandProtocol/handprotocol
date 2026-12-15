@@ -19,6 +19,11 @@ commands. Applied to production 2026-08-11 and validated by replaying
 001 through 041 (then 024 through 041 a second time) on a clean Supabase
 Postgres image plus the acceptance SQL and worker-guard behavior tests.
 
+Migration 063 (`063_mh_todo.sql`, the Mystic Hearts team to-do list) was
+already applied to production; its tables are live and serving
+mysticheartshealing.com/todo. The file is committed here for the record only,
+so do not re-run it by hand (it is idempotent, so a re-run is harmless).
+
 ## Apply
 
 Three options. Pick whichever the operator's environment supports.
