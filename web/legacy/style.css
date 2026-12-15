@@ -75,7 +75,7 @@ body.legacy {
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   margin-bottom: var(--space-md);
 }
 .legacy-hero__title {
@@ -147,7 +147,7 @@ body.legacy {
   font-style: italic;
   font-size: 2.5rem;
   font-weight: 400;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   line-height: 1;
   letter-spacing: -0.02em;
   flex-shrink: 0;
@@ -240,7 +240,7 @@ body.legacy {
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-weight: 700;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   margin-bottom: var(--space-md);
 }
 .legacy-note h3 {
@@ -258,7 +258,7 @@ body.legacy {
 }
 .legacy-note p:last-of-type { margin-bottom: var(--space-lg); }
 .legacy-note a {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   font-weight: 600;
   border-bottom: 1px solid rgba(217, 119, 6, 0.25);
   transition: border-color var(--transition-fast);
@@ -296,7 +296,7 @@ body.legacy {
   font-size: 0.8125rem;
 }
 .legacy-footer__contact a {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   border-bottom: 1px solid rgba(217, 119, 6, 0.25);
   transition: border-color 150ms ease;
 }

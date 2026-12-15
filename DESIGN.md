@@ -39,7 +39,8 @@ The palette is **restrained**: tinted neutrals plus one signature accent. Additi
 
 | Token | Value | Role |
 |---|---|---|
-| `--color-accent` | `#D97706` | Signature amber. The HAND color. Used on links, CTAs, eyebrows, accent rules. Coverage ~5–10% of any surface. |
+| `--color-accent` | `#D97706` | Signature amber. The HAND color. Used on marks, icons, bars and accent rules, and on words over dark backgrounds. Coverage ~5–10% of any surface. |
+| `--color-accent-text` | `#B45309` | Amber words on light backgrounds: links, eyebrows, figures, headline accents. 4.5:1 or better. |
 | `--color-accent-hover` | `#B45309` | Darker accent for link and inline-control hover states. |
 | `--color-accent-action` | `#B45309` | Accessible solid-button amber. White text reaches 5.02:1 contrast. |
 | `--color-accent-action-hover` | `#92400E` | Accessible solid-button hover. White text reaches 7.09:1 contrast. |
