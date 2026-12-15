@@ -145,36 +145,13 @@
   status = 200
   force = true
 
-# Working files that live next to the pages but are not pages: notes, sources,
-# build scripts. Forced, because the files exist and would be served otherwise.
-# Keep in step with web/_redirects; netlify/tests/published-files.test.mjs fails
-# when a new such file appears under web/ without a rule here and there.
+# Working files that have to stay under web/: the retired homepage source, and
+# three files that are also behind a login. Forced, because the files exist.
+# Anything new goes to docs/site/ or scripts/ instead: a rule matches one exact
+# spelling, while Netlify finds a file whatever the capitals.
+# Keep in step with web/_redirects; netlify/tests/published-files.test.mjs checks both.
 [[redirects]]
   from = "/landingpage/*"
-  to = "/404.html"
-  status = 404
-  force = true
-
-[[redirects]]
-  from = "/3d-test/HANDOFF.md"
-  to = "/404.html"
-  status = 404
-  force = true
-
-[[redirects]]
-  from = "/3handshealing/assets/README.md"
-  to = "/404.html"
-  status = 404
-  force = true
-
-[[redirects]]
-  from = "/assets/biz-samples/LICENSES.md"
-  to = "/404.html"
-  status = 404
-  force = true
-
-[[redirects]]
-  from = "/deck/HANDOFF.md"
   to = "/404.html"
   status = 404
   force = true
@@ -193,24 +170,6 @@
 
 [[redirects]]
   from = "/kitties/package.json"
-  to = "/404.html"
-  status = 404
-  force = true
-
-[[redirects]]
-  from = "/reciprocates/ONBOARDING-DESIGN.md"
-  to = "/404.html"
-  status = 404
-  force = true
-
-[[redirects]]
-  from = "/sprint/build-video.sh"
-  to = "/404.html"
-  status = 404
-  force = true
-
-[[redirects]]
-  from = "/sprint/assets/video-source/*"
   to = "/404.html"
   status = 404
   force = true

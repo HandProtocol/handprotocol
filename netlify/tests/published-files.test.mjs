@@ -1,7 +1,9 @@
 // What handprotocol.org serves. Netlify publishes web/ as it is, so a note or a
 // build script left next to a page is public at its own address. Every file that
-// is not an ordinary web file must be either on the list below (a page reads it)
-// or answered with a forced 404 in both netlify.toml and web/_redirects.
+// is not an ordinary web file must be on the list below (something reads it), or
+// live outside web/ (docs/site/, scripts/). A forced 404 is only for the few files
+// that cannot move: a rule matches one exact spelling, while Netlify finds a file
+// whatever the capitals (/deck/notes.md finds NOTES.md).
 // Run: node --test netlify/tests/published-files.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,6 +28,14 @@ const SERVED_ON_PURPOSE = [
   [/^\/demos\/portfolio\.json$/, 'behind the demos login'],
   [/^\/demos\/[^/]+\/pitch\/img\/manifest\.json$/, 'behind the demos login'],
   [/^\/assets\/biz-samples\/manifest\.json$/, 'picture list for the demo builder'],
+];
+
+// The only files that stay under web/ with a forced 404 in netlify.toml and web/_redirects.
+const CANNOT_MOVE = [
+  '/landingpage/*', // retired homepage source, public on GitHub and tied to an old deployment (TODO.md)
+  '/kc-collective/assets/README.md', // also behind the preview login
+  '/kitties/README.md', // also behind the Kitty Express login
+  '/kitties/package.json',
 ];
 
 function tomlNotFoundRules(text) {
@@ -53,8 +63,8 @@ function unguarded(list, rules) {
 
 test('no working file under web/ is served', () => {
   assert.ok(urls.length > 500, 'the file list is not empty');
-  assert.deepEqual(unguarded(urls, toml), [], 'add a forced 404 to netlify.toml, or move the file out of web/');
-  assert.deepEqual(unguarded(urls, redirects), [], 'add a 404! line to web/_redirects, or move the file out of web/');
+  assert.deepEqual(unguarded(urls, toml), [], 'move the file out of web/ (docs/site/ or scripts/)');
+  assert.deepEqual(unguarded(urls, redirects), [], 'move the file out of web/ (docs/site/ or scripts/)');
 });
 
 test('a new note, source or dotfile would be caught', () => {
@@ -64,7 +74,8 @@ test('a new note, source or dotfile would be caught', () => {
 });
 
 test('both files hold the same forced 404 rules, and none hides a page', () => {
-  assert.deepEqual([...toml].sort(), [...redirects].sort());
+  assert.deepEqual([...toml].sort(), [...CANNOT_MOVE].sort());
+  assert.deepEqual([...redirects].sort(), [...CANNOT_MOVE].sort());
   for (const page of ['/deck/', '/deck/index.html', '/deck/main.js', '/3d-test/', '/3d-test/index.html', '/reciprocates/', '/sprint/', '/sprint/index.html', '/learn/']) {
     assert.ok(!toml.some((rule) => covers(rule, page)), page);
   }
