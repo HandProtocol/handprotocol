@@ -3962,11 +3962,11 @@ window.HAND_LEARN = {
           "code": "codex",
           "steps": [
             {
-              "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds Learn with HAND to Codex.",
+              "text": "Open a terminal (Terminal on a Mac, PowerShell on Windows) and paste this. It adds Learn with HAND to Codex and opens a Learn with HAND page: sign in and press Sign in and allow.",
               "copy": "codex mcp add hand_learn --url {endpoint}"
             },
             {
-              "text": "Paste this. A Learn with HAND page opens: sign in and press Sign in and allow.",
+              "text": "If no page opened, paste this and sign in on the page it opens.",
               "copy": "codex mcp login hand_learn"
             },
             {
