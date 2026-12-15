@@ -243,7 +243,11 @@ export default async function BizLeadDetailPage({
       {/* Pitch page generator + preview */}
       <section className="space-y-3">
         <p className="display-eyebrow">Pitch page · HAND-off</p>
-        <PitchPanel slug={lead.slug} initialPitchUrl={null} />
+        <PitchPanel
+          slug={lead.slug}
+          initialPitchUrl={null}
+          pitchPassword={process.env.DEMOS_PITCH_PASSWORD || null}
+        />
       </section>
 
       {/* Pitch follow-up responses captured on the public pitch page */}

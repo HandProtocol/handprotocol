@@ -1,7 +1,7 @@
 -- 017_biz_pitch_responses.sql
 -- HAND Command Center, pitch follow-up answers.
 -- The pitch page lives on the public site at /demos/<slug>/pitch/ (gated by a
--- Netlify edge function, password "handme") so it can be handed to any
+-- Netlify edge function, env DEMOS_PITCH_PASSWORD) so it can be handed to any
 -- volunteer making calls. When the caller submits the follow-up form, a Netlify
 -- function writes the answers here via the service role, landing them in the
 -- same DB the Command Center reads. The lead's pipeline view shows them.

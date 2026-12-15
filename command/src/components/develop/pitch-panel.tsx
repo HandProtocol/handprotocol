@@ -9,15 +9,19 @@ import { buttonVariants } from "@/components/ui/button";
 /*
   Generate the password-gated pitch page (call script + demo preview + follow-up
   form) and preview it inline. The page is written to web/demos/<slug>/pitch/
-  and goes live, behind the "handme" gate, on the next public-site deploy.
+  and goes live, behind the shared pitch password, on the next public-site deploy.
+  The password is the public site's DEMOS_PITCH_PASSWORD. This is a browser file, so
+  the server page reads it and passes it in; never use a NEXT_PUBLIC_ name for it.
 */
 
 export function PitchPanel({
   slug,
   initialPitchUrl,
+  pitchPassword,
 }: {
   slug: string;
   initialPitchUrl: string | null;
+  pitchPassword: string | null;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -72,7 +76,7 @@ export function PitchPanel({
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-md border border-[rgba(245,239,225,0.12)] px-3 py-2 text-xs text-[var(--ink-dim)] hover:text-[var(--ink)] hover:border-[rgba(217,119,6,0.35)] transition-colors"
-            title="Gated by the handme password, live on next deploy"
+            title="Gated by the pitch password, live on next deploy"
           >
             <ExternalLink className="h-3.5 w-3.5" aria-hidden />
             <span className="font-mono">{pitchUrl}</span>
@@ -81,8 +85,14 @@ export function PitchPanel({
       </div>
 
       <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
-        PASSWORD · <span className="text-[var(--amber-soft)]">handme</span> · HAND THIS
-        URL TO ANY CALLER
+        {pitchPassword ? (
+          <>
+            PASSWORD · <span className="normal-case text-[var(--amber-soft)]">{pitchPassword}</span>
+          </>
+        ) : (
+          <>PASSWORD · in the public site&apos;s Netlify settings, DEMOS_PITCH_PASSWORD</>
+        )}{" "}
+        · HAND THIS URL TO ANY CALLER
       </p>
 
       {html && (
