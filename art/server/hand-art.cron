@@ -1,0 +1,7 @@
+# The nightly art.handprotocol.org job (art/server/install.sh copies this to /etc/cron.d/hand-art).
+# Cron runs in the server's clock, UTC. 06:20 UTC is 00:20 in Austin in winter (CST, UTC-6) and
+# 01:20 in summer (CDT, UTC-5): always just after an Austin day ends, which is the day the job
+# keeps ("yesterday", see server/schedule.mjs). `node server/schedule.mjs cron` prints this line.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+20 6 * * * root /opt/hand-art/bin/hand-art-nightly >> /opt/hand-art/logs/cron.log 2>&1
