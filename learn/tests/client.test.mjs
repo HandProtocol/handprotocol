@@ -1609,6 +1609,8 @@ describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
     join.parentNode = { insertBefore(node) { inserted.push(node); } };
     const go = stubEl();
     const revoke = stubEl({ getAttribute: (k) => (k === 'data-agent-revoke' ? 'tok-1' : null) });
+    const codex = stubEl({ getAttribute: (k) => (k === 'data-agent-tab' ? '1' : null) });
+    const windows = stubEl({ getAttribute: (k) => (k === 'data-agent-os' ? 'windows' : null) });
     const page = bootPage({
       storage: signedInStore({ lastCourse: CCK }),
       bodyAttrs: { 'data-page': 'home', 'data-course': CCK },
@@ -1616,7 +1618,7 @@ describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
       docExtra: {
         createElement: () => stubEl({
           querySelector: (sel) => (sel === '[data-agent-link]' ? go : null),
-          querySelectorAll: (sel) => (sel === '[data-agent-revoke]' ? [revoke] : []),
+          querySelectorAll: (sel) => ({ '[data-agent-revoke]': [revoke], '[data-agent-tab]': [codex], '[data-agent-os]': [windows] }[sel] || []),
         }),
       },
       respond: (b) => {
@@ -1631,20 +1633,33 @@ describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
     let box = inserted[inserted.length - 1].innerHTML;
     assert.match(box, /Connect your coding agent/);
     assert.match(box, /Connected agents[\s\S]*Coding agent[\s\S]*Last used never[\s\S]*>Revoke<\/button>/);
+    // The steps are there before a code is made, and again after a reload.
+    assert.match(box, /1\. Pick your coding agent[\s\S]*2\. Make your code[\s\S]*>Make my code<\/button>[\s\S]*3\. Connect Claude Code[\s\S]*claude plugin install hand-learn@hand-protocol[\s\S]*It worked/);
+    assert.match(box, /Make your code above and it shows here/);
+    assert.doesNotMatch(box, /\{token\}|\{endpoint\}|data-agent-os/);
     go.handlers.click();
     await settle();
     assert.ok(page.calls.some((c) => c.action === 'agent_link'));
     box = inserted[inserted.length - 1].innerHTML;
     assert.match(box, /It shows only this once/);
     assert.match(box, /<code>hl_FAKEfake/);
-    assert.match(box, /role="tab"[^>]*>Claude Code<\/button>[\s\S]*>Codex<\/button>[\s\S]*>Gemini CLI<\/button>/);
+    assert.match(box, /data-agent-tab="0">Claude Code<\/button>[\s\S]*>Codex<\/button>[\s\S]*>Gemini CLI<\/button>/);
     // The first tab (Claude Code) asks for the code itself; {endpoint} filling
     // is pinned by core.fillAgentStep in agent-setup.test.
     assert.match(box, /claude plugin install hand-learn@hand-protocol/);
     assert.match(box, /<li><p>[^<]*secure storage[^<]*<\/p><div class="agent-copy"><code>hl_FAKEfake/);
     assert.doesNotMatch(box, /\{token\}|\{endpoint\}/);
-    assert.doesNotMatch(box, /Connect your coding agent<\/button>/, 'the button is replaced by the code');
+    assert.doesNotMatch(box, /Make my code<\/button>/, 'the button is replaced by the code');
     assert.ok(!JSON.stringify(page.store()).includes('hl_FAKE'), 'the code is never kept on the device');
+    // Codex steps differ by computer: only the chosen one's show.
+    codex.handlers.click();
+    box = inserted[inserted.length - 1].innerHTML;
+    assert.match(box, /3\. Connect Codex[\s\S]*aria-pressed="true" data-agent-os="unix">Mac or Linux[\s\S]*read -rs t;/);
+    assert.doesNotMatch(box, /PowerShell|Read-Host/);
+    windows.handlers.click();
+    box = inserted[inserted.length - 1].innerHTML;
+    assert.match(box, /aria-pressed="true" data-agent-os="windows">Windows[\s\S]*Read-Host/);
+    assert.doesNotMatch(box, /read -rs t;|curl -fsSL/);
     revoke.handlers.click();
     await settle();
     assert.ok(page.calls.some((c) => c.action === 'agent_revoke' && c.id === 'tok-1'));

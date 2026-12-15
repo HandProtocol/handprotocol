@@ -2,7 +2,7 @@
 
 Take your Learn with HAND course inside Gemini CLI. Gemini CLI reaches the course through its tools, and the coach notes in `GEMINI.md` tell it how to teach: one part at a time, you do each step for real, it checks off only what really happened, and it runs your checkpoints with your own answers.
 
-Your code comes from the course site: open your course home, press **Connect your coding agent**, choose Gemini CLI and copy the code (it shows only once). The card on the site fills your code into these commands for you.
+Your code comes from the course site: open your course home, find **Connect your coding agent**, choose Gemini CLI, press **Make my code** and copy the code (it shows only once). The card on the site fills your code into these commands for you.
 
 ## The way that works today
 

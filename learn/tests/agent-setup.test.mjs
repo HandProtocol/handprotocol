@@ -32,6 +32,9 @@ describe('agent-setup.json', () => {
     assert.match(validateAgentSetup([{ ...ok[0], icon: 'x' }]).join(), /unknown field "icon"/);
     assert.match(validateAgentSetup([{ ...ok[0], steps: [{ text: 'x', copy: '{secret}' }] }]).join(), /\{secret\} is not a placeholder/);
     assert.match(validateAgentSetup([{ ...ok[0], steps: [{ text: 'x'.repeat(241) }] }]).join(), /240 characters/);
+    assert.deepEqual(validateAgentSetup([{ ...ok[0], steps: [{ os: 'unix', text: 'x' }, { os: 'windows', text: 'x' }] }]), []);
+    assert.match(validateAgentSetup([{ ...ok[0], steps: [{ os: 'mac', text: 'x' }] }]).join(), /os must be unix or windows/);
+    assert.match(validateAgentSetup([{ ...ok[0], steps: [{ os: 'unix', text: 'x' }] }]).join(), /steps for unix only; add the windows ones/);
   });
   test('agent-signin.json: one entry per app; a code only where the app takes one, and never in a sign-in step', () => {
     assert.deepEqual(validateAgentSignin(SIGNIN, SETUP), []);

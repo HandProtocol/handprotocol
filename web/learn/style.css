@@ -1604,6 +1604,8 @@ html[data-door] .door-tag { display: none; }
   font-family: var(--font-mono); font-size: var(--text-sm); background: none; padding: 0;
 }
 .agent-copy .btn { min-width: 64px; }
+.agent-copy--long { align-items: flex-start; }
+.agent-copy--long code { max-height: 5.5em; overflow-y: auto; }
 .agent-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-1) 0 var(--space-3); }
 .agent-tab {
   min-height: var(--tap); padding: 0 var(--space-4); border-radius: var(--radius-md); cursor: pointer;
@@ -1614,7 +1616,13 @@ html[data-door] .door-tag { display: none; }
 .agent-tab:hover { border-color: var(--color-text); background: var(--color-bg-alt); box-shadow: var(--shadow-card); }
 .agent-tab:active { transform: scale(0.98); }
 .agent-tab.is-active { background: var(--color-accent-light); border-color: var(--color-accent-action); }
+.agent-os { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-4); }
 .agent-steps { padding-left: var(--space-6); margin: 0; }
+.agent-steps .agent-steps__wait { color: var(--color-text-muted); margin-bottom: var(--space-3); }
+.agent-card__done {
+  background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4); margin: var(--space-2) 0 0; font-size: var(--text-ui); line-height: var(--leading-ui);
+}
 .agent-steps li { margin-bottom: var(--space-2); }
 .agent-steps p { font-size: var(--text-ui); line-height: var(--leading-ui); margin: 0; }
 .agent-steps .agent-steps__go { margin: var(--space-2) 0; }

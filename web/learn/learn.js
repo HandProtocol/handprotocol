@@ -2569,6 +2569,7 @@
   var agentTokens = null; // [{ id, label, created_at, last_used_at }] once loaded
   var agentNew = null;    // the code just made, while this page is open
   var agentTab = 0;
+  var agentOs = null;        // 'unix' or 'windows', for steps that differ; guessed once
   var agentSignin = false;   // the server said apps can sign in
   var agentCodeOpen = false; // "Use a code instead" is unfolded
 
@@ -2582,17 +2583,43 @@
   }
 
   function agentCopyRow(text) {
-    return '<div class="agent-copy"><code>' + esc(text) + '</code>' +
+    // A long command scrolls in its own box, so the next step stays in sight.
+    var long = text.length > 200;
+    return '<div class="agent-copy' + (long ? ' agent-copy--long' : '') + '"><code' +
+      (long ? ' tabindex="0" role="group" aria-label="The whole command"' : '') + '>' + esc(text) + '</code>' +
       '<button class="btn btn--small" type="button" data-agent-copy="' + esc(text) + '">Copy</button></div>';
   }
 
-  function agentStepsHtml(steps, values, attrs) {
-    return '<ol class="agent-steps"' + (attrs || '') + '>' + steps.map(function (st) {
+  function agentOsNow() {
+    if (!agentOs) {
+      var nav = window.navigator || {};
+      agentOs = /win/i.test(String(nav.platform || nav.userAgent || '')) ? 'windows' : 'unix';
+    }
+    return agentOs;
+  }
+
+  // Two buttons over steps that differ by computer, so a learner sees only
+  // the ones for theirs.
+  function agentOsHtml(steps) {
+    if (!steps.some(function (st) { return st.os; })) return '';
+    return '<div class="agent-os" role="group" aria-label="Your computer">' +
+      [['unix', 'Mac or Linux'], ['windows', 'Windows']].map(function (o) {
+        var on = agentOsNow() === o[0];
+        return '<button class="agent-tab' + (on ? ' is-active' : '') + '" type="button" aria-pressed="' + on +
+          '" data-agent-os="' + o[0] + '">' + o[1] + '</button>';
+      }).join('') + '</div>';
+  }
+
+  function agentStepsHtml(all, values) {
+    var steps = all.filter(function (st) { return !st.os || st.os === agentOsNow(); });
+    return agentOsHtml(all) + '<ol class="agent-steps">' + steps.map(function (st) {
       var link = st.link ? core().fillAgentStep(st.link, { endpoint: encodeURIComponent(values.endpoint) }) : '';
       return '<li><p>' + esc(core().fillAgentStep(st.text, values)) + '</p>' +
         (link ? '<p class="agent-steps__go"><a class="btn btn--primary" href="' + esc(link) +
           '" target="_blank" rel="noopener noreferrer">' + esc(st.label) + '</a></p>' : '') +
-        (st.copy ? agentCopyRow(core().fillAgentStep(st.copy, values)) : '') + '</li>';
+        (!st.copy ? '' : !values.token && st.copy.indexOf('{token}') !== -1
+          ? '<p class="agent-steps__wait">Make your code above and it shows here, ready to copy.</p>'
+          : agentCopyRow(core().fillAgentStep(st.copy, values))) + '</li>';
     }).join('') + '</ol>';
   }
 
@@ -2612,27 +2639,41 @@
       : '<p class="agent-card__none">None yet.</p>');
   }
 
-  // The card while an app connects with a pasted code only.
+  // The card while an app connects with a pasted code only: pick the agent,
+  // make the code, follow the steps. The steps show with or without a code, so
+  // a learner who comes back later still has them.
   function agentCodeCard() {
     var setup = (registry() && registry().agent && registry().agent.setup) || [];
+    var agent = setup[agentTab] || setup[0];
+    var name = agent ? agent.name : 'your coding agent';
+    var setupLesson = agent && agent.key === 'claude-code' ? lessonFor('claude-code', 'setup') : null;
     var html = '<div class="agent-card">' +
-      '<p class="eyebrow eyebrow--accent">Coding agent</p>' +
+      '<p class="eyebrow eyebrow--accent">Connect your coding agent</p>' +
       '<h2 id="agent-connect-title">Take this course in your coding agent</h2>' +
       '<p class="agent-card__lead">Your coding agent can read you the lessons, check off what you do for real, ' +
-      'and save your checkpoints here.</p>';
-    if (!agentNew) {
-      html += '<button class="btn btn--primary agent-card__go" type="button" data-agent-link>Connect your coding agent</button>' +
-        '<p class="form-error" role="alert" data-agent-error></p>';
-    } else {
-      html += agentOnceHtml();
-      if (setup.length) {
-        html += '<div class="agent-tabs" role="tablist" aria-label="Your coding agent">' + setup.map(function (a, i) {
-          return '<button class="agent-tab' + (i === agentTab ? ' is-active' : '') + '" type="button" role="tab" ' +
-            'aria-selected="' + (i === agentTab ? 'true' : 'false') + '" data-agent-tab="' + i + '">' + esc(a.name) + '</button>';
-        }).join('') + '</div>';
-        var agent = setup[agentTab] || setup[0];
-        html += agentStepsHtml(agent.steps, { endpoint: agentEndpoint(), token: agentNew }, ' role="tabpanel"');
-      }
+      'and save your checkpoints here. Do this on the computer where you use it.</p>';
+    if (setup.length) {
+      html += '<h3 class="agent-card__sub">1. Pick your coding agent</h3>' +
+        '<div class="agent-tabs" role="group" aria-label="Your coding agent">' + setup.map(function (a, i) {
+          return '<button class="agent-tab' + (i === agentTab ? ' is-active' : '') + '" type="button" ' +
+            'aria-pressed="' + (i === agentTab) + '" data-agent-tab="' + i + '">' + esc(a.name) + '</button>';
+        }).join('') + '</div>' +
+        '<p class="agent-card__note">' + (setupLesson
+          ? 'No ' + esc(name) + ' yet? <a href="' + esc(setupLesson.url) + '">The setup lesson</a> walks you through it.'
+          : 'You need ' + esc(name) + ' on your computer first.') + '</p>';
+    }
+    html += '<h3 class="agent-card__sub">2. Make your code</h3>' +
+      '<p class="agent-card__note">The code lets ' + esc(name) + ' open your course and save your progress. Treat it like a password. ' +
+      'You can turn it off below at any time.</p>' +
+      (agentNew
+        ? agentOnceHtml() + (agent ? '<p class="agent-card__note">' + esc(name) + ' needs it in the next part. If you lose it, reload this page and make a new one.</p>' : '')
+        : '<button class="btn btn--primary agent-card__go" type="button" data-agent-link>Make my code</button>' +
+          '<p class="form-error" role="alert" data-agent-error></p>');
+    if (agent) {
+      html += '<h3 class="agent-card__sub">3. Connect ' + esc(name) + '</h3>' +
+        agentStepsHtml(agent.steps, { endpoint: agentEndpoint(), token: agentNew }) +
+        '<p class="agent-card__done"><strong>It worked</strong> when ' + esc(name) + ' tells you where you are in the course. ' +
+        'Reload this page and your agent below no longer says \u201cLast used never\u201d.</p>';
     }
     return html + agentListHtml('Connected agents', 'Coding agent', 'Revoke') + '</div>';
   }
@@ -2742,6 +2783,14 @@
         renderAgentConnect();
         // The card was drawn again: keep the keyboard on the tab just chosen.
         var now = box.querySelector('[data-agent-tab="' + agentTab + '"]');
+        if (now && now.focus) now.focus({ preventScroll: true });
+      });
+    });
+    box.querySelectorAll('[data-agent-os]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        agentOs = btn.getAttribute('data-agent-os') === 'windows' ? 'windows' : 'unix';
+        renderAgentConnect();
+        var now = box.querySelector('[data-agent-os="' + agentOs + '"]');
         if (now && now.focus) now.focus({ preventScroll: true });
       });
     });

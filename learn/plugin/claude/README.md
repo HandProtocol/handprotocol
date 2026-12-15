@@ -2,7 +2,7 @@
 
 Take your Learn with HAND course inside Claude Code. The plugin reads your progress, teaches the next lesson one part at a time, has you do each step for real, checks off what you really did and runs your checkpoints. Your progress shows on the course site too.
 
-You need Claude Code and a Learn with HAND account. Your code comes from the course site: open your course home, press **Connect your coding agent**, and copy the code it shows (it shows only once).
+You need Claude Code and a Learn with HAND account. Your code comes from the course site: open your course home, find **Connect your coding agent**, press **Make my code**, and copy the code it shows (it shows only once).
 
 ## Install in three steps
 
