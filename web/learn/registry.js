@@ -1190,7 +1190,7 @@ window.HAND_LEARN = {
       "title": "Build your first app with Claude Code",
       "short": "Claude Code",
       "status": "live",
-      "home": "/learn/",
+      "home": "/learn/claude-code/",
       "doors": null,
       "baseline": true,
       "baselineDef": {
@@ -3744,7 +3744,7 @@ window.HAND_LEARN = {
       "slug": "design",
       "title": "Design with AI, from a picture",
       "short": "Design",
-      "status": "draft",
+      "status": "live",
       "home": "/learn/design/",
       "doors": null,
       "baseline": false,

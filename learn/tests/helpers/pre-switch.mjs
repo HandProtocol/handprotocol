@@ -20,8 +20,8 @@ export function preSwitchRegistry() {
   const reg = JSON.parse(JSON.stringify(REAL));
   if (!LEGACY_RETIRED) return reg;
   for (const c of reg.courses) {
-    if (c.key === LEGACY_KEY) c.status = 'live';
-    else if (c.legacy && c.legacy.course === LEGACY_KEY) c.status = 'draft';
+    // It was the only live course then; courses opened since were drafts.
+    c.status = c.key === LEGACY_KEY ? 'live' : 'draft';
   }
   reg.defaultCourse = LEGACY_KEY;
   reg.legacyDefaultCourse = LEGACY_KEY;

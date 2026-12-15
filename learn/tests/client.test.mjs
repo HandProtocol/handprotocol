@@ -2531,7 +2531,7 @@ describe('Learn site polish (2026-12-12): the account forms, the hero, the invit
   });
 
   test('the course home\'s hero: signed out it offers the account, signed in it leads on (the CSS swaps them before first paint)', () => {
-    const home = fs.readFileSync(path.join(REPO, 'web/learn/index.html'), 'utf8');
+    const home = fs.readFileSync(path.join(REPO, 'web/learn/claude-code/index.html'), 'utf8');
     const actions = /<div class="hero__actions">([\s\S]*?)<\/div>/.exec(home)[1];
     assert.match(actions, /<a class="btn btn--primary" href="#join" data-hero-out>Create a free account<\/a>/);
     assert.match(actions, /<a class="btn btn--primary" href="[^"]+" data-hero-in data-resume-link>Start the course →<\/a>/);

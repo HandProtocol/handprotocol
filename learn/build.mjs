@@ -23,6 +23,7 @@ import { lessonsData } from './lib/lesson-text.mjs';
 import { validateAgentSetup, AGENT_ENDPOINT_PATH } from './lib/agent-setup.mjs';
 import { chapterSources, modelNamesIn, ABOUT_PAGE_NAMES } from './lib/about.mjs';
 import { NUGGETS_FILE, readModule, moduleFragment, nuggetsJson } from './lib/nuggets.mjs';
+import { REVIEWS_FILE, textPrint, validateReviews, chapterReviews } from './lib/reviews.mjs';
 import { CHANGES_FILE, checkedDate, withoutChecked, validateChanges, chapterVersions, todayIso } from './lib/versions.mjs';
 import {
   renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderJoinPage, renderJoinStopPage, renderNotFoundPage, renderNumbersPage, renderTermsPage, renderAboutPage, renderRegistryJs,
@@ -138,6 +139,7 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
   const achievements = {};
   const reviewBanks = {};
   const versions = {};
+  const reviews = {};
   // Courses written as nuggets: { <course>: { <module>: [nugget] } }, and
   // the chapter fragments made from them (committed beside the nuggets).
   const nuggets = {};
@@ -154,6 +156,7 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
     const doorKeys = (course.doors || []).map((d) => d.key);
     // Each module's <!-- checked: --> date (versioned courses).
     const checked = {};
+    const prints = {};
     // The scorecard comes first: a module page needs it to be built.
     const scRel = scorecardPath(course);
     const hasScorecardFile = fs.existsSync(path.join(root, scRel));
@@ -203,6 +206,7 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
       }
       checked[mod.key] = checkedDate(original);
       const source = withoutChecked(original);
+      prints[mod.key] = textPrint(source);
       // Module numbers come from the registry: a number typed into a
       // fragment goes stale the day a module is inserted.
       const typed = HARD_MODULE_NUMBER_RE.exec(source);
@@ -333,6 +337,21 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
       known.add(CHANGES_FILE);
       errors.push(`${changesRel}: course ${course.key} has no versioned: true; set it to use this file`);
     }
+    // Who has read each chapter (lib/reviews.mjs). Any course may keep the file.
+    const reviewsRel = `learn/content/${course.key}/${REVIEWS_FILE}`;
+    known.add(REVIEWS_FILE);
+    let reviewsDef = {};
+    if (fs.existsSync(path.join(root, reviewsRel))) {
+      try {
+        reviewsDef = JSON.parse(read(root, reviewsRel));
+        validateReviews(reviewsDef, course, today).forEach((e) => errors.push(`${reviewsRel}: ${e}`));
+      } catch (err) { errors.push(`${reviewsRel}: could not be read: ${err.message}`); }
+    }
+    // A versioned course always says where each chapter stands; another
+    // course says it once one of its chapters has been read.
+    if (course.versioned || Object.keys(reviewsDef || {}).length) {
+      if (!errors.length) reviews[course.key] = chapterReviews(reviewsDef, course, prints);
+    }
     const dir = path.join(root, 'learn/content', course.key);
     if (fs.existsSync(dir)) {
       for (const f of fs.readdirSync(dir)) {
@@ -405,6 +424,7 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
         course, index, fragment: fragments[id], stamps, homeUrl: homeUrls[course.key],
         sections: sections[id], video: videos[id] || null, gate: gateOf(course),
         version: (versions[course.key] || {})[mod.key] || null,
+        review: (reviews[course.key] || {})[mod.key] || null,
       }));
       // Captions are served from our own origin, beside the pages.
       if (videos[id]) outputs.set(`web${captionsUrl(course, mod)}`, videos[id].vtt);
@@ -413,6 +433,7 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
     outputs.set(courseHomePath(reg, course), renderHomePage({
       course, home: homes[course.key], stamps, baseline: baselines[course.key] || null,
       homeUrl: homeUrls[course.key], sample: lessonSample(course, sections), gate: gateOf(course),
+      reviews: reviews[course.key] || null,
     }));
   }
   if (hasPicker(reg)) {
@@ -441,7 +462,7 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
   outputs.set(`${OUT_DIR}/about/index.html`, renderAboutPage({
     stamps, homeUrl: defaultHome,
     courses: liveCourses(reg).filter((course) => versions[course.key]).map((course) => ({
-      course, homeUrl: homeUrls[course.key], versions: versions[course.key],
+      course, homeUrl: homeUrls[course.key], versions: versions[course.key], reviews: reviews[course.key] || {},
       sources: Object.fromEntries(course.modules.map((m) => [m.key, chapterSources(rawFragments[`${course.key}/${m.key}`])])),
     })),
   }));

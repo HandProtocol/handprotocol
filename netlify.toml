@@ -626,16 +626,6 @@ status = 301
   from = "/learn/08-level-up/"
   to = "/learn/claude-code/loop-engineering/"
   status = 301
-
-[[redirects]]
-  from = "/learn/claude-code"
-  to = "/learn/"
-  status = 301
-
-[[redirects]]
-  from = "/learn/claude-code/"
-  to = "/learn/"
-  status = 301
 # learn:retired END
 
 # A missing page under /learn/ gets Learn's own not-found page (learn/build.mjs
