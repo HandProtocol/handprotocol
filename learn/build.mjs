@@ -25,7 +25,7 @@ import { chapterSources, modelNamesIn, ABOUT_PAGE_NAMES } from './lib/about.mjs'
 import { NUGGETS_FILE, readModule, moduleFragment, nuggetsJson } from './lib/nuggets.mjs';
 import { CHANGES_FILE, checkedDate, withoutChecked, validateChanges, chapterVersions, todayIso } from './lib/versions.mjs';
 import {
-  renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderJoinPage, renderJoinStopPage, renderNumbersPage, renderTermsPage, renderAboutPage, renderRegistryJs,
+  renderModulePage, renderHomePage, renderPickerPage, renderReviewPage, renderCoachPage, renderJoinPage, renderJoinStopPage, renderNotFoundPage, renderNumbersPage, renderTermsPage, renderAboutPage, renderRegistryJs,
 } from './lib/templates.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -427,6 +427,7 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
   // Invites (069): the join link's page and the "do not email me again" page.
   outputs.set(`${OUT_DIR}/join/index.html`, renderJoinPage({ stamps, homeUrl: defaultHome }));
   outputs.set(`${OUT_DIR}/join/stop/index.html`, renderJoinStopPage({ stamps, homeUrl: defaultHome }));
+  outputs.set(`${OUT_DIR}/404.html`, renderNotFoundPage({ stamps, homeUrl: defaultHome }));
   // The open numbers (M8): live courses, their chapters' freshness, and the
   // counts the API gives (no names).
   outputs.set(`${OUT_DIR}/numbers/index.html`, renderNumbersPage({

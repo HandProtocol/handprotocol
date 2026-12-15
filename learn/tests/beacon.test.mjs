@@ -5,6 +5,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { setup, REPO } from './helpers/fake-backend.mjs';
 import { loadCjs } from './helpers/load-cjs.mjs';
@@ -93,6 +94,33 @@ describe('learn-beacon: validation', () => {
     assert.equal(res.statusCode, 405);
   });
 
+  test('crawlers, link previews and headless browsers are skipped, with the site visit beacon\'s own list', async (t) => {
+    const h = withBeacon(t);
+    const agents = [
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/131.0.0.0 Safari/537.36',
+      'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+      'facebookexternalhit/1.1',
+      'Mozilla/5.0 (compatible; UptimeRobot/2.0)',
+    ];
+    for (const ua of agents) {
+      assert.equal((await h.send({ events: [view()] }, { headers: { 'user-agent': ua } })).status, 204, ua);
+    }
+    assert.equal(h.kohsi.length, 0);
+    // A person's browser still counts.
+    const person = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+    assert.equal((await h.send({ events: [view()] }, { headers: { 'user-agent': person } })).status, 204);
+    assert.equal(h.kohsi.length, 1);
+    // One list: the site's visit beacons and this one read the same pattern.
+    const bots = loadCjs(path.join(REPO, 'netlify/functions/_bots.js'));
+    for (const ua of agents) assert.ok(bots.isBot({ 'user-agent': ua }), ua);
+    assert.equal(bots.isBot({ 'user-agent': person }), false);
+    for (const f of ['visit.js', 'biz-visit.js', 'learn-beacon.js']) {
+      const src = fs.readFileSync(path.join(REPO, 'netlify/functions', f), 'utf8');
+      assert.match(src, /require\('\.\/_bots\.js'\)/, f);
+      assert.doesNotMatch(src, /facebookexternalhit/, `${f} keeps no list of its own`);
+    }
+  });
+
   test('a beacon with nothing left to send reaches nobody', async (t) => {
     const h = withBeacon(t);
     assert.equal((await h.send({ events: [{ kind: 'nope', page: '/learn/', at: now() }] })).status, 204);
@@ -175,6 +203,44 @@ describe('learn-beacon: email only with the opt-in', () => {
     assert.equal((await h.send({ events: [], token, optIn: true })).status, 204);
     assert.equal((await h.send({ events: [], token, optIn: false })).status, 204);
     assert.deepEqual(h.kohsi.map((k) => [k.body.email, k.body.optIn, k.body.events.length]), [[email, true, 0], [email, false, 0]]);
+  });
+
+  // The crawler list matches by name, and real browsers can carry one of its
+  // words: a Cubot phone ("bot"), Pinterest's in-app browser. Their page views
+  // stay out of the numbers, but turning sharing off must still reach Kohsi.
+  const NAMED_LIKE_A_CRAWLER = [
+    'Mozilla/5.0 (Linux; Android 13; CUBOT KINGKONG 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [Pinterest/iOS]',
+  ];
+
+  test('a change of choice gets through whatever the browser calls itself, so anyone can turn sharing off', async (t) => {
+    const h = withBeacon(t);
+    const email = learnerEmail();
+    const { token } = await h.signup({ email });
+    for (const ua of NAMED_LIKE_A_CRAWLER) {
+      const res = await h.send({ events: [view()], token, share: true, optIn: false }, { headers: { 'user-agent': ua } });
+      assert.equal(res.status, 204, ua);
+    }
+    // The choice arrived with the learner's email. The page view did not, and no visit is counted.
+    assert.deepEqual(
+      h.kohsi.map((k) => [k.body.email, k.body.optIn, k.body.events.length, k.body.visitor]),
+      [[email, false, 0, undefined], [email, false, 0, undefined]],
+    );
+    // Without a change of choice the same browsers are still left out, opted in or not.
+    assert.equal((await h.send({ events: [view()], token, share: true }, { headers: { 'user-agent': NAMED_LIKE_A_CRAWLER[0] } })).status, 204);
+    // A choice that cannot name its learner has nothing to store.
+    assert.equal((await h.send({ events: [view()], optIn: false }, { headers: { 'user-agent': NAMED_LIKE_A_CRAWLER[0] } })).status, 204);
+    // "optIn" as a word in a page path is not a change of choice.
+    assert.equal((await h.send({ events: [view('/learn/"optIn"/')] }, { headers: { 'user-agent': NAMED_LIKE_A_CRAWLER[0] } })).status, 204);
+    assert.equal(h.kohsi.length, 2);
+  });
+
+  test('from such a browser too, a choice Kohsi did not store is a 502, so the page can say it was not saved', async (t) => {
+    const h = withBeacon(t, { kohsiStatus: 500 });
+    const { token } = await h.signup({ email: learnerEmail() });
+    const res = await h.send({ events: [], token, optIn: false }, { headers: { 'user-agent': NAMED_LIKE_A_CRAWLER[0] } });
+    assert.equal(res.status, 502);
+    assert.equal(h.kohsi.length, 1);
   });
 
   test('a bad or forged token: anonymous, never someone else\'s email', async (t) => {

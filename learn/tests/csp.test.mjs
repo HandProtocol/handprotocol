@@ -108,6 +108,22 @@ describe('/learn/* CSP', () => {
     }
   });
 
+  test('a missing page under /learn/ is served Learn\'s own not-found page, which works under this policy', () => {
+    // The site-wide /404.html loads Google Fonts and runs an inline script:
+    // both blocked here, so /learn/* has a not-found page of its own.
+    const rule = /\[\[redirects\]\]\s*from = "\/learn\/\*"\s*to = "\/learn\/404\.html"\s*status = 404/;
+    assert.match(TOML, rule);
+    assert.ok(TOML.search(rule) < TOML.search(/\[\[redirects\]\]\s*from = "\/\*"\s*to = "\/404\.html"/), 'above the site-wide catch-all');
+    const file = fs.readFileSync(path.join(REPO, 'web/_redirects'), 'utf8');
+    assert.match(file, /^\/learn\/\*\s+\/learn\/404\.html\s+404$/m);
+    const html = fs.readFileSync(path.join(REPO, 'web/learn/404.html'), 'utf8');
+    assert.deepEqual(cspProblems(TOML, [['web/learn/404.html', html]]).filter((p) => !/no page uses any more/.test(p)), []);
+    assert.doesNotMatch(html, /https?:\/\/fonts\./);
+    assert.doesNotMatch(html, /<script[^>]*\ssrc=/, 'no script but the head one: a mistyped address counts no visit');
+    assert.match(html, /<link rel="stylesheet" href="\/learn\/style\.css\?v=[0-9a-f]{8}">/);
+    assert.match(html, /<h1>This page is not here<\/h1>/);
+  });
+
   test('the media origin is the one the registry plays videos from', () => {
     const base = loadRegistry(REPO).media.base;
     assert.equal(new URL(base).origin, MEDIA_ORIGIN);

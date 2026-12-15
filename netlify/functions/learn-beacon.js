@@ -25,6 +25,11 @@
 // its own daily salt for visitor counts and landing alerts.
 // A 200 or 204 from Kohsi means stored.
 //
+// A browser on the crawler list (_bots.js) is not a visitor: its events are
+// dropped and no visitor value is sent. A change of choice from it still goes
+// to Kohsi (email and optIn only), because the list matches by name and a real
+// phone or in-app browser can carry one of its words.
+//
 // Env vars:
 //   KOHSI_HAND_URL, HAND_SIGNUP_KEY   both needed; either unset: every post is
 //                                     dropped with a 204 and one log line
@@ -35,6 +40,7 @@ const crypto = require('crypto');
 const {
   json, clientIp, networkOf, crossSiteRefusal, verifySession, sessionCurrent, getLearner, env,
 } = require('./_learn-shared.js');
+const { isBot } = require('./_bots.js');
 
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_EVENTS = 50;
@@ -143,6 +149,14 @@ exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') return json(405, { error: 'POST only.' });
 
   const raw = event.isBase64Encoded ? Buffer.from(event.body || '', 'base64').toString('utf8') : String(event.body || '');
+  // Crawlers, link previews and headless browsers are not visitors: the same
+  // skip as the site's visit beacon (visit.js), from the same list. Nothing
+  // they send is counted. The one thing that still goes on is a learner's
+  // change of choice: the list matches by name, and a real phone or in-app
+  // browser can carry one of its words, so nobody may be left unable to turn
+  // sharing off.
+  const bot = isBot(event.headers);
+  if (bot && !raw.includes('"optIn"')) return noContent();
   if (Buffer.byteLength(raw) > MAX_BODY_BYTES) return json(413, { error: 'Too large.' });
 
   // JSON from our own pages only (a form on another site cannot send JSON).
@@ -153,6 +167,10 @@ exports.handler = async (event) => {
   try { body = JSON.parse(raw || '{}'); } catch (_) { return json(400, { error: 'Bad JSON.' }); }
   const beacon = parseBeacon(body);
   if (beacon.error) return json(400, { error: beacon.error });
+  if (bot) {
+    if (typeof beacon.optIn !== 'boolean') return noContent();
+    beacon.events = [];
+  }
 
   if (rateLimited(networkOf(clientIp(event)))) return json(429, { error: 'Too many.' });
 
@@ -177,7 +195,8 @@ exports.handler = async (event) => {
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(kohsiBody({
         events: beacon.events, email, optIn: beacon.optIn,
-        visitor: visitorFor(clientIp(event), (event.headers || {})['user-agent'], key),
+        // No visitor value for a browser on the crawler list: it is not counted as a visit.
+        visitor: bot ? '' : visitorFor(clientIp(event), (event.headers || {})['user-agent'], key),
       })),
       signal: AbortSignal.timeout(KOHSI_TIMEOUT_MS),
     });
