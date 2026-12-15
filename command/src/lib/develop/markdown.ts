@@ -42,7 +42,7 @@ export function composeBizSlug(
   let slug = base || "lead";
   let n = 2;
   while (existing.has(slug)) {
-    slug = `${base}-${n}`;
+    slug = `${base || "lead"}-${n}`;
     n += 1;
   }
   return slug;

@@ -8,6 +8,7 @@
   drawer.
 */
 import { markAssistantRunAccepted } from "./log";
+import { requireCapability } from "@/lib/supabase/profile";
 import { revalidatePath } from "next/cache";
 import {
   grantMarkdownPath,
@@ -23,6 +24,7 @@ export async function setAssistantRunAccepted(
   runId: string | null,
   accepted: boolean,
 ): Promise<void> {
+  await requireCapability("grants.manage");
   if (!runId) return;
   await markAssistantRunAccepted(runId, accepted);
 }
@@ -41,6 +43,7 @@ export async function writeGrantSectionFromAssistant(
   sectionHeading: string,
   newContent: string,
 ): Promise<void> {
+  await requireCapability("grants.manage");
   const filePath = grantMarkdownPath(slug);
   const { frontmatter, body } = readGrantFile(filePath);
   const newBody = replaceMarkdownSection(body, sectionHeading, newContent);

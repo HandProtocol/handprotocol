@@ -14,6 +14,7 @@
 
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient as createServerClient } from "@/lib/supabase/server";
+import { requireCapability } from "@/lib/supabase/profile";
 import type { SearchResult, UniversalSearchResults } from "./types";
 
 const PER_TYPE_LIMIT = 5;
@@ -27,6 +28,14 @@ export async function universalSearch(
     boilerplate: [],
     inbox: [],
   };
+
+  // Signed-in, active roles only (all of them hold grants.read). RLS on
+  // the session client then scopes each table to the role.
+  try {
+    await requireCapability("grants.read");
+  } catch {
+    return empty;
+  }
 
   const q = await safeForLike(query);
   if (!q || q.length < 1) return empty;
