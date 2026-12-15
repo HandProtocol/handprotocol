@@ -1,3 +1,4 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 
@@ -39,6 +40,13 @@ function configured(): boolean {
   );
 }
 
+// Compare digests in constant time so the key cannot be guessed by timing.
+function sameSecret(a: string, b: string): boolean {
+  const da = createHash("sha256").update(a).digest();
+  const db = createHash("sha256").update(b).digest();
+  return timingSafeEqual(da, db);
+}
+
 export async function POST(request: Request) {
   const expected = process.env.INBOX_CAPTURE_KEY;
   if (!expected) {
@@ -55,7 +63,7 @@ export async function POST(request: Request) {
   }
 
   const presented = request.headers.get("x-hand-capture-key");
-  if (!presented || presented !== expected) {
+  if (!presented || !sameSecret(presented, expected)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { replay } from './engine'
 import { EMPTY_STATE, type Op, type RunsState } from './model'
 import { snapshotToOps } from './snapshot'
+import { RunsNotReady, createRunsRepository, looksNotReady } from './repository'
 import { RunsStore } from './store'
 import { fakeServer, memoryStorage } from './testing/fakeServer'
 import { H, RUN, S, wholeRun } from './testing/oakHill'
@@ -269,5 +270,58 @@ describe('bringing a phone\'s run sheet into an account', () => {
     expect(member.getSnapshot().guestWaiting).toBeNull()
     expect(storage.keys()).not.toContain('yuhm:runs:guest')
     expect(member.getSnapshot().state.runs).toEqual({})
+  })
+})
+
+describe('before the database has the run sheet (migration not applied)', () => {
+  const missing = { code: 'PGRST202', message: 'Could not find the function public.get_food_run_board without parameters in the schema cache' }
+
+  it('tells a missing function or table apart from other refusals', () => {
+    expect(looksNotReady(missing)).toBe(true)
+    expect(looksNotReady({ code: '42883', message: 'function apply_food_run_changes(jsonb, boolean) does not exist' })).toBe(true)
+    expect(looksNotReady({ code: '42P01', message: 'relation "public.food_runs" does not exist' })).toBe(true)
+    expect(looksNotReady({ code: 'PGRST205', message: 'Could not find the table public.food_runs in the schema cache' })).toBe(true)
+    expect(looksNotReady({ code: '42501', message: 'permission denied for function get_food_run_board' })).toBe(false)
+    expect(looksNotReady({ message: 'TypeError: Failed to fetch' })).toBe(false)
+  })
+
+  it('closes quietly on load, refuses changes, and opens once a later load finds the run sheet', async () => {
+    const { server } = harness()
+    let applied = false
+    const repository = { ...server.repository, loadBoard: async () => { if (!applied) throw new RunsNotReady(missing.message); return server.repository.loadBoard() } }
+    const store = new RunsStore({ repository, storage: memoryStorage(), now: () => new Date('2026-10-03T12:00:00Z'), schedule: () => undefined })
+    store.start(USER)
+    await settle()
+    expect(store.getSnapshot()).toMatchObject({ mode: 'account', ready: true, closed: true, status: 'idle', notice: null, pending: 0 })
+    expect(store.dispatch(family).error).toBe('Pickup runs are not open yet')
+    expect(store.getSnapshot().pending).toBe(0)
+
+    applied = true
+    await store.refresh(true)
+    expect(store.getSnapshot()).toMatchObject({ closed: false, status: 'idle' })
+    expect(store.dispatch(family).error).toBeUndefined()
+  })
+
+  it('keeps queued changes on the phone, without retrying, when a send finds no run sheet', async () => {
+    const { server, storage, make, runTimers, timers } = harness()
+    const store = make()
+    store.start(USER)
+    await settle()
+    store.dispatch([family, run, stop])
+    server.repository.applyChanges = async () => { throw new RunsNotReady(missing.message) }
+    await runTimers(1)
+    expect(store.getSnapshot()).toMatchObject({ closed: true, pending: 3, status: 'idle', notice: null })
+    expect(timers).toHaveLength(0)
+    expect(storage.getItem(`yuhm:runs:u:${USER}`)).toContain('Rosa M.')
+  })
+
+  it('maps the real client answer for a missing function to a closed run sheet', async () => {
+    const calls: string[] = []
+    const repository = createRunsRepository({ rpc: async (name) => { calls.push(name); return { data: null, error: missing } } })
+    const store = new RunsStore({ repository, storage: memoryStorage(), schedule: () => undefined })
+    store.start(USER)
+    await settle()
+    expect(store.getSnapshot().closed).toBe(true)
+    expect(calls).toEqual(['get_food_run_board'])
   })
 })

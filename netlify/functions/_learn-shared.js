@@ -565,7 +565,9 @@ async function sendLearnEmail(message) {
     return { ok: false, reason: budget.ok ? 'learn-email-cap' : 'learn-email-budget-unknown' };
   }
   const clean = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ');
-  return sendEmail({ ...message, subject: clean(message.subject) });
+  // The tag names the sender in _email.js's logs and in its cap alert, which
+  // would otherwise say "untagged" for every Learn email.
+  return sendEmail({ tag: 'learn', ...message, subject: clean(message.subject) });
 }
 
 function env(name) {

@@ -1,5 +1,7 @@
 import { PinsKanban } from "@/components/pins/pins-kanban";
 import { listPins } from "@/lib/inspector/queries";
+import { PageHeader } from "@/components/ui/page-header";
+import { Notice, NoticeCode } from "@/components/states/notice";
 
 /*
   Feedback triage kanban. Three columns matching the schema status enum:
@@ -23,30 +25,20 @@ export default async function PinsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <p className="display-eyebrow">
-          <span className="amber">Feedback</span> from public surfaces
-        </p>
-        <h1 className="text-2xl font-medium tracking-tight">Feedback</h1>
-        <p className="text-sm text-[var(--ink-dim)] max-w-2xl">
-          Notes captured across HAND surfaces. Drag a card across columns to
-          change its triage status. Click a card to jump back to page review
-          with that note selected.
-        </p>
-      </header>
+      <PageHeader
+        lead="Signals"
+        eyebrow="notes from the public site"
+        title="Feedback"
+        intro="Drag a card across columns to change its triage status. Open a card to jump to page review with that note selected."
+      />
 
       {!configured && (
-        <div className="panel border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.04)] p-4">
-          <p className="display-eyebrow text-[var(--amber-soft)]">
-            Configuration pending
-          </p>
-          <p className="mt-2 text-sm text-[var(--ink)]">
+        <Notice label="Configuration pending">
             Supabase env vars are not set. Feedback lives in{" "}
-            <code className="font-mono text-xs">command.feedback_pins</code> once
-            migration <code className="font-mono text-xs">015_feedback_pins.sql</code>{" "}
+            <NoticeCode>command.feedback_pins</NoticeCode> once
+            migration <NoticeCode>015_feedback_pins.sql</NoticeCode>{" "}
             is applied.
-          </p>
-        </div>
+          </Notice>
       )}
 
       <PinsKanban pins={pins} />

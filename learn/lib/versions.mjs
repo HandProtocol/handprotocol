@@ -1,5 +1,5 @@
 // Chapter versions (phase M8). A course with versioned: true keeps, for every
-// module, the date a person last read it against its sources and a list of
+// module, the date it was last compared with its sources and a list of
 // what changed:
 //
 //   first line of the fragment   <!-- checked: 2026-12-06 -->

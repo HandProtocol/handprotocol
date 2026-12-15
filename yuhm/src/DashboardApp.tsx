@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import {
   Activity, ArrowUpRight, Bell, Boxes, ChevronDown, ChevronLeft, ChevronRight, CircleHelp, Clock3,
-  CircleUserRound, HandHeart, Leaf, MapPin, Menu, MessageCircle, MousePointerClick, Plus, Route, Settings, ShieldCheck, Users, Warehouse, X, Zap,
+  CircleUserRound, ClipboardList, HandHeart, Leaf, MapPin, Menu, MessageCircle, MousePointerClick, Plus, Route, Settings, ShieldCheck, Users, Warehouse, X, Zap,
 } from 'lucide-react'
 import { foodDbConfigured, loadFoodDropoffs, loadFoodRequests, loadFoodSpots, foodDb, type FoodSpotRecord } from './lib/foodRepository'
 import { useEngagement } from './lib/engagement'
@@ -23,6 +23,7 @@ import { foodBankUrl, foodIcons, foodListingFilters, foodSpotToLocation, locatio
 import { initialRequests, needs, rescues, viewLabels, type View } from './sampleData'
 import { AppLink, useRoute } from './router'
 import { useAuth } from './AuthProvider'
+import { RUNS_HREF, runsDoorsOpen } from './runs/availability'
 
 const FoodMap = lazy(() => import('./FoodMap').then((module) => ({ default: module.FoodMap })))
 
@@ -35,6 +36,8 @@ const listingFilterLabels: Record<FoodListingFilter, string> = {
 
 function viewFromParams(params: URLSearchParams): View {
   const workspace = params.get('workspace')
+  // The pickup-run board stays out of reach until its doors open (see runs/availability.ts).
+  if (workspace === 'runs' && !runsDoorsOpen()) return 'command'
   if (workspace && Object.keys(viewLabels).includes(workspace)) return workspace as View
   return params.get('intent') === 'request' ? 'community' : 'command'
 }
@@ -215,6 +218,7 @@ export function DashboardApp() {
           <NavItem active={view === 'harvest'} icon={<Route size={18} />} label="Harvest runs" onClick={() => openView('harvest')} />
           <NavItem active={view === 'inventory'} icon={<Boxes size={18} />} label="Inventory" onClick={() => openView('inventory')} />
           <NavItem active={view === 'dropoffs'} icon={<MapPin size={18} />} label="Drop-off log" onClick={() => openView('dropoffs')} />
+          {isAuthenticated && runsDoorsOpen() && <NavItem active={view === 'runs'} icon={<ClipboardList size={18} />} label="Pickup runs" onClick={() => openView('runs')} />}
         </nav>
         <div className="sidebar-bottom"><button className="help-link" onClick={() => openCommunityContact('feedback')}><CircleHelp size={17} /> <span>Send feedback</span></button><div className="engagement-chip" title="Your locally persisted interaction count"><MousePointerClick size={15} /><span>{clicks} community clicks</span></div>{!authReady ? <div className="profile profile-loading" role="status"><span className="avatar">··</span><span><strong>Checking session</strong><small>Restoring account access</small></span></div> : isAuthenticated ? <div className="account-control"><button className="profile" onClick={() => setAccountOpen((current) => !current)} aria-expanded={accountOpen} aria-controls="member-account-menu"><span className="avatar">{memberIdentity.initials}</span><span><strong>{memberIdentity.displayName}</strong><small>Community account</small></span><Settings size={16} /></button>{accountOpen && <div className="account-menu" id="member-account-menu"><p>{memberIdentity.email}</p><button type="button" onClick={() => void signOut()}>Sign out</button></div>}</div> : <AppLink className="profile" href={signInHref(`${window.location.pathname}${window.location.search}`)}><span className="avatar" aria-hidden="true"><CircleUserRound size={18} /></span><span><strong>Browsing openly</strong><small>Sign in to coordinate</small></span><ArrowUpRight size={16} /></AppLink>}<p className="build-stamp" title={`Deployed build ${__YUHM_BUILD_ID__}`}><span>Build</span><code>{__YUHM_BUILD_ID__}</code></p></div>
       </aside>
@@ -258,6 +262,7 @@ export function DashboardApp() {
           {view === 'volunteer' && <ContributorBoard dbConfigured={foodDbConfigured} canWrite={isAuthenticated} memberName={memberIdentity.displayName} notify={notify} onAuthRequired={() => setAuthPromptOpen(true)} />}
           {view === 'harvest' && <HarvestRunBoard dbConfigured={foodDbConfigured} canWrite={isAuthenticated} notify={notify} onAuthRequired={() => setAuthPromptOpen(true)} />}
           {view === 'inventory' && <InventoryBoard dbConfigured={foodDbConfigured} canWrite={isAuthenticated} notify={notify} onAuthRequired={() => setAuthPromptOpen(true)} />}
+          {view === 'runs' && <section className="panel runs-door-panel"><PanelTitle eyebrow="Your own run sheet" title="Share one pickup out to several families" /><p>Plan a pickup, ask each family what they need, split the haul into numbered bags, and check off each delivery. Family details stay private to the person running the pickup; coordinators see only weekly totals.</p>{isAuthenticated ? <div className="map-detail-actions"><AppLink href={RUNS_HREF}>Open my run sheet <ArrowUpRight size={14} /></AppLink><AppLink href={`${RUNS_HREF}&tab=advanced`}>Advanced controls <ArrowUpRight size={14} /></AppLink></div> : <div className="map-detail-actions"><AppLink href={signInHref(RUNS_HREF)}>Sign in to open your run sheet <ArrowUpRight size={14} /></AppLink></div>}</section>}
           {view === 'dropoffs' && <DropoffBoard dbConfigured={foodDbConfigured} canWrite={isAuthenticated} memberId={member?.id ?? null} notify={notify} onAuthRequired={() => setAuthPromptOpen(true)} />}
         </div>
       </main>

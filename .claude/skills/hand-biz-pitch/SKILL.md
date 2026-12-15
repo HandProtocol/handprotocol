@@ -268,7 +268,7 @@ not have to ask its usual discovery questions. Assemble the brief from the revie
     the ones they uploaded), and the production site uses them with permission.
     Note the approval in the pitch follow-up.
   - **Public demos** stay sellable through design plus the curated free-license
-    sample library at `web/assets/biz-samples/` (manifest + LICENSES.md, CC0 or
+    sample library at `web/assets/biz-samples/` (manifest there, licences in `docs/site/biz-sample-image-licenses.md`, CC0 or
     equivalent only) used as AMBIENT imagery with the honest footer line; never
     presented as the business's own food. Operator-provided photos (the business
     handed them over) remain fine on public demos as before.

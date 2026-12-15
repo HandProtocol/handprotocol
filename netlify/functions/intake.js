@@ -17,7 +17,7 @@
 //                                   but still counts against it.
 
 const { take, count, hashKey } = require('./_ratelimit.js');
-const { dailyCap, headerSafe, DAY_SECONDS, takeAccountBudget, maskEmails, sendReceipt, isPlainEmail, safeFirstName, mailboxKey, receiptHtml, receiptText } = require('./_email.js');
+const { headerSafe, takeSendBudget, maskEmails, sendReceipt, isPlainEmail, safeFirstName, mailboxKey, receiptHtml, receiptText } = require('./_email.js');
 
 // Per-IP intakes per hour. Fails open if the counter is unreachable.
 const IP_LIMIT = 5;
@@ -128,12 +128,13 @@ async function sendNotification(apiKey, payload, { followUp = false } = {}) {
   const to = process.env.RESEND_NOTIFY_TO || 'hand@handprotocol.org';
   const variantLabel = VARIANT_LABELS[payload.variant] || payload.variant || 'Reciprocate';
 
-  const budget = await take('email:day', 'site', DAY_SECONDS, dailyCap());
-  const account = budget.ok && budget.allowed ? await takeAccountBudget() : budget;
-  if (!budget.ok || !budget.allowed || !account.ok || !account.allowed) {
+  // The same budget as sendEmail: site cap, then the account ceiling, with a
+  // once-a-day alert when a cap holds the mail and no slot spent when it does.
+  const budget = await takeSendBudget('intake:ops');
+  if (!budget.ok) {
     // The handler then returns 502, so the person is told to email hand@
     // directly; nothing identifying needs to go to the log.
-    console.warn('Notification email skipped (daily cap, account ceiling or counter down)', { budget: budget.reason || (budget.allowed ? 'ok' : 'cap'), account: account.reason || (account.allowed ? 'ok' : 'cap') });
+    console.warn('Notification email skipped', { reason: budget.reason });
     return false;
   }
 

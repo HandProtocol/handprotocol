@@ -180,6 +180,10 @@ describe('item 2: Learn may use only its share of the site email budget', () => 
     await signupAt(h, '198.51.100.31');
     assert.equal(h.backend.rateCalls.find((c) => c.bucket === 'email:learn').limit, 30);
     assert.equal(h.logs.filter(([, m]) => /email budget is held at 30/.test(m)).length, 1);
+    // Put the env back before the second setup. Without this the second setup saves
+    // LEARN_EMAIL_DAILY_CAP=100 as "the value before", restores it last, and leaves it
+    // set for every later test in this file.
+    h.restore();
     const h2 = withApi(t, { env: { EMAIL_DAILY_CAP: '10', LEARN_EMAIL_DAILY_CAP: undefined } });
     await signupAt(h2, '198.51.100.32');
     assert.equal(h2.backend.rateCalls.find((c) => c.bucket === 'email:learn').limit, 6, 'a smaller site cap shrinks Learn\'s share');
@@ -189,6 +193,22 @@ describe('item 2: Learn may use only its share of the site email budget', () => 
     const h = withApi(t, { env: { EMAIL_DAILY_CAP: undefined, LEARN_EMAIL_DAILY_CAP: '5' } });
     await signupAt(h, '198.51.100.33');
     assert.equal(h.backend.rateCalls.find((c) => c.bucket === 'email:learn').limit, 5);
+  });
+
+  test('a welcome email held by the site cap: the one cap alert names Learn as the sender', async (t) => {
+    const h = withApi(t, { env: SITE_DEFAULT });
+    useStore(h);
+    const emailLib = loadCjs(path.join(REPO, 'netlify/functions/_email.js'));
+    for (let i = 0; i < 50; i++) {
+      assert.deepEqual(await emailLib.sendEmail({ to: 'ops-test@handprotocol.org', subject: `another form ${i}`, text: 'x', tag: 'other:form' }), { ok: true });
+    }
+    const r = await signupAt(h, '2001:db8:77::1');
+    assert.equal(r.status, 200);
+    assert.equal(r.json.welcome_email, 'none');
+    const alerts = h.backend.telegram.filter((m) => /mail capped/i.test(m.text));
+    assert.equal(alerts.length, 1);
+    assert.match(alerts[0].text, /The first send it held: learn\./);
+    assert.doesNotMatch(alerts[0].text, /untagged|example\.com|Workshop Learner/);
   });
 });
 
@@ -206,6 +226,9 @@ describe('item 3: the stuck reserve is for established learners', () => {
     const rate = h.backend.rate;
     h.backend.rate = (bucket, ...rest) => (bucket === 'learn:alert:all-minute' ? true : rate(bucket, ...rest));
     for (let i = 0; i < 150; i++) assert.equal((await signupAt(h, `2001:db8:${(i + 1).toString(16)}::1`)).status, 200);
+    // One new-learner ping each and nothing else: Learn stops at its own 30 welcome
+    // emails, well under the site cap and the shared ceiling, so no cap alert goes out.
+    assert.equal(h.backend.telegram.filter((m) => /New course learner/.test(m.text)).length, 150);
     assert.equal(h.backend.telegram.length, 150);
     const flood = [];
     for (let a = 0; a < 6; a++) flood.push((await signupAt(h, `2001:db9:${a + 1}::1`)).json.token);

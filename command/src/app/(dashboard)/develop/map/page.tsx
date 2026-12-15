@@ -41,7 +41,7 @@ export default async function DevelopMapPage() {
           {pinned.length} {pinned.length === 1 ? "lead" : "leads"} pinned
         </span>
         {unpinned > 0 && (
-          <span className="inline-flex items-center gap-1.5 text-[var(--ink-faint)]">
+          <span className="inline-flex items-center gap-1.5 text-[var(--ink-dim)]">
             <MapPinOff className="h-3.5 w-3.5" aria-hidden />
             {unpinned} without coordinates (not shown)
           </span>
@@ -50,7 +50,7 @@ export default async function DevelopMapPage() {
 
       {pinned.length === 0 ? (
         <div className="panel p-6 text-center space-y-3">
-          <MapPinOff className="mx-auto h-5 w-5 text-[var(--ink-faint)]" aria-hidden />
+          <MapPinOff className="mx-auto h-5 w-5 text-[var(--ink-dim)]" aria-hidden />
           <p className="display-eyebrow">No mapped projects yet</p>
           <p className="text-sm text-[var(--ink-dim)] max-w-md mx-auto">
             {leads.length === 0

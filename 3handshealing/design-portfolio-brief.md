@@ -247,7 +247,7 @@ Maria delivered her **licensed, unwatermarked photos** and a **brand kit**. New
 builds (and any style Maria picks) should use them instead of the proofs:
 
 - Photos: `../../assets/photos/maria-*.jpg` (ten finals, 1600 px; table in
-  `web/3handshealing/assets/README.md`). `tools/validate.mjs` counts both
+  `3handshealing/media-notes.md`). `tools/validate.mjs` counts both
   `imageN.jpeg` proofs and `photos/*.jpg` toward the ≤5 limit.
 - Brand: `../../assets/brand/thh-{icon,wordmark,horizontal,stacked,badge,badge2}.svg`
   (+ `-gold`/`-teal`). Palette gold `#D8C971` · teal `#169999` · `#15B7B3` ·

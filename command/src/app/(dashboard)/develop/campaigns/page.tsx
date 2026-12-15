@@ -2,6 +2,7 @@ import { Layers, Target } from "lucide-react";
 import { listCampaignsWithRollups } from "@/lib/develop/queries";
 import { DevelopNav } from "@/components/develop/develop-nav";
 import { CampaignForm } from "@/components/develop/campaign-form";
+import { Notice } from "@/components/states/notice";
 
 /*
   Campaigns index. A campaign is the batch a set of leads is worked in. This
@@ -35,15 +36,10 @@ export default async function DevelopCampaignsPage() {
       <DevelopNav />
 
       {!configured && (
-        <div className="panel border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.04)] p-4">
-          <p className="display-eyebrow text-[var(--amber-soft)]">
-            Configuration pending
-          </p>
-          <p className="mt-2 text-sm text-[var(--ink)]">
+        <Notice label="Configuration pending">
             Supabase env vars are not set, so campaigns cannot be created or
             listed in the preview.
-          </p>
-        </div>
+          </Notice>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[24rem_1fr] items-start">
@@ -55,7 +51,7 @@ export default async function DevelopCampaignsPage() {
           </p>
           {campaigns.length === 0 ? (
             <div className="panel p-6 text-center space-y-3">
-              <Layers className="mx-auto h-5 w-5 text-[var(--ink-faint)]" />
+              <Layers className="mx-auto h-5 w-5 text-[var(--ink-dim)]" />
               <p className="display-eyebrow">No campaigns yet</p>
               <p className="text-sm text-[var(--ink-dim)] max-w-md mx-auto">
                 No campaigns yet. Create one on the left, then assign leads to
@@ -87,13 +83,13 @@ export default async function DevelopCampaignsPage() {
                       </div>
                     </div>
                     {c.archived && (
-                      <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                      <span className="shrink-0 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                         Archived
                       </span>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                     <span>
                       <span className="text-[var(--ink-dim)]">
                         {c.lead_count ?? 0}
@@ -101,13 +97,13 @@ export default async function DevelopCampaignsPage() {
                       leads
                     </span>
                     <span>
-                      <span className="text-[#86efac]">
+                      <span className="text-[var(--status-won-ink)]">
                         {c.closed_count ?? 0}
                       </span>{" "}
                       closed
                     </span>
                     <span>
-                      <span className="text-[#86efac]">
+                      <span className="text-[var(--status-won-ink)]">
                         {c.live_count ?? 0}
                       </span>{" "}
                       live

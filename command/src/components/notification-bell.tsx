@@ -16,7 +16,7 @@ export function NotificationBell() {
       type="button"
       aria-label="Notifications"
       title="Notifications (coming online in phase 4)"
-      className="relative inline-flex h-9 w-9 items-center justify-center rounded-md text-[var(--ink-dim)] hover:bg-[rgba(245,239,225,0.04)] hover:text-[var(--ink)] transition-colors"
+      className="relative inline-flex h-11 w-11 lg:h-9 lg:w-9 items-center justify-center rounded-md text-[var(--ink-dim)] hover:bg-[rgba(245,239,225,0.04)] hover:text-[var(--ink)] transition-colors"
     >
       <Bell className="h-4 w-4" aria-hidden />
     </button>

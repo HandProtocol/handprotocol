@@ -19,7 +19,7 @@ export function InviteRedeemedToast() {
     if (fired.current) return;
     if (searchParams.get("invited") !== "1") return;
     fired.current = true;
-    toast.success("Invite accepted — welcome to the Command Center");
+    toast.success("Invite accepted. Welcome to the Command Center");
     router.replace(pathname);
   }, [searchParams, pathname, router]);
 

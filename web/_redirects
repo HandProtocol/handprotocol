@@ -14,6 +14,13 @@ http://discord.handprotocol.org/*   https://discord.gg/Qfb9cpAaR8  301!
 https://fund.handprotocol.org/  /fund/index.html  200!
 http://fund.handprotocol.org/   /fund/index.html  200!
 
+# Working files that have to stay under web/. New ones go to docs/site/ or scripts/.
+# Keep in step with netlify.toml; netlify/tests/published-files.test.mjs checks both.
+/landingpage/*                      /404.html  404!
+/kc-collective/assets/README.md     /404.html  404!
+/kitties/README.md                  /404.html  404!
+/kitties/package.json               /404.html  404!
+
 /                       /foundation-campaign/index.html 200
 /campaign               /                          301
 /discovery              /discovery/                301
@@ -99,7 +106,7 @@ http://fund.handprotocol.org/   /fund/index.html  200!
 # HAND Learn — Claude Code course (web/learn/)
 /learn                  /learn/                                301
 /course                 /learn/                                301
-/claude-code            /learn/                                301
+/claude-code            /learn/claude-code/                     301
 
 # Legacy Care LLC — free client site (web/project/legacycare/)
 /project/legacycare     /project/legacycare/                   301
@@ -136,10 +143,12 @@ http://fund.handprotocol.org/   /fund/index.html  200!
 /learn/07-put-it-online/ /learn/claude-code/build-the-app/      301
 /learn/08-level-up      /learn/claude-code/loop-engineering/   301
 /learn/08-level-up/     /learn/claude-code/loop-engineering/   301
-/learn/claude-code      /learn/                                301
-/learn/claude-code/     /learn/                                301
 
 # learn:retired END
+
+# A missing page under /learn/: Learn's own not-found page, which works under
+# Learn's Content-Security-Policy (the site-wide /404.html does not). Above the catch-all.
+/learn/*                /learn/404.html                        404
 
 # 404 fallback — branded compass page with radial sitemap (keep last; matches anything else)
 /*                      /404.html                              404

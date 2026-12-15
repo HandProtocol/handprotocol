@@ -49,7 +49,7 @@ the warm-editorial iframe content.
 | `web/deck/index.html` | Shell — iframe stage, HUD, controls, modal, loading overlay, intro toast |
 | `web/deck/style.css`  | All styling. Dark HUD chrome + warm iframe. ~1100 lines. |
 | `web/deck/main.js`    | Page list, pop-scroll engine, transitions, focal capture, feedback + retry queue |
-| `web/deck/HANDOFF.md` | This file |
+| `docs/site/deck-handoff.md` | This file |
 | `netlify/functions/feedback.js` | POST endpoint → Supabase insert + Telegram sendMessage |
 | `web/_redirects`      | Has `/deck → /deck/` 301 |
 

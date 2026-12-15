@@ -2,8 +2,9 @@
 // The build passes in registry entries, parsed fragments and asset stamps;
 // nothing here reads files. Registry strings are plain text and escaped here.
 
-import { moduleNumber, moduleLabel, moduleName, numberedCount, numberWord, moduleUrl } from './registry.mjs';
+import { moduleNumber, moduleLabel, moduleName, numberedCount, courseSize, moduleUrl } from './registry.mjs';
 import { helpSpans } from './help-switch.mjs';
+import core from './core-esm.mjs';
 import { longDate, FRESH_MONTHS, HISTORY_BASE } from './versions.mjs';
 
 // The "I'm stuck" form says one of two things, by the help switch (M2b):
@@ -24,8 +25,6 @@ export const PAUSED_STUCK_DONE =
   'marked stuck. Help is paused right now: a person at HAND reads it when help ' +
   "reopens. Meanwhile, try the lesson's own fixes first.";
 
-// "8 modules": the numbered ones; the welcome comes before them.
-const modulesCount = (course) => `${numberedCount(course)} module${numberedCount(course) === 1 ? '' : 's'}`;
 
 // Text nodes keep their quotes as typed; attribute values escape them too.
 const escText = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -227,31 +226,36 @@ ${NAV_LINKS[kind].map((l) => `        ${l.replace('href="HOME"', `href="${homeUr
   </nav>`;
 }
 
+// The dots between footer links: on a phone, where a line may break after
+// any of them, they step aside and the links sit apart in rows instead.
+const SEP = '<span class="footer__sep" aria-hidden="true"> · </span>';
 const FOOTER_RIGHT = {
   lesson: '<a href="/learn/review/">My review list</a>',
-  home: '<a href="/learn/review/">My review list</a> · <a href="/learn/numbers/">Open numbers</a> · <a href="/learn/coach/">Coach view</a>',
+  home: `<a href="/learn/review/">My review list</a>${SEP}<a href="/learn/numbers/">Open numbers</a>${SEP}<a href="/learn/coach/">Coach view</a>`,
   review: '<a href="/learn/">Course home</a>',
   coach: '<a href="/learn/review/">My review list</a>',
 };
 
 // On every Learn page: how the lessons are made, and the terms.
-export const FOOTER_ABOUT = '<span><a href="/learn/about/">How these lessons are made</a> · <a href="/learn/terms/">Terms and privacy</a></span>';
+export const FOOTER_ABOUT = `<span class="footer__group"><a href="/learn/about/">How these lessons are made</a>${SEP}<a href="/learn/terms/">Terms and privacy</a></span>`;
 
-function footer(kind, stamps) {
+// scripts: false for the not-found page, which runs no script (it is served
+// at any mistyped address, so it counts no visit and loads no course).
+function footer(kind, stamps, { scripts = true } = {}) {
   return `  <footer class="footer">
     <div class="footer__inner container">
-      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
+      <span class="footer__group"><span>HAND Protocol</span>${SEP}<span>Austin, TX</span>${SEP}<a href="/">handprotocol.org</a></span>
       ${FOOTER_ABOUT}
-      <span>${FOOTER_RIGHT[kind]}</span>
+      <span class="footer__group">${FOOTER_RIGHT[kind]}</span>
       <span>Building something for your community? <a href="/reciprocates/">Tell us about it</a></span>
     </div>
   </footer>
-
+${scripts ? `
   <script src="${asset(stamps, 'registry.js')}" defer></script>
   <script src="${asset(stamps, 'learn-core.js')}" defer></script>
   <script src="${asset(stamps, 'learn.js')}" defer></script>
   <script defer src="/assets/visit-beacon.js"></script>
-</body>
+` : ''}</body>
 </html>
 `;
 }
@@ -271,11 +275,14 @@ ${indent}</div>`;
 
 // course: { short, home } or null. The first crumb goes to the course home
 // too, while /learn/ may be another course.
+// Each slash rides with the crumb after it (one wrapped item), so a narrow
+// screen breaks the line before a slash, never leaving one at a line's end.
+const crumbStep = (inner) => `<span class="lesson-header__crumb"><span aria-hidden="true">/</span> ${inner}</span>`;
 function crumbs(label, course = null) {
   const home = course ? course.home : '/learn/';
-  const mid = course ? ` <span aria-hidden="true">/</span> <a href="${home}">${esc(course.short)}</a>` : '';
+  const mid = course ? ` ${crumbStep(`<a href="${home}">${esc(course.short)}</a>`)}` : '';
   return `      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
-        <a href="${home}">Learn with HAND</a>${mid} <span aria-hidden="true">/</span> <span>${label}</span>
+        <a href="${home}">Learn with HAND</a>${mid} ${crumbStep(`<span>${label}</span>`)}
       </nav>`;
 }
 
@@ -287,8 +294,42 @@ const PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 // the registry loses any leading emoji.
 const stripEmoji = (s) => String(s).replace(/^[\p{Extended_Pictographic}\u200d\ufe0f\s]+/u, '');
 
-// A versioned chapter's line under the title: its version, the day a person
-// last read it against its sources, and a link down to its change list.
+// Who has read the chapter, in words (lib/reviews.mjs).
+// review: { state: 'read' | 'changed' | 'none', by, date }
+export function reviewText(review) {
+  const when = review.date ? `<time datetime="${esc(review.date)}">${longDate(review.date)}</time>` : '';
+  if (review.state === 'read') return `Read in full by ${esc(review.by)} on ${when}`;
+  if (review.state === 'changed') return `Changed since ${esc(review.by)} read it on ${when}, not read again yet`;
+  return 'Not yet read in full by one of us at HAND';
+}
+
+function reviewLine(review) {
+  if (!review) return '';
+  return `
+      <p class="review-mark review-mark--${review.state}">${review.state === 'read' ? CHECK_SVG : CLOCK_SVG}<span>${reviewText(review)}</span></p>`;
+}
+
+// The course home's "Reviewed by a person" section: every chapter and where it stands.
+function reviewSection(course, reviews) {
+  if (!reviews) return '';
+  const rows = course.modules.map((m) => `        <li class="review-list__row">
+          <a class="review-list__title" href="${moduleUrl(course, m)}">${esc(m.title)}</a>${reviewLine(reviews[m.key])}
+        </li>`).join('\n');
+  const read = course.modules.filter((m) => reviews[m.key].state === 'read').length;
+  return `
+    <section class="reviewed container" id="reviewed" aria-labelledby="reviewed-title">
+      <h2 id="reviewed-title">Reviewed by a person</h2>
+      <p class="reviewed__lede">These lessons are drafted with AI, so we show which ones one of us at HAND has read from start to finish, and when. If the words change later, the mark comes off until they are read again.</p>
+      <p class="reviewed__count"><strong>${read} of ${course.modules.length}</strong> ${course.modules.length === 1 ? 'lesson' : 'lessons'} read so far</p>
+      <ul class="review-list">
+${rows}
+      </ul>
+      <p class="reviewed__more"><a href="/learn/about/#process">How a chapter is made</a></p>
+    </section>`;
+}
+
+// A versioned chapter's line under the title: its version, the day it was
+// last compared with its sources, and a link down to its change list.
 function versionLine(version) {
   if (!version) return '';
   return `
@@ -307,14 +348,14 @@ function changesSection(version) {
 ${items}
         </ol>
         <p class="chapter-changes__note">
-          A person reads every chapter against its sources at least every ${FRESH_MONTHS} months.
+          Every chapter is checked against its sources at least every ${FRESH_MONTHS} months.
           Every word that changed, and when: <a href="${esc(version.history)}">this chapter's history on GitHub</a>.
         </p>
       </section>
 `;
 }
 
-function lessonHeader(course, index, homeUrl, version = null) {
+function lessonHeader(course, index, homeUrl, version = null, review = null) {
   const mod = course.modules[index];
   // "Welcome", or "Module 3 of 8": the welcome has no number and is not counted.
   const place = index === 0 ? 'Welcome' : `Module ${moduleNumber(index)} of ${numberedCount(course)}`;
@@ -327,7 +368,7 @@ ${crumbs(label, { short: course.short || course.title, home: homeUrl })}
         <span>${esc(mod.tagline)}</span>
         <span class="lesson-status" data-lesson-status></span>${course.doors && course.doors.length ? `
         <button class="btn btn--small btn--ghost door-chip" type="button" data-door-chip aria-expanded="false" aria-controls="door-switch">Pick your door</button>` : ''}
-      </div>${versionLine(version)}
+      </div>${versionLine(version)}${reviewLine(review)}
     </header>`;
 }
 
@@ -471,7 +512,8 @@ function accessNote(course, gate, indent = '    ') {
 // homeUrl: the course home (registry.courseHomeUrl).
 // sections: the fragment's pinnable sections; video: see videoSlot.
 // version: the chapter's { version, checked, changes, history } (versioned courses), or null.
-export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/', sections = [], video = null, gate = null, version = null }) {
+// review: who has read it, { state, by, date }, or null to say nothing.
+export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/', sections = [], video = null, gate = null, version = null, review = null }) {
   const mod = course.modules[index];
   return `${head({
     title: fitTitle([moduleName(course, index), course.short, 'Learn with HAND']),
@@ -484,7 +526,7 @@ export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/
 ${nav('lesson', homeUrl)}
 
   <main id="main">
-${lessonHeader(course, index, homeUrl, version)}${index > 0 ? lessonWall(course, homeUrl) : ''}${accessNote(course, gate)}${hasDoors(course) ? doorSwitch(course) : ''}
+${lessonHeader(course, index, homeUrl, version, review)}${index > 0 ? lessonWall(course, homeUrl) : ''}${accessNote(course, gate)}${hasDoors(course) ? doorSwitch(course) : ''}
     <div class="lesson-body">${hasDoors(course) && index === 0 ? doorPicker(course, true) : ''}
 ${lessonTools(mod, sections)}${sectionRail(sections)}${videoSlot(video)}
     <article class="lesson container container--doc">${fragment}${changesSection(version)}${lessonNav(course, index, homeUrl)}
@@ -596,7 +638,6 @@ ${shareTimeBox('signed-share', { toggle: true, indent: '          ' })}
 }
 
 function moduleMap(course) {
-  const n = numberedCount(course);
   // The welcome's card has no number: a small "Hi" mark in the number's place.
   const cards = course.modules.map((m, i) => `        <a class="module-card${i === 0 ? ' module-card--welcome' : ''}" data-lesson="${esc(m.key)}" href="${moduleUrl(course, m)}">
           <span class="module-card__num"${i === 0 ? ' aria-hidden="true"' : ''}>${i === 0 ? 'Hi' : moduleNumber(i)}</span>
@@ -608,10 +649,10 @@ function moduleMap(course) {
         </a>`).join('\n');
   return `    <section class="modules container" id="modules">
       <div class="modules__head">
-        <h2>A welcome and ${numberWord(n)} modules, ${esc(course.mapTagline)}</h2>
+        <h2>${esc(courseSize(course, true))}, ${esc(course.mapTagline)}</h2>
         <div class="course-progress" data-course-progress aria-hidden="true">
           <div class="course-progress__bar"><div class="course-progress__fill"></div></div>
-          <span data-progress-label>0 of ${n} modules complete</span>
+          <span data-progress-label>${esc(core.progressText(course.modules.length, 0, 0, 0))}</span>
         </div>
       </div>
 
@@ -696,10 +737,10 @@ function lessonFigure(sample) {
       </figure>`;
 }
 
-export function renderHomePage({ course, home, stamps, baseline = null, homeUrl = '/learn/', sample = null, gate = null }) {
+export function renderHomePage({ course, home, stamps, baseline = null, homeUrl = '/learn/', sample = null, gate = null, reviews = null }) {
   // A chip is plain text, or { open, paused } when it promises human help.
   const chip = (c) => (c && typeof c === 'object' ? helpSpans(esc(stripEmoji(c.open)), esc(stripEmoji(c.paused))) : esc(stripEmoji(c)));
-  const chips = [esc(`A welcome and ${modulesCount(course)}`), ...(course.homeChips || []).map(chip)];
+  const chips = [esc(courseSize(course)), ...(course.homeChips || []).map(chip)];
   return `${head({
     title: fitTitle([course.title, 'Learn with HAND']),
     description: course.summary,
@@ -717,8 +758,10 @@ ${home.hero}      <ul class="hero__meta">
 ${chips.map((c) => `        <li>${c}</li>`).join('\n')}
       </ul>${gate ? '' : `
       <div class="hero__actions">
-        <a class="btn btn--primary" href="#join">Create a free account</a>
-        <a class="btn btn--quiet" href="${moduleUrl(course, course.modules[0])}">Read the welcome first</a>
+        <a class="btn btn--primary" href="#join" data-hero-out>Create a free account</a>
+        <a class="btn btn--quiet" href="${moduleUrl(course, course.modules[0])}" data-hero-out>Read the welcome first</a>
+        <a class="btn btn--primary" href="${moduleUrl(course, course.modules[0])}" data-hero-in data-resume-link>Start the course →</a>
+        <a class="btn btn--quiet" href="#modules" data-hero-in>See the course map</a>
       </div>
       <p class="hero__open-note">A free account opens every lesson, saves your progress and lets you send notes to HAND. Rather not? Every lesson is open source <a href="${LESSONS_ON_GITHUB}${esc(course.key)}">on GitHub</a>.</p>`}
       </div>${lessonFigure(sample)}
@@ -731,7 +774,7 @@ ${home.about}      </div>
 ${authCard(course)}
     </section>
 ${baseline ? baselineCard(baseline) : ''}
-${moduleMap(course)}
+${moduleMap(course)}${reviewSection(course, reviews)}
   </main>
 
 ${footer('home', stamps)}`;
@@ -747,7 +790,7 @@ export function renderPickerPage({ courses, stamps }) {
             <span class="module-card__desc">${esc(course.summary)}</span>${gate ? `
             <span class="module-card__access" data-access-note="${esc(course.key)}">Free account to read. Saved progress and the certificate open after ${esc(gate.title)} or with an invite.</span>` : ''}
           </span>
-          <span class="module-card__state">A welcome and ${modulesCount(course)}</span>
+          <span class="module-card__state">${esc(courseSize(course))}</span>
         </a>`).join('\n');
   return `${head({
     title: 'Learn with HAND: free courses from HAND Protocol',
@@ -926,15 +969,14 @@ ${nav('review', homeUrl)}
   <main id="main" data-join>
     <header class="lesson-header container container--doc">
 ${crumbs('Join')}
-      <h1>You are invited</h1>
+      <h1 data-join-title>You are invited</h1>
       <p class="page-lede" data-join-lede aria-live="polite">Checking your invite.</p>
     </header>
 
     <div class="container container--doc">
       <div class="empty-note" data-join-closed hidden>
-        <p class="empty-note__title">This invite link cannot be used</p>
-        <p>It has expired, was already used, or was taken back. You can still make a free account on the course page.</p>
-        <div class="empty-note__actions"><a class="btn btn--primary" href="${homeUrl}">Go to the course page</a></div>
+        <p>It has expired, was already used, or was taken back. Ask the person who invited you for a new link, or make a free account on the course page.</p>
+        <div class="empty-note__actions"><a class="btn btn--primary" href="${homeUrl}#join">Make a free account</a></div>
       </div>
 
       <div class="auth-card join-card" data-join-card hidden>
@@ -979,6 +1021,38 @@ ${shareTimeBox('join-share', { indent: '          ' })}
   </main>
 
 ${footer('review', stamps)}`;
+}
+
+// /learn/404.html: what a mistyped or moved Learn address shows (netlify.toml
+// and web/_redirects serve it with a 404 for /learn/*). It is served under
+// Learn's Content-Security-Policy, so it carries only the head script the
+// policy allows by hash, Learn's own stylesheet and fonts, and no other script.
+export function renderNotFoundPage({ stamps, homeUrl = '/learn/' }) {
+  return `${head({
+    title: 'Page not found · Learn with HAND',
+    description: 'This Learn with HAND address has no page. The course home has every lesson.',
+    stamps,
+    path: '/learn/404.html',
+  })}
+<body data-page="not-found">
+${nav('coach', homeUrl)}
+
+  <main id="main">
+    <header class="lesson-header container container--doc">
+${crumbs('Page not found')}
+      <h1>This page is not here</h1>
+      <p class="page-lede">The address may be mistyped, or the page has moved. Every lesson starts from the course home.</p>
+    </header>
+
+    <div class="container container--doc">
+      <div class="empty-note__actions not-found__actions">
+        <a class="btn btn--primary" href="${homeUrl}">Go to the course home</a>
+        <a class="btn btn--quiet" href="/">handprotocol.org</a>
+      </div>
+    </div>
+  </main>
+
+${footer('review', stamps, { scripts: false })}`;
 }
 
 // /learn/join/stop/?i=<token>: "do not email me again". A button confirms;
@@ -1076,7 +1150,7 @@ ${people}
 
       <h2>How fresh each chapter is</h2>
       <p>
-        A person reads every chapter against its sources at least every ${FRESH_MONTHS} months,
+        Every chapter is checked against its sources at least every ${FRESH_MONTHS} months,
         and the site will not build with a chapter older than that. Each chapter lists what
         changed at its foot.
       </p>
@@ -1089,7 +1163,7 @@ ${footer('review', stamps)}`;
 
 // Terms and privacy (/learn/terms/). A draft until a lawyer has read it:
 // the HTML comment under <body> says so, and the page itself does not.
-export const TERMS_UPDATED = '2026-12-11';
+export const TERMS_UPDATED = '2026-12-14';
 export const TERMS_DRAFT_NOTE = '<!-- Draft, not legal advice. A lawyer should read it before it is final. -->';
 export const HAND_EMAIL = 'hand@handprotocol.org';
 
@@ -1137,7 +1211,8 @@ ${crumbs('Terms and privacy')}
 
       <h2 id="accuracy">How we keep them accurate</h2>
       <ul>
-        <li>Each chapter lists its sources and the date a person last checked it against them.</li>
+        <li>Each chapter lists its sources and the date it was last checked against them. Once
+          one of us at HAND has read it in full, it says who and when.</li>
         <li>Changes are made in the open. Each chapter keeps a list of what changed and when,
           and the full history is public.</li>
         <li>Anyone can report an error. <a href="/learn/about/#fix">How to suggest a fix</a>.</li>
@@ -1218,7 +1293,7 @@ ${footer('review', stamps)}`;
 // of the live courses that keep chapter versions.
 export function renderAboutPage({ stamps, homeUrl = '/learn/', courses = [] }) {
   const mail = `<a href="mailto:${HAND_EMAIL}">${HAND_EMAIL}</a>`;
-  const sourceLists = courses.map(({ course, versions, sources }) => `      <h3>${esc(course.title)}</h3>
+  const sourceLists = courses.map(({ course, versions, sources, reviews = {} }) => `      <h3>${esc(course.title)}</h3>
 ${course.modules.map((m) => {
     const v = versions[m.key];
     const list = sources[m.key] || [];
@@ -1228,7 +1303,7 @@ ${list.map((item) => `            <li>${item}</li>`).join('\n')}
           </ul>`
       : '          <p>This chapter does not list its sources on its page yet.</p>';
     return `      <details class="about__chapter" id="sources-of-${esc(course.key)}-${esc(m.key)}">
-        <summary><span class="about__chapter-title">${esc(m.title)}</span> <span class="about__chapter-meta">Version ${v.version} · checked <time datetime="${esc(v.checked)}">${longDate(v.checked)}</time> · ${list.length} source${list.length === 1 ? '' : 's'}</span></summary>
+        <summary><span class="about__chapter-title">${esc(m.title)}</span> <span class="about__chapter-meta">Version ${v.version} · checked <time datetime="${esc(v.checked)}">${longDate(v.checked)}</time> · ${list.length} source${list.length === 1 ? '' : 's'}${reviews[m.key] ? ` · ${reviewText(reviews[m.key])}` : ''}</span></summary>
         <div class="about__chapter-body">
           <p><a href="${esc(moduleUrl(course, m))}">Read the chapter</a> · <a href="${esc(moduleUrl(course, m))}#chapter-changes">What changed</a></p>
 ${body}
@@ -1278,8 +1353,10 @@ ${crumbs('How these lessons are made')}
           they help, and open models we can run ourselves where control matters.</li>
         <li><strong>Fact-checked against sources.</strong> Each claim is checked against the
           sources listed at the foot of the chapter. A claim we cannot check is softened or cut.</li>
-        <li><strong>Read by a person.</strong> A person reads every chapter before it is published.</li>
-        <li><strong>Checked again.</strong> A person reads each chapter against its sources at
+        <li><strong>Read by a person.</strong> When one of us at HAND has read a chapter from start to
+          finish, it says who and when. If the words change later, the mark comes off until it is
+          read again. A chapter nobody has read in full yet says so.</li>
+        <li><strong>Checked again.</strong> Each chapter is checked against its sources at
           least every ${FRESH_MONTHS} months. The site will not build with a chapter older than that.</li>
       </ol>
 

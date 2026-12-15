@@ -1,7 +1,7 @@
 import { Flame, Leaf, Package } from 'lucide-react'
 import type { FoodStatus as Status } from './foodLocations'
 
-export type View = 'command' | 'alerts' | 'protocol' | 'rescue' | 'volunteer' | 'community' | 'partners' | 'harvest' | 'inventory' | 'dropoffs'
+export type View = 'command' | 'alerts' | 'protocol' | 'rescue' | 'volunteer' | 'community' | 'partners' | 'harvest' | 'inventory' | 'dropoffs' | 'runs'
 export type ConsumerIntent = 'food' | 'contribute' | 'gather' | 'request'
 
 export const viewLabels: Record<View, string> = {
@@ -15,6 +15,7 @@ export const viewLabels: Record<View, string> = {
   harvest: 'Harvest runs',
   inventory: 'Inventory',
   dropoffs: 'Drop-off log',
+  runs: 'Pickup runs',
 }
 
 export type FoodRequest = {

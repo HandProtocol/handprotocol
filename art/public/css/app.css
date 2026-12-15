@@ -1,0 +1,275 @@
+@font-face{font-family:"Caveat";src:url(/fonts/caveat-latin.woff2) format("woff2");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter Tight";src:url(/fonts/inter-tight-latin.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url(/fonts/jetbrains-mono-latin.woff2) format("woff2");font-weight:100 800;font-style:normal;font-display:swap}
+
+:root{
+  color-scheme:light dark;
+  --paper:#f6f1e6;
+  --bg:light-dark(#e6dfd2,#1d1b18);
+  --panel:light-dark(#efe9de,#262420);
+  --line:light-dark(rgba(34,32,28,.14),rgba(239,233,222,.14));
+  --ink:light-dark(#22201c,#efe9de);
+  --soft:light-dark(#5e574d,#b5ab9b);
+  --btn:light-dark(#22201c,#efe9de);
+  --btnink:light-dark(#f6f1e6,#1d1b18);
+  --focus:light-dark(#1f6f9c,#7cc0e6);
+  --sheet-shadow:0 1px 2px rgba(0,0,0,.18),0 18px 40px -18px rgba(0,0,0,.45);
+  /* Scrollbars: a paper-toned track and a thumb of soft ink. */
+  --track:light-dark(#e0d8ca,#24221e);
+  --thumb:light-dark(rgba(70,60,46,.42),rgba(226,216,198,.34));
+  --thumb-hover:light-dark(rgba(46,40,32,.68),rgba(240,232,216,.6));
+}
+*{box-sizing:border-box;min-width:0}
+
+/* Themed scrollbars. Chromium and Safari take the ::-webkit-scrollbar rules (they can draw the
+   rounded, slightly uneven thumb); Firefox takes the standard properties. Chromium ignores the
+   ::-webkit rules on any element that sets the standard ones, so those are kept to Firefox (which
+   answers yes to selector(::-webkit-scrollbar), hence the -moz test) and to any browser that has
+   no ::-webkit-scrollbar at all. */
+@supports (-moz-appearance:none) or (not selector(::-webkit-scrollbar)){
+  *{scrollbar-color:var(--thumb) var(--track);scrollbar-width:thin}
+}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:var(--track);border-radius:7px 5px 6px 8px / 6px 8px 5px 7px}
+::-webkit-scrollbar-thumb{background-color:var(--thumb);background-image:linear-gradient(97deg,transparent 0 28%,rgba(255,255,255,.14) 46%,transparent 64%);background-clip:padding-box;border:2.5px solid transparent;border-radius:8px 5px 9px 6px / 6px 9px 5px 8px}
+::-webkit-scrollbar-thumb:hover,::-webkit-scrollbar-thumb:active{background-color:var(--thumb-hover)}
+::-webkit-scrollbar-corner{background:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,.map:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+.skip{position:absolute;left:12px;top:-60px;background:var(--btn);color:var(--btnink);padding:10px 16px;border-radius:999px;z-index:10}
+.skip:focus{top:12px}
+main{max-width:1440px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px 24px;margin-bottom:18px}
+h1{font-weight:500;font-size:clamp(24px,2.6vw,32px);line-height:1.1;margin:0;letter-spacing:-.008em}
+.title p{margin:8px 0 0;color:var(--soft);max-width:64ch}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:relative}
+button{font:600 16px/1 "Inter Tight",system-ui,sans-serif;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--btn);color:var(--btnink);cursor:pointer;touch-action:manipulation}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+button:hover{filter:brightness(1.08)}
+button.ghost:hover{background:var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+a.pill{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;font:600 16px/1 "Inter Tight",system-ui,sans-serif;text-decoration:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+a.pill:hover{background:var(--line)}
+a.pill[hidden]{display:none}
+.toast{position:absolute;right:0;top:100%;margin:6px 0 0;font-size:14px;color:var(--soft);min-height:1.4em;white-space:nowrap}
+
+.layout{display:grid;gap:22px}
+.split,.fold{display:none}
+.map-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stage{position:relative}
+.sheet{margin:0;background:var(--paper);border-radius:3px;box-shadow:var(--sheet-shadow);overflow:hidden;position:relative;aspect-ratio:2400/1560}
+.sheet canvas{display:block;width:100%;height:100%}
+#overlay{position:absolute;inset:0;pointer-events:none}
+#art{cursor:default;touch-action:manipulation}
+#art.over{cursor:pointer}
+.vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.caption{display:flex;align-items:start;justify-content:space-between;gap:12px;margin:12px 2px 0}
+.caption p{margin:0;font-size:14px;color:var(--soft);line-height:1.45}
+.caption i{display:block;font-family:Caveat,cursive;font-style:normal;font-size:24px;line-height:1.1;color:var(--ink)}
+button.small{min-height:44px;padding:0 14px;font-size:14px;font-weight:500;flex:none}
+
+.time{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.time-label{display:block;font-weight:500;margin-bottom:6px;color:var(--soft)}
+.time-label output{font-family:Caveat,cursive;font-size:1.5em;font-weight:600;line-height:1;margin-left:2px;color:var(--ink)}
+.time-row{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.time-row input{flex:1 1 220px;min-height:44px;accent-color:#c47f22;margin:0}
+.hint{color:var(--soft);font-size:14px;margin:8px 0 0}
+
+.map h2{font-size:22px;margin:0;font-weight:600}
+.map .hint{margin:4px 0 12px}
+.key{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:34px 1fr auto;grid-template-areas:"sw name lines" "sw pig bar" "sw delta delta";column-gap:12px;row-gap:1px;align-items:center;width:100%;min-height:52px;padding:7px 10px;border-radius:10px;cursor:pointer;color:var(--ink)}
+.row:hover,.row.on{background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.row:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.row .swatch{grid-area:sw}
+.row .name{grid-area:name;font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.row .pig{grid-area:pig;color:var(--soft);font-size:13.5px;line-height:1.2}
+.row .lines{grid-area:lines;font-variant-numeric:tabular-nums;font-size:14px;text-align:right}
+.row .bar{grid-area:bar;justify-self:end;width:84px;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.row .bar i{display:block;height:100%;background:var(--c);min-width:2px;border-radius:2px}
+.row .delta{grid-area:delta;font-weight:600;font-size:12.5px;line-height:1.3;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.row .delta[hidden]{display:none}
+.row.absent .swatch{filter:grayscale(1) opacity(.45)}
+.row.absent .bar i{display:none}
+
+.swatch{--c:#c47f22;display:block;width:30px;height:30px;flex:none;
+  background:radial-gradient(circle at 44% 42%,color-mix(in srgb,var(--c) 38%,var(--paper)) 0%,color-mix(in srgb,var(--c) 66%,var(--paper)) 52%,var(--c) 84%,color-mix(in srgb,var(--c) 80%,#000) 96%);
+  border-radius:52% 48% 57% 43% / 45% 58% 42% 55%;opacity:.92}
+.key li:nth-child(4n+2) .swatch{border-radius:44% 56% 47% 53% / 58% 41% 59% 42%;transform:rotate(14deg)}
+.key li:nth-child(4n+3) .swatch{border-radius:58% 42% 51% 49% / 49% 55% 45% 51%;transform:rotate(-9deg) scale(.94)}
+.key li:nth-child(4n) .swatch{border-radius:47% 53% 40% 60% / 53% 47% 53% 47%;transform:rotate(31deg)}
+
+.card{position:absolute;left:var(--x,16px);top:var(--y,16px);width:min(340px,calc(100% - 24px));max-height:calc(100% - 16px);overflow:auto;overscroll-behavior:contain;background:var(--panel);color:var(--ink);border-radius:12px;padding:14px 16px 16px;box-shadow:0 2px 6px rgba(0,0,0,.18),0 22px 50px -20px rgba(0,0,0,.55),inset 0 0 0 1px var(--line);z-index:5}
+.card[hidden]{display:none}
+.card-head{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.card-head h2{flex:1;margin:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere}
+.close{all:unset;box-sizing:border-box;width:44px;height:44px;display:grid;place-items:center;border-radius:999px;font-size:26px;line-height:1;cursor:pointer;margin:-8px -10px -8px 0}
+.close:hover{background:var(--line)}
+.close:focus-visible{outline:3px solid var(--focus);outline-offset:0}
+.card dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:15px}
+.card dt{color:var(--soft)}
+.card dd{margin:0;font-variant-numeric:tabular-nums}
+
+.below{margin-top:36px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px 40px;max-width:900px;margin-top:36px;color:var(--soft);font-size:15px}
+.notes p{margin:0}
+.foot{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);color:var(--soft);font-size:14px}
+.foot p{margin:0}
+.foot a{display:inline-flex;align-items:center;min-height:44px}
+
+.big{padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;background:var(--bg);color:var(--ink)}
+.big::backdrop{background:rgba(0,0,0,.6)}
+.big-scroll{width:100%;height:100%;overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain}
+.big-scroll canvas{display:block;width:250vw;height:auto;aspect-ratio:2400/1560}
+.big .close{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;margin:0;background:var(--panel);box-shadow:0 1px 4px rgba(0,0,0,.3);z-index:2}
+@media (min-width:720px){#larger{display:none}}
+@media (max-width:719px){
+  .card{position:fixed;left:12px;right:12px;top:auto;bottom:max(12px,env(safe-area-inset-bottom));width:auto;max-height:70vh;overflow:auto}
+  .toast{position:static;width:100%;margin:0;white-space:normal}
+  .toast:empty{display:none}
+}
+/* Daily pieces */
+.daily-page section{margin-top:30px}
+.daily-page section[hidden]{display:none}
+.sec-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 20px}
+.sec-head h2,.days-title{font-size:22px;font-weight:600;margin:0}
+.sec-head p{margin:0}
+.week{font-family:Caveat,cursive;font-size:24px;line-height:1.15;color:var(--ink)}
+.film video{display:block;width:min(100%,max(320px,(100dvh - 200px) * 16 / 9));height:auto;margin:12px auto 0;background:#1d1b18;border-radius:3px;box-shadow:var(--sheet-shadow);aspect-ratio:16/9}
+
+/* The progress strip: a test strip of watercolour paper, one column a day, scrolling back in time. */
+.strip-paper{margin-top:10px;background:var(--paper);border-radius:3px;box-shadow:var(--sheet-shadow);padding:0 10px}
+.strip-scroll{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;container-type:inline-size;
+  --track:#e6dccb;--thumb:rgba(70,60,46,.42);--thumb-hover:rgba(46,40,32,.68);scrollbar-color:var(--thumb) var(--track)}
+.strip{list-style:none;margin:0;padding:14px 2px 30px;height:170px;display:grid;grid-auto-flow:column;grid-auto-columns:max(7px,calc((100cqw - 4px) / 120));align-items:end}
+.strip li{position:relative;height:100%;display:flex;align-items:flex-end;justify-content:center}
+.col{display:flex;flex-direction:column-reverse;width:calc(100% - 2px);height:var(--h);border-radius:2px;text-decoration:none;outline-offset:2px;transition:transform .15s ease}
+.col i{display:block;flex:var(--n) 1 0px;min-height:2px;margin-top:-1px;background:color-mix(in srgb,var(--c) 80%,transparent);mix-blend-mode:multiply;
+  border-radius:44% 52% 40% 56% / 14% 20% 12% 18%;box-shadow:inset 0 0 0 .7px color-mix(in srgb,var(--c) 70%,#000 30%),inset 0 -3px 4px -2px color-mix(in srgb,var(--c) 60%,#000 25%)}
+.col.quiet{height:4px;width:2px;background:rgba(70,64,56,.22);border-radius:1px}
+.col:hover,.col.picked{transform:translateY(-3px)}
+.col:hover i,.col.picked i{background:var(--c)}
+.col:focus-visible{outline:3px solid #1f6f9c;border-radius:3px}
+.strip .m{position:absolute;left:0;top:100%;margin-top:4px;font:500 18px/1 Caveat,cursive;color:#5e574d;white-space:nowrap;pointer-events:none}
+.strip-detail{min-height:1.55em;margin:10px 0 0;font-size:15px;color:var(--soft)}
+.strip-detail b{color:var(--ink);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;font-size:14px;font-weight:500;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.chip:hover{background:var(--line)}
+.chip[aria-pressed=true]{background:var(--btn);color:var(--btnink);box-shadow:none}
+.chip .dot{width:13px;height:13px;flex:none;background:var(--c);border-radius:52% 48% 57% 43% / 45% 58% 42% 55%;opacity:.9}
+.days-more-row{text-align:center;margin:18px 0 0}
+.days-more-row button[hidden]{display:none}
+.film video.upright{aspect-ratio:9/16;width:min(100%,(100dvh - 220px) * 9 / 16)}
+.week{min-width:0;overflow-wrap:anywhere;padding-right:.35em}
+/* On a phone the legend is one row that scrolls sideways, not a wall of chips above the player. */
+@media (max-width:600px){
+  .legend{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:6px;scrollbar-width:thin}
+  .chip{flex:none;white-space:nowrap}
+}
+
+/* The timelapse: the sheet fits the window's height on a desk. */
+.lapse{--lw:min(100%,max(320px,(100dvh - 250px) * 2400 / 1560))}
+.lapse-fit{margin:12px auto 0;width:var(--lw)}
+.lapse-cap,.lapse-controls,.lapse #lapse-motion{width:var(--lw);margin-inline:auto}
+.lapse-cap{margin-top:10px;padding:0 2px;box-sizing:border-box;font-size:14px;color:var(--soft);line-height:1.45;min-height:3.2em}
+.lapse-cap i{display:block;font-family:Caveat,cursive;font-style:normal;font-size:26px;line-height:1.1;color:var(--ink)}
+.lapse-controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:8px}
+.lapse-controls input{flex:1 1 220px;min-height:44px;accent-color:#c47f22;margin:0}
+.lapse-controls #lapse-play{white-space:nowrap}
+.speed{display:inline-flex;gap:4px}
+.speed[hidden]{display:none}
+.speed button{padding:0 14px;font-size:14px}
+.speed button[aria-pressed=true]{background:var(--btn);color:var(--btnink);box-shadow:none}
+.lapse-controls button[hidden]{display:none}
+.days-title{margin-top:40px}
+
+.daily-empty{color:var(--soft);margin:8px 0 0;font-size:17px}
+.daily-empty:empty{display:none}
+.days{list-style:none;margin:20px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:26px 22px}
+.day{all:unset;box-sizing:border-box;display:block;cursor:pointer;border-radius:6px;color:var(--ink)}
+.day:focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+.day .sheet{transition:transform .2s ease,box-shadow .2s ease}
+.day:hover .sheet{transform:translateY(-2px) rotate(-.4deg);box-shadow:0 2px 4px rgba(0,0,0,.18),0 24px 44px -18px rgba(0,0,0,.5)}
+.day img,.day canvas{display:block;width:100%;height:100%;object-fit:cover}
+.day .sheet.wet::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%) 0 0/200% 100%;animation:wet 1.6s linear infinite}
+@keyframes wet{to{background-position:-200% 0}}
+.day-cap{display:grid;gap:2px;margin:10px 2px 0}
+.day-cap b{font-family:Caveat,cursive;font-weight:600;font-size:24px;line-height:1.1}
+.day-cap small{color:var(--soft);font-size:13.5px;font-variant-numeric:tabular-nums}
+.daily-page .foot{margin-top:40px}
+
+/* The desk: on a wide, tall enough window the whole app fits the viewport. The painting scales
+   to the room it has (keeping 2400x1560), the colour map scrolls inside its own panel, a splitter
+   between them sets the map's width (--map-w, from js), and the map folds to a slim rail. */
+@media (min-width:900px) and (min-height:560px){
+  body:not(.daily-page)>main{max-width:1840px;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:10px}
+  .top{margin-bottom:12px;align-items:center}
+  h1{font-size:clamp(22px,2vw,28px)}
+  .title p{margin-top:4px;font-size:15px}
+  .layout{grid-template-columns:minmax(0,1fr) 14px var(--map-w,330px);gap:0;min-height:0}
+  .layout.folded{grid-template-columns:minmax(0,1fr) 10px 48px}
+
+  /* The painting column is a size container: the sheet takes the largest 2400x1560 box that fits
+     above a caption and time controls of fixed height, so nothing moves while it paints. */
+  .stage-wrap{container-type:size;min-height:0;display:flex;flex-direction:column;align-items:center;
+    --below:118px;--fitw:min(100cqw,(100cqh - var(--below)) * 2400 / 1560)}
+  .stage-wrap:has(#motion-note:not([hidden])){--below:140px}
+  .fit,.caption,.time{width:var(--fitw);flex:none}
+  /* The time controls keep a usable width when the window is short and the sheet small. */
+  .time{width:max(var(--fitw),min(100cqw,680px))}
+  .stage{width:100%}
+  .caption{height:44px;margin:8px 0 0;align-items:center}
+  .caption p{min-width:0;flex:1}
+  .caption i{font-size:22px}
+  .caption span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+  .time{margin-top:6px;padding-top:6px;height:60px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:14px;align-content:start}
+  .time-label{margin:0;white-space:nowrap;font-size:15px}
+  .time-label output{display:inline-block;min-width:6.6em}
+  .time-row{flex-wrap:nowrap;gap:12px}
+  .time-row input{flex:1 1 auto}
+  #play{white-space:nowrap}
+  #motion-note{grid-column:1/-1;margin-top:2px;font-size:13px}
+  /* A narrow painting column: the label goes above the slider and button, and the sheet gives up
+     the extra height (--fitw is declared again here because its --below was fixed on .stage-wrap). */
+  @container (max-width:660px){
+    .fit,.caption,.time{--fitw:min(100cqw,(100cqh - 142px) * 2400 / 1560)}
+    .stage-wrap:has(#motion-note:not([hidden])) :is(.fit,.caption,.time){--fitw:min(100cqw,(100cqh - 186px) * 2400 / 1560)}
+    .time{height:84px;grid-template-columns:minmax(0,1fr);row-gap:4px}
+  }
+
+  .split{display:grid;place-items:center;cursor:col-resize;touch-action:none;border-radius:8px;margin:0 2px}
+  .split span{width:4px;height:56px;border-radius:3px 2px 3px 2px;background:var(--thumb);transition:background-color .15s,height .15s}
+  .split:hover span,.split.dragging span{background:var(--thumb-hover);height:88px}
+  .split:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
+  .layout.folded .split{visibility:hidden}
+  html.resizing,html.resizing *{cursor:col-resize!important;user-select:none}
+
+  .map{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);padding-left:8px}
+  .map h2{font-size:20px}
+  .fold{display:grid;place-items:center;min-height:0;width:40px;height:40px;padding:0;font-size:24px;font-weight:400;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);flex:none}
+  .fold:hover{background:var(--line)}
+  .fold span{display:block;line-height:1;transform:translateY(-1px)}
+  .map-body{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr)}
+  .map .hint{margin:2px 0 8px;font-size:13.5px}
+  .key{overflow:auto;overscroll-behavior:contain;padding-right:4px;align-content:start}
+  .layout.folded .map{padding-left:4px}
+  .layout.folded .map-head{flex-direction:column-reverse;justify-content:flex-end;gap:14px}
+  .layout.folded .map h2{writing-mode:vertical-rl;font-size:17px;white-space:nowrap}
+  .layout.folded .fold span{transform:scaleX(-1) translateY(-1px)}
+  .layout.folded .map-body{display:none}
+
+  .below{margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 32px;align-items:end;padding-top:8px;border-top:1px solid var(--line)}
+  .notes{margin:0;gap:4px 28px;max-width:none;font-size:12.5px;line-height:1.45;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .below .foot{margin:0;padding:0;border:0;font-size:12.5px;max-width:30ch;text-align:right}
+  .below .foot a{min-height:0}
+}
+@media (min-width:900px) and (min-height:560px) and (max-height:760px){
+  .title p{display:none}
+  .notes p+p{display:none}
+  .notes{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.day .sheet.wet::after{animation:none}.col:hover,.col.picked{transform:none}}

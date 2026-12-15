@@ -17,7 +17,7 @@
   <meta property="og:image" content="https://handprotocol.org/assets/og.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/learn/style.css?v=2e8e808f">
+  <link rel="stylesheet" href="/learn/style.css?v=599a3f27">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <meta name="theme-color" content="#D97706">
 </head>
@@ -49,14 +49,16 @@
         private things private. Short parts, and a phone is enough.
       </p>
       <ul class="hero__meta">
-        <li>A welcome and 0 modules</li>
+        <li>One lesson</li>
         <li>Each part takes two or three minutes</li>
         <li>A phone is enough</li>
         <li>Works with any AI chat assistant</li>
       </ul>
       <div class="hero__actions">
-        <a class="btn btn--primary" href="#join">Create a free account</a>
-        <a class="btn btn--quiet" href="/learn/ai-basics/start-talking/">Read the welcome first</a>
+        <a class="btn btn--primary" href="#join" data-hero-out>Create a free account</a>
+        <a class="btn btn--quiet" href="/learn/ai-basics/start-talking/" data-hero-out>Read the welcome first</a>
+        <a class="btn btn--primary" href="/learn/ai-basics/start-talking/" data-hero-in data-resume-link>Start the course →</a>
+        <a class="btn btn--quiet" href="#modules" data-hero-in>See the course map</a>
       </div>
       <p class="hero__open-note">A free account opens every lesson, saves your progress and lets you send notes to HAND. Rather not? Every lesson is open source <a href="https://github.com/HandProtocol/handprotocol/tree/main/learn/content/ai-basics">on GitHub</a>.</p>
       </div>
@@ -193,10 +195,10 @@
 
     <section class="modules container" id="modules">
       <div class="modules__head">
-        <h2>A welcome and zero modules, one real task a day at the end</h2>
+        <h2>One lesson, one real task a day at the end</h2>
         <div class="course-progress" data-course-progress aria-hidden="true">
           <div class="course-progress__bar"><div class="course-progress__fill"></div></div>
-          <span data-progress-label>0 of 0 modules complete</span>
+          <span data-progress-label>0 of 1 lesson complete</span>
         </div>
       </div>
 
@@ -211,20 +213,32 @@
         </a>
       </div>
     </section>
+    <section class="reviewed container" id="reviewed" aria-labelledby="reviewed-title">
+      <h2 id="reviewed-title">Reviewed by a person</h2>
+      <p class="reviewed__lede">These lessons are drafted with AI, so we show which ones one of us at HAND has read from start to finish, and when. If the words change later, the mark comes off until they are read again.</p>
+      <p class="reviewed__count"><strong>0 of 1</strong> lesson read so far</p>
+      <ul class="review-list">
+        <li class="review-list__row">
+          <a class="review-list__title" href="/learn/ai-basics/start-talking/">Start talking to AI</a>
+      <p class="review-mark review-mark--none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Not yet read in full by one of us at HAND</span></p>
+        </li>
+      </ul>
+      <p class="reviewed__more"><a href="/learn/about/#process">How a chapter is made</a></p>
+    </section>
   </main>
 
   <footer class="footer">
     <div class="footer__inner container">
-      <span>HAND Protocol · Austin, TX · <a href="/">handprotocol.org</a></span>
-      <span><a href="/learn/about/">How these lessons are made</a> · <a href="/learn/terms/">Terms and privacy</a></span>
-      <span><a href="/learn/review/">My review list</a> · <a href="/learn/numbers/">Open numbers</a> · <a href="/learn/coach/">Coach view</a></span>
+      <span class="footer__group"><span>HAND Protocol</span><span class="footer__sep" aria-hidden="true"> · </span><span>Austin, TX</span><span class="footer__sep" aria-hidden="true"> · </span><a href="/">handprotocol.org</a></span>
+      <span class="footer__group"><a href="/learn/about/">How these lessons are made</a><span class="footer__sep" aria-hidden="true"> · </span><a href="/learn/terms/">Terms and privacy</a></span>
+      <span class="footer__group"><a href="/learn/review/">My review list</a><span class="footer__sep" aria-hidden="true"> · </span><a href="/learn/numbers/">Open numbers</a><span class="footer__sep" aria-hidden="true"> · </span><a href="/learn/coach/">Coach view</a></span>
       <span>Building something for your community? <a href="/reciprocates/">Tell us about it</a></span>
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=b0b836fa" defer></script>
-  <script src="/learn/learn-core.js?v=9b365c96" defer></script>
-  <script src="/learn/learn.js?v=68357ee4" defer></script>
+  <script src="/learn/registry.js?v=091e395b" defer></script>
+  <script src="/learn/learn-core.js?v=d72b1336" defer></script>
+  <script src="/learn/learn.js?v=28b2f919" defer></script>
   <script defer src="/assets/visit-beacon.js"></script>
 </body>
 </html>

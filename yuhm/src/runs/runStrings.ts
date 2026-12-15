@@ -754,6 +754,9 @@ const en = {
   'error.generic': 'That change could not be saved.',
   'error.load': 'Your run sheet could not be loaded.',
   'error.loadCopy': 'Check your signal and try again. Anything you already did on this phone is safe.',
+  'closed.title': 'Pickup runs are not open yet',
+  'closed.copy': 'The run sheet is still being set up for accounts. Nothing was saved and nothing was sent.',
+  'closed.back': 'Back to yuhm',
 } as const
 
 export type RunKey = keyof typeof en
@@ -1489,6 +1492,9 @@ const es: Record<RunKey, string> = {
   'error.generic': 'Ese cambio no se pudo guardar.',
   'error.load': 'No se pudo cargar tu hoja de recogida.',
   'error.loadCopy': 'Revisa tu señal e intenta de nuevo. Lo que ya hiciste en este teléfono está a salvo.',
+  'closed.title': 'Las hojas de recogida aún no están abiertas',
+  'closed.copy': 'La hoja de recogida todavía se está preparando para las cuentas. No se guardó ni se envió nada.',
+  'closed.back': 'Volver a yuhm',
 }
 
 const catalogs: Record<Lang, Record<RunKey, string>> = { en, es }

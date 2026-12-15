@@ -10,7 +10,7 @@
 
 const { notify, escapeHtml } = require('./_telegram.js');
 
-const BOT_RE = /bot|crawler|spider|crawl|slurp|bingpreview|facebookexternalhit|embedly|quora|pinterest|vkshare|whatsapp|telegrambot|preview|headless|lighthouse|pingdom|monitor|uptime/i;
+const { BOT_RE } = require('./_bots.js');
 const SLUG_RE = /^[a-z0-9][a-z0-9-]*$/i;
 
 function noContent() {

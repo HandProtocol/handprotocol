@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { ArrowUpRight, Eye } from "lucide-react";
 import { listPublicVisits } from "@/lib/public/queries";
+import { PageHeader } from "@/components/ui/page-header";
 
 export const dynamic = "force-dynamic";
 
@@ -47,25 +48,24 @@ export default async function PublicPage() {
 
   return (
     <div className="space-y-8">
-      <header className="space-y-2">
-        <p className="display-eyebrow">
-          <span className="amber">Public</span> site activity
-        </p>
-        <h1 className="text-2xl font-medium tracking-tight">
-          Public-site signals
-        </h1>
-        <p className="max-w-2xl text-sm text-[var(--ink-dim)]">
-          Foundation campaign visits, campaign-adjacent page views, and public
-          feedback converge here. Notes still triage through{" "}
-          <Link
-            href="/feedback"
-            className="text-[var(--amber-soft)] hover:underline"
-          >
-            Feedback
-          </Link>
-          .
-        </p>
-      </header>
+      <PageHeader
+        lead="Signals"
+        eyebrow="public site activity"
+        title="Site activity"
+        intro={
+          <>
+            Visits to the campaign and its neighbouring pages. Notes still
+            triage through{" "}
+            <Link
+              href="/feedback"
+              className="text-[var(--amber-soft)] hover:underline"
+            >
+              Feedback
+            </Link>
+            .
+          </>
+        }
+      />
 
       <section
         className="grid gap-4 lg:grid-cols-3"
@@ -128,7 +128,7 @@ export default async function PublicPage() {
                       <span className="block truncate text-sm text-[var(--ink)]">
                         {page.label}
                       </span>
-                      <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                      <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                         {page.path}
                       </span>
                     </span>
@@ -167,7 +167,7 @@ export default async function PublicPage() {
                     >
                       {visit.page_label}
                     </a>
-                    <p className="mt-1 truncate font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                    <p className="mt-1 truncate font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                       {visit.page_path} · {hostFromRef(visit.referrer)}
                     </p>
                   </div>
@@ -177,7 +177,7 @@ export default async function PublicPage() {
                         addSuffix: true,
                       })}
                     </p>
-                    <p className="mt-1 text-xs text-[var(--ink-faint)]">
+                    <p className="mt-1 text-xs text-[var(--ink-dim)]">
                       {[visit.city, visit.country].filter(Boolean).join(", ") ||
                         "Unknown"}
                     </p>
