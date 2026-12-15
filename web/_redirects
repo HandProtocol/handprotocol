@@ -99,7 +99,7 @@ http://fund.handprotocol.org/   /fund/index.html  200!
 # HAND Learn — Claude Code course (web/learn/)
 /learn                  /learn/                                301
 /course                 /learn/                                301
-/claude-code            /learn/                                301
+/claude-code            /learn/claude-code/                     301
 
 # Legacy Care LLC — free client site (web/project/legacycare/)
 /project/legacycare     /project/legacycare/                   301
