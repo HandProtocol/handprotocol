@@ -62,4 +62,4 @@ lng: -97.698206
   - A separate "Roberts Realty" brokerage exists at 4800 Dawn Song Dr, Austin 78735, office (512) 775-5111 (HAR broker_ABORTX-700510). Likely a brokerage affiliation, not this GBP. OUR target is the 2204 Montague St / 767-3100 listing.
 - 6 photos saved under web/demos/roberts-realty-austin/img/: agent (headshot), aerial (copper-roof home in the oaks — hero), kitchen-double-oven, kitchen-bar, living, interior-hall. All from his GBP ("By owner" photos), used as recent-listing imagery.
 - Pitch price: flat $75 one-time to claim and publish. Add-ons (more pages, listings gallery, IDX/search, own domain, contact form, social posting, SEO) priced on request. 33% minimum of revenue to the HAND pool.
-- Pitch page gated at /demos/roberts-realty-austin/pitch/ (login hand / handme).
+- Pitch page gated at /demos/roberts-realty-austin/pitch/ (login in the Netlify env, DEMOS_PITCH_PASSWORD).

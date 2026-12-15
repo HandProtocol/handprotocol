@@ -3,7 +3,7 @@
 ## Live and verified
 - 208 demos live on handprotocol.org/demos/<slug>/ (campaigns: east-austin-food-trucks 34, austin-food-trucks 99, atx-ring-food-trucks 75), all on the new art-directed template, all with visit beacons. All verified 200.
 - Image policy ENFORCED + encoded in the skill: public demos carry only licensed sample art (web/assets/biz-samples, licences in docs/site/biz-sample-image-licenses.md); scraped Maps photos live ONLY under gated pitch/img/ (top 40 leads pre-warmed, 401 without auth, verified).
-- Field Mode v0 live on the gated /demos/ portfolio (hand/handme): Near me ranking, QR walk-up, proof pins.
+- Field Mode v0 live on the gated /demos/ portfolio (login: DEMOS_PITCH_PASSWORD): Near me ranking, QR walk-up, proof pins.
 - Migration 021 APPLIED (pitch_responses.channel; psql works: host db.<ref>.supabase.co, password is SUPABASE_DB_PASSWORD in command/.env.local).
 - HandAI deployed on OVH (nerve main 5ca8a93): bulk digest (>5 events), 🔥 hot-lead alerts (3+ visits/24h on built), location-pin → top-5 nearest leads in Telegram.
 - Census: biz/_prospects-austin-far-and-wide.md (196 qualified; work panaderias → auto repair → barbers). Registry: biz/_registry/checked-places.ndjson (3,117 places).

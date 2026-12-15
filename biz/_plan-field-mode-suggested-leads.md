@@ -126,7 +126,7 @@ live demo. That is the full loop: *discover → build → pitch → close → pr
 slug, name, category, city, state, google_rating, reviews_count, status,
 demo_url, pitch_url, built_at, **visits**, **last_visit**. Visits are already
 aggregated from `command.biz_visits` in the function. Gated via the
-`demos-portfolio-auth` edge function (Basic Auth `hand`/`handme`), served
+`demos-portfolio-auth` edge function (Basic Auth, DEMOS_PITCH_PASSWORD), served
 `Cache-Control: no-store`, reads Supabase with the service-role key +
 `Accept-Profile: command`.
 

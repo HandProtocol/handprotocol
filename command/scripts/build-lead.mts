@@ -103,7 +103,16 @@ const pitch = `https://handprotocol.org/demos/${slug}/pitch/`;
 console.error("\n━━ done ━━");
 console.error(`lead.md:  biz/${slug}/lead.md`);
 console.error(`demo:     web/demos/${slug}/index.html  →  ${demo}`);
-if (!has("no-pitch")) console.error(`pitch:    web/demos/${slug}/pitch/index.html  →  ${pitch} (login hand / handme)`);
+if (!has("no-pitch")) {
+  console.error(`pitch:    web/demos/${slug}/pitch/index.html  →  ${pitch}`);
+  const pitchUser = process.env.DEMOS_PITCH_USER || "hand";
+  const pitchPassword = process.env.DEMOS_PITCH_PASSWORD;
+  console.error(
+    pitchPassword
+      ? `login:    ${pitchUser} / ${pitchPassword}`
+      : `login:    ${pitchUser} / (DEMOS_PITCH_PASSWORD is not set here; read it with: netlify env:get DEMOS_PITCH_PASSWORD)`,
+  );
+}
 console.error("");
 console.error("Telegram: the 💼 Develop topic posts this lead + demo on the next poll (≤3 min).");
 console.error("Next:     1) confirm the phone before it goes on the public demo's tel: link");

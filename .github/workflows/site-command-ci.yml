@@ -11,6 +11,8 @@ on:
       - "netlify/tests/**"
       - "netlify.toml"
       - "web/**"
+      - "biz/**"
+      - ".claude/skills/**"
       - "command/**"
       - ".github/workflows/site-command-ci.yml"
   push:
@@ -20,6 +22,8 @@ on:
       - "netlify/tests/**"
       - "netlify.toml"
       - "web/**"
+      - "biz/**"
+      - ".claude/skills/**"
       - "command/**"
       - ".github/workflows/site-command-ci.yml"
   workflow_dispatch:
