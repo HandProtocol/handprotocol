@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../../discovery/style.css">
-  <link rel="stylesheet" href="../foundation-campaign/style.css">
+  <link rel="stylesheet" href="../../discovery/style.css?v=20261212">
+  <link rel="stylesheet" href="../style.css">
   <link rel="icon" type="image/svg+xml" href="../../assets/favicon.svg">
   <link rel="mask-icon" href="../../assets/favicon.svg" color="#D97706">
   <meta name="theme-color" content="#D97706">
@@ -34,11 +34,46 @@
         <span class="nav__crumb-sep">/</span>
         <span class="nav__crumb-current" aria-current="page">Sponsor selection</span>
       </div>
+      <div class="nav__links" id="navLinks">
+        <div class="nav__hand" aria-hidden="true">
+          <svg class="nav__hand-svg" viewBox="0 0 220 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g class="nav__hand-drift">
+              <path class="nav__hand-line nav__hand-line--soft" d="M98 132L84 68C81 55 90 44 101 43C109 42 116 48 118 57L127 103L127 36C127 24 136 15 147 15C158 15 166 24 166 36L166 104L174 57C176 46 186 39 197 42C207 45 213 55 211 66L195 155C192 174 185 191 173 205L151 230C141 242 125 248 110 244L76 235C56 230 41 214 36 194L24 149C21 138 28 127 39 124C49 121 60 127 64 137L73 161L61 104C58 91 66 79 78 77C88 75 98 82 100 92L111 150L98 132Z"/>
+              <path class="nav__hand-line" d="M63 142L85 174L119 184L156 177L187 151"/>
+              <path class="nav__hand-line" d="M85 174L98 132L127 103L166 104L195 155"/>
+              <path class="nav__hand-line" d="M119 184L111 150L127 103L147 15"/>
+              <path class="nav__hand-line" d="M156 177L166 104L197 42"/>
+              <path class="nav__hand-line" d="M76 235L85 174L36 194"/>
+              <path class="nav__hand-line" d="M110 244L119 184L151 230"/>
+              <path class="nav__hand-line" d="M84 68L127 103L98 132L61 104"/>
+              <path class="nav__hand-line" d="M101 43L127 103L166 36"/>
+              <path class="nav__hand-line" d="M39 124L85 174L24 149"/>
+              <circle class="nav__hand-node" cx="85" cy="174" r="2.5"/>
+              <circle class="nav__hand-node" cx="119" cy="184" r="2.5"/>
+              <circle class="nav__hand-node" cx="156" cy="177" r="2.5"/>
+              <circle class="nav__hand-node" cx="127" cy="103" r="2.5"/>
+              <circle class="nav__hand-node" cx="166" cy="104" r="2.5"/>
+              <circle class="nav__hand-node" cx="98" cy="132" r="2.5"/>
+            </g>
+          </svg>
+        </div>
+        <a href="/#about" class="nav__link">About</a>
+        <a href="/learn/" class="nav__link">Learn <span class="nav__free">Free</span></a>
+        <a href="/#problem" class="nav__link">Approach</a>
+        <a href="/discovery/" class="nav__link">Discovery</a>
+        <a href="/reciprocates/" class="nav__link">Reciprocates</a>
+        <a href="/sovereign-reciprocates/" class="nav__link">AI</a>
+        <a href="/governance/" class="nav__link">Governance</a>
+        <a href="/fiscal/" class="nav__link">Giving</a>
+      </div>
       <div class="nav__actions">
         <span class="fiscal-lock-pill">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
           Internal
         </span>
+        <button class="nav__toggle" id="navToggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="navLinks">
+          <span></span><span></span><span></span>
+        </button>
       </div>
     </div>
   </nav>
@@ -73,7 +108,7 @@
         <div class="verdict">
           <span class="verdict__stamp">Step 1 · Verdict</span>
           <div class="verdict__body">
-            <h3>Yes — use a Model C sponsor.</h3>
+            <h3>Yes: use a Model C sponsor.</h3>
             <p>
               The triggering criterion is §1(a):
               <span class="verdict__crit">funder pipeline includes near-term deadlines requiring tax-deductible recipient status</span>.
@@ -201,7 +236,7 @@
           <div class="leak__delta">
             <span class="leak__delta-num">$2,222</span>
             <span class="leak__delta-txt">
-              is the entire HCB-over-PPF premium at the $222,222 goal — exactly one percent.
+              is the entire HCB-over-PPF premium at the $222,222 goal: exactly one percent.
               That is the real price of HCB's culture, crypto, and IP advantages. Small enough
               that fit, not fee, should decide.
             </span>
@@ -223,7 +258,7 @@
           <h2 class="fiscal-section__title">Scored on what HAND actually needs.</h2>
           <p class="fiscal-section__lede">
             Nine criteria, 1–4 each. Weighted toward HAND's particulars rather than generic
-            sponsor-shopping. HCB takes it on culture, crypto, transparency, and IP — the axes
+            sponsor-shopping. HCB takes it on culture, crypto, transparency, and IP: the axes
             a fee comparison misses.
           </p>
         </div>
@@ -294,7 +329,7 @@
           <h2 class="fiscal-section__title">Hack Club Bank, with PPF as the safe pivot.</h2>
           <p class="fiscal-section__lede">
             Lead with HCB. If a major near-term foundation funder signals discomfort with a
-            newer, startup-flavored sponsor, pivot to PPF — lower fee, longer track record,
+            newer, startup-flavored sponsor, pivot to PPF: lower fee, longer track record,
             more legible to traditional grantmakers. Drop SGF (capacity) and FJC (slow).
           </p>
         </div>
@@ -407,5 +442,6 @@
 
   </main>
   <script defer src="/assets/feedback-widget.js?v=4" data-source="Fiscal Sponsor Decision"></script>
+  <script src="/discovery/nav.js" defer></script>
 </body>
 </html>
