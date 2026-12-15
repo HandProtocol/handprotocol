@@ -1,11 +1,11 @@
 # Learn with HAND: local stack for end-to-end tests
 
 A throwaway backend on 127.0.0.1 only: Postgres (the Supabase image, every
-migration through 061, then 064, 065, 066, 067 and 069), PostgREST in front of it the way
+migration through 061, then 064 to 069), PostgREST in front of it the way
 Supabase runs it (the `command` schema exposed, a 1000-row cap on reads), and a
 small node server that serves `web/`, applies the `/learn/*` headers from
 `netlify.toml` (so the real Content-Security-Policy is enforced) and the
-`/learn` redirects, and runs `learn-api` and `learn-mcp` at
+`/learn` redirects, and runs `learn-api`, `learn-mcp` and `learn-oauth` at
 `/.netlify/functions/<name>`. It proxies `/rest/v1/*` to PostgREST, so the
 functions' `SUPABASE_URL` is the server itself.
 
@@ -16,6 +16,7 @@ Needs podman, node, and for the browser journeys Playwright (default
 export LEARN_E2E_DIR=/tmp/learn-e2e   # where ports, the run-time JWT and logs live (outside the repo)
 learn/dev/stack.sh up                 # start everything; prints the site URL
 node --test learn/dev/e2e/api.e2e.mjs # HTTP journeys: every action, limits, old tabs, the agent endpoint
+node --test learn/dev/e2e/oauth.e2e.mjs # the sign-in door for a learner's own app, through the real page
 node learn/dev/e2e/browser.e2e.mjs --shots /some/dir   # browser journeys at 1280 and 390
 learn/dev/stack.sh down               # stop and remove everything
 ```

@@ -71,6 +71,10 @@ function defaultsFor(table, seq) {
       };
     case 'course_agent_tokens':
       return { id: crypto.randomUUID(), label: null, created_at: now, last_used_at: null, revoked_at: null };
+    case 'course_oauth_clients':
+      return { name: '', cached_until: null, ip_hash: null, created_at: now, last_used_at: null };
+    case 'course_oauth_codes':
+      return { label: null, used_at: null, grant_id: null, created_at: now };
     case 'course_achievements':
       return { note: null, created_at: now };
     case 'course_stuck':
@@ -163,6 +167,9 @@ export function createBackend() {
       course_clearances: [], course_invites: [], course_invite_blocks: [],
       // The help switch (in 069 too): one row, or none (reads as unknown).
       course_help: [],
+      // Migration 068 (sign-in from a learner's own app) is absent by default,
+      // as it is until HAND opens that door: add course_oauth_clients and
+      // course_oauth_codes to play a database that has it.
     },
     // Migration 069's columns (course_learners.email_verified_at,
     // course_enrollments.cert_id), missing when true.
@@ -367,6 +374,12 @@ export function createBackend() {
       const hit = rows.filter((row) => matches(row, q.filters));
       for (const r of hit) Object.assign(r, patch);
       if (prefer.includes('return=representation')) return respond(200, hit.map((r) => ({ ...r })));
+      return respond(204);
+    }
+
+    if (method === 'DELETE') {
+      const kept = rows.filter((row) => !matches(row, q.filters));
+      rows.splice(0, rows.length, ...kept);
       return respond(204);
     }
 

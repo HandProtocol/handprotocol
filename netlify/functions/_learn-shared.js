@@ -1542,6 +1542,10 @@ async function actionSignout(learner, body, ctx) {
       // Migration 066 not applied: no agent tokens exist to end.
       if (missingMigrationOf(err) !== '066') throw err;
     }
+    // An app sign-in allowed in the last minute has a code but no connection
+    // yet: that goes too (migration 068; without it there is none to end).
+    await sb(`/course_oauth_codes?learner_id=eq.${learner.id}&used_at=is.null`, { method: 'DELETE', prefer: 'return=minimal' })
+      .catch((err) => { if (err.status !== 404) console.warn('learn sign-in code end failed:', err.message); });
     await logEvent(learner.id, ctx.course.key, null, 'signout_all', disconnected ? { agents: disconnected } : null);
     return json(200, { ok: true, agents_disconnected: disconnected });
   }
