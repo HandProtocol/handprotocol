@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { universalSearch } from "@/lib/search/queries";
+import { OPEN_PALETTE_EVENT } from "@/components/search/palette-events";
 import type {
   SearchResult,
   SearchResultType,
@@ -102,6 +103,8 @@ export function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Whatever had focus when the palette opened gets it back on close.
+  const returnFocusRef = useRef<HTMLElement | null>(null);
 
   // Global cmd+K / ctrl+K listener. Also closes on esc when open.
   useEffect(() => {
@@ -112,18 +115,33 @@ export function CommandPalette() {
         setOpen((prev) => !prev);
       }
     }
+    function onOpen() {
+      setOpen(true);
+    }
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(OPEN_PALETTE_EVENT, onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_PALETTE_EVENT, onOpen);
+    };
   }, []);
 
-  // Reset and focus when the palette opens.
+  // Reset and focus when the palette opens; hand focus back when it closes.
   useEffect(() => {
     if (!open) return;
+    const active = document.activeElement;
+    returnFocusRef.current =
+      active instanceof HTMLElement && active !== document.body ? active : null;
     setQuery("");
     setSelectedIndex(0);
     setRecents(readRecents());
     const t = window.setTimeout(() => inputRef.current?.focus(), 30);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(t);
+      const back = returnFocusRef.current;
+      returnFocusRef.current = null;
+      if (back?.isConnected) back.focus({ preventScroll: true });
+    };
   }, [open]);
 
   // Debounced search. 140ms is brisk but lets typing settle.
@@ -252,16 +270,16 @@ export function CommandPalette() {
       {/* Backdrop */}
       <div
         aria-hidden
-        className="absolute inset-0 bg-[rgba(7,9,15,0.72)] backdrop-blur-sm"
+        className="fade-in absolute inset-0 bg-[rgba(7,9,15,0.72)] backdrop-blur-sm"
       />
 
       <div
         onKeyDown={handleKey}
-        className="relative w-full max-w-xl overflow-hidden rounded-lg border border-[rgba(245,239,225,0.1)] bg-[rgba(12,18,32,0.92)] shadow-[0_24px_60px_rgba(0,0,0,0.5)]"
+        className="pop-in relative w-full max-w-xl overflow-hidden rounded-[10px] border border-[var(--hairline-strong)] bg-[var(--bg-3)] shadow-[0_24px_60px_rgba(0,0,0,0.5)]"
       >
         {/* Input row */}
         <div className="flex items-center gap-3 border-b border-[rgba(245,239,225,0.06)] px-4">
-          <Search className="h-4 w-4 shrink-0 text-[var(--ink-faint)]" aria-hidden />
+          <Search className="h-4 w-4 shrink-0 text-[var(--ink-dim)]" aria-hidden />
           <input
             ref={inputRef}
             type="text"
@@ -271,10 +289,10 @@ export function CommandPalette() {
               setSelectedIndex(0);
             }}
             placeholder="Search grants, funders, boilerplate, inbox"
-            className="h-12 flex-1 bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] outline-none"
+            className="h-12 flex-1 bg-transparent text-sm text-[var(--ink)] placeholder:text-[var(--ink-dim)] outline-none"
             aria-label="Search query"
           />
-          <kbd className="hidden md:inline rounded border border-[rgba(245,239,225,0.15)] px-1.5 py-0.5 font-mono text-[10px] tracking-[0.18em] text-[var(--ink-faint)]">
+          <kbd className="hidden md:inline rounded border border-[rgba(245,239,225,0.15)] px-1.5 py-0.5 font-mono text-[11px] tracking-[0.08em] text-[var(--ink-dim)]">
             ESC
           </kbd>
         </div>
@@ -354,22 +372,22 @@ export function CommandPalette() {
         </div>
 
         {/* Footer */}
-        <div className="hidden md:flex items-center justify-between border-t border-[rgba(245,239,225,0.06)] px-4 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+        <div className="hidden md:flex items-center justify-between border-t border-[var(--hairline)] px-4 py-2 text-xs text-[var(--ink-dim)]">
           <div className="flex items-center gap-4">
             <span>
-              <kbd className="rounded border border-[rgba(245,239,225,0.15)] px-1">ENTER</kbd>{" "}
+              <kbd className="rounded border border-[var(--hairline-strong)] px-1 text-[11px] tracking-[0.08em]">ENTER</kbd>{" "}
               open
             </span>
             <span>
-              <kbd className="rounded border border-[rgba(245,239,225,0.15)] px-1">↑ ↓</kbd>{" "}
+              <kbd className="rounded border border-[var(--hairline-strong)] px-1 text-[11px] tracking-[0.08em]">↑ ↓</kbd>{" "}
               navigate
             </span>
             <span>
-              <kbd className="rounded border border-[rgba(245,239,225,0.15)] px-1">ESC</kbd>{" "}
+              <kbd className="rounded border border-[var(--hairline-strong)] px-1 text-[11px] tracking-[0.08em]">ESC</kbd>{" "}
               close
             </span>
           </div>
-          <span>universal search · cmd+K</span>
+          <span className="italic">Search everything · Cmd+K</span>
         </div>
       </div>
     </div>
@@ -387,7 +405,7 @@ function Group({
 }) {
   return (
     <div className="px-1 py-1">
-      <div className="flex items-center gap-2 px-2 pb-1 pt-2 font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--ink-faint)]">
+      <div className="flex items-center gap-2 px-2 pb-1 pt-2 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
         <Icon className="h-3 w-3" aria-hidden />
         <span>{label}</span>
       </div>
@@ -429,12 +447,12 @@ function Row({
       }
     >
       <Icon
-        className={`h-4 w-4 shrink-0 ${selected ? "text-[var(--amber-soft)]" : "text-[var(--ink-faint)]"}`}
+        className={`h-4 w-4 shrink-0 ${selected ? "text-[var(--amber-soft)]" : "text-[var(--ink-dim)]"}`}
         aria-hidden
       />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {subtitle && (
-        <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+        <span className="shrink-0 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
           {subtitle}
         </span>
       )}

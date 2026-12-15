@@ -18,6 +18,7 @@ import {
   reopenInboxItem,
 } from "@/lib/inbox/actions";
 import type { InboxItem } from "@/lib/inbox/types";
+import { buttonVariants } from "@/components/ui/button";
 
 type Outcome = "grant" | "funder" | "discard" | null;
 
@@ -131,7 +132,7 @@ export function TriageActions({ item }: { item: InboxItem }) {
           type="button"
           onClick={handleReopen}
           disabled={pending}
-          className="rounded-md border border-[rgba(245,239,225,0.15)] px-2.5 py-1 text-xs text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-[rgba(245,239,225,0.04)]"
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
         >
           Return to triage
         </button>
@@ -146,21 +147,21 @@ export function TriageActions({ item }: { item: InboxItem }) {
           <button
             type="button"
             onClick={() => setOutcome("grant")}
-            className="rounded-md border border-[rgba(217,119,6,0.4)] bg-[rgba(217,119,6,0.08)] px-3 py-1.5 text-xs font-medium text-[var(--amber-soft)] hover:bg-[rgba(217,119,6,0.16)] transition-colors"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             Becomes grant
           </button>
           <button
             type="button"
             onClick={() => setOutcome("funder")}
-            className="rounded-md border border-[rgba(217,119,6,0.4)] bg-[rgba(217,119,6,0.08)] px-3 py-1.5 text-xs font-medium text-[var(--amber-soft)] hover:bg-[rgba(217,119,6,0.16)] transition-colors"
+            className={buttonVariants({ variant: "secondary", size: "sm" })}
           >
             Becomes funder
           </button>
           <button
             type="button"
             onClick={() => setOutcome("discard")}
-            className="rounded-md border border-[rgba(220,38,38,0.4)] px-3 py-1.5 text-xs text-[#fda4a4] hover:bg-[rgba(220,38,38,0.08)]"
+            className={buttonVariants({ variant: "danger", size: "sm" })}
           >
             Discard
           </button>
@@ -308,7 +309,7 @@ function ConfirmRow({
 }) {
   const confirmClass =
     tone === "danger"
-      ? "border-[rgba(220,38,38,0.5)] bg-[rgba(220,38,38,0.1)] text-[#fda4a4] hover:bg-[rgba(220,38,38,0.18)]"
+      ? "border-[color-mix(in_oklab,var(--danger)_50%,transparent)] bg-[color-mix(in_oklab,var(--danger)_10%,transparent)] text-[var(--danger-ink)] hover:bg-[color-mix(in_oklab,var(--danger)_18%,transparent)]"
       : "border-[rgba(217,119,6,0.45)] bg-[rgba(217,119,6,0.14)] text-[var(--amber-soft)] hover:bg-[rgba(217,119,6,0.22)]";
   return (
     <div className="flex items-center justify-end gap-2 pt-1">
@@ -316,7 +317,7 @@ function ConfirmRow({
         type="button"
         onClick={onCancel}
         disabled={pending}
-        className="rounded-md border border-[rgba(245,239,225,0.15)] px-2.5 py-1 text-xs text-[var(--ink-dim)] hover:text-[var(--ink)] hover:bg-[rgba(245,239,225,0.04)]"
+        className={buttonVariants({ variant: "ghost", size: "sm" })}
       >
         Cancel
       </button>

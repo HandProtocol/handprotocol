@@ -1,6 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import {
+  PENDING_INVITE_COOKIE,
+  inviteCodeFromPath,
+  signedOutInviteRedirect,
+} from "@/lib/invites/pending-cookie";
+
 /*
   Session refresh + auth gating for the command center.
   Lifted from noredFarms/reps/src/lib/supabase/middleware.ts and stripped:
@@ -69,6 +75,22 @@ export async function updateSession(request: NextRequest) {
   ];
   // The loader at / is public too, it handles its own redirect to /dashboard.
   if (request.nextUrl.pathname === "/") return response;
+
+  // Invite links. Signed out: straight to sign-in, carrying the code (the
+  // page itself may not write cookies). Signed in: the page redeems, so the
+  // stash is spent.
+  if (inviteCodeFromPath(request.nextUrl.pathname)) {
+    if (!user) {
+      const redirect = signedOutInviteRedirect(request);
+      if (redirect) {
+        // Keep any refreshed session cookies on the redirect too.
+        response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+        return redirect;
+      }
+    } else if (request.cookies.has(PENDING_INVITE_COOKIE)) {
+      response.cookies.delete(PENDING_INVITE_COOKIE);
+    }
+  }
 
   const isPublicPath = publicPaths.some((path) =>
     request.nextUrl.pathname.startsWith(path),

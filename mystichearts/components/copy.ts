@@ -109,6 +109,30 @@ export const GATHERINGS = {
   note: "First gatherings open fall 2027. The calendar fills from bookings on the land.",
 };
 
+// The two stops under the arrival on the landing page (2026-12-12; components/book-stage.tsx).
+// New words, waiting on the collective's read. The opening date is the one GATHERINGS.note gives;
+// change them together.
+export const COMING_SOON = {
+  kicker: "Coming soon",
+  // koH's words (2026-12-12): "LAND UNDER DEVELOPMENT COME SEE US SOON!", "or some text like that"
+  title: ["Land under development.", "Come see us soon!"],
+  body: "First gatherings open fall 2027. Until then, the story of the land is kept in an almanac. Scroll once more and it opens.",
+  next: "On to the almanac",
+  // the names on the builder's drawing: spaces from LAND.spaces, and the pergola in the film
+  plate: ["Main House", "Gathering Yurt", "The pergola", "Stay yurts"],
+};
+
+export const THE_BOOK = {
+  kicker: "The almanac",
+  title: ["Until then,", "read the book."],
+  cover: { over: "Mystic Hearts Healing Collective", title: "The Almanac", under: "Ten acres in East Austin" },
+  calendar: "The calendar",
+  hello: "Say hello",
+  open: "Open the almanac",
+  back: "Back to the top",
+  backShort: "Top",
+};
+
 // The What's on tab of the get-in-touch sheet, led by Kohsi's breathing calendar.
 export const WHATS_ON = {
   lede: "Days that glow gold hold a gathering; softly lit days are open to walk the land. Tap one to see it.",
@@ -125,9 +149,42 @@ export const WHATS_ON = {
   },
   // The note the Say hello door opens with when the calendar's host button is pressed.
   hostNote: "I would like to host a gathering on the land. ",
-  hello: "Something else in mind?",
-  helloLink: "Say hello",
   back: "Back to the calendar",
+  // The visit's own page (2026-12-13): what a visit is, in three steps, beside Kohsi's day picker.
+  visit: {
+    kicker: "A day of your own",
+    head: "How a visit goes",
+    title: ["Walk the land", "with us."],
+    steps: [
+      ["Choose a day", "Pick an open day, then a time that suits you."],
+      ["We write back", "A person from the collective confirms it by email."],
+      ["Come walk the land", "The houses, the yurts, the lawn, and the people."],
+    ],
+  },
+  // More than one way to reach the collective, under the calendar and the visit (koH, 2026-12-13).
+  routes: {
+    head: "Or reach us another way",
+    note: "Send us a note",
+    noteHint: "Reaches the collective; a person writes back.",
+    mail: "Email Maria",
+    visitNote: "I would like to come out to the land. ",
+    visitSubject: "Visiting the land",
+    calendarSubject: "Gatherings at Mystic Hearts",
+  },
+};
+
+// The sky over the land, worked out from the date (components/almanac/sky.ts).
+export const SKY = {
+  label: "The sky over the land",
+  kicker: "The sky over the land",
+  full: "Full moon",
+  new: "New moon",
+  turn: "Turn of the year",
+  turnKey: "Turn of the year",
+  keyLabel: "Marks on the calendar",
+  today: "today",
+  tomorrow: "tomorrow",
+  inDays: (n: number) => `in ${n} days`,
 };
 
 // The businesses in the collective, each with its own site. `schema` points at the @id that site

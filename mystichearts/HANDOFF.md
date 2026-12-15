@@ -1,11 +1,77 @@
 # Mystic Hearts site: handoff
 
-*Updated 2026-12-09. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
+*Updated 2026-12-12. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
 
 **State in one line:** the site is live at https://mysticheartshealing.com. Booking is at
 https://book.mysticheartshealing.com/ and the collective's admin at
 https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
 board is built in Kohsi but not landed.
+
+## 2026-12-13: the calendar and visit pages, the sky over the land, more ways to write (BRANCH ONLY, not live)
+
+On `feat/mh-book-landing`, after the landing work below. koH asked to make "come out to the land" and
+the calendar more beautiful, "add some mystics", and offer more than emailing Maria.
+
+- **The sky over the land** (`components/almanac/sky.ts`, `sky-plate.tsx`): tonight's moon drawn at its
+  real phase, the next full and new moon, and the next turn of the year on a small wheel (solstices and
+  equinoxes computed, Imbolc, Beltane, Lammas and Samhain on their customary days), all on the land's
+  clock (America/Chicago). Worked out in the browser from the date (Meeus); checked against six known
+  eclipses and full moons, all within a minute. It sits at the foot of the calendar's left page.
+- **Moon marks on both calendars:** a gilt dot on a full moon, a ring on a new moon, a rubric star on a
+  turn of the year, on Kohsi's breathing calendar and on the visit's day picker, added as a stylesheet
+  inside each widget's shadow root (no Kohsi change). A key under each names the marks.
+- **The visit has its own page:** "A day of your own / Walk the land with us." and "How a visit goes"
+  in three numbered steps (choose a day, we write back, come walk the land) in place of the calendar's
+  words. On a phone the steps follow the day picker.
+- **Two more routes** under both the calendar and the visit: "Send us a note" (opens Say hello; from
+  the visit it starts "I would like to come out to the land.") and "Email Maria" (a mailto with a
+  subject). Say hello also names Maria's address under the form. The old "Something else in mind?"
+  line under the calendar is gone (the routes replace it).
+- **Checked** in headless Chromium at 1440x900, 1280x720 and 390x844 against a local Kohsi with the demo
+  gatherings: no page errors, reduced motion stops the halo, both routes reachable by Tab, the note
+  route opens Say hello with the right first line. Lint, typecheck and the build pass.
+- **Not checked:** the live Kohsi (the public key refuses localhost), a real phone, Safari, Firefox.
+- **Words waiting on a read:** `WHATS_ON.visit`, `WHATS_ON.routes` and `SKY` in `components/copy.ts`,
+  and the Wheel of the Year names (the newsletter already says "Follow the Wheel of the Year").
+
+## 2026-12-12: the landing page as three stops, ending on the almanac (BRANCH ONLY, not live)
+
+Branch `feat/mh-book-landing` (worktree `~/Documents/handprotocol-mh-book`). Not merged, not published.
+koH asked for a landing page that feels like "coming soon" and leads into reading the book: scroll
+twice and the almanac opens.
+- **What it is:** the page is three screens tall and the stage stays pinned. Stop 0 is the hero as it
+  was. Stop 1 is coming soon: the opening date (the line `GATHERINGS.note` already gives) and the
+  newsletter as one line (same list, same consent words as Maria's box, shown in full). Stop 2 is the
+  closed almanac, drawn in CSS, beside its contents; arriving there lifts the cover and opens the sheet at
+  Our vision. Closing leaves the closed book on stage.
+- **Code:** `components/book-stage.tsx` (the scroll hook `useBeats`, the rail, the two new stops, the
+  book) and `components/book-stage.css`; `mystic-hearts-page.tsx` wraps the stage in `.run`. The scroll
+  writes one number, `--p` (0 to 2), and CSS moves everything from it. A wheel or trackpad moves one stop
+  per gesture (the browser's own snapping sprang back on a single notch); touch and keys use scroll snap.
+- **Kept safe:** reduced motion never opens the book by itself; the stops that are not on show are inert;
+  without scripts, or on a screen under 480px tall, the page is the one plain screen it was.
+- **Second round, same day (koH's notes):** (1) closing the book left koH on the almanac stop with no
+  visible way home, so that stop now has a "Back to the top" button beside "Open the almanac", the mark in
+  the header glides home instead of loading the page again, the rail names all three stops on a wide
+  screen, and its cue reads "Top" at the last stop. Closing still lands on the closed book, on purpose (koH
+  likes that screen); throwing the visitor back to the top was the other option. (2) More to see while
+  scrolling: the film pushes in a little with each stop, the headlines rise in word by word, the contents
+  come in row by row, and the coming-soon stop has the mark stamped on, koH's words "Land under
+  development. Come see us soon!", and a builder's drawing in gold line (`BuilderPlate`) drafted from the
+  left as the stop arrives. The drawing is a picture of the idea, not a plan: it does not say where
+  anything stands. (3) The almanac's own bottom nav, also wrong on the live site: from 960px to about
+  1170px wide the four ribbons did not fit the right half and the first was cut off at the spine. Fixed
+  in `components/almanac/almanac.css` (ribbons, gaps and the door band give way; unchanged from about
+  1300px up).
+- **New words, waiting on a read:** `COMING_SOON` and `THE_BOOK` in `components/copy.ts`, the cover
+  ("The Almanac", "Ten acres in East Austin"), the rail names (Welcome, Coming soon, The almanac), "Back
+  to the top", and the names on the drawing (Main House, Gathering Yurt, The pergola, Stay yurts).
+  "Almanac" was never a public word before. "First gatherings open fall 2027" sits under the headline,
+  and the Fairy Ball has already happened: Maria may want that line reworded.
+- **Checked** in headless Chromium at 1440x900, 1280x720, 820x1180, 390x844, 375x667 and 844x390, with
+  and without reduced motion: no console errors; lint, typecheck and `next build` pass. **Not checked:** a
+  real phone (touch snapping, the address bar collapsing), Safari, Firefox, and a real newsletter sign-up
+  from the new field (local dev has no Kohsi key).
 
 ## 2026-12-09: a Content-Security-Policy header; publishes now name their commit (LIVE)
 

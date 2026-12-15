@@ -12,6 +12,7 @@ import {
 import { CopyButton } from "@/components/develop/copy-button";
 import type { AccessApplication } from "@/lib/applications/types";
 import type { CommandRole } from "@/lib/supabase/profile";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   Per-row review controls for a pending access application (admin only — the
@@ -24,9 +25,9 @@ import type { CommandRole } from "@/lib/supabase/profile";
 */
 
 const field =
-  "w-full rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-2.5 py-1.5 text-xs text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none";
+  "w-full rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-2.5 py-1.5 text-xs text-[var(--ink)] placeholder:text-[var(--ink-dim)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none";
 const microLabel =
-  "block font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--ink-faint)] mb-1";
+  "block font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)] mb-1";
 
 // Admins may grant any role at approval — including admin, since they already
 // hold users.manage. The default is seeded from the application's request.
@@ -58,7 +59,7 @@ export function ApplicationReview({ app }: { app: AccessApplication }) {
         sendEmail: emailInvitee,
       });
       setInviteLink(res.inviteLink);
-      toast.success("Approved — invite issued");
+      toast.success("Approved. Invite issued");
       router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not approve");
@@ -84,7 +85,7 @@ export function ApplicationReview({ app }: { app: AccessApplication }) {
   if (inviteLink) {
     return (
       <div className="rounded-md border border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.06)] p-3 space-y-2">
-        <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)]">
+        <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--amber-soft)]">
           INVITE LINK · {app.email}
         </p>
         <div className="flex flex-wrap items-center gap-3">
@@ -108,7 +109,7 @@ export function ApplicationReview({ app }: { app: AccessApplication }) {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-dim)] hover:text-[var(--ink)]"
+            className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)] hover:text-[var(--ink)]"
           >
             Cancel
           </button>
@@ -116,7 +117,7 @@ export function ApplicationReview({ app }: { app: AccessApplication }) {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--amber)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[#1a1208] transition-all hover:bg-[var(--amber-soft)] hover:shadow-[0_0_12px_var(--amber-glow)]"
+            className={buttonVariants({ variant: "primary", size: "sm" })}
           >
             <Check className="h-3.5 w-3.5" aria-hidden />
             Approve
@@ -126,7 +127,7 @@ export function ApplicationReview({ app }: { app: AccessApplication }) {
           type="button"
           onClick={onReject}
           disabled={busy !== null}
-          className="inline-flex items-center gap-1.5 rounded-md border border-[rgba(245,239,225,0.12)] px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-dim)] transition-colors hover:border-[rgba(220,38,38,0.4)] hover:text-[#f87171] disabled:opacity-50"
+          className={buttonVariants({ variant: "danger", size: "sm" })}
         >
           {busy === "reject" ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
@@ -195,7 +196,7 @@ export function ApplicationReview({ app }: { app: AccessApplication }) {
               className="h-3.5 w-3.5 accent-[var(--amber)]"
             />
             Email the invite to {app.email}
-            <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+            <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
               (dormant until Resend)
             </span>
           </label>
@@ -204,7 +205,7 @@ export function ApplicationReview({ app }: { app: AccessApplication }) {
             type="button"
             onClick={onApprove}
             disabled={busy !== null}
-            className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-3 py-1.5 text-xs font-medium text-[#1a1208] transition-all hover:bg-[var(--amber-soft)] hover:shadow-[0_0_12px_var(--amber-glow)] disabled:opacity-50"
+            className={buttonVariants({ variant: "primary", size: "sm" })}
           >
             {busy === "approve" ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />

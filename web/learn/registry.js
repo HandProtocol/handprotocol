@@ -1190,7 +1190,7 @@ window.HAND_LEARN = {
       "title": "Build your first app with Claude Code",
       "short": "Claude Code",
       "status": "live",
-      "home": "/learn/",
+      "home": "/learn/claude-code/",
       "doors": null,
       "baseline": true,
       "baselineDef": {
@@ -3733,6 +3733,60 @@ window.HAND_LEARN = {
             },
             {
               "id": "sources-start-talking",
+              "title": "Sources"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "key": "design",
+      "slug": "design",
+      "title": "Design with AI, from a picture",
+      "short": "Design",
+      "status": "live",
+      "home": "/learn/design/",
+      "doors": null,
+      "baseline": false,
+      "baselineDef": null,
+      "final": "picture-to-page",
+      "modules": [
+        {
+          "key": "picture-to-page",
+          "num": null,
+          "label": "Welcome",
+          "name": "Welcome · From a picture to a page",
+          "title": "From a picture to a page",
+          "url": "/learn/design/picture-to-page/",
+          "testOut": false,
+          "video": null,
+          "sections": [
+            {
+              "id": "start-from-a-picture",
+              "title": "Start from a picture, not a paragraph"
+            },
+            {
+              "id": "make-it-yours",
+              "title": "Make it your own"
+            },
+            {
+              "id": "pieces-on-their-own",
+              "title": "Ask for the pieces on their own"
+            },
+            {
+              "id": "one-detailed-prompt",
+              "title": "Turn the picture into one detailed prompt"
+            },
+            {
+              "id": "build-and-shape",
+              "title": "Build it, then keep shaping it"
+            },
+            {
+              "id": "study-the-original",
+              "title": "Study the original"
+            },
+            {
+              "id": "sources-picture-to-page",
               "title": "Sources"
             }
           ]

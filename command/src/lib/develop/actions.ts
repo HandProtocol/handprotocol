@@ -8,7 +8,11 @@
 */
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { requireCapability, type CapabilityProof } from "@/lib/supabase/profile";
+import {
+  serviceWriteClient,
+  serviceWriteConfigured as configured,
+} from "@/lib/supabase/service-write";
 import {
   bizLeadMarkdownPath,
   bizLeadMarkdownRelPath,
@@ -33,24 +37,6 @@ import {
   type WebsiteStatus,
 } from "./types";
 
-function adminClient() {
-  return createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      db: { schema: "command" },
-      auth: { persistSession: false, autoRefreshToken: false },
-    },
-  );
-}
-
-function configured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
-  );
-}
-
 function num(raw: FormDataEntryValue | null): number | null {
   if (raw == null) return null;
   const s = String(raw).trim();
@@ -65,7 +51,7 @@ function str(raw: FormDataEntryValue | null): string {
 
 // Resolve a campaign slug (as it appears in frontmatter) to its row id.
 async function resolveCampaignId(
-  client: ReturnType<typeof adminClient>,
+  client: ReturnType<typeof serviceWriteClient>,
   campaignSlug: string | undefined,
 ): Promise<string | null> {
   const s = (campaignSlug ?? "").trim();
@@ -81,12 +67,13 @@ async function resolveCampaignId(
 // Upsert the read-replica row from frontmatter. Returns the row id, or null
 // when Supabase is not configured.
 async function upsertBizLeadRow(
+  proof: CapabilityProof,
   slug: string,
   fm: BizFrontmatter,
   cs: string,
 ): Promise<string | null> {
   if (!configured()) return null;
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
 
   const websiteStatus = (
     (WEBSITE_STATUSES as readonly string[]).includes(String(fm.website_status))
@@ -161,9 +148,9 @@ async function upsertBizLeadRow(
   return (inserted?.id as string) ?? null;
 }
 
-async function markStaleSync(slug: string) {
+async function markStaleSync(proof: CapabilityProof, slug: string) {
   if (!configured()) return;
-  await adminClient()
+  await serviceWriteClient(proof)
     .from("biz_leads")
     .update({ last_synced_at: null })
     .eq("slug", slug);
@@ -171,11 +158,12 @@ async function markStaleSync(slug: string) {
 
 // Replace the review set for a lead with the freshly parsed ones.
 async function replaceReviews(
+  proof: CapabilityProof,
   leadId: string,
   parsed: ReturnType<typeof parseReviews>,
 ) {
   if (!configured()) return;
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
   await client.from("biz_reviews").delete().eq("lead_id", leadId);
   if (parsed.length === 0) return;
   const rows = parsed.map((r, i) => ({
@@ -190,6 +178,7 @@ async function replaceReviews(
 
 // ─── New lead ─────────────────────────────────────────────────────────────
 export async function createBizLead(formData: FormData) {
+  const proof = await requireCapability("develop.manage");
   const name = str(formData.get("name"));
   if (!name) throw new Error("Business name is required");
 
@@ -224,10 +213,10 @@ export async function createBizLead(formData: FormData) {
   const { checksum } = await writeFileAtomic(bizLeadMarkdownPath(slug), content);
 
   try {
-    const leadId = await upsertBizLeadRow(slug, fm, checksum);
-    if (leadId) await replaceReviews(leadId, parsed);
+    const leadId = await upsertBizLeadRow(proof, slug, fm, checksum);
+    if (leadId) await replaceReviews(proof, leadId, parsed);
   } catch {
-    await markStaleSync(slug);
+    await markStaleSync(proof, slug);
   }
 
   revalidatePath("/develop");
@@ -236,6 +225,7 @@ export async function createBizLead(formData: FormData) {
 
 // ─── Status change (kanban drag + detail) ──────────────────────────────────
 export async function updateBizLeadStatus(slug: string, status: BizStatus) {
+  const proof = await requireCapability("develop.manage");
   if (!(BIZ_STATUSES as readonly string[]).includes(status)) {
     throw new Error(`Invalid status: ${status}`);
   }
@@ -257,9 +247,9 @@ export async function updateBizLeadStatus(slug: string, status: BizStatus) {
     );
   }
   try {
-    await upsertBizLeadRow(slug, next, cs);
+    await upsertBizLeadRow(proof, slug, next, cs);
   } catch {
-    await markStaleSync(slug);
+    await markStaleSync(proof, slug);
   }
   revalidatePath("/develop");
   revalidatePath(`/develop/${slug}`);
@@ -271,11 +261,12 @@ export async function logBizTouchpoint(
   method: TouchpointMethod,
   note: string,
 ) {
+  const proof = await requireCapability("develop.manage");
   if (!configured()) return;
   const safeMethod = (TOUCHPOINT_METHODS as readonly string[]).includes(method)
     ? method
     : "other";
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
   const { data: lead } = await client
     .from("biz_leads")
     .select("id, status")
@@ -302,10 +293,11 @@ export async function logBizTouchpoint(
 // ─── Campaigns ──────────────────────────────────────────────────────────────
 // Campaigns are command-only (no markdown canonical). Create + assign.
 export async function createBizCampaign(formData: FormData) {
+  const proof = await requireCapability("develop.manage");
   if (!configured()) throw new Error("Supabase not configured");
   const name = str(formData.get("name"));
   if (!name) throw new Error("Campaign name is required");
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
 
   // Disambiguate the slug against existing campaigns.
   const base = kebabCase(name) || "campaign";
@@ -344,6 +336,7 @@ export async function assignBizLeadCampaign(
   slug: string,
   campaignSlug: string | null,
 ) {
+  const proof = await requireCapability("develop.manage");
   const filePath = bizLeadMarkdownPath(slug);
   const { frontmatter, body } = readBizFile(filePath);
   const next: BizFrontmatter = { ...frontmatter };
@@ -352,9 +345,9 @@ export async function assignBizLeadCampaign(
   const content = serializeBizLead(next, body);
   const { checksum } = await writeFileAtomic(filePath, content);
   try {
-    await upsertBizLeadRow(slug, next, checksum);
+    await upsertBizLeadRow(proof, slug, next, checksum);
   } catch {
-    await markStaleSync(slug);
+    await markStaleSync(proof, slug);
   }
   revalidatePath("/develop");
   revalidatePath(`/develop/${slug}`);
@@ -376,6 +369,7 @@ export async function setBizProductionInfo(
     ssl_state?: string;
   },
 ) {
+  const proof = await requireCapability("develop.manage");
   const filePath = bizLeadMarkdownPath(slug);
   const { frontmatter, body } = readBizFile(filePath);
   const next: BizFrontmatter = { ...frontmatter };
@@ -388,9 +382,9 @@ export async function setBizProductionInfo(
   const content = serializeBizLead(next, body);
   const { checksum } = await writeFileAtomic(filePath, content);
   try {
-    await upsertBizLeadRow(slug, next, checksum);
+    await upsertBizLeadRow(proof, slug, next, checksum);
   } catch {
-    await markStaleSync(slug);
+    await markStaleSync(proof, slug);
   }
   revalidatePath("/develop");
   revalidatePath(`/develop/${slug}`);

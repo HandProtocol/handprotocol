@@ -533,7 +533,7 @@ status = 301
 
 [[redirects]]
   from = "/claude-code"
-  to = "/learn/"
+  to = "/learn/claude-code/"
   status = 301
 
 # learn:retired BEGIN (written by learn/scripts/switch-to-rebuilt-course.mjs from learn/courses.json; do not edit by hand)
@@ -626,17 +626,15 @@ status = 301
   from = "/learn/08-level-up/"
   to = "/learn/claude-code/loop-engineering/"
   status = 301
-
-[[redirects]]
-  from = "/learn/claude-code"
-  to = "/learn/"
-  status = 301
-
-[[redirects]]
-  from = "/learn/claude-code/"
-  to = "/learn/"
-  status = 301
 # learn:retired END
+
+# A missing page under /learn/ gets Learn's own not-found page (learn/build.mjs
+# writes it). The site-wide /404.html loads Google Fonts and an inline script,
+# which Learn's Content-Security-Policy (below) blocks. Above the catch-all.
+[[redirects]]
+  from = "/learn/*"
+  to = "/learn/404.html"
+  status = 404
 
 # 404 fallback → branded compass page with radial sitemap (3D hand pointing to sections).
 # Serves /404.html with HTTP 404. The previous rule pointed at /foundation-campaign/, which

@@ -15,9 +15,9 @@ import { cardPop, dragGlow } from "@/lib/motion/anime";
 */
 
 const WEBSITE_LABEL: Record<string, string> = {
-  none: "NO SITE",
-  poor: "POOR SITE",
-  ok: "HAS SITE",
+  none: "No site",
+  poor: "Poor site",
+  ok: "Has site",
 };
 
 export function BizCard({
@@ -73,7 +73,7 @@ export function BizCard({
           {lead.name}
         </h3>
         {lead.google_rating != null && (
-          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-[var(--amber-soft)]">
+          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-xs text-[var(--ink-dim)]">
             <Star className="h-3 w-3 fill-current" aria-hidden />
             {lead.google_rating}
           </span>
@@ -89,44 +89,44 @@ export function BizCard({
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span
           className={cn(
-            "inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em]",
+            "inline-flex items-center gap-1 text-xs",
             lead.website_status === "none"
-              ? "text-[var(--amber-soft)]"
-              : "text-[var(--ink-faint)]",
+              ? "text-[var(--ink)]"
+              : "text-[var(--ink-dim)]",
           )}
         >
           <Globe className="h-3 w-3" aria-hidden />
           {WEBSITE_LABEL[lead.website_status] ?? lead.website_status}
         </span>
         {lead.reviews_count != null && (
-          <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-            {lead.reviews_count} REV
+          <span className="text-xs text-[var(--ink-dim)]">
+            {lead.reviews_count} reviews
           </span>
         )}
         {lead.demo_url && (
           <span
-            className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#86efac]"
+            className="inline-flex items-center gap-1 text-xs text-[var(--status-won-ink)]"
             title="Demo site generated"
           >
             <MonitorCheck className="h-3 w-3" aria-hidden />
-            DEMO
+            Demo
           </span>
         )}
         {live && (
           <span
-            className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#86efac]"
+            className="inline-flex items-center gap-1 text-xs text-[var(--status-won-ink)]"
             title={lead.live_domain ?? "Live owned site"}
           >
             <span
               aria-hidden
-              className="h-1.5 w-1.5 rounded-full bg-[#86efac]"
+              className="h-1.5 w-1.5 rounded-full bg-[var(--status-won)]"
             />
-            LIVE
+            Live
           </span>
         )}
         {visits > 0 && (
           <span
-            className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)]"
+            className="inline-flex items-center gap-1 text-xs text-[var(--amber-soft)]"
             title={`${visits} demo ${visits === 1 ? "visit" : "visits"}`}
           >
             <Eye className="h-3 w-3" aria-hidden />
@@ -135,7 +135,7 @@ export function BizCard({
         )}
         {lead.campaign && (
           <span
-            className="inline-flex max-w-[10rem] items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-dim)]"
+            className="inline-flex max-w-[10rem] items-center gap-1 text-xs text-[var(--ink-dim)]"
             title={lead.campaign.name}
           >
             {lead.campaign.color ? (

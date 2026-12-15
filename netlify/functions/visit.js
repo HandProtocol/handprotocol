@@ -37,7 +37,7 @@ const isLearn = (path) => LEARN_RE.test(path) && !path.startsWith('/learn/coach/
 const allowed = (path) => ALLOWED_PATHS.has(path) || isLearn(path);
 const labelOf = (path) => PAGE_LABELS[path] || (path === '/learn/' ? 'Learn with HAND · home' : isLearn(path) ? `Learn with HAND · ${path.slice(7, -1)}` : path);
 
-const BOT_RE = /bot|crawler|spider|crawl|slurp|bingpreview|facebookexternalhit|embedly|quora|pinterest|vkshare|whatsapp|telegrambot|preview|headless|lighthouse|pingdom|monitor|uptime/i;
+const { BOT_RE } = require('./_bots.js');
 
 function noContent() {
   return {
