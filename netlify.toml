@@ -188,6 +188,11 @@
   status = 301
 
 [[redirects]]
+  from = "/faq"
+  to = "/faq/"
+  status = 301
+
+[[redirects]]
 from = "/legacy"
 to = "/legacy/"
 status = 301

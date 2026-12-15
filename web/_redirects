@@ -24,6 +24,7 @@ http://fund.handprotocol.org/   /fund/index.html  200!
 /                       /foundation-campaign/index.html 200
 /campaign               /                          301
 /discovery              /discovery/                301
+/faq                    /faq/                      301
 /cafenenai              /cafenenai/                301
 /legacy                 /legacy/                   301
 /fund                   /fund/                     301

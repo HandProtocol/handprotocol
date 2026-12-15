@@ -8,6 +8,7 @@
     { "source": "/foundation-campaign", "destination": "/", "permanent": true },
     { "source": "/foundation-campaign/", "destination": "/", "permanent": true },
     { "source": "/discovery", "destination": "/discovery/", "permanent": true },
+    { "source": "/faq", "destination": "/faq/", "permanent": true },
     { "source": "/legacy", "destination": "/legacy/", "permanent": true },
     { "source": "/threehandshealing", "destination": "/threehandshealing/", "permanent": true },
     { "source": "/threehandshealing/styles", "destination": "/threehandshealing/styles/", "permanent": true },

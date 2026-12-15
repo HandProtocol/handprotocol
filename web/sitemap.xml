@@ -58,6 +58,13 @@
   </url>
 
   <url>
+    <loc>https://handprotocol.org/faq/</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+    <lastmod>2026-12-15</lastmod>
+  </url>
+
+  <url>
     <loc>https://handprotocol.org/donate-crypto/</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>

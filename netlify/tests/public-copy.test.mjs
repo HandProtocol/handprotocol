@@ -57,3 +57,10 @@ test('claims taken down do not come back', () => {
     .filter((line) => RETIRED.some((re) => re.test(line))).map((line) => `${file}: ${line.slice(0, 160)}`));
   assert.deepEqual(found, []);
 });
+
+test('the questions page promises no tax deduction and its money lines match the homepage', () => {
+  const faq = words(readFileSync(path.join(ROOT, 'web/faq/index.html'), 'utf8')).join(' ');
+  const home = words(readFileSync(path.join(ROOT, 'web/foundation-campaign/index.html'), 'utf8')).join(' ');
+  assert.match(faq, /Is my gift tax-deductible\? No, not today\./);
+  for (const amount of faq.match(/\$[\d,]+/g)) assert.ok(home.includes(amount), `${amount} is on the homepage`);
+});
