@@ -203,6 +203,90 @@ export function travelRate(manifest: MediaManifest, path: CinematicStateId[], ti
   return last ? rateFor(last, pace) : 1
 }
 
+/**
+ * One journey's speed curve. Instead of running a transition at one speed and
+ * stopping dead on the rest frame, the film gathers speed, runs faster than
+ * the set rate through the middle, and slows into the frame. The curve is
+ * scaled so the journey takes as long as it did at the set rates.
+ */
+export interface TravelCurve {
+  /** Film time the journey set out from. */
+  from: number
+  /** Film time it comes to rest at. */
+  to: number
+  /** Average speed the set rates add up to over this stretch. */
+  base: number
+  /** False when the film was already moving: no slow start, only the slow landing. */
+  easeIn: boolean
+}
+
+/** Share of the journey (by film distance) spent gathering speed. */
+const EASE_IN_SHARE = 0.16
+/** Share spent slowing into the frame: longer than the start, so the landing is felt. */
+const EASE_OUT_SHARE = 0.42
+/** Slowest speed at either end, as a share of the peak. */
+const EDGE_SPEED = 0.18
+
+const smooth = (x: number) => {
+  const t = clamp01(x)
+  return t * t * (3 - 2 * t)
+}
+
+/** 0..1 speed shape over the journey's distance. */
+function speedShape(p: number, easeIn: boolean): number {
+  const rise = easeIn ? smooth(p / EASE_IN_SHARE) : 1
+  const fall = smooth((1 - p) / EASE_OUT_SHARE)
+  return EDGE_SPEED + (1 - EDGE_SPEED) * rise * fall
+}
+
+/** Peak speed as a multiple of the average, so time over the journey is unchanged. */
+function peakFactor(easeIn: boolean): number {
+  const steps = 400
+  let sum = 0
+  for (let i = 0; i < steps; i++) sum += 1 / speedShape((i + 0.5) / steps, easeIn)
+  return sum / steps
+}
+
+const PEAK = { easeIn: peakFactor(true), glide: peakFactor(false) }
+
+export function travelCurve(
+  manifest: MediaManifest,
+  path: CinematicStateId[],
+  time: number,
+  pace: Pace,
+  easeIn: boolean,
+): TravelCurve {
+  const target = manifest.states[path[path.length - 1]]
+  const to = target ? target.start : time
+  // Film between transitions (a rest passed straight through) plays at the speed of what comes next, as travelRate does.
+  let cursor = time
+  let seconds = 0
+  let last: TransitionState | null = null
+  for (const id of path) {
+    const state = manifest.states[id]
+    if (state?.kind !== 'transition') continue
+    last = state
+    const rate = rateFor(state, pace)
+    const end = Math.min(to, state.end)
+    if (end > cursor) {
+      seconds += (end - cursor) / rate
+      cursor = end
+    }
+  }
+  if (last && to > cursor) seconds += (to - cursor) / rateFor(last, pace)
+  const base = seconds > 0 && to > time ? (to - time) / seconds : travelRate(manifest, path, time, pace)
+  return { from: time, to, base, easeIn }
+}
+
+/** Playback speed at `time` on a journey's curve. */
+export function easedRate(curve: TravelCurve, time: number): number {
+  const length = curve.to - curve.from
+  if (!(length > 0)) return sanitiseRate(curve.base)
+  const p = clamp01((time - curve.from) / length)
+  const peak = curve.easeIn ? PEAK.easeIn : PEAK.glide
+  return sanitiseRate(curve.base * peak * speedShape(p, curve.easeIn))
+}
+
 export interface LoopTiming {
   /** False when the range is too short to loop: hold its first frame instead. */
   loops: boolean

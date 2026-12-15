@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import type { CinematicState, CinematicStateId, MediaManifest, RestState } from '../config/timeline.ts'
 import {
   ease,
+  easedRate,
   findPath,
   loadFraction,
   loadNeed,
@@ -14,6 +15,7 @@ import {
   posterTravelSeconds,
   rateFor,
   restPoint,
+  travelCurve,
   travelRate,
   travelStatus,
 } from './engineLogic.ts'
@@ -272,4 +274,58 @@ test('poster journeys', () => {
   assert.equal(back.state, 'SERVICE_IDLE')
   assert.equal(back.uiVisible, false)
   assert.equal(posterStatus(manifest, { kind: 'jump' }, 'LOADING', 0.7, 0.7).uiVisible, false)
+})
+
+/** Wall seconds to play a curve from its start to its end, stepping the film by its own rate. */
+function playSeconds(curve: ReturnType<typeof travelCurve>): number {
+  const dt = 1 / 480
+  let time = curve.from
+  let wall = 0
+  while (time < curve.to && wall < 120) {
+    time += easedRate(curve, time) * dt
+    wall += dt
+  }
+  return wall
+}
+
+test('a journey eases in, runs faster through the middle, and slows into the frame', () => {
+  const path: CinematicStateId[] = ['SERVICE_TO_DATE', 'DATE_IDLE']
+  const curve = travelCurve(manifest, path, 8, 'cinematic', true)
+  const set = rateFor(manifest.states.SERVICE_TO_DATE, 'cinematic')
+  assert.equal(curve.to, manifest.states.DATE_IDLE.start)
+  assert.ok(Math.abs(curve.base - set) < 1e-9)
+  const start = easedRate(curve, curve.from)
+  const middle = easedRate(curve, (curve.from + curve.to) / 2)
+  const landing = easedRate(curve, curve.to - 0.01)
+  assert.ok(start < set * 0.5, `starts slow: ${start}`)
+  assert.ok(middle > set * 1.3, `runs faster than the set rate: ${middle}`)
+  assert.ok(landing < set * 0.5, `lands slow: ${landing}`)
+  // same time overall as the set rate would take
+  const plain = (curve.to - curve.from) / set
+  assert.ok(Math.abs(playSeconds(curve) - plain) < 0.05 * plain)
+})
+
+test('a journey that starts on the move keeps its speed and only slows at the end', () => {
+  const curve = travelCurve(manifest, ['SERVICE_TO_DATE', 'DATE_IDLE'], 10, 'cinematic', false)
+  const set = rateFor(manifest.states.SERVICE_TO_DATE, 'cinematic')
+  assert.ok(easedRate(curve, curve.from) > set)
+  assert.ok(easedRate(curve, curve.to - 0.01) < set * 0.5)
+})
+
+test('a journey over several transitions averages their set rates by time', () => {
+  const path: CinematicStateId[] = ['AWAKENING', 'SERVICE_IDLE', 'SERVICE_TO_DATE', 'DATE_IDLE']
+  const curve = travelCurve(manifest, path, manifest.states.AWAKENING.start, 'fast', true)
+  const a = manifest.states.AWAKENING
+  const b = manifest.states.SERVICE_TO_DATE
+  // the rest between them is passed through at the next transition's speed
+  const seconds = (a.end - a.start) / rateFor(a, 'fast') + (b.end - a.end) / rateFor(b, 'fast')
+  assert.ok(Math.abs(playSeconds(curve) - seconds) < 0.05 * seconds)
+})
+
+test('the eased rate stays inside what browsers accept', () => {
+  const curve = travelCurve(manifest, ['SERVICE_TO_DATE', 'DATE_IDLE'], 8, 'fast', true)
+  for (let t = curve.from; t <= curve.to; t += 0.05) {
+    const rate = easedRate(curve, t)
+    assert.ok(rate >= 0.1 && rate <= 8)
+  }
 })
