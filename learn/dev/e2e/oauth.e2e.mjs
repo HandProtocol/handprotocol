@@ -252,6 +252,42 @@ test('the connection is on the course home list, labelled with the app', async (
   assert.deepEqual(r.json.tokens.map((t) => t.label), ['E2E Script Client']);
 });
 
+test('the course home card: a tab per app, the address in each, and Disconnect ends an app that signed in', async () => {
+  const c = await connect(B, 'Card App');
+  const ctx = await browser.newContext({ extraHTTPHeaders: { 'x-e2e-client-ip': freshIp() } });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // The visit counter is not part of this stack, so its 404 is expected.
+  page.on('console', (m) => { if (m.type() === 'error' && !/\/functions\/visit$/.test(m.location().url)) errors.push(`${m.text()} ${m.location().url}`); });
+  await page.goto(`${BASE}/learn/claude-code/`);
+  await page.evaluate((s) => localStorage.setItem('hand_learn_v2', JSON.stringify({ v: 2, token: s.token, learner: s.learner })), B);
+  await page.reload();
+  const card = page.locator('[data-agent-connect]');
+  await card.getByRole('heading', { name: 'Connect your AI app' }).waitFor();
+  const tabs = card.getByRole('tab');
+  assert.equal(await tabs.count(), 6);
+  const link = await card.locator('a[target="_blank"]').getAttribute('href');
+  assert.equal(new URL(link).searchParams.get('connectorUrl'), MCP_URL);
+  for (const width of [1280, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (let i = 0; i < 6; i++) {
+      await tabs.nth(i).click();
+      assert.equal(await tabs.nth(i).getAttribute('aria-selected'), 'true');
+      assert.ok(await tabs.nth(i).evaluate((el) => el === document.activeElement), 'the keyboard stays on the tab');
+      assert.ok((await card.locator('[role=tabpanel]').innerText()).includes(MCP_URL), `tab ${i} gives the address`);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll at ${width}, tab ${i}`);
+      if (SHOTS && (i === 0 || i === 3)) await card.screenshot({ path: path.join(SHOTS, `card-${width}-${i}.png`) });
+    }
+  }
+  assert.equal((await mcpCall(c.access, 'tools/list', {})).status, 200);
+  await card.locator('.agent-list__item', { hasText: 'Card App' }).getByRole('button', { name: 'Disconnect' }).click();
+  await card.getByText('None yet.').waitFor();
+  assert.equal((await mcpCall(c.access, 'tools/list', {})).status, 401);
+  assert.deepEqual(errors, []);
+  await ctx.close();
+});
+
 test('refresh: a new pair; the old access token stops; the new one works', async () => {
   const r = await refreshWith(main.clientId, main.refresh);
   assert.equal(r.status, 200, r.text);

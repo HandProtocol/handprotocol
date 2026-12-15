@@ -101,6 +101,8 @@ describe('before migration 068: not open yet', () => {
       assert.equal(r.headers['WWW-Authenticate'], 'Bearer realm="hand-learn"');
       assert.match(jsonOf(r).error, /Connect your coding agent/);
     }
+    const list = await x.h.call({ action: 'agent_tokens', v: 2, token: who.token });
+    assert.deepEqual(list.json, { ok: true, tokens: [] }, 'the course home is told nothing about signing in');
     const link = await x.h.call({ action: 'agent_link', v: 2, token: who.token });
     assert.equal((await x.ask(link.json.token)).statusCode, 200);
   });
@@ -166,6 +168,7 @@ describe('with migration 068: a whole sign-in', () => {
     assert.equal((await x.ask(now.access_token)).statusCode, 200);
 
     const list = await x.h.call({ action: 'agent_tokens', v: 2, token: who.token });
+    assert.equal(list.json.signin, true, 'the course home shows the sign-in card');
     assert.deepEqual(list.json.tokens.map((r) => r.label), ['Test App']);
     const off = await x.h.call({ action: 'agent_revoke', v: 2, token: who.token, id: list.json.tokens[0].id });
     assert.equal(off.status, 200);

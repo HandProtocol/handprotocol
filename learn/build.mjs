@@ -20,7 +20,7 @@ import { validateBaseline, baselineForBrowser, withQuestionCount } from './lib/b
 import { validateScorecard, scorecardForBrowser, fillScorecard, SCORECARD_SLOT } from './lib/scorecard.mjs';
 import { parseVtt, transcriptParagraphs } from './lib/vtt.mjs';
 import { lessonsData } from './lib/lesson-text.mjs';
-import { validateAgentSetup, AGENT_ENDPOINT_PATH } from './lib/agent-setup.mjs';
+import { validateAgentSetup, validateAgentSignin, AGENT_ENDPOINT_PATH, AGENT_SIGNIN_PATH } from './lib/agent-setup.mjs';
 import { chapterSources, modelNamesIn, ABOUT_PAGE_NAMES } from './lib/about.mjs';
 import { NUGGETS_FILE, readModule, moduleFragment, nuggetsJson } from './lib/nuggets.mjs';
 import { REVIEWS_FILE, textPrint, validateReviews, chapterReviews } from './lib/reviews.mjs';
@@ -372,6 +372,15 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
     try { agentSetup = JSON.parse(read(root, agentRel)); } catch (err) { errors.push(`${agentRel}: could not be read: ${err.message}`); }
     if (agentSetup) validateAgentSetup(agentSetup).forEach((e) => errors.push(`${agentRel}: ${e}`));
   }
+  // The same card once an app can sign in by itself (migration 068).
+  const signinRel = 'learn/content/agent-signin.json';
+  let agentSignin = null;
+  if (!fs.existsSync(path.join(root, signinRel))) {
+    errors.push(`${signinRel}: missing; the course homes' "Connect your AI app" card needs it`);
+  } else {
+    try { agentSignin = JSON.parse(read(root, signinRel)); } catch (err) { errors.push(`${signinRel}: could not be read: ${err.message}`); }
+    if (agentSignin) validateAgentSignin(agentSignin, agentSetup).forEach((e) => errors.push(`${signinRel}: ${e}`));
+  }
   if (errors.length) throw new Error(`Learn with HAND build failed:\n  - ${errors.join('\n  - ')}`);
   // Markup the lesson text does not know fails the build (no words dropped).
   let lessons;
@@ -397,7 +406,7 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
   // key (its old URLs are redirects, see learn/lib/switch.mjs).
   const homeUrls = Object.fromEntries(builtCourses(reg).map((c) => [c.key, courseHomeUrl(reg, c)]));
   const registryJs = renderRegistryJs(reg, sections, homeUrls, baselines, scorecards, achievements,
-    { endpointPath: AGENT_ENDPOINT_PATH, setup: agentSetup });
+    { endpointPath: AGENT_ENDPOINT_PATH, setup: agentSetup, signin: { endpointPath: AGENT_SIGNIN_PATH, apps: agentSignin } });
   const stamps = {
     'style.css': stamp(read(root, 'web/learn/style.css')),
     'learn.js': stamp(read(root, 'web/learn/learn.js')),

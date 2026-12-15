@@ -10,11 +10,13 @@ import { REPO } from './helpers/fake-backend.mjs';
 import { loadCjs } from './helpers/load-cjs.mjs';
 import { fixtureRoot } from './helpers/fixture-registry.mjs';
 import { buildOutputs } from '../build.mjs';
-import { validateAgentSetup, AGENT_ENDPOINT_PATH } from '../lib/agent-setup.mjs';
+import { validateAgentSetup, validateAgentSignin, AGENT_ENDPOINT_PATH, AGENT_SIGNIN_PATH } from '../lib/agent-setup.mjs';
 
 const core = loadCjs(path.join(REPO, 'learn/lib/core.js'));
 const SETUP = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/content/agent-setup.json'), 'utf8'));
 const ok = [{ key: 'claude-code', name: 'Claude Code', steps: [{ text: 'Add {endpoint}.', copy: 'Bearer {token}' }] }];
+
+const SIGNIN = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/content/agent-signin.json'), 'utf8'));
 
 describe('agent-setup.json', () => {
   test('the committed file is valid and covers the three agents', () => {
@@ -31,11 +33,27 @@ describe('agent-setup.json', () => {
     assert.match(validateAgentSetup([{ ...ok[0], steps: [{ text: 'x', copy: '{secret}' }] }]).join(), /\{secret\} is not a placeholder/);
     assert.match(validateAgentSetup([{ ...ok[0], steps: [{ text: 'x'.repeat(241) }] }]).join(), /240 characters/);
   });
+  test('agent-signin.json: one entry per app; a code only where the app takes one, and never in a sign-in step', () => {
+    assert.deepEqual(validateAgentSignin(SIGNIN, SETUP), []);
+    assert.deepEqual(SIGNIN.map((a) => a.key), ['claude', 'claude-code', 'chatgpt', 'codex', 'gemini-cli', 'gemini']);
+    assert.deepEqual(SIGNIN.filter((a) => a.code).map((a) => a.code), SETUP.map((a) => a.key));
+    const one = (extra) => [{ key: 'x', name: 'X', steps: [{ text: 'Go', ...extra }] }];
+    assert.deepEqual(validateAgentSignin(one({ link: 'https://claude.ai/c?u={endpoint}', label: 'Add' })), []);
+    assert.match(validateAgentSignin(one({ copy: '{token}' })).join(), /\{token\} is not a placeholder \(use \{endpoint\}\)/);
+    for (const link of ['https://evil.example/{endpoint}', 'http://claude.ai/x', 'https://claude.ai.evil.example/', 'https://claude.ai:444/', 'javascript:alert(1)', undefined]) {
+      assert.match(validateAgentSignin(one({ link, label: 'Go' })).join(), /link must be https on claude\.ai/, String(link));
+    }
+    assert.match(validateAgentSignin(one({ link: 'https://claude.ai/x' })).join(), /needs a label/);
+    assert.match(validateAgentSignin([{ ...one({})[0], code: 'nope' }], SETUP).join(), /code "nope" is not in agent-setup\.json/);
+    // Apps are named, because the tab is for that app; their makers are not.
+    assert.doesNotMatch(JSON.stringify(SIGNIN), /Anthropic|OpenAI|Google\b/);
+  });
   test('registry.js carries the endpoint path and the setup', () => {
     const win = {};
     new Function('window', buildOutputs(REPO).get('web/learn/registry.js'))(win);
-    assert.deepEqual(win.HAND_LEARN.agent, { endpointPath: AGENT_ENDPOINT_PATH, setup: SETUP });
+    assert.deepEqual(win.HAND_LEARN.agent, { endpointPath: AGENT_ENDPOINT_PATH, setup: SETUP, signin: { endpointPath: AGENT_SIGNIN_PATH, apps: SIGNIN } });
     assert.equal(AGENT_ENDPOINT_PATH, '/.netlify/functions/learn-mcp');
+    assert.equal(AGENT_SIGNIN_PATH, '/api/learn-mcp');
   });
   test('a missing or bad file fails the build', (t) => {
     const root = fixtureRoot(t);

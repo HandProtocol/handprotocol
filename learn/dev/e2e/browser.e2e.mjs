@@ -546,9 +546,13 @@ async function main() {
     await signInVia(page, '/learn/claude-code/', anonMail);
     await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem('hand_learn_v2') || '{}'); return !!s.token; }, null, { timeout: 15000 });
     await settle(page);
+    // The stack has migration 068, so this is the card with sign-in first
+    // (oauth.e2e.mjs walks that); here, "Use a code instead" on the second tab.
+    await page.click('[data-agent-tab="1"]');
+    await page.click('[data-agent-code] > summary');
     await page.click('[data-agent-link]');
-    await page.waitForSelector('.agent-copy code');
-    const token = (await page.locator('.agent-copy code').first().textContent()).trim();
+    await page.waitForSelector('.agent-card__once + .agent-copy code');
+    const token = (await page.locator('.agent-card__once + .agent-copy code').textContent()).trim();
     await page.locator('[data-agent-connect]').scrollIntoViewIfNeeded();
     await shot(page, 'connect-agent-token', 1280);
     const r = await mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'learn_check_off', arguments: { course: 'claude-code', achievement: 'installed-claude-code', note: 'Ran claude --version in a terminal.' } } }, { headers: { 'MCP-Protocol-Version': '2025-06-18' } });

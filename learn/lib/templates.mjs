@@ -1418,7 +1418,8 @@ ${footer('review', stamps)}`;
 // baselines: { <course key>: baseline.json for the browser } (baseline: true only).
 // scorecards: { <course key>: scorecard.json for the browser } (a module with scorecard: true).
 // achievements: { <course key>: { <module key>: [{ key, title, how, door? }] } } (courses with achievements.json).
-// agent: { endpointPath, setup } for the "Connect your coding agent" card (learn/content/agent-setup.json).
+// agent: { endpointPath, setup, signin: { endpointPath, apps } } for the "Connect your coding agent" card
+// (learn/content/agent-setup.json) and the card it becomes once apps can sign in (agent-signin.json).
 export function renderRegistryJs(reg, sectionsByModule, homeUrls, baselines = {}, scorecards = {}, achievements = {}, agent = null) {
   const data = {
     defaultCourse: reg.defaultCourse,

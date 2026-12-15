@@ -2561,15 +2561,109 @@
   // it once with the setup for each agent (agent-setup.json via registry.js),
   // and list the connected agents with a Revoke button. The code is kept in
   // memory only, never on the device.
+  //
+  // Once an app can sign in by itself (agent_tokens answers signin: true) the
+  // same box is "Connect your AI app": a tab per app with its sign-in steps,
+  // and the code as "Use a code instead" where the app takes one.
 
   var agentTokens = null; // [{ id, label, created_at, last_used_at }] once loaded
   var agentNew = null;    // the code just made, while this page is open
   var agentTab = 0;
+  var agentSignin = false;   // the server said apps can sign in
+  var agentCodeOpen = false; // "Use a code instead" is unfolded
 
   function agentEndpoint() {
     var agent = registry() && registry().agent;
-    var origin = window.location && window.location.origin ? window.location.origin : 'https://handprotocol.org';
-    return origin + (agent ? agent.endpointPath : '/.netlify/functions/learn-mcp');
+    return siteOrigin() + (agent ? agent.endpointPath : '/.netlify/functions/learn-mcp');
+  }
+
+  function siteOrigin() {
+    return window.location && window.location.origin ? window.location.origin : 'https://handprotocol.org';
+  }
+
+  function agentCopyRow(text) {
+    return '<div class="agent-copy"><code>' + esc(text) + '</code>' +
+      '<button class="btn btn--small" type="button" data-agent-copy="' + esc(text) + '">Copy</button></div>';
+  }
+
+  function agentStepsHtml(steps, values, attrs) {
+    return '<ol class="agent-steps"' + (attrs || '') + '>' + steps.map(function (st) {
+      var link = st.link ? core().fillAgentStep(st.link, { endpoint: encodeURIComponent(values.endpoint) }) : '';
+      return '<li><p>' + esc(core().fillAgentStep(st.text, values)) + '</p>' +
+        (link ? '<p class="agent-steps__go"><a class="btn btn--primary" href="' + esc(link) +
+          '" target="_blank" rel="noopener noreferrer">' + esc(st.label) + '</a></p>' : '') +
+        (st.copy ? agentCopyRow(core().fillAgentStep(st.copy, values)) : '') + '</li>';
+    }).join('') + '</ol>';
+  }
+
+  function agentOnceHtml() {
+    return '<p class="agent-card__once"><strong>Your code.</strong> It shows only this once, so copy it now.</p>' +
+      agentCopyRow(agentNew);
+  }
+
+  function agentListHtml(title, noName, button) {
+    var list = agentTokens || [];
+    return '<h3 class="agent-card__sub">' + title + '</h3>' + (list.length
+      ? '<ul class="agent-list">' + list.map(function (tk) {
+          return '<li class="agent-list__item"><span><span class="agent-list__name">' + esc(tk.label || noName) + '</span>' +
+            '<span class="agent-list__meta">Connected ' + esc(relTime(tk.created_at)) + ' · Last used ' + esc(relTime(tk.last_used_at)) + '</span></span>' +
+            '<button class="btn btn--quiet agent-list__revoke" type="button" data-agent-revoke="' + esc(tk.id) + '">' + button + '</button></li>';
+        }).join('') + '</ul>'
+      : '<p class="agent-card__none">None yet.</p>');
+  }
+
+  // The card while an app connects with a pasted code only.
+  function agentCodeCard() {
+    var setup = (registry() && registry().agent && registry().agent.setup) || [];
+    var html = '<div class="agent-card">' +
+      '<p class="eyebrow eyebrow--accent">Coding agent</p>' +
+      '<h2 id="agent-connect-title">Take this course in your coding agent</h2>' +
+      '<p class="agent-card__lead">Your coding agent can read you the lessons, check off what you do for real, ' +
+      'and save your checkpoints here.</p>';
+    if (!agentNew) {
+      html += '<button class="btn btn--primary agent-card__go" type="button" data-agent-link>Connect your coding agent</button>' +
+        '<p class="form-error" role="alert" data-agent-error></p>';
+    } else {
+      html += agentOnceHtml();
+      if (setup.length) {
+        html += '<div class="agent-tabs" role="tablist" aria-label="Your coding agent">' + setup.map(function (a, i) {
+          return '<button class="agent-tab' + (i === agentTab ? ' is-active' : '') + '" type="button" role="tab" ' +
+            'aria-selected="' + (i === agentTab ? 'true' : 'false') + '" data-agent-tab="' + i + '">' + esc(a.name) + '</button>';
+        }).join('') + '</div>';
+        var agent = setup[agentTab] || setup[0];
+        html += agentStepsHtml(agent.steps, { endpoint: agentEndpoint(), token: agentNew }, ' role="tabpanel"');
+      }
+    }
+    return html + agentListHtml('Connected agents', 'Coding agent', 'Revoke') + '</div>';
+  }
+
+  // The card once an app can sign in by itself.
+  function agentSigninCard(apps) {
+    var agent = registry().agent;
+    var app = apps[agentTab] || apps[0];
+    var codeEntry = app.code ? (agent.setup || []).filter(function (a) { return a.key === app.code; })[0] : null;
+    var html = '<div class="agent-card">' +
+      '<p class="eyebrow eyebrow--accent">Your AI app</p>' +
+      '<h2 id="agent-connect-title">Connect your AI app</h2>' +
+      '<p class="agent-card__lead">Take this course inside the AI app you already use. It signs in here once, then reads you ' +
+      'the lessons, checks off what you do for real and saves your checkpoints.</p>' +
+      '<p class="agent-card__note">What your app checks off is on your word. HAND does not watch your computer.</p>' +
+      '<div class="agent-tabs" role="tablist" aria-label="Your AI app">' + apps.map(function (a, i) {
+        return '<button class="agent-tab' + (i === agentTab ? ' is-active' : '') + '" type="button" role="tab" id="agent-tab-' + i + '" ' +
+          'aria-controls="agent-panel" aria-selected="' + (i === agentTab ? 'true' : 'false') + '" data-agent-tab="' + i + '">' + esc(a.name) + '</button>';
+      }).join('') + '</div>' +
+      '<div id="agent-panel" role="tabpanel" aria-labelledby="agent-tab-' + agentTab + '">' +
+      agentStepsHtml(app.steps, { endpoint: siteOrigin() + agent.signin.endpointPath });
+    if (codeEntry) {
+      html += '<details class="agent-code"' + (agentCodeOpen ? ' open' : '') + ' data-agent-code><summary>Use a code instead</summary>' +
+        '<p class="agent-card__note">If signing in does not work for you, make a code here and paste it into ' + esc(app.name) + '.</p>' +
+        (agentNew
+          ? agentOnceHtml() + agentStepsHtml(codeEntry.steps, { endpoint: agentEndpoint(), token: agentNew })
+          : '<button class="btn btn--primary agent-card__go" type="button" data-agent-link>Make a code</button>' +
+            '<p class="form-error" role="alert" data-agent-error></p>') +
+        '</details>';
+    }
+    return html + '</div>' + agentListHtml('Connected apps', 'An app with a code', 'Disconnect') + '</div>';
   }
 
   function copyText(btn, text) {
@@ -2611,53 +2705,19 @@
       agentTokens = [];
       api('agent_tokens').then(function (json) {
         agentTokens = json.tokens || [];
+        if ((json.signin === true) !== agentSignin) { agentSignin = json.signin === true; agentTab = 0; }
         renderAgentConnect();
       }, function (err) {
         // A server from before this card: hide it rather than show an error.
         if (err && err.status === 400) box.hidden = true;
       });
     }
-    var setup = (registry() && registry().agent && registry().agent.setup) || [];
-    var html = '<div class="agent-card">' +
-      '<p class="eyebrow eyebrow--accent">Coding agent</p>' +
-      '<h2 id="agent-connect-title">Take this course in your coding agent</h2>' +
-      '<p class="agent-card__lead">Your coding agent can read you the lessons, check off what you do for real, ' +
-      'and save your checkpoints here.</p>';
-    if (!agentNew) {
-      html += '<button class="btn btn--primary agent-card__go" type="button" data-agent-link>Connect your coding agent</button>' +
-        '<p class="form-error" role="alert" data-agent-error></p>';
-    } else {
-      var values = { endpoint: agentEndpoint(), token: agentNew };
-      html += '<p class="agent-card__once"><strong>Your code.</strong> It shows only this once, so copy it now.</p>' +
-        '<div class="agent-copy"><code>' + esc(agentNew) + '</code>' +
-        '<button class="btn btn--small" type="button" data-agent-copy="' + esc(agentNew) + '">Copy</button></div>';
-      if (setup.length) {
-        html += '<div class="agent-tabs" role="tablist" aria-label="Your coding agent">' + setup.map(function (a, i) {
-          return '<button class="agent-tab' + (i === agentTab ? ' is-active' : '') + '" type="button" role="tab" ' +
-            'aria-selected="' + (i === agentTab ? 'true' : 'false') + '" data-agent-tab="' + i + '">' + esc(a.name) + '</button>';
-        }).join('') + '</div>';
-        var agent = setup[agentTab] || setup[0];
-        html += '<ol class="agent-steps" role="tabpanel">' + agent.steps.map(function (st) {
-          var copy = st.copy ? core().fillAgentStep(st.copy, values) : '';
-          return '<li><p>' + esc(core().fillAgentStep(st.text, values)) + '</p>' + (copy
-            ? '<div class="agent-copy"><code>' + esc(copy) + '</code>' +
-              '<button class="btn btn--small" type="button" data-agent-copy="' + esc(copy) + '">Copy</button></div>'
-            : '') + '</li>';
-        }).join('') + '</ol>';
-      }
-    }
-    var list = agentTokens || [];
-    html += '<h3 class="agent-card__sub">Connected agents</h3>';
-    html += list.length
-      ? '<ul class="agent-list">' + list.map(function (tk) {
-          return '<li class="agent-list__item"><span><span class="agent-list__name">' + esc(tk.label || 'Coding agent') + '</span>' +
-            '<span class="agent-list__meta">Connected ' + esc(relTime(tk.created_at)) + ' · Last used ' + esc(relTime(tk.last_used_at)) + '</span></span>' +
-            '<button class="btn btn--quiet agent-list__revoke" type="button" data-agent-revoke="' + esc(tk.id) + '">Revoke</button></li>';
-        }).join('') + '</ul>'
-      : '<p class="agent-card__none">None yet.</p>';
-    html += '</div>';
-    box.innerHTML = html;
+    var apps = (registry() && registry().agent && registry().agent.signin && registry().agent.signin.apps) || [];
+    var signin = agentSignin && apps.length > 0;
+    box.innerHTML = signin ? agentSigninCard(apps) : agentCodeCard();
 
+    var codeBox = box.querySelector('[data-agent-code]');
+    if (codeBox) codeBox.addEventListener('toggle', function () { agentCodeOpen = codeBox.open; });
     var go = box.querySelector('[data-agent-link]');
     if (go) {
       go.addEventListener('click', function () {
@@ -2680,6 +2740,9 @@
       btn.addEventListener('click', function () {
         agentTab = Number(btn.getAttribute('data-agent-tab')) || 0;
         renderAgentConnect();
+        // The card was drawn again: keep the keyboard on the tab just chosen.
+        var now = box.querySelector('[data-agent-tab="' + agentTab + '"]');
+        if (now && now.focus) now.focus({ preventScroll: true });
       });
     });
     box.querySelectorAll('[data-agent-revoke]').forEach(function (btn) {
@@ -2687,7 +2750,7 @@
         btn.disabled = true;
         api('agent_revoke', { id: btn.getAttribute('data-agent-revoke') }).then(function (json) {
           agentTokens = json.tokens || [];
-          toast('Revoked. That agent can no longer reach your course.');
+          toast(signin ? 'Disconnected. That app can no longer reach your course.' : 'Revoked. That agent can no longer reach your course.');
           renderAgentConnect();
         }, function (err) {
           btn.disabled = false;
