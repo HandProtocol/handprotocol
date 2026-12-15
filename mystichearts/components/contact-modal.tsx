@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Mail } from "lucide-react";
 import { Mark, MoonBand, type Glyph } from "./almanac/ornaments";
+import { SkyKey, SkyPlate } from "./almanac/sky-plate";
 import { WHATS_ON } from "./copy";
 import { HELLO_TO_FEEDBACK } from "./feedback-copy";
 import { KOHSI_KEY, KOHSI_URL, KohsiBooking } from "./kohsi-booking";
@@ -38,6 +40,55 @@ function Ways({ current, onPick }: { current: Door; onPick: (door: Door) => void
   );
 }
 
+// More than one way in (koH, 2026-12-13): the note form (Say hello, opened with a first line when
+// there is one) and Maria's own address, side by side under the calendar and the visit.
+function Routes({ onNote, email, subject }: { onNote: () => void; email: string; subject: string }) {
+  const r = WHATS_ON.routes;
+  return (
+    <div className="al-routes">
+      <p className="al-routes-head">{r.head}</p>
+      <div className="al-routes-row">
+        <button type="button" className="al-route" onClick={onNote}>
+          <Mark id="flameheart" />
+          <span>
+            <strong>{r.note}</strong>
+            <small>{r.noteHint}</small>
+          </span>
+        </button>
+        <a className="al-route" href={`mailto:${email}?subject=${encodeURIComponent(subject)}`}>
+          <Mail aria-hidden="true" strokeWidth={1.5} />
+          <span>
+            <strong>{r.mail}</strong>
+            <small>{email}</small>
+          </span>
+        </a>
+      </div>
+    </div>
+  );
+}
+
+// What a visit is, in three steps, numbered as the almanac numbers things.
+function VisitSteps() {
+  const v = WHATS_ON.visit;
+  return (
+    <div className="al-steps-wrap">
+      <p className="al-steps-head">
+        <Mark id="mk-compass" />
+        {v.head}
+      </p>
+      <ol className="al-steps">
+        {v.steps.map(([name, text], i) => (
+          <li key={name}>
+            <span className="al-step-num" aria-hidden="true">{["I", "II", "III"][i]}</span>
+            <span className="al-step-name">{name}</span>
+            <span className="al-step-text">{text}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 // HAND's feedback function. The site lives on its own domain, so production builds name
@@ -49,6 +100,7 @@ type HelloState = "idle" | "sending" | "sent" | "failed" | "capped" | "invalid";
 // The words beside the box, sent with the signup so Kohsi keeps exactly what the person saw.
 const KEEP_POSTED = "Keep me posted on what is unfolding on the land.";
 const KEEP_POSTED_VERSION = "say-hello-1";
+const HELLO_DIRECT = "Rather use your own email? Write to Maria at";
 
 // Keep me posted goes to the collective's own list in Kohsi (joinList: a confirm link first).
 // Best effort: the note itself has already gone, so a failure here is not the visitor's to fix.
@@ -245,6 +297,9 @@ export function DoorLeaf({
           recto={
             <div className="al-form" style={{ order: 3 }}>
               <HelloForm fallbackEmail={fallbackEmail} seed={helloSeed} />
+              <p className="al-hint hello-direct">
+                {HELLO_DIRECT} <a href={`mailto:${fallbackEmail}`}>{fallbackEmail}</a>
+              </p>
               <p className="al-hint hello-feedback">
                 {HELLO_TO_FEEDBACK.lead} <a href={`${basePath}/feedback/`}>{HELLO_TO_FEEDBACK.link}</a>
               </p>
@@ -262,23 +317,40 @@ export function DoorLeaf({
               <div style={{ order: 0 }}>
                 <MoonBand />
               </div>
-              <div style={{ order: 1 }}>
-                <p className="al-kicker">On the land</p>
-                <FocusTitle>
-                  What is <em>unfolding.</em>
-                </FocusTitle>
-              </div>
-              <p className="al-lede" style={{ order: 2 }}>
-                {WHATS_ON.lede}
-              </p>
+              {current === "visit" ? (
+                <div style={{ order: 1 }}>
+                  <p className="al-kicker">{WHATS_ON.visit.kicker}</p>
+                  <FocusTitle>
+                    {WHATS_ON.visit.title[0]}
+                    <br />
+                    <em>{WHATS_ON.visit.title[1]}</em>
+                  </FocusTitle>
+                </div>
+              ) : (
+                <div style={{ order: 1 }}>
+                  <p className="al-kicker">On the land</p>
+                  <FocusTitle>
+                    What is <em>unfolding.</em>
+                  </FocusTitle>
+                </div>
+              )}
+              {current !== "visit" && (
+                <p className="al-lede" style={{ order: 2 }}>
+                  {WHATS_ON.lede}
+                </p>
+              )}
               <div style={{ order: 3 }}>
                 <Ways current={current} onPick={pickWay} />
+              </div>
+              <div className="al-verso-end" style={{ order: 5 }}>
+                {current === "visit" ? <VisitSteps /> : <SkyPlate />}
               </div>
             </>
           }
           recto={
             <div className="al-way-panel" key={current} style={{ order: 4 }}>
               {current === "whatson" && (
+                <>
                 <KohsiCalendar
                   onHello={() => onSwitch("hello")}
                   onHost={() => {
@@ -290,6 +362,9 @@ export function DoorLeaf({
                     onSwitch("visit");
                   }}
                 />
+                <SkyKey />
+                <Routes email={fallbackEmail} subject={WHATS_ON.routes.calendarSubject} onNote={() => onSwitch("hello")} />
+                </>
               )}
               {current === "visit" && (
                 <>
@@ -305,6 +380,15 @@ export function DoorLeaf({
                     date={visitDate}
                     onHello={({ when }) => {
                       setHelloSeed(when ? `About my visit request for ${when}: ` : "About my visit request: ");
+                      onSwitch("hello");
+                    }}
+                  />
+                  <SkyKey />
+                  <Routes
+                    email={fallbackEmail}
+                    subject={WHATS_ON.routes.visitSubject}
+                    onNote={() => {
+                      setHelloSeed(WHATS_ON.routes.visitNote);
                       onSwitch("hello");
                     }}
                   />

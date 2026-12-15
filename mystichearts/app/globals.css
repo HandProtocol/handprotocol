@@ -566,7 +566,6 @@ button, input, select, textarea { word-spacing: inherit; }
    gatherings and the intro card sit on a deeper night */
 .kohsi-calendar-shell { --kohsi-glow: var(--gold); --kohsi-open: var(--cream); --kohsi-panel: rgba(18, 10, 15, 0.34); --kohsi-strip: rgba(217, 165, 78, 0.09); --kohsi-intro: rgba(18, 10, 15, 0.82); }
 .kohsi-calendar-shell[data-status="loading"] { min-height: 27rem; }
-.calendar-aside { margin: 1.1rem 0 0; color: var(--cream-50); font-size: 0.9rem; }
 .calendar-back { margin: -0.6rem 0 0.9rem; font-size: 0.9rem; }
 
 /* --- the chapter row and the story sheet ----------------------------------------------- */
