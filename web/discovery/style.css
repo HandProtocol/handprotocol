@@ -981,6 +981,14 @@ p { color: var(--color-text-secondary); line-height: 1.75; margin-bottom: var(--
 .callout--teal .callout__icon { color: var(--color-teal); }
 .callout--teal .callout__body h4 { color: var(--color-teal-dark); }
 
+/* Open question: one mark for what HAND has not decided, the same in every discovery document */
+.open-question { margin: var(--space-xl) 0; padding: var(--space-lg) var(--space-xl); border: 1px dashed var(--color-border-strong); border-radius: var(--radius-lg); background: var(--color-bg); }
+.open-question + .open-question { margin-top: calc(-1 * var(--space-sm)); }
+.open-question__title { margin: 0 0 var(--space-sm); }
+.open-question__label { display: block; margin-bottom: var(--space-xs); font-size: 0.8125rem; line-height: 1.5; font-weight: 600; letter-spacing: 0; color: var(--color-accent-hover); }
+.open-question p { margin-bottom: 0; }
+.open-question p a { color: var(--color-accent-hover); border-bottom: 1px solid currentColor; }
+
 .pull-quote {
   font-size: 1.5rem;
   line-height: 1.4;
