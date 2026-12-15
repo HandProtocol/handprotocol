@@ -1,5 +1,5 @@
 'use client'
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import { motion } from 'framer-motion'
 import {
   Wallet,
@@ -31,17 +31,7 @@ import useEns from '../../hooks/useEns'
 import { Address, formatUnits } from 'viem'
 import { AllocatedToken, User, useUserQuery } from '../../graphql/generated'
 import { getSupportedToken } from '../../types/tokens'
-import {
-  extractPassportScore,
-  getPassportScore
-} from '../../api/gitcoinPassport'
 import { Tooltip } from '@mui/material'
-
-type PassportScoreState = {
-  score: number | null
-  isLoading: boolean
-  error: string | null
-}
 
 function MetricCard({
   title,
@@ -344,12 +334,6 @@ export function UserProfile({ address }: { address: Address }) {
     }
   })
 
-  const [passportScore, setPassportScore] = useState<PassportScoreState>({
-    score: null,
-    isLoading: false,
-    error: null
-  })
-
   const [copied, setCopied] = useState(false)
 
   const copyToClipboard = (text: string) => {
@@ -357,31 +341,6 @@ export function UserProfile({ address }: { address: Address }) {
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
-
-  useEffect(() => {
-    const fetchPassportScore = async () => {
-      if (!address) return
-
-      setPassportScore((prev) => ({ ...prev, isLoading: true }))
-      try {
-        const response = await getPassportScore(address)
-        setPassportScore({
-          score: extractPassportScore(response),
-          isLoading: false,
-          error: null
-        })
-      } catch (error) {
-        setPassportScore({
-          score: null,
-          isLoading: false,
-          error:
-            error instanceof Error ? error.message : 'Failed to fetch score'
-        })
-      }
-    }
-
-    fetchPassportScore()
-  }, [address])
 
   const formatMemberSince = (timestamp: number) => {
     const date = new Date(timestamp * 1000) // Convert seconds to milliseconds
@@ -458,16 +417,6 @@ export function UserProfile({ address }: { address: Address }) {
               bgColor="bg-purple-100"
               textColor="text-purple-600"
               tooltipText="Your Trust Score reflects your reputation within the SweetSpot ecosystem based on your activity and contributions."
-            />
-
-            <ScoreDisplay
-              value={passportScore.score}
-              label="Passport Score"
-              bgColor="bg-green-100"
-              textColor="text-green-600"
-              isLoading={passportScore.isLoading}
-              error={passportScore.error}
-              tooltipText="Gitcoin Passport score measures your decentralized identity verification across Web3 platforms."
             />
           </div>
         </div>
