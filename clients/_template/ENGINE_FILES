@@ -45,6 +45,10 @@ netlify/functions/lib/review-core.mjs
 netlify/functions/lib/review-page.mjs
 netlify/functions/lib/sanitize.mjs
 netlify/functions/lib/secrets.mjs
+netlify/functions/lib/site-keys.mjs
+netlify/functions/lib/keys-admin.mjs
+netlify/functions/lib/db-key.mjs
+netlify/functions/lib/netlify-api.mjs
 netlify/functions/lib/password.mjs
 netlify/functions/lib/session.mjs
 netlify/functions/lib/site.mjs
@@ -52,6 +56,8 @@ netlify/functions/lib/stripe.mjs
 netlify/functions/lib/theme.mjs
 public/admin/admin.css
 public/admin/admin.js
+public/admin/keys.css
+public/admin/keys.js
 public/booking/booking.css
 public/booking/booking.js
 public/review/review.css
@@ -87,4 +93,5 @@ tests/sanitize.test.mjs
 tests/auth-password.test.mjs
 tests/session.test.mjs
 tests/payments.test.mjs
+tests/keys.test.mjs
 ENGINE_FILES

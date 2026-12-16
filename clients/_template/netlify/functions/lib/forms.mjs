@@ -25,6 +25,7 @@
 
 import { config, siteEnv, siteName } from './config.mjs';
 import { emailConfigured, ownerReplyTo, sendEmail as resend } from './email.mjs';
+import { loadSiteKeys } from './site-keys.mjs';
 import { escapeHtml } from './html.mjs';
 import { mailTo, renderMail, telTo } from './mail-layout.mjs';
 
@@ -179,6 +180,7 @@ export function confirmationHtml(form, data, opts) {
 // stored the submission, so a mail failure must not fail the event.
 export async function handleSubmission({ formName, data, form = formConfig(formName) }) {
   if (!form) return { ok: false, reason: 'form-unconfigured', formName };
+  await loadSiteKeys();
   if (!emailConfigured()) return { ok: false, reason: 'email-unconfigured' };
   const to = recipients(form);
   const visitor = clip(data[form.replyField || 'email'], 120).toLowerCase();

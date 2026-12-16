@@ -22,6 +22,7 @@ import { config as site, siteEnv, siteName } from './lib/config.mjs';
 import { COOKIE, hashToken, newLoginToken, parseCookies, sessionCookie, sessionIssuedAt, signSession } from './lib/session.mjs';
 import { hashPassword, passwordProblem, verifyPassword, PASSWORD_MAX } from './lib/password.mjs';
 import { emailConfigured, maskEmails, sendLoginEmail } from './lib/email.mjs';
+import { loadSiteKeys } from './lib/site-keys.mjs';
 import { clientIp, currentEditor, handleError, json, readJson, sameOrigin } from './lib/http.mjs';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -95,6 +96,7 @@ async function requestLink(req) {
 
   const url = new URL(req.url);
   const link = `${url.protocol}//${url.host}/admin/?t=${token}`;
+  await loadSiteKeys();
   if (!emailConfigured()) {
     // No sender configured. The link is never returned, and it is printed
     // only under `netlify dev`: on a live site a log line holding a live

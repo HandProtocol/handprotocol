@@ -1,7 +1,8 @@
 // Magic-link email via Resend. Best effort: returns { ok:false } when the
 // sender is not configured instead of throwing. Colors come from the theme.
 //
-// Env: RESEND_API_KEY, EMAIL_FROM (verified sender, e.g. "Studio <hello@…>"),
+// Env: RESEND_API_KEY (or, with config.keys, the sending key the owner pasted in
+// /admin/, which wins: lib/site-keys.mjs), EMAIL_FROM (verified sender, e.g. "Studio <hello@…>"),
 // EMAIL_REPLY_TO (optional: where a customer's reply lands, e.g. the
 // owner's inbox when EMAIL_FROM is a no-reply address on the site's domain),
 // EMAIL_DAILY_CAP (optional: most mails this site sends in a rolling 24 h,
@@ -11,10 +12,12 @@ import { BOOKING, config, siteEnv, siteName } from './config.mjs';
 import { dbConfigured, sb } from './db.mjs';
 import { escapeHtml } from './html.mjs';
 import { renderMail } from './mail-layout.mjs';
+import { loadSiteKeys, siteKey } from './site-keys.mjs';
 import { CONTENT_KEY } from '../../../site/schema.mjs';
 
+// Await loadSiteKeys() first: a site may have only the key its owner pasted.
 export function emailConfigured() {
-  return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+  return Boolean(siteKey('resend_send') && process.env.EMAIL_FROM);
 }
 
 // The default Reply-To: EMAIL_REPLY_TO when it holds one plain address.
@@ -173,6 +176,7 @@ export function oneLine(value, max = 200) {
 // payload: { to: [], subject, html, text, reply_to?, attachments?: [{ filename, content (base64) }] }
 // opts.kind: 'signin' | 'owner' | 'booking' | 'customer' (default: the strictest).
 export async function sendEmail(payload, { kind = 'customer' } = {}) {
+  await loadSiteKeys();
   if (!emailConfigured()) return { ok: false, reason: 'email-unconfigured' };
   const budget = await takeMailBudget(kind);
   if (!budget.ok) return budget;
@@ -185,7 +189,7 @@ async function deliver(payload) {
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+      headers: { Authorization: `Bearer ${siteKey('resend_send')}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ from: process.env.EMAIL_FROM, ...(replyTo ? { reply_to: replyTo } : {}), ...payload, subject: oneLine(payload.subject) }),
     });
     if (!res.ok) {
@@ -211,6 +215,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // { ok, id?, reason?, tries }. `sleep` is for tests. One budget hit per mail,
 // not per try.
 export async function sendEmailWithRetry(payload, { delays = RETRY_DELAYS_MS, sleep = wait, kind = 'customer' } = {}) {
+  await loadSiteKeys();
   if (!emailConfigured()) return { ok: false, reason: 'email-unconfigured', tries: 0 };
   const budget = await takeMailBudget(kind);
   if (!budget.ok) return { ...budget, tries: 0 };
@@ -267,6 +272,7 @@ export function loginEmailHtml({ link, name, hasPassword = false }) {
 }
 
 export async function sendLoginEmail({ to, link, siteName: nameOverride, hasPassword = false }) {
+  await loadSiteKeys();
   if (!emailConfigured()) return { ok: false, reason: 'email-unconfigured' };
   const name = nameOverride || siteName();
   const subject = `Your ${name} sign-in link`;
