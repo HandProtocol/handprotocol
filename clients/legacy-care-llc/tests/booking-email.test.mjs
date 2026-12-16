@@ -1,8 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { config } from '../netlify/functions/lib/config.mjs';
+import { sendEmailWithRetry } from '../netlify/functions/lib/email.mjs';
 import { ENGINE_DEFAULTS, SECTION_KEY, settingsFrom } from '../netlify/functions/lib/booking.mjs';
-import { bookingIcs, bookingIcsFile, bookingRows, customerConfirmedEmail, customerDeclinedEmail, customerReceivedEmail, customerReminderEmail, ownerNewRequestEmail, ownerRecipients, sendBookingEmail, windowLabelFor } from '../netlify/functions/lib/booking-email.mjs';
+import { bookingIcs, bookingIcsFile, bookingRows, customerCancelledEmail, customerConfirmedEmail, customerDeclinedEmail, customerReceivedEmail, customerReminderEmail, customerSmsHref, outcomeText, ownerNewRequestEmail, ownerRecipients, usableEmail, sendBookingEmail, windowLabelFor } from '../netlify/functions/lib/booking-email.mjs';
+
+// The plain themed card, which a site without `email.look` sends. The other look: mail-look.test.mjs.
+config.mailLook = null;
 
 const SETTINGS = settingsFrom({ [SECTION_KEY]: ENGINE_DEFAULTS });
 const INTAKE = [{ key: 'vehicle_year', label: 'Year', label_es: 'Año', type: 'text', options: [] }, { key: 'size', label: 'Size', label_es: 'Tamaño', type: 'select', options: [{ value: 's', label: 'Small', label_es: 'Chico' }] }];
@@ -97,7 +101,7 @@ test('the .ics for a booking: uid per site, UTC times, escaped description, CANC
   assert.ok(file.endsWith('END:VCALENDAR\r\n'));
 });
 
-test('ownerRecipients: BOOKING_NOTIFY wins, then FORM_NOTIFY, then config, then OWNER_EMAILS', () => {
+test('ownerRecipients: BOOKING_NOTIFY wins, then FORM_NOTIFY, then config, then OWNER_EMAILS; a source with no usable address falls through', () => {
   const P = config.envPrefix;
   const saved = {};
   for (const k of ['BOOKING_NOTIFY', 'FORM_NOTIFY', 'OWNER_EMAILS']) { saved[k] = process.env[`${P}_${k}`]; delete process.env[`${P}_${k}`]; }
@@ -108,6 +112,13 @@ test('ownerRecipients: BOOKING_NOTIFY wins, then FORM_NOTIFY, then config, then 
     assert.deepEqual(ownerRecipients(), ['f@x.io']);
     process.env[`${P}_BOOKING_NOTIFY`] = 'b@x.io,c@x.io';
     assert.deepEqual(ownerRecipients(), ['b@x.io', 'c@x.io']);
+    // a source with no usable address falls through to the next one, never to nobody
+    process.env[`${P}_BOOKING_NOTIFY`] = 'owner-at-gmail.com, x@y.';
+    assert.deepEqual(ownerRecipients(), ['f@x.io']);
+    process.env[`${P}_FORM_NOTIFY`] = ' , nope';
+    assert.deepEqual(ownerRecipients(), config.booking && config.booking.notify.length ? config.booking.notify : ['a@x.io']);
+    process.env[`${P}_OWNER_EMAILS`] = 'still-bad';
+    if (!(config.booking && config.booking.notify.length)) assert.deepEqual(ownerRecipients(), []);
   } finally {
     for (const k of ['BOOKING_NOTIFY', 'FORM_NOTIFY', 'OWNER_EMAILS']) { if (saved[k] === undefined) delete process.env[`${P}_${k}`]; else process.env[`${P}_${k}`] = saved[k]; }
   }
@@ -145,4 +156,150 @@ test('sendBookingEmail: routes kinds, attaches the .ics on confirm, skips custom
     delete process.env.RESEND_API_KEY; delete process.env.EMAIL_FROM;
     if (savedNotify === undefined) delete process.env[`${P}_BOOKING_NOTIFY`]; else process.env[`${P}_BOOKING_NOTIFY`] = savedNotify;
   }
+});
+
+test('EMAIL_REPLY_TO: customer mail replies to the owner inbox; the owner notice still replies to the customer; a bad value is ignored', async () => {
+  const calls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => { calls.push(JSON.parse(init.body)); return { ok: true, json: async () => ({ id: 'em' }) }; };
+  process.env.RESEND_API_KEY = 't'; process.env.EMAIL_FROM = 'S <bookings@x.io>';
+  const P = config.envPrefix;
+  const savedNotify = process.env[`${P}_BOOKING_NOTIFY`];
+  process.env[`${P}_BOOKING_NOTIFY`] = 'owner@handprotocol.org';
+  try {
+    process.env.EMAIL_REPLY_TO = 'shop@handprotocol.org';
+    await sendBookingEmail('received', { booking: B, manageUrl: 'https://s/m' });
+    assert.equal(calls[0].reply_to, 'shop@handprotocol.org');
+    await sendBookingEmail('owner_new', { booking: B, links: { confirm: 'c', decline: 'd', open: 'o' } });
+    assert.equal(calls[1].reply_to, 'Ana@Example.com');
+    // A bad EMAIL_REPLY_TO is ignored; the owner's notice list is the fallback,
+    // so the customer's reply still reaches the owner and not the shared sender.
+    process.env.EMAIL_REPLY_TO = 'Shop <shop@handprotocol.org>';
+    await sendBookingEmail('received', { booking: B, manageUrl: 'https://s/m' });
+    assert.equal(calls[2].reply_to, 'owner@handprotocol.org');
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.RESEND_API_KEY; delete process.env.EMAIL_FROM; delete process.env.EMAIL_REPLY_TO;
+    if (savedNotify === undefined) delete process.env[`${P}_BOOKING_NOTIFY`]; else process.env[`${P}_BOOKING_NOTIFY`] = savedNotify;
+  }
+});
+
+test('customerSmsHref: a text the owner sends when there is no email, in the customer language, with the reason; empty without a phone', () => {
+  const en = customerSmsHref({ ...B, status: 'confirmed' }, 'confirmed', { settings: SETTINGS });
+  assert.match(en, /^sms:5125550101\?&body=/);
+  const body = decodeURIComponent(en.split('&body=')[1]);
+  assert.equal(body, `Hi Ana, this is ${config.name}. You are confirmed: Thursday, September 17 · Morning (8:00 AM to 12:00 PM) (Brakes <b>).`);
+  const es = decodeURIComponent(customerSmsHref({ ...B, lang: 'es' }, 'declined', { settings: SETTINGS, reason: 'Fuera de la ciudad' }).split('&body=')[1]);
+  assert.match(es, /^Hola Ana, te escribe .+\. Lo sentimos, no podemos tomar tu solicitud para jueves, 17 de septiembre · Mañana .+\. Fuera de la ciudad$/);
+  assert.match(decodeURIComponent(customerSmsHref(B, 'cancelled', { settings: SETTINGS, reason: 'Truck broke down' })), /is cancelled\. Truck broke down$/);
+  assert.match(decodeURIComponent(customerSmsHref(B, 'proposed', { settings: SETTINGS })), /does not work, so you are confirmed for Thursday/);
+  assert.equal(customerSmsHref({ ...B, phone: '' }, 'confirmed', { settings: SETTINGS }), '');
+  assert.equal(customerSmsHref(B, 'reminder', { settings: SETTINGS }), '');
+});
+
+// A fake Resend that answers with the given statuses in turn (then 200).
+function fakeResend(statuses = []) {
+  const calls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    calls.push(JSON.parse(init.body));
+    const status = statuses.length ? statuses.shift() : 200;
+    if (status === 'throw') throw new Error('socket hang up');
+    return { ok: status < 300, status, json: async () => ({ id: 'em' }), text: async () => 'err' };
+  };
+  process.env.RESEND_API_KEY = 't'; process.env.EMAIL_FROM = 'S <s@x.io>';
+  return { calls, restore() { globalThis.fetch = realFetch; delete process.env.RESEND_API_KEY; delete process.env.EMAIL_FROM; } };
+}
+
+test('sendEmailWithRetry: two retries with growing waits on 429 / 5xx / network, none on a 4xx, gives up after three tries', async () => {
+  const waits = [];
+  const sleep = async (ms) => { waits.push(ms); };
+  let r = fakeResend([500, 'throw']);
+  try {
+    const out = await sendEmailWithRetry({ to: ['a@x.io'], subject: 's', html: 'h', text: 't' }, { sleep });
+    assert.equal(out.ok, true);
+    assert.equal(out.tries, 3);
+    assert.equal(r.calls.length, 3);
+    assert.equal(waits.length, 2);
+    assert.ok(waits[1] > waits[0], 'backoff grows');
+  } finally { r.restore(); }
+  r = fakeResend([429, 503, 502]);
+  try {
+    const out = await sendEmailWithRetry({ to: ['a@x.io'] }, { sleep });
+    assert.deepEqual([out.ok, out.reason, out.tries, r.calls.length], [false, 'email-502', 3, 3]);
+  } finally { r.restore(); }
+  r = fakeResend([422]);
+  try {
+    const out = await sendEmailWithRetry({ to: ['a@x.io'] }, { sleep });
+    assert.deepEqual([out.ok, out.reason, out.tries, r.calls.length], [false, 'email-422', 1, 1]);
+  } finally { r.restore(); }
+});
+
+test('the owner notice retries, and drops Reply-To when the customer address fails the strict check', async () => {
+  const P = config.envPrefix;
+  const saved = process.env[`${P}_BOOKING_NOTIFY`];
+  process.env[`${P}_BOOKING_NOTIFY`] = 'owner@handprotocol.org';
+  const r = fakeResend([500]);
+  const retry = { sleep: async () => {} };
+  try {
+    const ok = await sendBookingEmail('owner_new', { booking: B, links: { confirm: 'c', decline: 'd', open: 'o' }, retry });
+    assert.equal(ok.ok, true);
+    assert.equal(r.calls.length, 2, 'one 500, then sent');
+    assert.equal(r.calls[1].reply_to, 'Ana@Example.com');
+    for (const bad of ['name@gmail.com.', 'name@gmail..com', 'a,b@x.io']) {
+      await sendBookingEmail('owner_new', { booking: { ...B, email: bad }, links: { confirm: 'c', decline: 'd', open: 'o' }, retry });
+      assert.equal('reply_to' in r.calls.at(-1), false, bad);
+    }
+    // the customer side: a bad address is not sent to, and says why
+    assert.deepEqual(await sendBookingEmail('confirmed', { booking: { ...B, email: 'name@gmail..com' }, manageUrl: 'm', settings: SETTINGS }), { ok: false, reason: 'bad-customer-email' });
+  } finally {
+    r.restore();
+    if (saved === undefined) delete process.env[`${P}_BOOKING_NOTIFY`]; else process.env[`${P}_BOOKING_NOTIFY`] = saved;
+  }
+  assert.equal(usableEmail('ana@example.com'), true);
+  assert.equal(usableEmail('name@gmail.com.'), false);
+});
+
+test('the owner notice says who tells the customer: "emailed either way" only when there is a usable email', () => {
+  const links = { confirm: 'c', decline: 'd', open: 'o' };
+  assert.match(ownerNewRequestEmail({ booking: B, links }).html, /Ana is emailed either way\./);
+  const none = ownerNewRequestEmail({ booking: { ...B, email: '' }, links });
+  assert.match(none.html, /Ana left no email: you tell them\./);
+  assert.match(none.text, /Ana left no email: you tell them\./);
+  assert.equal(/emailed either way/.test(none.html + none.text), false);
+});
+
+test('outcomeText: "has been emailed" only on a real send; every other case says why and what to do', () => {
+  const b = { name: 'Ana' };
+  assert.equal(outcomeText('confirm', b, { emailed: true }), 'Confirmed. Ana has been emailed.');
+  assert.equal(outcomeText('reschedule', b, { emailed: false, emailReason: 'email-429', sms: 'sms:1' }), 'Confirmed at the new time, but the email to Ana did not go out: send a text.');
+  assert.equal(outcomeText('cancel', b, { emailed: false, emailReason: 'no-customer-email', sms: '' }), 'Cancelled. Ana has no email: reach them another way.');
+  assert.equal(outcomeText('decline', b, { emailed: false, emailReason: 'email-unconfigured', sms: 'sms:1' }), 'Declined, but the email to Ana did not go out: send a text.');
+  assert.equal(outcomeText('complete', b, { emailed: false, emailReason: 'none' }), 'Marked done.');
+  assert.equal(outcomeText('add', b, { emailed: false, emailReason: 'no-customer-email' }), 'Saved under Confirmed.');
+  assert.equal(outcomeText('add', b, { emailed: false, emailReason: 'email-500' }), 'Saved under Confirmed, but the email to Ana did not go out: reach them another way.');
+  for (const a of ['confirm', 'reschedule', 'decline', 'cancel', 'add']) assert.equal(outcomeText(a, b, { emailed: false, emailReason: 'email-500' }).includes('has been emailed'), false, a);
+});
+
+test('the reason an owner types when cancelling reaches the customer, in their language; no reason, no line', async () => {
+  const m = customerCancelledEmail({ booking: B, bookUrl: 'https://s/#book', reason: 'Truck broke down <b>', intake: INTAKE, settings: SETTINGS });
+  assert.match(m.html, /Reason: Truck broke down &lt;b&gt;/);
+  assert.match(m.text, /Reason: Truck broke down <b>/);
+  assert.match(customerCancelledEmail({ booking: { ...B, lang: 'es' }, bookUrl: 'x', reason: 'Se descompuso' }).html, /Motivo: Se descompuso/);
+  const bare = customerCancelledEmail({ booking: B, bookUrl: 'x' });
+  assert.equal(/Reason:/.test(bare.html + bare.text), false);
+  // and through the sender, as applyAction calls it
+  const r = fakeResend();
+  try {
+    await sendBookingEmail('cancelled', { booking: B, origin: 'https://s', reason: 'I will call to rebook' });
+    assert.match(r.calls[0].html, /Reason: I will call to rebook/);
+  } finally { r.restore(); }
+});
+
+test('sendEmail: a typed name cannot add lines to the subject', async () => {
+  const r = fakeResend();
+  try {
+    await sendEmailWithRetry({ to: ['a@x.io'], subject: 'New request from Ana\r\nBcc: x@evil.io\t ', html: 'h' }, { sleep: async () => {} });
+    assert.equal(r.calls[0].subject, 'New request from Ana Bcc: x@evil.io');
+  } finally { r.restore(); }
 });

@@ -1,0 +1,10 @@
+/* Keys (public/admin/keys.js): one card per key. Reads only the theme tokens
+   admin.css already uses; the steps reuse .pay__steps / .pay__step. */
+.keys{display:grid;gap:.9rem}
+.keys__card{display:grid;gap:.6rem}
+.keys__top{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem}
+.keys__label{font-weight:700}
+.keys__ok{font-weight:600;font-size:.93rem;padding:.6rem .8rem;border-radius:var(--r);background:var(--bg-3);border-left:3px solid var(--accent)}
+.keys__steps{margin-top:.25rem}
+.keys__card .field input{width:100%}
+@media (max-width:600px){.keys__top{flex-direction:column}.keys__top .btn{align-self:flex-start}}

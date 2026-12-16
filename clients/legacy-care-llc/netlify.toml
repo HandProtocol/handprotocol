@@ -18,6 +18,7 @@
 [images]
   remote_images = ["https://vconmgerblqbworcqkvr\\.supabase\\.co/storage/v1/object/public/legacy-care-llc/.*"]
 
+
 [[headers]]
   for = "/assets/*"
   [headers.values]

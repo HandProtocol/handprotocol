@@ -7,6 +7,24 @@ photos. Built from `clients/_template` with the `hand-client-site` skill on
 
 **Status:** LIVE at https://legacycare.llc since 2026-09-11 (provisioned by provision.mjs).
 
+## Engine update ready on a branch, NOT live (2026-12-16)
+
+Branch `campaign/w10-engine-legacy`: 77 engine items brought up to `clients/_template` with `sync-engine.mjs`. The page
+looks the same. What else changes:
+
+- `productionUrl` is now `https://legacycare.llc`. The new engine names this address to search engines instead of the
+  one in the request; with the old value it would have sent Google to `legacy-care-llc.netlify.app`.
+- Link previews get a 1200 by 630 picture cut from the top of the featured photo (`seo.ogPosition`).
+- The business facts for search sit in one `@graph`; `tests/page.test.mjs` reads them there.
+- `/admin/` has a side menu and an optional password next to the email link. Customer mail replies to the owner, mail has
+  a daily cap, sign-in links no longer reach the logs.
+
+To publish, in this order:
+1. Apply `command/supabase/migrations/073_legacy_care_llc_editor_passwords.sql` (adds columns only; the live site keeps
+   working with it). Without it nobody can sign in to the new editor.
+2. Merge to `main`, then deploy from a clean `main` as in README.
+3. Sign in once at `/admin/`. Way back: publish deploy `6adb7ce6715b0ac2efcd6afc` again in Netlify.
+
 ## Babysitting & childcare (2026-10-23, LIVE)
 
 New `#babysitting` section between Senior care and About, styled from the

@@ -22,7 +22,7 @@ test('migration creates the prefixed tables, RLS, bucket, seeds, first owner', (
 test('netlify.toml allow-lists exactly this bucket on the project host', () => {
   const toml = netlifyToml();
   assert.match(toml, new RegExp(`storage/v1/object/public/${config.bucket}/`));
-  assert.match(toml, /publish = "public"/);
+  assert.match(toml, new RegExp(`publish = "${config.netlify.publish}"`));
   assert.match(toml, /X-Robots-Tag = "noindex, nofollow"/);
 });
 

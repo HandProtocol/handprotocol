@@ -4,6 +4,14 @@ import { seedMedia } from '../netlify/functions/lib/config.mjs';
 import { DEFAULT_CONTENT } from '../site/schema.mjs';
 import { renderPage } from '../site/page.mjs';
 
+// The page's JSON-LD is one @graph: the business and the website.
+function business(html) {
+  const data = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const node = data['@graph'].find((n) => n['@type'] === 'LocalBusiness');
+  assert.equal(node.name, DEFAULT_CONTENT.brand.name);
+  return node;
+}
+
 test('renders Legacy Care with editable copy, bilingual attributes, media, and admin link', () => {
   const html = renderPage({ content: DEFAULT_CONTENT, media: seedMedia(), origin: 'https://example.test' });
   assert.match(html, /Legacy Care/);
@@ -35,7 +43,7 @@ test('existing content gains social defaults, with profiles in metadata and revi
   for (const url of Object.values(content.social).filter((value) => value.startsWith('https:'))) {
     assert.equal(html.split(`href="${url}"`).length - 1, 2);
   }
-  const metadata = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const metadata = business(html);
   assert.deepEqual(metadata.sameAs, [content.social.facebook_url, content.social.instagram_url]);
   assert.match(html, /Deje una reseña en Google/);
 });
@@ -47,7 +55,7 @@ test('blank and unsafe owner social URLs are omitted from links and metadata', (
   content.social.google_review_url = 'https://name:password@example.com/';
   const html = renderPage({ content, media: seedMedia(), origin: 'https://example.test' });
   assert.doesNotMatch(html, /contact-social-title|footer-social-title|javascript:|name:password/);
-  const metadata = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const metadata = business(html);
   assert.equal(metadata.sameAs, undefined);
 });
 
@@ -72,4 +80,10 @@ test('an empty rates list hides the rates card and unknown icons fall back', () 
   assert.doesNotMatch(renderPage({ content, media: seedMedia() }), /id="rates-title"/);
   content.children.rates = [{ label: 'Overnight', label_es: 'Noche', price: '$30', icon: 'nope' }];
   assert.match(renderPage({ content, media: seedMedia() }), /class="rate__name" data-es="Noche">Overnight</);
+});
+
+test('search engines are pointed at legacycare.llc, also from a Netlify address', () => {
+  const html = renderPage({ content: DEFAULT_CONTENT, media: seedMedia(), origin: 'https://abc--legacy-care-llc.netlify.app' });
+  assert.match(html, /<link rel="canonical" href="https:\/\/legacycare\.llc\/">/);
+  assert.equal(business(html).url, 'https://legacycare.llc/');
 });

@@ -1,13 +1,16 @@
 export default {
   "slug": "legacy-care-llc",
   "name": "Legacy Care LLC",
-  "productionUrl": "https://legacy-care-llc.netlify.app",
+  "productionUrl": "https://legacycare.llc",
   "netlifySiteId": "5a3d778d-9067-470c-82fa-330fbefe5d15",
   "supabase": {
     "projectRef": "vconmgerblqbworcqkvr",
     "schema": "command"
   },
-  "assetVersion": "20261023b",
+  "assetVersion": "20261216a",
+  // The link preview is cut to 1200 by 630. From the top it keeps the flyer's
+  // name and headline whole; from the middle it cuts through them.
+  "seo": { "ogPosition": "top" },
   "fonts": {
     "googleCss": "https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&family=Allura&display=swap",
     "display": "'Rubik', system-ui, sans-serif",

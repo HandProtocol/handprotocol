@@ -15,6 +15,7 @@ export async function handler(event) {
   const formName = String(payload.form_name || '');
   const data = payload.data && typeof payload.data === 'object' ? payload.data : {};
   const result = await handleSubmission({ formName, data });
-  console.log(`[forms] ${formName}: ${JSON.stringify(result)}`);
+  // Log shape only: owner addresses stay out of function logs.
+  console.log(`[forms] ${formName}: ${JSON.stringify({ ...result, notified: Array.isArray(result.notified) ? result.notified.length : result.notified })}`);
   return { statusCode: 200, body: JSON.stringify(result) };
 }

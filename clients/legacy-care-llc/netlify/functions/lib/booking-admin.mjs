@@ -3,7 +3,7 @@
 // /api/admin/bookings routes admin.mjs delegates to.
 //
 //   GET   /api/admin/bookings?from&to          requested inbox (all), the range (all statuses), overlap, day counts, field labels
-//   GET   /api/admin/bookings/summary          { requested, upcoming, self_test } for the tab badge + the Setup tick
+//   GET   /api/admin/bookings/summary          { requested, upcoming, self_test, next, tz } for the badge, the Setup tick, Home
 //   GET   /api/admin/bookings/feed             { url, webcal } the owner's calendar-subscription link
 //   GET   /api/admin/bookings/:id.ics          one confirmed booking as .ics (owner's phone calendar)
 //   POST  /api/admin/bookings                  add a booking by hand → confirmed, source owner
@@ -16,9 +16,9 @@ import crypto from 'node:crypto';
 import { BOOKING, config } from './config.mjs';
 import { loadSite } from './content.mjs';
 import { addDays, countsByDay, isDateStr, offeredTimes, overlapSummary, parseHm, settingsFrom, zonedParts, zonedToUtc } from './booking.mjs';
-import { citiesFor, intakeFor, servicesFor } from './booking-form.mjs';
+import { citiesFor, expectFor, intakeFor, servicesFor } from './booking-form.mjs';
 import { bookingById, createBooking, hasBookingFromEmails, listBookings, updateBooking } from './booking-db.mjs';
-import { bookingIcsFile, sendBookingEmail, whenText } from './booking-email.mjs';
+import { bookingIcsFile, customerSmsHref, outcomeText, ownerRecipients, sendBookingEmail, whenText } from './booking-email.mjs';
 import { feedToken, manageHash, manageToken } from './booking-token.mjs';
 import { json, readJson } from './http.mjs';
 import { sb } from './db.mjs';
@@ -88,17 +88,27 @@ export async function applyAction({ booking, action, opts = {}, editor = null, o
   const intake = intakeFor(site.content);
   const before = { ...booking }; // the store may hand back the same object
   const patch = transition(booking, action, opts, { editorId: editor ? editor.id : null, settings });
-  const updated = (await updateBooking(booking.id, patch)) || { ...booking, ...patch };
+  // A status write is conditional on the status read; zero rows = someone else
+  // acted first, so stop here, before any mail.
+  const stored = await updateBooking(booking.id, patch, { ifStatus: patch.status ? booking.status : '' });
+  if (!stored && patch.status) throw bad('This booking changed a moment ago. Reload to see where it stands.', 409);
+  const updated = stored || { ...booking, ...patch };
   const kind = TRANSITIONS[action].email;
-  let emailed = false;
+  // emailed is true only when the customer mail really went out; emailReason
+  // says why not ('none' = this action sends no mail); sms is the text the
+  // owner can send instead.
+  let emailed = false, emailReason = 'none', sms = '';
   if (kind) {
     const manageUrl = `${origin}/booking/manage?t=${manageToken(updated.id)}`;
-    const ctx = { booking: updated, origin, intake, settings, manageUrl, expect: settings.expect[updated.lang] || settings.expect.en, reason: patch.decline_reason || '' };
+    const ctx = { booking: updated, origin, intake, settings, manageUrl, expect: expectFor(updated, site.content, settings), reason: patch.decline_reason || '' };
     if (kind === 'proposed') ctx.askedFor = whenText(before, before.lang, settings);
     const r = await sendBookingEmail(kind, ctx);
     emailed = Boolean(r.ok);
+    emailReason = r.ok ? null : r.reason || 'failed';
+    if (!emailed) sms = customerSmsHref(updated, kind, { settings, reason: ctx.reason });
   }
-  return { booking: updated, emailed, settings };
+  const result = { booking: updated, emailed, emailReason, sms, settings };
+  return { ...result, message: outcomeText(action, updated, result) };
 }
 
 // --- the owner's own booking (walk-in, phone call) ----------------------------
@@ -180,6 +190,7 @@ async function list(url) {
     services: servicesFor(content),
     cities: citiesFor(content),
     contact: BOOKING.contact,
+    notify: ownerRecipients(), // who the request mails go to, shown on the tab
   });
 }
 
@@ -191,7 +202,10 @@ async function summary() {
     sb('/{editors}?select=email'),
   ]);
   const selfTest = await hasBookingFromEmails((editors || []).map((e) => e.email)).catch(() => false);
-  return json(200, { ok: true, requested: requested.length, upcoming: upcoming.length, self_test: selfTest });
+  // the next confirmed job, for the admin's Home screen
+  const n = upcoming.slice().sort((x, y) => (x.starts_at < y.starts_at ? -1 : 1))[0];
+  const next = n ? { id: n.id, name: n.name, service_label: n.service_label, starts_at: n.starts_at, ends_at: n.ends_at, window: n.window || '' } : null;
+  return json(200, { ok: true, requested: requested.length, upcoming: upcoming.length, self_test: selfTest, next, tz: BOOKING.tz });
 }
 
 async function add(req, editor, origin) {
@@ -200,21 +214,22 @@ async function add(req, editor, origin) {
   const row = buildOwnerRow({ body, content, editor });
   const booking = await createBooking(row);
   if (!booking) throw new Error('booking insert returned nothing');
-  let emailed = false;
+  let emailed = false, emailReason = booking.email ? 'none' : 'no-customer-email';
   if (booking.email && body.notify !== false) {
     const settings = settingsFrom(content);
-    const r = await sendBookingEmail('confirmed', { booking, origin, intake: intakeFor(content), settings, manageUrl: `${origin}/booking/manage?t=${manageToken(booking.id)}`, expect: settings.expect[booking.lang] || settings.expect.en });
+    const r = await sendBookingEmail('confirmed', { booking, origin, intake: intakeFor(content), settings, manageUrl: `${origin}/booking/manage?t=${manageToken(booking.id)}`, expect: expectFor(booking, content, settings) });
     emailed = Boolean(r.ok);
+    emailReason = r.ok ? null : r.reason || 'failed';
   }
-  return json(200, { ok: true, booking, emailed });
+  return json(200, { ok: true, booking, emailed, email_reason: emailReason, message: outcomeText('add', booking, { emailed, emailReason }) });
 }
 
 async function act(req, editor, id, origin) {
   const body = await readJson(req, 16 * 1024);
   const booking = await bookingById(id);
   if (!booking) return json(404, { ok: false, error: 'Booking not found' });
-  const { booking: updated, emailed } = await applyAction({ booking, action: String(body.action || ''), opts: body, editor, origin });
-  return json(200, { ok: true, booking: updated, emailed });
+  const { booking: updated, emailed, emailReason, sms, message } = await applyAction({ booking, action: String(body.action || ''), opts: body, editor, origin });
+  return json(200, { ok: true, booking: updated, emailed, email_reason: emailReason, sms, message });
 }
 
 async function ics(id) {
