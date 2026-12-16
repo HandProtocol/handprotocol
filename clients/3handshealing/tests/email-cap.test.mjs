@@ -9,6 +9,10 @@ import { handleSubmission } from '../netlify/functions/lib/forms.mjs';
 import { sendBookingEmail } from '../netlify/functions/lib/booking-email.mjs';
 import { ENGINE_DEFAULTS, SECTION_KEY, settingsFrom } from '../netlify/functions/lib/booking.mjs';
 
+// A pack may set its own reply address (config.email.replyTo), which wins over
+// the fallbacks tested here.
+delete config.email;
+
 const P = config.envPrefix;
 const ENV_KEYS = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RESEND_API_KEY', 'EMAIL_FROM', 'EMAIL_REPLY_TO', 'EMAIL_DAILY_CAP', 'EMAIL_ACCOUNT_DAILY_CAP', `${P}_BOOKING_NOTIFY`, `${P}_FORM_NOTIFY`, `${P}_OWNER_EMAILS`];
 
