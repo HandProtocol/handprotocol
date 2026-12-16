@@ -1,3 +1,5 @@
+import { APP_URL, yuhmMail } from '../lib/yuhm-mail.mjs'
+
 const json = (statusCode, body) => ({
   statusCode,
   headers: { 'content-type': 'application/json', 'cache-control': 'no-store' },
@@ -31,7 +33,28 @@ function rateLimited(key) {
   return false
 }
 
+// "Tue, Dec 15, 5:40 PM", Austin time.
+function untilText(iso) {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleString('en-US', { timeZone: 'America/Chicago', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).replace(/\u202f/g, ' ')
+}
+
+export function alertMail(alert) {
+  const until = untilText(alert.expires_at)
+  return {
+    subject: `FOOD IS HERE · ${alert.neighborhood}`,
+    ...yuhmMail({
+      subject: `FOOD IS HERE · ${alert.neighborhood}`, preheader: alert.title, status: 'Food alert',
+      over: 'Food is here', hero: alert.neighborhood, under: until && `On the map until ${until}`,
+      title: alert.title, paras: [alert.message], button: { label: 'Open Yuhm', url: APP_URL },
+      why: 'You get this because you look after Yuhm alerts.',
+    }),
+  }
+}
+
 async function forwardToHand(alert) {
+  const until = untilText(alert.expires_at)
   const endpoint = process.env.HAND_FEEDBACK_ENDPOINT || 'https://handprotocol.org/.netlify/functions/feedback'
   try {
     const response = await fetch(endpoint, {
@@ -41,7 +64,7 @@ async function forwardToHand(alert) {
         source: 'yuhm Alert',
         title: `FOOD IS HERE · ${alert.neighborhood}`,
         path: '/app/',
-        text: `${alert.title}\n\n${alert.message}\n\nNeighborhood: ${alert.neighborhood}`,
+        text: `${alert.title}\n\n${alert.message}\n\nNeighborhood: ${alert.neighborhood}${until && `\nOn the map until ${until}`}\n${APP_URL}`,
         tags: ['food-alert', `neighborhood:${alert.neighborhood}`],
         name: '',
         website: '',
@@ -97,8 +120,7 @@ export async function handler(event) {
     body: JSON.stringify({
       from,
       to: String(to).split(',').map((address) => address.trim()).filter(Boolean),
-      subject: `FOOD IS HERE · ${alert.neighborhood}`,
-      text: `${alert.title}\n\n${alert.message}\n\nNeighborhood: ${alert.neighborhood}\nVisible in yuhm until ${new Date(alert.expires_at).toLocaleString('en-US', { timeZone: 'America/Chicago' })}.`,
+      ...alertMail(alert),
     }),
   })
   if (!sent.ok) {
