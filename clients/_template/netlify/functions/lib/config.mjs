@@ -251,7 +251,7 @@ export function normalizeSeo(s) {
 // Payments (lib/payments.mjs): they paste one key, the engine checks it with
 // Stripe, creates the webhook endpoint for them, and seals both into
 // <prefix>_secrets (lib/secrets.mjs). The money never passes through HAND.
-// null = no Payments screen and no secrets table.
+// null = no Payments screen.
 //   { provider: 'stripe',                         the only one today
 //     webhookPath: '/api/booking/stripe',          the site route that verifies Stripe's events
 //     events: ['checkout.session.completed'],      what that route handles
@@ -268,6 +268,19 @@ export function normalizePayments(p) {
   events.forEach((ev) => must(/^[a-z_.]+$/.test(ev), `payments.events: bad event ${ev}`));
   const permissions = Array.isArray(p.permissions) && p.permissions.length ? p.permissions.map(String) : ['Checkout Sessions', 'Refunds', 'Webhook Endpoints'];
   return { provider, webhookPath, events, permissions, purpose: String(p.purpose || 'payments') };
+}
+
+// config.keys: the owner replaces the keys the site runs on in /admin/ → Keys
+// (lib/keys-admin.mjs), checked, then sealed into <prefix>_secrets.
+// null = no Keys screen; every key stays the env var HAND set.
+//   true                  the email (Resend) keys
+//   { database: true }    also the database key. Only for a site on the owner's OWN
+//                         Supabase project and Netlify account: on HAND's shared
+//                         project that key opens every client's data.
+export function normalizeKeys(k) {
+  if (!k) return null;
+  must(k === true || (typeof k === 'object' && !Array.isArray(k)), 'keys must be true or { database: true }');
+  return { database: k.database === true };
 }
 
 // How the site's mails look (lib/mail-layout.mjs, lib/booking-look.mjs, lib/forms.mjs):
@@ -333,6 +346,12 @@ export function normalizeConfig(c) {
     labels: c.labels || {},
     media: { seed: [], placeholderPalette: [], ...(c.media || {}) },
     madeBy: { label: 'Made by HAND', href: 'https://handprotocol.org', ...(c.madeBy || {}) },
+    // Extra buttons in the /admin/ top bar, e.g. the owner's booking console
+    // ({ label: 'Bookings', href: 'https://admin.example.com/console' }).
+    // https only; anything else is dropped.
+    adminLinks: (Array.isArray(c.adminLinks) ? c.adminLinks : [])
+      .filter((l) => l && l.label && /^https:\/\/\S+$/.test(String(l.href || '')))
+      .map((l) => ({ label: String(l.label), href: String(l.href) })),
     // Owner setup checklist shown as a Setup tab in /admin/ (see lib/checklist.mjs).
     checklist: Array.isArray(c.checklist) ? c.checklist : [],
     // Netlify Forms → Resend notifications (see lib/forms.mjs). null = no forms.
@@ -347,6 +366,8 @@ export function normalizeConfig(c) {
     reviews: normalizeReviews(c.reviews),
     // Owner-connected Stripe (see normalizePayments above). null = none.
     payments: normalizePayments(c.payments),
+    // Owner-replaced keys (see normalizeKeys above). null = no Keys screen.
+    keys: normalizeKeys(c.keys),
     tables: {
       editors: `${dbPrefix}_editors`,
       login_tokens: `${dbPrefix}_login_tokens`,
@@ -354,8 +375,8 @@ export function normalizeConfig(c) {
       media: `${dbPrefix}_media`,
       revisions: `${dbPrefix}_revisions`,
       bookings: `${dbPrefix}_bookings`,
-      // only with config.payments: an unknown {secrets} placeholder throws in lib/db.mjs
-      ...(c.payments ? { secrets: `${dbPrefix}_secrets` } : {}),
+      // only with config.payments or config.keys: an unknown {secrets} placeholder throws in lib/db.mjs
+      ...(c.payments || c.keys ? { secrets: `${dbPrefix}_secrets` } : {}),
     },
     bucket: slug,
     cacheTag: slug,

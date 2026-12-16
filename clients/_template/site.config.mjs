@@ -125,6 +125,15 @@ export default {
   // `gen-migration.mjs --secrets`, applied BEFORE the deploy. Set HAS_PAYMENTS
   // in site/checklist.mjs too.
   // payments: { webhookPath: '/api/booking/stripe', events: ['checkout.session.completed'], purpose: 'the booking deposit' },
+
+  // Optional /admin/ → Keys (owner only): the owner replaces the email key the site
+  // sends with. Only for a site on its owner's OWN Resend account; `database: true`
+  // adds the database key, only on the owner's own Supabase and Netlify. Needs the
+  // secrets table, like Payments. See normalizeKeys() in lib/config.mjs.
+  // keys: true,
+
+  // Optional extra buttons in the editor's top bar (https only).
+  // adminLinks: [{ label: 'Bookings', href: 'https://admin.example.com/console' }],
 };
 
 function placeholders(dims) {
