@@ -82,7 +82,7 @@ social, links, images, performance, mobile, security, local, i18n.
 
 **Local builds**: `crawlSite(publicUrl, { rewrite: { from: 'https://site', to: 'http://127.0.0.1:port' } })`.
 URLs in the result stay public; only the wire request is rewritten. For
-`web/threehandshealing` use `serveDir(dir, { mount: '/threehandshealing' })`.
+`web/3handshealing` use `serveDir(dir, { mount: '/3handshealing' })`.
 
 ## Next steps, in order
 
@@ -119,7 +119,7 @@ URLs in the result stay public; only the wire request is rewritten. For
     "Use when asked to: …"; stage table first; phases; gotchas; instances).
 11. **Run it on Three Hands Healing** (see below).
 12. **Standup** (see below).
-13. Update `clients/three-hands-healing/HANDOFF.md` with a dated section, and
+13. Update `clients/3handshealing/HANDOFF.md` with a dated section, and
     the memory notes.
 
 ## Stage menu (designed)
@@ -170,8 +170,8 @@ must be no-ops for a pack that has not opted in:
 
 ## Three Hands Healing plan
 
-- Engine site `clients/three-hands-healing/`, live at
-  `https://three-hands-healing.netlify.app` (site id `5d0bc794-27d0-4af8-b1b1-1116b34e6350`,
+- Engine site `clients/3handshealing/`, live at
+  `https://3handshealing.netlify.app` (site id `5d0bc794-27d0-4af8-b1b1-1116b34e6350`,
   account cryptokoh, deploy by CLI with the cryptokoh token, never the active login).
 - Do: sync the engine; add the `seo` config block (`HealthAndBeautyBusiness`,
   area "Texas" only until the city is confirmed); add `site/checklist.mjs` so
@@ -185,7 +185,7 @@ must be no-ops for a pack that has not opted in:
   Sitemap line, og:image is a 1066×1600 portrait WebP, JSON-LD has only
   name/description/url/image, no contact route at all (Book only scrolls), the
   page says details "will be added at launch".
-- `https://handprotocol.org/threehandshealing/` (`web/threehandshealing/`) is a
+- `https://handprotocol.org/3handshealing/` (`web/3handshealing/`) is a
   second self-canonical copy with no JSON-LD. Changing it needs a push to
   `main`: prepare the change, ask koH before pushing.
 - `3handshealing.com` still serves a systeme.io page holding Maria's email
@@ -212,14 +212,14 @@ draft only.
    canonical at it).
 2. Date, time and channel for the standup.
 3. Whether engine SEO changes sync to PrecisionFix, Legacy Care and LHWT now or later.
-4. Whether pushing the `web/threehandshealing/` canonical change to `main` is approved.
+4. Whether pushing the `web/3handshealing/` canonical change to `main` is approved.
 
 ## Progress 2026-10-01 (later session)
 
 Steps 1 to 11 done; step 12 partly; step 13 not done.
 - Tool complete: `checks/index.mjs`, `score.mjs`, `audit.mjs`, `psi.mjs` (API, falls back to local Lighthouse; keyless API is 429), `lab.mjs`, `report.mjs`, `facts.mjs`, `target.mjs`, `state.mjs`, `guides.mjs`, `standup.mjs`, `seo.mjs`, `SKILL.md`, `reference/checks.md`, `reference/engine-seo.md`. 38 tests pass (fixture sites in `tests/fixtures/`).
 - Engine SEO upgrade in `clients/_template` (126 tests pass), synced to THH only, deployed live. THH 88 → 96 (A). Live title/description rewritten via the editor API (no em dashes). Setup tab live (7 items).
-- Left: (a) standup files written WITHOUT a date (`clients/three-hands-healing/seo/standup/`); re-run with `--when=` once koH picks a time, then publish `owner.html` as a private Artifact; (b) handprotocol.org copy canonical patch in `clients/three-hands-healing/seo/pending/`, needs koH's OK to push to main; (c) add a dated section to `clients/three-hands-healing/HANDOFF.md` and update memory notes; (d) open decisions 2 and 3 above unchanged. Gate still blocked by "no way to contact or book" (Maria's booking link or email).
+- Left: (a) standup files written WITHOUT a date (`clients/3handshealing/seo/standup/`); re-run with `--when=` once koH picks a time, then publish `owner.html` as a private Artifact; (b) handprotocol.org copy canonical patch in `clients/3handshealing/seo/pending/`, needs koH's OK to push to main; (c) add a dated section to `clients/3handshealing/HANDOFF.md` and update memory notes; (d) open decisions 2 and 3 above unchanged. Gate still blocked by "no way to contact or book" (Maria's booking link or email).
 - Backups of template and THH before the engine change: session scratchpad only (gone after this session).
 
 ## Progress 2026-10-01 (evening session)
@@ -233,7 +233,7 @@ eds-barbershop.com 99, handprotocol.org 85. Tool fixes from those runs
 - `og-image` fails a placeholder share image (path has placeholder/ph-NN/sample); "an SVG" grammar.
 - Evidence quotes cut at word boundaries (`excerpt()` in `checks/kit.mjs`).
 - `seo.mjs checks --md > reference/checks.md` regenerates the check list; help text reads the whole header.
-- THH `baseline` recorded: 9/13 clean, `in progress`. The one HAND item is the handprotocol.org copy (patch in `clients/three-hands-healing/seo/pending/`, still applies clean, waits on koH's OK to push to main). The other three items wait on Maria.
+- THH `baseline` recorded: 9/13 clean, `in progress`. The one HAND item is the handprotocol.org copy (patch in `clients/3handshealing/seo/pending/`, still applies clean, waits on koH's OK to push to main). The other three items wait on Maria.
 
 Findings for other clients (reported to koH, nothing changed):
 - ZeroBlur: structured data carries a 555-0100 placeholder phone; og:image is `img/placeholder/ph-01.svg`; no sitemap.

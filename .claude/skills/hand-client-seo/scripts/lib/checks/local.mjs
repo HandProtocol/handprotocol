@@ -123,6 +123,9 @@ export const checks = [
     page({ byUrl }, a) {
       const alts = a.head.links.filter((l) => l.rel.includes('alternate') && l.hreflang);
       if (!alts.length) return [];
+      // A URL whose canonical is another page (/book/?svc=x → /book/) is not in
+      // the set: Google reads hreflang from the canonical page only.
+      if (a.canonical && a.selfCanonical === false) return [];
       const out = [];
       const bad = alts.filter((l) => !HREFLANG_RE.test(l.hreflang.trim()));
       if (bad.length) out.push(warn(`invalid hreflang value(s): ${bad.map((l) => `"${l.hreflang}"`).join(', ')}`, { fix: 'Use a language code like "en" or "es", optionally with a region ("es-MX"), or "x-default".' }));
@@ -145,6 +148,8 @@ export const checks = [
     title: 'a second language is reachable by search engines',
     page({ crawl }, a) {
       if (a.url !== crawl.start || !a.bilingualToggle) return [];
+      // a real second-language page already exists and is announced: the toggle is only a convenience
+      if (a.head.links.some((l) => l.rel.includes('alternate') && l.hreflang && !/^(x-default)$/i.test(l.hreflang) && (l.href || '').replace(/\/$/, '') !== a.url.replace(/\/$/, ''))) return [];
       return [info('Spanish copy is swapped in by the browser on the same URL (data-es): search engines index the English page only', { fix: 'This serves Spanish-speaking visitors who arrive, not Spanish searches. To rank in Spanish, add a real /es page with its own title and hreflang tags.' })];
     },
   },
