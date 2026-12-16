@@ -7,6 +7,7 @@
 // the content load (and what happens when the database is down), the cache
 // headers, and the 404.
 
+import { loadStripeKeys } from './stripe.mjs';
 import { config as site, isStrayHost } from './config.mjs';
 import { loadSite, seedMedia } from './content.mjs';
 import { DEFAULT_CONTENT, NOINDEX, ROUTES, renderNotFound, renderPage, sanitize } from './site.mjs';
@@ -68,6 +69,7 @@ export async function renderRoute(req, { load = loadSite, cfg = site, page = ren
   let data;
   let fallback = false;
   try {
+    await loadStripeKeys(); // a pack may say "deposit" only once Stripe is connected
     data = await load();
   } catch (err) {
     console.error(`[${cfg.slug}] content load failed:`, err && err.message);

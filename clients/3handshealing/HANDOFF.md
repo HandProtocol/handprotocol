@@ -10,6 +10,18 @@ nothing committed to git.** The public Cathedral page at
 https://handprotocol.org/3handshealing/ is unchanged; the cut-over to
 3handshealing.com is a separate later step.
 
+## 2026-12-16: engine update ready on a branch, NOT live
+
+Branch `campaign/w10-engine-thh`: 52 engine files brought up to `clients/_template` with `sync-engine.mjs`. The public
+pages do not change. The editor at `/admin/` does: a side menu, an optional password next to the email link, larger
+small text, a reply to the owner on customer mail, a daily mail cap, no sign-in links in logs.
+
+To publish, in this order:
+1. Apply `command/supabase/migrations/072_three_hands_healing_editor_passwords.sql` (adds columns only; the site that
+   is live today keeps working with it). Without it nobody can sign in to the new editor.
+2. Merge the branch to `main`, then `./scripts/publish-thh.sh "engine update"`.
+3. Sign in once at `/admin/`. Way back: publish the previous deploy again in Netlify; the columns can stay.
+
 ## 2026-11-17 (later): All services + FAQ pages, built, NOT deployed
 
 - New routes `/services` (every session from /body, /mind, /pets on one page, each with its Kohsi Book link

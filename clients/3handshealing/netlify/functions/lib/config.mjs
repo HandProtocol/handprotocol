@@ -2,6 +2,7 @@
 // cookie, env names). Import THIS in engine code, never site.config.mjs.
 
 import raw from '../../../site.config.mjs';
+import { lookOf } from './mail-layout.mjs';
 
 function must(cond, msg) {
   if (!cond) throw new Error(`site.config.mjs: ${msg}`);
@@ -246,6 +247,73 @@ export function normalizeSeo(s) {
   };
 }
 
+// config.payments: the owner connects their OWN Stripe account in /admin/ →
+// Payments (lib/payments.mjs): they paste one key, the engine checks it with
+// Stripe, creates the webhook endpoint for them, and seals both into
+// <prefix>_secrets (lib/secrets.mjs). The money never passes through HAND.
+// null = no Payments screen.
+//   { provider: 'stripe',                         the only one today
+//     webhookPath: '/api/booking/stripe',          the site route that verifies Stripe's events
+//     events: ['checkout.session.completed'],      what that route handles
+//     permissions: ['Checkout Sessions', …],       restricted-key rows set to Write (the owner's instructions)
+//     purpose: 'the $50 deposit' }                 said on the Payments screen ("Stripe takes <purpose>")
+export function normalizePayments(p) {
+  if (!p) return null;
+  must(typeof p === 'object', 'payments must be an object');
+  const provider = String(p.provider || 'stripe');
+  must(provider === 'stripe', 'payments.provider: only stripe is supported');
+  const webhookPath = String(p.webhookPath || '/api/booking/stripe');
+  must(/^\/[a-z0-9/_-]+$/i.test(webhookPath), 'payments.webhookPath must be a path on the site');
+  const events = Array.isArray(p.events) && p.events.length ? p.events.map(String) : ['checkout.session.completed'];
+  events.forEach((ev) => must(/^[a-z_.]+$/.test(ev), `payments.events: bad event ${ev}`));
+  const permissions = Array.isArray(p.permissions) && p.permissions.length ? p.permissions.map(String) : ['Checkout Sessions', 'Refunds', 'Webhook Endpoints'];
+  return { provider, webhookPath, events, permissions, purpose: String(p.purpose || 'payments') };
+}
+
+// config.keys: the owner replaces the keys the site runs on in /admin/ → Keys
+// (lib/keys-admin.mjs), checked, then sealed into <prefix>_secrets.
+// null = no Keys screen; every key stays the env var HAND set.
+//   true                  the email (Resend) keys
+//   { database: true }    also the database key. Only for a site on the owner's OWN
+//                         Supabase project and Netlify account: on HAND's shared
+//                         project that key opens every client's data.
+export function normalizeKeys(k) {
+  if (!k) return null;
+  must(k === true || (typeof k === 'object' && !Array.isArray(k)), 'keys must be true or { database: true }');
+  return { database: k.database === true };
+}
+
+// How the site's mails look (lib/mail-layout.mjs, lib/booking-look.mjs, lib/forms.mjs):
+//   email: {
+//     look: 'panel',            absent = the plain themed card every older site has
+//     address: '1 Main St, Austin, TX',  where customers come (location at_owner); also in the foot
+//     phone: '(512) 555-0100',  in the foot, and the Call us button of a form's confirmation
+//     colors: { panel, panelInk, panelSoft, button, buttonInk, link, page },  #rrggbb, instead of the theme's
+//     face: 'serif',            default: serif when the display font is one
+//     logo: 'https://…/logo.png', logoWidth: 150,  PNG or JPEG; mail programs show no SVG
+//     replyTo: '…'              (lib/email.mjs ownerReplyTo)
+//   }
+// Only put an address or phone here that the owner already shows on the site.
+const LIGHT = (h) => { const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16)); return 0.299 * r + 0.587 * g + 0.114 * b > 110; };
+export function normalizeMailLook(email, { theme = {}, fonts = {} } = {}) {
+  const o = email && typeof email === 'object' ? email : {};
+  if (!o.look) return null;
+  must(o.look === 'panel', "email.look: 'panel' is the only look");
+  const hex = (v) => (/^#[0-9a-f]{3}$/i.test(String(v || '')) ? `#${[...v.slice(1)].map((c) => c + c).join('')}` : v);
+  const th = Object.fromEntries(Object.entries(theme).filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, hex(v)]));
+  // A dark site's ground is the panel; a light site's accent is.
+  const dark = /^#[0-9a-f]{6}$/i.test(String(th.bg)) && !LIGHT(th.bg);
+  const fill = th['accent-fill'] || th.accent;
+  const serif = /(^|[^-])\bserif\b/i.test(String(fonts.display || '').replace(/sans-serif/gi, ''));
+  const look = lookOf({
+    panel: dark ? th.bg : fill, panelInk: dark ? th.ink : th['on-accent'], panelSoft: dark ? th['ink-2'] : '',
+    button: fill, buttonInk: th['on-accent'], link: th['accent-deep'] || th.accent, page: dark ? '' : th.bg,
+    ...(o.colors && typeof o.colors === 'object' ? o.colors : {}),
+    face: o.face || (serif ? 'serif' : 'sans'), logo: o.logo, logoWidth: o.logoWidth,
+  });
+  return { look, address: String(o.address || '').trim(), phone: String(o.phone || '').trim() };
+}
+
 export function normalizeConfig(c) {
   must(c && typeof c === 'object', 'must export an object');
   must(/^[a-z0-9][a-z0-9-]{1,48}$/.test(c.slug || ''), 'slug must be lowercase [a-z0-9-], 2-49 chars');
@@ -290,10 +358,16 @@ export function normalizeConfig(c) {
     forms: c.forms && typeof c.forms === 'object' ? c.forms : null,
     // Looks picker in /admin/ (see normalizeThemes above). null = no picker.
     themes: normalizeThemes(c.themes, c.theme),
+    // How mails look (see normalizeMailLook above). null = the plain themed card.
+    mailLook: normalizeMailLook(c.email, c),
     // Booking calendar (see normalizeBooking above). null = none.
     booking: normalizeBooking(c.booking),
     // Guest review page (see normalizeReviews above). null = none.
     reviews: normalizeReviews(c.reviews),
+    // Owner-connected Stripe (see normalizePayments above). null = none.
+    payments: normalizePayments(c.payments),
+    // Owner-replaced keys (see normalizeKeys above). null = no Keys screen.
+    keys: normalizeKeys(c.keys),
     tables: {
       editors: `${dbPrefix}_editors`,
       login_tokens: `${dbPrefix}_login_tokens`,
@@ -301,6 +375,8 @@ export function normalizeConfig(c) {
       media: `${dbPrefix}_media`,
       revisions: `${dbPrefix}_revisions`,
       bookings: `${dbPrefix}_bookings`,
+      // only with config.payments or config.keys: an unknown {secrets} placeholder throws in lib/db.mjs
+      ...(c.payments || c.keys ? { secrets: `${dbPrefix}_secrets` } : {}),
     },
     bucket: slug,
     cacheTag: slug,
@@ -315,6 +391,8 @@ export const BUCKET = config.bucket;
 export const BOOKING = config.booking && config.booking.mode === 'request' ? config.booking : null;
 // The guest review page, or null.
 export const REVIEWS = config.reviews;
+// Owner-connected payments (the Payments screen in /admin/), or null.
+export const PAYMENTS = config.payments;
 
 // Resolves a config list that may be a function of the content document.
 export function resolveList(v, content) {

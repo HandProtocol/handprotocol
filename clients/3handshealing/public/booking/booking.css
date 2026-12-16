@@ -28,3 +28,7 @@
 .booking__summary{font-weight:600}
 .booking__manage{text-decoration:underline;text-underline-offset:3px}
 @media (max-width:600px){.cal__grid{gap:.2rem}.cal__day{min-height:36px;font-size:.9rem}.booking__times{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.booking__empty{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin-top:.7rem}
+.booking__empty .booking__hint{margin:0}
+.booking__see{min-height:40px;padding:.5rem 1rem;border:1px solid var(--accent);border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.booking__see:hover,.booking__see:focus-visible{background:rgb(var(--accent-rgb, 128 128 128) / .12)}

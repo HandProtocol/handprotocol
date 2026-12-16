@@ -16,6 +16,8 @@
 //   POST   /api/admin/editors                  (owner) { email, role }
 //   DELETE /api/admin/editors/:id              (owner)
 //   *      /api/admin/bookings…                 the booking calendar (lib/booking-admin.mjs)
+//   *      /api/admin/payments…                 connect the owner's Stripe (lib/payments.mjs)
+//   *      /api/admin/keys…                     replace the site's keys (owner; lib/keys-admin.mjs)
 //
 // Every successful write purges the CDN cache for the home page.
 
@@ -26,6 +28,10 @@ import { applyPaths } from './lib/sanitize.mjs';
 import { loadSite, toView } from './lib/content.mjs';
 import { handleError, json, readJson, requireEditor, sameOrigin } from './lib/http.mjs';
 import { adminBookings } from './lib/booking-admin.mjs';
+import { emailFilter } from './lib/email.mjs';
+import { adminPayments } from './lib/payments.mjs';
+import { adminKeys } from './lib/keys-admin.mjs';
+import { loadStripeKeys } from './lib/stripe.mjs';
 
 const ALLOWED_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif', 'image/gif': 'gif' };
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
@@ -204,14 +210,17 @@ async function addEditor(req, editor) {
   const email = String(body.email || '').trim().toLowerCase();
   const role = body.role === 'owner' ? 'owner' : 'editor';
   if (!EMAIL_RE.test(email) || email.length > 120) return json(400, { ok: false, error: 'Enter a valid email' });
-  const existing = await sb(`/{editors}?email=ilike.${encodeURIComponent(email)}&select=id`);
+  const filter = emailFilter(email);
+  if (!filter) return json(400, { ok: false, error: 'Enter a valid email' });
+  const existing = await sb(`/{editors}?email=${filter}&select=id`);
   if (existing && existing.length) return json(409, { ok: false, error: 'That email can already sign in' });
   const rows = await sb('/{editors}', {
     method: 'POST',
     prefer: 'return=representation',
     body: { email, role, invited_by: editor.id },
   });
-  return json(200, { ok: true, editor: rows && rows[0] });
+  const r = rows && rows[0];
+  return json(200, { ok: true, editor: r ? { id: r.id, email: r.email, role: r.role, created_at: r.created_at } : null });
 }
 
 async function removeEditor(id, editor) {
@@ -230,6 +239,7 @@ export default async (req) => {
   try {
     const editor = await requireEditor(req);
     if (req.method !== 'GET' && !sameOrigin(req)) return json(403, { ok: false, error: 'Cross-origin request blocked' });
+    await loadStripeKeys(); // the Bookings tab and its deposit actions need the connected keys
     const url = new URL(req.url);
     const parts = url.pathname.replace(/^\/api\/admin\/?/, '').split('/').filter(Boolean);
     const [head, second, third] = parts;
@@ -285,6 +295,9 @@ export default async (req) => {
       const url2 = url;
       return await adminBookings(req, editor, parts.slice(1), url2);
     }
+
+    if (head === 'payments') return await adminPayments(req, editor, parts.slice(1));
+    if (head === 'keys') return await adminKeys(req, editor, parts.slice(1));
 
     if (head === 'site' && m === 'GET') {
       const site = await loadSite();
