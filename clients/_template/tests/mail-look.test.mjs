@@ -124,7 +124,7 @@ test('what to expect: the service has its own words, else the site setting, in t
   assert.equal(expectFor({ service_key: 'gone', lang: 'en' }, {}, settings, booking), 'Site words.');
 });
 
-const FORM = { label: 'Private tour', fields: [{ key: 'name', label: 'Name' }, { key: 'date', label: 'Date' }, { key: 'phone', label: 'Phone' }], confirm: { subject: 'Hi {name}', body: 'Hi {name}, thanks.\n\nWe write back today.' }, panel: (d) => ({ over: 'You asked for', hero: dayText(d.date) }) };
+const FORM = { label: 'Private tour', fields: [{ key: 'name', label: 'Name' }, { key: 'date', label: 'Date' }, { key: 'phone', label: 'Phone' }], confirm: { subject: 'Hi {name}', body: 'Hi {name}, thanks.\n\nWe write back today.' }, panel: (d, { day, forOwner }) => ({ over: forOwner ? 'Private tour for' : 'You asked for', hero: day(d.date) }) };
 const DATA = { name: 'Ana Rivera', email: 'ana@example.com', phone: '(512) 555-0101', date: '2026-12-18', message: 'See https://bad.example now\nplease' };
 
 test('a date from a form reads as a day, in either look; anything else is left alone', () => {
@@ -139,7 +139,7 @@ test('forms: the owner gets a Reply button above the details; the visitor gets n
   assert.match(html, /href="tel:5125550101"/);
   assert.match(notificationText(FORM, DATA), /"See https:\/\/bad\.example now/);
   const mail = confirmationHtml(FORM, DATA, { canReply: true });
-  assert.match(mail, /Friday, December 18, 2026/);
+  assert.match(mail, /You asked for<[\s\S]*>Friday, December 18</);
   assert.match(mail, /Hi Ana, thanks\./);
   assert.match(mail, /href="tel:5125550199"[^>]*>Call us</);
   assert.doesNotMatch(mail, /Rivera|bad\.example|555-0101/);

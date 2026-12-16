@@ -13,8 +13,10 @@
 //       fields: [{ key: 'vehicle_year', label: 'Year' }, …],   // order + labels in the email
 //       subject: (data) => `…`,               // optional owner-notification subject (default "<label>: <name>")
 //       confirm: { subject: '…', body: '…' }, // visitor confirmation ({name} substituted)
-//       panel: (data, { forOwner }) => ({ over, hero, under, title }),  // only with email.look (config.mjs):
-//                                             // the big fact at the top, e.g. the day asked for (dayText(data.date))
+//       panel: (data, { forOwner, day }) => ({ over, hero, under, title }),  // only with email.look (config.mjs):
+//                                             // the big fact at the top; day('2026-12-18') is "Friday, December 18", '' for
+//                                             // anything else. The visitor's copy goes to whatever address was typed, so put
+//                                             // only checked values in it (a day, a number), never free text.
 //     }
 //   }
 // Env: <PREFIX>_FORM_NOTIFY (comma list) overrides `notify`; then
@@ -74,7 +76,7 @@ export function rows(form, data) {
 
 // The two mails in the shared layout, for a site with email.look set. The visitor's copy
 // repeats nothing they typed but their first name and what the pack puts in `panel`.
-const panelOf = (form, data, forOwner) => (typeof form.panel === 'function' && form.panel(data, { forOwner })) || {};
+const panelOf = (form, data, forOwner) => (typeof form.panel === 'function' && form.panel(data, { forOwner, day: (v) => dayText(v).replace(/, \d{4}$/, '') })) || {};
 const kindOf = (form) => String(form.label || 'message').toLowerCase();
 
 function ownerMail(form, data) {
