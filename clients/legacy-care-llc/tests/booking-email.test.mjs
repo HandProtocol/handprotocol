@@ -5,6 +5,10 @@ import { sendEmailWithRetry } from '../netlify/functions/lib/email.mjs';
 import { ENGINE_DEFAULTS, SECTION_KEY, settingsFrom } from '../netlify/functions/lib/booking.mjs';
 import { bookingIcs, bookingIcsFile, bookingRows, customerCancelledEmail, customerConfirmedEmail, customerDeclinedEmail, customerReceivedEmail, customerReminderEmail, customerSmsHref, outcomeText, ownerNewRequestEmail, ownerRecipients, usableEmail, sendBookingEmail, windowLabelFor } from '../netlify/functions/lib/booking-email.mjs';
 
+// A pack may set its own reply address (config.email.replyTo), which wins over
+// the fallbacks tested here.
+delete config.email;
+
 // The plain themed card, which a site without `email.look` sends. The other look: mail-look.test.mjs.
 config.mailLook = null;
 
