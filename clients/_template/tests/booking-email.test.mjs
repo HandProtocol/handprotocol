@@ -5,6 +5,9 @@ import { sendEmailWithRetry } from '../netlify/functions/lib/email.mjs';
 import { ENGINE_DEFAULTS, SECTION_KEY, settingsFrom } from '../netlify/functions/lib/booking.mjs';
 import { bookingIcs, bookingIcsFile, bookingRows, customerCancelledEmail, customerConfirmedEmail, customerDeclinedEmail, customerReceivedEmail, customerReminderEmail, customerSmsHref, outcomeText, ownerNewRequestEmail, ownerRecipients, usableEmail, sendBookingEmail, windowLabelFor } from '../netlify/functions/lib/booking-email.mjs';
 
+// The plain themed card, which a site without `email.look` sends. The other look: mail-look.test.mjs.
+config.mailLook = null;
+
 const SETTINGS = settingsFrom({ [SECTION_KEY]: ENGINE_DEFAULTS });
 const INTAKE = [{ key: 'vehicle_year', label: 'Year', label_es: 'Año', type: 'text', options: [] }, { key: 'size', label: 'Size', label_es: 'Tamaño', type: 'select', options: [{ value: 's', label: 'Small', label_es: 'Chico' }] }];
 const B = {

@@ -125,7 +125,8 @@ ${filled(m.why) ? `<tr><td class="x soft" style="padding:18px 36px 0;font:400 13
   const act = (a) => `${a.label}: ${a.url}`;
   const text = [
     [m.status, [m.over, hero].filter(filled).join(', '), m.under, m.was && filled(m.was.text) ? `${m.was.label} ${m.was.text}` : ''],
-    [m.title, ...paras],
+    [m.title, paras[0]],
+    ...paras.slice(1).map((one) => [one]),
     quote ? [`"${quote.text}"`, quote.who] : [],
     ...items.map((i) => [i.label, i.text]),
     [...(pair.length === 2 ? pair : button ? [button] : []), ...(second ? [second] : [])].map(act),

@@ -91,6 +91,13 @@ export default {
     placeholderPalette: ['#8b3dff', '#5a1fd6', '#b48cff', '#c04dff', '#3d1a8f', '#7a2cf0', '#e0b8ff'],
   },
 
+  // How this site's mails look (lib/mail-layout.mjs): a panel in the site's colors with
+  // the time as the big fact, then one button, then the details. Colors come from the
+  // theme. Add `address` and `phone` once the owner shows them on the site; every key
+  // is listed at normalizeMailLook() in lib/config.mjs. Without `look` a site keeps
+  // the older plain card.
+  email: { look: 'panel' },
+
   // Footer credit. Set label to '' for a fully white-label site.
   madeBy: { label: 'Made by HAND', href: 'https://handprotocol.org' },
 

@@ -4,7 +4,7 @@
 //   POST /api/booking                                    → store a request, email the owner + the customer
 //   GET  /api/booking/manage?t=                          → the customer's booking as JSON
 //   POST /api/booking/manage?t=  { action: cancel | rebook }
-//   GET  /booking/manage?t=[&sent=1]                     → the customer's manage page (HTML)
+//   GET  /booking/manage?t=[&sent=1|&ok=1]               → the customer's manage page (HTML)
 //   GET  /api/booking/act?t=&do=confirm|decline          → owner one-tap page from the email: asks, acts on nothing
 //   POST /api/booking/act?t=&do=confirm|decline          → that page's button: acts, shows the result (lib/booking-act.mjs)
 //   GET  /calendar.ics?t=                                → the owner's feed of confirmed bookings (subscribe from the phone)
@@ -132,7 +132,7 @@ async function managePage(req, url) {
   try {
     const { token, booking } = await manageLookup(url);
     const { content } = booking ? await loadSite() : { content: null };
-    return html(booking ? 200 : 404, renderManagePage({ booking, token, intake: content ? intakeFor(content) : [], settings: content ? settingsFrom(content) : null, sent: url.searchParams.get('sent') === '1' }));
+    return html(booking ? 200 : 404, renderManagePage({ booking, token, intake: content ? intakeFor(content) : [], settings: content ? settingsFrom(content) : null, sent: url.searchParams.get('sent') === '1', works: url.searchParams.get('ok') === '1' }));
   } catch (err) {
     return managePageError(err);
   }
