@@ -5,8 +5,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { config } from '../netlify/functions/lib/config.mjs';
 
-const SRC = fs.readFileSync(new URL('../public/admin/admin.js', import.meta.url), 'utf8');
+// The publish folder is the pack's choice (site.config.mjs netlify.publish).
+const SRC = fs.readFileSync(new URL(`../${config.netlify.publish}/admin/admin.js`, import.meta.url), 'utf8');
 
 class Text { constructor(t) { this.nodeType = 3; this.textContent = String(t); } }
 class El {
