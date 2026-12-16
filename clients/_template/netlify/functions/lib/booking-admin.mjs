@@ -16,7 +16,7 @@ import crypto from 'node:crypto';
 import { BOOKING, config } from './config.mjs';
 import { loadSite } from './content.mjs';
 import { addDays, countsByDay, isDateStr, offeredTimes, overlapSummary, parseHm, settingsFrom, zonedParts, zonedToUtc } from './booking.mjs';
-import { citiesFor, intakeFor, servicesFor } from './booking-form.mjs';
+import { citiesFor, expectFor, intakeFor, servicesFor } from './booking-form.mjs';
 import { bookingById, createBooking, hasBookingFromEmails, listBookings, updateBooking } from './booking-db.mjs';
 import { bookingIcsFile, customerSmsHref, outcomeText, ownerRecipients, sendBookingEmail, whenText } from './booking-email.mjs';
 import { feedToken, manageHash, manageToken } from './booking-token.mjs';
@@ -100,7 +100,7 @@ export async function applyAction({ booking, action, opts = {}, editor = null, o
   let emailed = false, emailReason = 'none', sms = '';
   if (kind) {
     const manageUrl = `${origin}/booking/manage?t=${manageToken(updated.id)}`;
-    const ctx = { booking: updated, origin, intake, settings, manageUrl, expect: settings.expect[updated.lang] || settings.expect.en, reason: patch.decline_reason || '' };
+    const ctx = { booking: updated, origin, intake, settings, manageUrl, expect: expectFor(updated, site.content, settings), reason: patch.decline_reason || '' };
     if (kind === 'proposed') ctx.askedFor = whenText(before, before.lang, settings);
     const r = await sendBookingEmail(kind, ctx);
     emailed = Boolean(r.ok);
@@ -217,7 +217,7 @@ async function add(req, editor, origin) {
   let emailed = false, emailReason = booking.email ? 'none' : 'no-customer-email';
   if (booking.email && body.notify !== false) {
     const settings = settingsFrom(content);
-    const r = await sendBookingEmail('confirmed', { booking, origin, intake: intakeFor(content), settings, manageUrl: `${origin}/booking/manage?t=${manageToken(booking.id)}`, expect: settings.expect[booking.lang] || settings.expect.en });
+    const r = await sendBookingEmail('confirmed', { booking, origin, intake: intakeFor(content), settings, manageUrl: `${origin}/booking/manage?t=${manageToken(booking.id)}`, expect: expectFor(booking, content, settings) });
     emailed = Boolean(r.ok);
     emailReason = r.ok ? null : r.reason || 'failed';
   }

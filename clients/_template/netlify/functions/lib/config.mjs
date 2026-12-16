@@ -2,6 +2,7 @@
 // cookie, env names). Import THIS in engine code, never site.config.mjs.
 
 import raw from '../../../site.config.mjs';
+import { lookOf } from './mail-layout.mjs';
 
 function must(cond, msg) {
   if (!cond) throw new Error(`site.config.mjs: ${msg}`);
@@ -269,6 +270,37 @@ export function normalizePayments(p) {
   return { provider, webhookPath, events, permissions, purpose: String(p.purpose || 'payments') };
 }
 
+// How the site's mails look (lib/mail-layout.mjs, lib/booking-look.mjs, lib/forms.mjs):
+//   email: {
+//     look: 'panel',            absent = the plain themed card every older site has
+//     address: '1 Main St, Austin, TX',  where customers come (location at_owner); also in the foot
+//     phone: '(512) 555-0100',  in the foot, and the Call us button of a form's confirmation
+//     colors: { panel, panelInk, panelSoft, button, buttonInk, link, page },  #rrggbb, instead of the theme's
+//     face: 'serif',            default: serif when the display font is one
+//     logo: 'https://…/logo.png', logoWidth: 150,  PNG or JPEG; mail programs show no SVG
+//     replyTo: '…'              (lib/email.mjs ownerReplyTo)
+//   }
+// Only put an address or phone here that the owner already shows on the site.
+const LIGHT = (h) => { const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16)); return 0.299 * r + 0.587 * g + 0.114 * b > 110; };
+export function normalizeMailLook(email, { theme = {}, fonts = {} } = {}) {
+  const o = email && typeof email === 'object' ? email : {};
+  if (!o.look) return null;
+  must(o.look === 'panel', "email.look: 'panel' is the only look");
+  const hex = (v) => (/^#[0-9a-f]{3}$/i.test(String(v || '')) ? `#${[...v.slice(1)].map((c) => c + c).join('')}` : v);
+  const th = Object.fromEntries(Object.entries(theme).filter(([, v]) => typeof v === 'string').map(([k, v]) => [k, hex(v)]));
+  // A dark site's ground is the panel; a light site's accent is.
+  const dark = /^#[0-9a-f]{6}$/i.test(String(th.bg)) && !LIGHT(th.bg);
+  const fill = th['accent-fill'] || th.accent;
+  const serif = /(^|[^-])\bserif\b/i.test(String(fonts.display || '').replace(/sans-serif/gi, ''));
+  const look = lookOf({
+    panel: dark ? th.bg : fill, panelInk: dark ? th.ink : th['on-accent'], panelSoft: dark ? th['ink-2'] : '',
+    button: fill, buttonInk: th['on-accent'], link: th['accent-deep'] || th.accent, page: dark ? '' : th.bg,
+    ...(o.colors && typeof o.colors === 'object' ? o.colors : {}),
+    face: o.face || (serif ? 'serif' : 'sans'), logo: o.logo, logoWidth: o.logoWidth,
+  });
+  return { look, address: String(o.address || '').trim(), phone: String(o.phone || '').trim() };
+}
+
 export function normalizeConfig(c) {
   must(c && typeof c === 'object', 'must export an object');
   must(/^[a-z0-9][a-z0-9-]{1,48}$/.test(c.slug || ''), 'slug must be lowercase [a-z0-9-], 2-49 chars');
@@ -307,6 +339,8 @@ export function normalizeConfig(c) {
     forms: c.forms && typeof c.forms === 'object' ? c.forms : null,
     // Looks picker in /admin/ (see normalizeThemes above). null = no picker.
     themes: normalizeThemes(c.themes, c.theme),
+    // How mails look (see normalizeMailLook above). null = the plain themed card.
+    mailLook: normalizeMailLook(c.email, c),
     // Booking calendar (see normalizeBooking above). null = none.
     booking: normalizeBooking(c.booking),
     // Guest review page (see normalizeReviews above). null = none.

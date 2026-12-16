@@ -144,6 +144,20 @@ before (`booking-reminders.mjs`, `@hourly`). Recipients:
 the Bookings tab shows the resolved list ("Requests are emailed to: ...").
 The owner notice is sent first and alone, with two retries. Nothing goes to Telegram.
 
+**How mails look** (`config.email.look`). A new site starts with
+`email: { look: 'panel' }`: every booking, form and sign-in mail is laid out
+by `lib/mail-layout.mjs` (booking wording: `lib/booking-look.mjs`), with the
+time as the big fact, one button above the details, light and dark, EN/ES,
+and a text part from the same blocks. Colors come from the theme and are
+checked for contrast; `email.address`, `phone`, `colors`, `face` and `logo`
+are listed at `normalizeMailLook()` in `lib/config.mjs`. A site without
+`look` keeps the older themed card, byte for byte, so a sync changes nobody's
+mail: turn it on per site, after the client has seen it. A proposed new time
+offers **This works** beside **Cancel it**: both open the manage page, the
+first says the time is already confirmed and changes nothing. A service may
+carry its own `expect` / `expect_es`. `lib/mail-layout.mjs` is also HAND's own
+(`netlify/functions/_mail-layout.js`); a test keeps the two equal.
+
 Data: `<prefix>_bookings` (`scripts/gen-migration.mjs` adds it when the
 config has a request-mode calendar; `--bookings` prints only that table for
 a site that was live before). One timezone per site (`booking.tz`), all

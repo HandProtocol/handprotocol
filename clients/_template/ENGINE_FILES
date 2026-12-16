@@ -27,6 +27,7 @@ netlify/functions/lib/booking-admin.mjs
 netlify/functions/lib/booking-db.mjs
 netlify/functions/lib/booking-email.mjs
 netlify/functions/lib/booking-form.mjs
+netlify/functions/lib/booking-look.mjs
 netlify/functions/lib/booking-page.mjs
 netlify/functions/lib/booking-token.mjs
 netlify/functions/lib/checklist.mjs
@@ -69,6 +70,7 @@ tests/booking-admin.test.mjs
 tests/booking-reminders.test.mjs
 tests/booking-email.test.mjs
 tests/email-cap.test.mjs
+tests/mail-look.test.mjs
 tests/config.test.mjs
 tests/content.test.mjs
 tests/db.test.mjs

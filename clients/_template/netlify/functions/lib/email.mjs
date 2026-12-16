@@ -10,6 +10,7 @@
 import { BOOKING, config, siteEnv, siteName } from './config.mjs';
 import { dbConfigured, sb } from './db.mjs';
 import { escapeHtml } from './html.mjs';
+import { renderMail } from './mail-layout.mjs';
 import { CONTENT_KEY } from '../../../site/schema.mjs';
 
 export function emailConfigured() {
@@ -243,6 +244,15 @@ export function emailShell(inner, { theme = config.theme, eyebrow = siteName(), 
 // The sign-in email: the themed shell, one button, the link spelled out for
 // a mail app that drops buttons, and a nudge toward a password next time.
 export function loginEmailHtml({ link, name, hasPassword = false }) {
+  if (config.mailLook) {
+    return renderMail({
+      look: config.mailLook.look, name, subject: `Your ${name} sign-in link`, status: 'Sign in', over: 'Edit your site', hero: 'Open your editor', under: 'This link works once, for 20 minutes',
+      preheader: 'Your one-time link to open the editor. It expires in 20 minutes.',
+      button: { label: 'Open my editor', url: link },
+      note: [`Button not working? Paste this into your browser:\n${link}`, hasPassword ? 'You can also sign in with your password.' : 'Tired of opening email to sign in? Add a password under Menu, Your sign-in.'],
+      why: `Didn’t ask for this? Ignore it: nothing changes.\n${name} · ${config.productionUrl.replace(/^https?:\/\//, '')}`,
+    }).html;
+  }
   const t = config.theme;
   const ink = t.ink, muted = t['ink-3'] || t['ink-2'] || t.ink, accent = t.accent, accent2 = t['accent-2'] || t.accent, onAccent = t['on-accent'] || '#ffffff';
   const host = config.productionUrl.replace(/^https?:\/\//, '');
