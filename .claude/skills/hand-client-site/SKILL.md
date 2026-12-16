@@ -159,6 +159,15 @@ So `/admin/` is one portal now (`lib/admin-page.mjs`, `public/admin/admin.js|css
   steps; a match in the name ranks first; picking a field jumps to it with
   the input focused.
 
+**Keys** (`config.keys`, opt-in, owner only; `lib/site-keys.mjs`,
+`lib/keys-admin.mjs`, `lib/db-key.mjs`, `lib/netlify-api.mjs`,
+`public/admin/keys.js|css`): "Replace" for the email key (`keys: true`, a site
+on its owner's own Resend account) and the database key (`keys: { database: true }`,
+only on the owner's own Supabase and Netlify, never on HAND's shared project).
+Needs the secrets table, like Payments. Any code that sends mail reads the key
+through `siteKey()` after `loadSiteKeys()` (`lib/email.mjs` does). How it works:
+the template README, "Keys".
+
 **Payments** (`config.payments`, opt-in; `lib/payments.mjs`, `lib/secrets.mjs`,
 `lib/stripe.mjs`): the owner connects their OWN Stripe by pasting one key.
 
@@ -405,7 +414,7 @@ steps). Commit `clients/<slug>/` + the migration only when koH asks.
 | Client | Dir | State (2026-09-06) |
 |---|---|---|
 | ZeroBlur | `clients/zeroblur/` | LIVE, hand-built original, **not on the template** (see below) |
-| Three Hands Healing | `clients/three-hands-healing/` | First replication: Cathedral design ported (bespoke path), 29 tests; **LIVE** at three-hands-healing.netlify.app since 2026-09-06 (site `5d0bc794…`, migration 044 applied, owners maria.komie@gmail.com + cryptokoh@gmail.com + HAND inbox); editor themed Cathedral via `theme.admin` |
+| Three Hands Healing | `clients/3handshealing/` | First replication: Cathedral design ported (bespoke path), 29 tests; **LIVE** at 3handshealing.netlify.app since 2026-09-06 (site `5d0bc794…`, migration 044 applied, owners in the site's editors table); editor themed Cathedral via `theme.admin` |
 | Legacy Care LLC | `clients/legacy-care-llc/` | Bespoke (blue in-home care, EN/ES `_es` fields); **LIVE** at legacy-care-llc.netlify.app (site `5a3d778d…`, migration 045) |
 | Long Horn Wine Tours | `~/Documents/lhwt` (external, own repo + own Netlify account `zantrra`) | **LIVE** at longhornwinetours.com since 2026-09-22 on the engine: 8 server-rendered routes, 205 fields, 27 seeded photo slots, Setup tab = the owner's open items, review page at review.longhornwinetours.com; migration 049; owners longhornwinetours@gmail.com + zantrra@gmail.com + HAND inbox; read `~/Documents/lhwt/HANDOFF.md` (22 Sep section) |
 | PrecisionFix | `clients/precisionfix/` | Bespoke, **five runtime themes** (`site/themes.mjs`) with the **Looks picker** (Setup tab + Site → Theme, live preview, one-tap publish; 2026-09-16), EN/ES, **booking calendar** (request mode, pilot, live 2026-09-16, migration 047; replaced the Netlify form), 14-item Setup tab with action buttons and self-ticking items; **LIVE** at precisionfix-austin.netlify.app since 2026-09-15 (site `9f248232…`, migration 046, `--site-name` because the slug's subdomain was taken); code also in private repo HandProtocol/precisionfix-site, **git-linked** (push to main deploys); owners alexb04.uti@gmail.com (Alex) + cryptokoh@gmail.com + HAND inbox; **since 2026-10-14 live at precisionfixmobile.com on Alex's own Netlify, auto-deploying from the public repo HandProtocol/precisionfix-mobile**; 2026-10-15: first site on the admin portal + Payments (`config.payments`, migration 054), built and tested, NOT deployed; read `clients/precisionfix/HANDOFF.md` |

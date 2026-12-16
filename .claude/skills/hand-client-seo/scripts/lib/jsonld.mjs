@@ -11,7 +11,9 @@ const ORGANIZATION_TYPES = new Set(['Organization', 'Corporation', 'NGO', 'Onlin
 // medical licence, and held to a higher bar by Google's quality guidelines.
 export const MEDICAL_TYPES = new Set(['MedicalBusiness', 'MedicalClinic', 'Physician', 'IndividualPhysician', 'PhysiciansOffice', 'Hospital', 'Dentist', 'Pharmacy', 'MedicalOrganization', 'Physiotherapy', 'Psychiatric', 'PrimaryCare', 'CommunityHealth', 'Nursing']);
 
-const PLACEHOLDER = /\b(lorem ipsum|todo|tbd|placeholder|your (business|company|name|phone|address)|example\.(com|org)|studio name|coming soon)\b|\[[^\]]{2,40}\]|x{3,}-?x{3,}|555-01\d\d/i;
+// TODO/TBD only in capitals: "todo" is an ordinary Spanish word.
+const PLACEHOLDER_ANYCASE = /\b(lorem ipsum|placeholder|your (business|company|name|phone|address)|example\.(com|org)|studio name|coming soon)\b|\[[^\]]{2,40}\]|x{3,}-?x{3,}|555-01\d\d/i;
+const PLACEHOLDER = { test: (v) => PLACEHOLDER_ANYCASE.test(v) || /\b(TODO|TBD)\b/.test(v) };
 
 export function typesOf(node) {
   const raw = node && node['@type'];

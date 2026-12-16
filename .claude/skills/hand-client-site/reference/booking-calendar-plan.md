@@ -53,7 +53,7 @@ engine module serves both through three modes a site picks in
   beyond Netlify's dashboard and the email. Free tier caps at 100 submissions
   a month.
 - Three Hands Healing has an unbuilt plan to use GoHighLevel for calendar,
-  CRM, and SMS (`threehandshealing/plan-eft-and-ghl-funnel.md`): Maria owns
+  CRM, and SMS (`3handshealing/plan-eft-and-ghl-funnel.md`): Maria owns
   the account, HAND never resells seats (tax posture), embeds are iframes that
   need a CSP allow-list, SMS needs A2P 10DLC registration.
 - No calendar, ICS, or availability code anywhere in the monorepo. yuhm's
