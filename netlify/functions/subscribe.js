@@ -17,7 +17,7 @@
 //   RESEND_AUDIENCE_ID  — UUID of the audience to add contacts to
 //   EMAIL_FROM / EMAIL_TO_OPS / EMAIL_DAILY_CAP — see _email.js
 
-const { sendEmail, sendReceipt, isPlainEmail, safeFirstName, receiptHtml, receiptText, maskEmails } = require('./_email.js');
+const { sendEmail, sendReceipt, isPlainEmail, safeFirstName, receiptHtml, receiptText, handMail, mailTo, maskEmails } = require('./_email.js');
 const { take, hashKey } = require('./_ratelimit.js');
 
 // Per-IP signups per 10 minutes. Fails open if the counter is unreachable.
@@ -124,9 +124,19 @@ function opsEmail({ name, email, audience, message, listResult }) {
       : listResult === 'duplicate' ? 'Was already on the mailing list.'
         : listResult === 'skipped' ? 'Did not ask to join the mailing list.'
           : 'Asked to join but could NOT be added to the mailing list (Resend error). Add by hand.';
+  const first = safeFirstName(name);
+  const mail = (subject, m) => handMail({
+    subject,
+    button: { label: `Reply to ${first === 'there' ? 'them' : first}`, url: mailTo(email) },
+    facts: [['Email', email, mailTo(email)], ['They are', AUDIENCE_LABELS[audience]], ['Mailing list', listLine]],
+    why: 'You get this because you answer the "get in touch" form on handprotocol.org.',
+    ...m
+  }).html;
   if (message) {
+    const subject = `Note from ${name} (wants a reply)`;
     return {
-      subject: `Note from ${name} (wants a reply)`,
+      subject,
+      html: mail(subject, { status: 'Wants a reply', over: 'A note from', hero: name, preheader: message.replace(/\s+/g, ' ').slice(0, 120), quote: { text: message, who: `${first}, on the form` } }),
       text:
         `${name} <${email}> sent a note from the handprotocol.org "get in touch" form.\n` +
         `They are: ${AUDIENCE_LABELS[audience]}\n${listLine}\n\n` +
@@ -134,8 +144,10 @@ function opsEmail({ name, email, audience, message, listResult }) {
         `Reply to this email to answer them directly.\n`
     };
   }
+  const subject = `New mailing-list signup: ${name}`;
   return {
-    subject: `New mailing-list signup: ${name}`,
+    subject,
+    html: mail(subject, { status: 'Joined the list', over: 'New on the mailing list', hero: name, preheader: AUDIENCE_LABELS[audience] }),
     text: `${name} <${email}> just joined the HAND mailing list.\n\nThey are: ${AUDIENCE_LABELS[audience]}\n`
   };
 }
@@ -154,16 +166,16 @@ function receipt({ name, audience, hasMessage, isNew }) {
   }
   blocks.push({ text: step.text, label: step.label, href: step.href });
   blocks.push({ text: 'Reply to this email any time; it comes straight to us.' });
-  blocks.push({ text: 'HAND Protocol · Austin, Texas · handprotocol.org' });
+  blocks.push({ sign: true, text: 'HAND Protocol · Austin, Texas · handprotocol.org' });
   blocks.push({
     small: true,
     text: "You got this because this address was entered at handprotocol.org. If that wasn't you, reply and we'll take it off our list."
   });
-  return {
-    subject: hasMessage ? 'We got your note · HAND Protocol' : "You're on the HAND Protocol list",
-    text: receiptText(blocks),
-    html: receiptHtml(blocks)
-  };
+  const subject = hasMessage ? 'We got your note · HAND Protocol' : "You're on the HAND Protocol list";
+  const head = hasMessage
+    ? { subject, status: 'Received', over: 'Thanks for writing', hero: 'We got your note', under: 'A person at HAND reads it and writes back' }
+    : { subject, status: 'Joined', over: 'Thanks for joining', hero: "You're on the list", under: 'No fixed schedule' };
+  return { subject, text: receiptText(blocks), html: receiptHtml(blocks, head) };
 }
 
 exports.handler = async (event) => {
@@ -244,6 +256,7 @@ exports.handler = async (event) => {
     replyTo: email,
     subject: ops.subject,
     text: ops.text,
+    html: ops.html,
     tag: hasMessage ? 'subscribe:note' : 'subscribe:ops'
   });
   if (!opsResult.ok) console.warn('[subscribe] ops email not sent:', opsResult.reason);
