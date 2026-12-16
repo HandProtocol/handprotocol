@@ -21,7 +21,7 @@ import { sb } from './lib/db.mjs';
 import { config as site, siteEnv, siteName } from './lib/config.mjs';
 import { COOKIE, hashToken, newLoginToken, parseCookies, sessionCookie, sessionIssuedAt, signSession } from './lib/session.mjs';
 import { hashPassword, passwordProblem, verifyPassword, PASSWORD_MAX } from './lib/password.mjs';
-import { emailConfigured, maskEmails, sendLoginEmail } from './lib/email.mjs';
+import { emailConfigured, emailFilter, maskEmails, sendLoginEmail } from './lib/email.mjs';
 import { loadSiteKeys } from './lib/site-keys.mjs';
 import { clientIp, currentEditor, handleError, json, readJson, sameOrigin } from './lib/http.mjs';
 
@@ -41,14 +41,6 @@ function ownerAllowlist() {
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
-}
-
-// ilike keeps a mixed-case row matching, but PostgREST reads * and % (and _)
-// in its value as wildcards, so "*@*.io" would match the first editor. Escape
-// _ (common in real emails) and refuse the rest: null means "no such editor".
-function emailFilter(email) {
-  if (/[*%\\]/.test(email)) return null;
-  return `ilike.${encodeURIComponent(email.replace(/_/g, '\\_'))}`;
 }
 
 async function findEditor(email) {
