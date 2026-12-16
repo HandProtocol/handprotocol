@@ -46,7 +46,11 @@
 //   FEEDBACK_IP_BURST / FEEDBACK_IP_DAILY / FEEDBACK_HOURLY_CAP /
 //   FEEDBACK_EMAIL_DAILY_CAP  — optional overrides for the rails above
 
-const { sendEmail } = require('./_email.js');
+const { sendEmail, handMail, mailTo } = require('./_email.js');
+
+// What yuhm sends through this door as news, with the news in `title`
+// (yuhm/netlify/functions/food-alert.mjs, subscribe-updates.mjs, src/lib/feedback.ts).
+const NOTICE_SOURCES = new Set(['yuhm Alert', 'yuhm Email Updates', 'yuhm Account Signup']);
 const { take, hashKey } = require('./_ratelimit.js');
 
 const MAX_TEXT = 2000;
@@ -248,31 +252,37 @@ async function notifyEmail(payload, pin) {
   const link = pin && pin.id ? `${base}/pins?pin=${pin.id}` : `${base}/pins`;
 
   const ask = payload.kind === 'ask';
-  const subject = truncate(ask ? `💬 Ask HAND · ${summary}` : `🪶 Feedback · ${sourceLabel} · ${payload.path}`, 160);
+  // A notice ("FOOD IS HERE · Dove Springs") has its news as the subject, not the page it came from.
+  const notice = !ask && NOTICE_SOURCES.has(payload.source) ? payload.title : '';
+  const subject = truncate(ask ? `💬 Ask HAND · ${summary}` : notice || `🪶 Feedback · ${sourceLabel} · ${payload.path}`, 160);
 
-  const fullText = ask ? payload.text : summary;
-  const html = [
-    ...(ask ? ['<p style="font-size:13px;color:#555;margin:0 0 12px;">Someone asked HAND a question. Reply to this email to answer them.</p>'] : []),
-    `<p style="font-size:15px;line-height:1.5;margin:0 0 16px;white-space:pre-wrap;">${escapeHtml(fullText)}</p>`,
-    '<table style="font-size:13px;color:#555;border-collapse:collapse;">',
-    `<tr><td style="padding:2px 12px 2px 0;"><b>Author</b></td><td>${escapeHtml(author)}</td></tr>`,
-    `<tr><td style="padding:2px 12px 2px 0;"><b>Source</b></td><td>${escapeHtml(sourceLabel)}</td></tr>`,
-    `<tr><td style="padding:2px 12px 2px 0;"><b>Tags</b></td><td>${escapeHtml(tagLine)}</td></tr>`,
-    `<tr><td style="padding:2px 12px 2px 0;"><b>Path</b></td><td><code>${escapeHtml(payload.path)}</code></td></tr>`,
-    '</table>',
-    `<p style="margin:16px 0 0;"><a href="${escapeHtml(link)}">Open in kanban →</a></p>`,
-  ].join('');
+  const fullText = ask || notice ? payload.text : summary;
+  const open = { label: 'Open the note', url: link };
+  const { html } = handMail({
+    subject,
+    preheader: summary.slice(0, 120),
+    status: ask ? 'Wants a reply' : notice ? payload.source : 'Feedback',
+    over: ask ? 'Someone asked HAND' : notice ? '' : 'A note on',
+    hero: ask ? (payload.name || 'A question') : notice || payload.path,
+    quote: { text: fullText, who: ask || !notice ? author : '' },
+    ...(ask ? { button: { label: 'Reply to them', url: mailTo(payload.email) }, second: open } : { button: open }),
+    facts: [
+      ...(ask ? [['Email', payload.email, mailTo(payload.email)]] : []),
+      ...(notice ? [] : [['Source', sourceLabel], ['Tags', (payload.tags || []).join(' ')], ['Page', payload.path]]),
+    ],
+    why: ask ? 'Reply to this email to answer them.' : 'You get this because you read the notes people leave on HAND pages.',
+  });
 
   const text = [
     ...(ask ? ['Someone asked HAND a question. Reply to this email to answer them.', ''] : []),
     fullText,
     '',
-    `Author: ${author}`,
+    ...(notice ? [] : [`Author: ${author}`]),
     `Source: ${sourceLabel}`,
     `Tags:   ${tagLine}`,
     `Path:   ${payload.path}`,
     '',
-    `Open in kanban: ${link}`,
+    `Open the note: ${link}`,
   ].join('\n');
 
   // Same fallback as subscribe.js: an unset EMAIL_TO_OPS must not drop the

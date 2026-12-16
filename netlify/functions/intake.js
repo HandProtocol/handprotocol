@@ -17,7 +17,7 @@
 //                                   but still counts against it.
 
 const { take, count, hashKey } = require('./_ratelimit.js');
-const { headerSafe, takeSendBudget, maskEmails, sendReceipt, isPlainEmail, safeFirstName, mailboxKey, receiptHtml, receiptText } = require('./_email.js');
+const { headerSafe, takeSendBudget, maskEmails, sendReceipt, isPlainEmail, safeFirstName, mailboxKey, receiptHtml, receiptText, handMail, mailTo } = require('./_email.js');
 
 // Per-IP intakes per hour. Fails open if the counter is unreachable.
 const IP_LIMIT = 5;
@@ -62,6 +62,9 @@ const SIGNAL_LABELS = {
   not_sure: 'Not sure yet'
 };
 
+// The one extra question each path asks (web/reciprocates/index.html).
+const FIELD_LABELS = { llc_status: 'LLC', reach_now: 'Found through', org_status: 'Organization' };
+
 function json(statusCode, body) {
   return {
     statusCode,
@@ -79,48 +82,27 @@ function splitName(full) {
   return { firstName, lastName };
 }
 
-function escapeHtml(s) {
-  return String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function buildNotificationHtml(payload) {
-  const variantLabel = VARIANT_LABELS[payload.variant] || payload.variant || 'unknown';
-  const signalLabels = (payload.signals || [])
-    .map((s) => SIGNAL_LABELS[s] || s)
-    .join(', ') || '—';
-
-  const variantRows = Object.entries(payload.variant_fields || {})
-    .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">${escapeHtml(k)}</td><td style="padding:4px 0;color:#111827;font-size:14px;">${escapeHtml(v)}</td></tr>`)
-    .join('');
-
-  return `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif; max-width: 640px; margin: 0 auto; padding: 24px; color: #111827;">
-      <p style="font-family: 'JetBrains Mono', monospace; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:#D97706; margin: 0 0 12px;">New Reciprocate intake</p>
-      <h1 style="font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 20px;">${escapeHtml(payload.name)} &middot; ${escapeHtml(variantLabel)}</h1>
-
-      <table cellpadding="0" cellspacing="0" style="width:100%; border-collapse: collapse; margin-bottom: 24px;">
-        <tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">Email</td><td style="padding:4px 0;font-size:14px;"><a href="mailto:${escapeHtml(payload.email)}" style="color:#D97706;">${escapeHtml(payload.email)}</a></td></tr>
-        ${payload.location ? `<tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">Location</td><td style="padding:4px 0;font-size:14px;">${escapeHtml(payload.location)}</td></tr>` : ''}
-        ${payload.role ? `<tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">Self-described</td><td style="padding:4px 0;font-size:14px;">${escapeHtml(payload.role)}</td></tr>` : ''}
-        ${variantRows}
-        <tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">Signals</td><td style="padding:4px 0;font-size:14px;">${escapeHtml(signalLabels)}</td></tr>
-      </table>
-
-      <div style="background:#FBF8F1; border:1px solid #FEF3C7; border-radius:12px; padding: 16px 20px;">
-        <p style="font-size: 13px; font-weight: 600; color:#6B7280; margin: 0 0 8px; letter-spacing: 0.02em; text-transform: uppercase;">Where they are, what would help</p>
-        <p style="font-size: 15px; line-height: 1.65; color: #111827; margin: 0; white-space: pre-wrap;">${escapeHtml(payload.story)}</p>
-      </div>
-
-      <p style="font-size: 13px; color: #6B7280; margin-top: 24px;">
-        Reply within 5 business days. Even if it's a not-yet, send a real reply.
-      </p>
-    </div>
-  `;
+// The mail that carries the only copy of an intake, for the person at HAND who answers it.
+function intakeNotice(payload, { followUp = false } = {}) {
+  const first = safeFirstName(payload.name);
+  return handMail({
+    subject: `Reciprocate intake: ${payload.name}`,
+    status: followUp ? 'Follow-up' : 'New intake',
+    over: VARIANT_LABELS[payload.variant] || payload.variant || 'Reciprocate',
+    hero: payload.name,
+    preheader: payload.story.replace(/\s+/g, ' ').slice(0, 120),
+    quote: { text: payload.story, who: `${first}, on the form` },
+    button: { label: `Reply to ${first === 'there' ? 'them' : first}`, url: mailTo(payload.email) },
+    facts: [
+      ['Email', payload.email, mailTo(payload.email)],
+      ['Where', payload.location],
+      ['Who they are', payload.role],
+      ...Object.entries(payload.variant_fields || {}).map(([k, v]) => (FIELD_LABELS[k] ? [FIELD_LABELS[k], v.replace(/_/g, ' ')] : [k.replace(/_/g, ' '), v])),
+      ['Could use', (payload.signals || []).map((s) => SIGNAL_LABELS[s] || s).join(', ')],
+    ],
+    note: ["Reply within 5 business days. Even if it's a not-yet, send a real reply."],
+    why: 'You get this because you answer the intake form on handprotocol.org/reciprocates.',
+  });
 }
 
 async function sendNotification(apiKey, payload, { followUp = false } = {}) {
@@ -149,7 +131,7 @@ async function sendNotification(apiKey, payload, { followUp = false } = {}) {
       to: [to],
       reply_to: payload.email,
       subject: headerSafe(`[Reciprocate intake${followUp ? ', follow-up' : ''}] ${payload.name} · ${variantLabel}`),
-      html: buildNotificationHtml(payload)
+      ...intakeNotice(payload, { followUp })
     })
   });
 
@@ -208,10 +190,12 @@ function intakeReceipt(name, { followUp = false } = {}) {
     { text: "What happens next: we read it and write back within five business days. If there's something to build on, we set up a 30-minute call within about two weeks. It's a conversation, not a sales meeting. If we're not a fit right now, you'll still get a reply that says so and points you somewhere useful." },
     { text: "While you wait, our free course on building with AI is open to everyone.", label: 'Start the free course', href: 'https://handprotocol.org/learn/' },
     { text: 'Want to add something? Just reply to this email.' },
-    { text: 'HAND Protocol · Austin, Texas · handprotocol.org' },
+    { sign: true, text: 'HAND Protocol · Austin, Texas · handprotocol.org' },
     { small: true, text: "You got this because this address was entered on handprotocol.org/reciprocates. If that wasn't you, reply and we'll delete it." }
   ];
-  return { subject: 'Your note about your work is in · HAND Protocol', text: receiptText(blocks), html: receiptHtml(blocks) };
+  const subject = 'Your note about your work is in · HAND Protocol';
+  const head = { subject, status: followUp ? 'Added' : 'Received', over: 'Your note about your work', hero: 'We have it', under: 'A person writes back within five business days' };
+  return { subject, text: receiptText(blocks), html: receiptHtml(blocks, head) };
 }
 
 exports.handler = async (event) => {

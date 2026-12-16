@@ -37,6 +37,7 @@ netlify/functions/lib/email.mjs
 netlify/functions/lib/forms.mjs
 netlify/functions/lib/html.mjs
 netlify/functions/lib/http.mjs
+netlify/functions/lib/mail-layout.mjs
 netlify/functions/lib/payments.mjs
 netlify/functions/lib/render.mjs
 netlify/functions/lib/review-core.mjs
