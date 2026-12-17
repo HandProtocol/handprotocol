@@ -1,0 +1,4 @@
+Our site
+
+- [Gone](https://bad.test/no-such-page)
+- [Elsewhere](https://other.test/x)

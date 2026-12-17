@@ -37,6 +37,7 @@ function siteSummary(crawl, res) {
     scope: crawl.scope,
     local: crawl.local,
     robots: { url: crawl.robots.url, status: crawl.robots.status, sitemaps: crawl.robots.parsed.sitemaps, text: crawl.robots.text },
+    llms: { url: crawl.llms.url, status: crawl.llms.status, isHtml: crawl.llms.isHtml },
     sitemaps: crawl.sitemaps.map((s) => ({ url: s.url, status: s.status, kind: s.kind, urls: s.urls.length, problems: s.problems })),
     variants: crawl.variants.map((v) => ({ label: v.label, url: v.url, status: v.status, finalUrl: v.finalUrl, hops: v.hops, canonical: v.canonical })),
     notFound: { url: crawl.notFound.url, status: crawl.notFound.status },

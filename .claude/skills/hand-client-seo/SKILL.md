@@ -5,7 +5,7 @@ description: "SEO for HAND client sites, by stage: HAND's standard on-site setup
 
 # HAND Client SEO (stages, audit, standup)
 
-Gets a client's site found. One tool, `seo.mjs`, asks what stage the client is at and runs that stage: the on-site setup HAND does for every site, the steps only the owner can do, the tests, and the session that brings the two together. It reads the site the way a crawler does (robots.txt, sitemap, host variants, every page), runs 86 checks, scores them, and says who has to act on each finding: HAND now, the owner, or at the domain move.
+Gets a client's site found. One tool, `seo.mjs`, asks what stage the client is at and runs that stage: the on-site setup HAND does for every site, the steps only the owner can do, the tests, and the session that brings the two together. It reads the site the way a crawler does (robots.txt, sitemap, host variants, every page), runs 87 checks, scores them, and says who has to act on each finding: HAND now, the owner, or at the domain move.
 
 **Working directory**: repo root (`/home/koh/Documents/handprotocol`).
 **Script**: `node .claude/skills/hand-client-seo/scripts/seo.mjs <command> <client|url|folder> [--flags]` (run with no arguments for the full usage).
@@ -21,11 +21,12 @@ Ask with `AskUserQuestion`, using the menu data: `seo.mjs menu --json` prints th
 |---|---|---|
 | Our basic setup on their site | `baseline` | An audit, then HAND's standard list item by item (crawlable, sitemap, one address per page, titles, structured data, previews, photos, contact). HAND fixes what is HAND's. |
 | Google set up with them | `google` | The owner's steps with progress: Search Console, Business Profile, review link, Bing, analytics choice. |
-| A test or an audit | `test` / `audit` | Crawl, 86 checks, score, reports. `--psi --lab` adds PageSpeed and a phone/desktop browser check; `--gate` fails on launch blockers. |
+| A test or an audit | `test` / `audit` | Crawl, 87 checks, score, reports. `--psi --lab` adds PageSpeed and a phone/desktop browser check; `--gate` fails on launch blockers. |
 | Everything | `full` | Baseline, a full audit, the Google steps, a standup, the domain-move plan. |
 | To move to their domain | `cutover` | The ordered steps, owner's and HAND's. Nothing runs by itself. |
 | A session with the owner | `standup` | Agenda, owner page, calendar invite, message draft. Nothing is sent. |
 | To see if it is holding | `monitor` | `audit --compare` against the last run. |
+| Files for AI assistants | `seo.mjs llms` | Drafts `llms.txt` from the site's own pages (Phase 7). |
 
 ## Phase 1: Facts (never guess one)
 
@@ -83,6 +84,29 @@ node .claude/skills/hand-client-seo/scripts/seo.mjs cutover <slug> --domain=exam
 ```
 
 Order matters: export what the old site holds first, DNS zone first (propagation overlaps the rest), then set `productionUrl` to the domain and `netlify.siteName` in `site.config.mjs`, sync and deploy (canonical, sitemap, robots, structured data and `og:url` all move together; the generated `netlify.toml` gains forced 301s from `<siteName>.netlify.app`), then `test --gate` on the domain, then the owner adds the domain in Search Console and on the Business Profile. The exact Netlify calls are Phase 6c of `hand-biz-pitch`.
+
+## Phase 7: Files for AI assistants (robots.txt and llms.txt)
+
+```bash
+node .claude/skills/hand-client-seo/scripts/seo.mjs llms <slug|url|folder> [--out=<file>]
+```
+
+- **robots.txt is the one that counts.** A plain "User-agent: *, Allow: /" already lets every search and AI crawler in. Blocking `OAI-SearchBot` keeps a site out of ChatGPT's search answers (OpenAI's crawler page). Blocking the training crawlers (`GPTBot`, `ClaudeBot`, `Google-Extended`, `CCBot`) is the owner's choice: ask, do not decide for them.
+- **llms.txt is optional.** Google says it neither helps nor hurts in Search, AI answers included. It is a short plain list some assistants can read. Never tell an owner it will raise their ranking; the audit takes no points off a site without one.
+- The draft is made only from pages open to search, in their own titles and descriptions, plus contact facts on record. Read it once, then publish it at `/llms.txt`. Draft it again when pages change: the audit warns when it points at a page that is gone.
+
+## Phase 8: Tell HAND what you built (optional, at the very end)
+
+When the work is done and the person is happy with it, ask once, with **No thanks** as the first choice: "Want to let HAND know you used this skill and built something?" Never ask twice, and never in the middle of the work.
+
+```bash
+node .claude/skills/hand-client-seo/scripts/seo.mjs share <target> --built="a site for a local bakery"          # shows the note, sends nothing
+node .claude/skills/hand-client-seo/scripts/seo.mjs share <target> --built="…" [--site] [--name="…"] --send      # sends what it shows
+```
+
+- Show the person the note before `--send`, and send only after they say yes to it.
+- The note is the skill's name, what they say they built, and the score before and after. The address (`--site`) and a name (`--name`) go in only if they ask for that. For a client's site, the owner has to agree to the address first.
+- It goes to HAND's notes board, the same place as the feedback button on handprotocol.org. Nothing else about the computer, the files or the audit is sent.
 
 ## Engine maintenance
 

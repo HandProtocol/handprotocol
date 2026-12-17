@@ -99,6 +99,11 @@ export async function crawlSite(startInput, { maxPages = 25, concurrency = 4, ti
     return u ? isAllowed(robots.parsed, token, u.pathname + u.search) : { allowed: true, rule: null };
   };
 
+  // llms.txt: an optional plain-text guide for AI assistants (llmstxt.org).
+  const lr = await io.follow(`${origin}${scope}llms.txt`);
+  const llmsIsText = lr.final.status === 200 && lr.final.text != null && !/<(!doctype|html)[\s>]/i.test(lr.final.text.slice(0, 2000));
+  const llms = { url: `${origin}${scope}llms.txt`, status: lr.final.status, text: llmsIsText ? lr.final.text : null, isHtml: lr.final.status === 200 && !llmsIsText };
+
   // Sitemaps: the ones robots.txt names, else the conventional location.
   log('sitemaps');
   const named = robots.parsed.sitemaps.map((s) => normalizeUrl(s, robotsUrl)).filter(Boolean);
@@ -243,6 +248,7 @@ export async function crawlSite(startInput, { maxPages = 25, concurrency = 4, ti
     ua,
     io,
     robots,
+    llms,
     allowed,
     sitemaps,
     sitemapEntries,
@@ -304,7 +310,8 @@ export async function checkResources(crawl, { concurrency = 4, maxExternal = 60,
   log(`measuring ${imgList.length} images`);
   const imageMap = new Map();
   await mapLimit(imgList, concurrency, async (url) => {
-    const r = await io.follow(url, { binary: true, maxBytes: 3_000_000 });
+    let r = await io.follow(url, { binary: true, maxBytes: 3_000_000 });
+    if (r.final.status === 0) r = await io.follow(url, { binary: true, maxBytes: 3_000_000 }); // one slow connection is not a broken photo
     const res = r.final;
     const size = res.buffer ? imageSize(res.buffer) : null;
     const declared = Number(res.headers['content-length']);

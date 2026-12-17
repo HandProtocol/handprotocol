@@ -4,6 +4,7 @@ import { CRAWLERS, hasGroupFor, isAllowed } from '../robots.mjs';
 import { headInfo, parseHtml } from '../html.mjs';
 import { robotsDirectives } from '../analyze.mjs';
 import { bareHost, hostOf, normalizeUrl, tryUrl } from '../util.mjs';
+import { llmsLinks } from '../llms.mjs';
 import { fail, info, warn } from './kit.mjs';
 
 const first = (list, n = 5) => list.slice(0, n).join(', ') + (list.length > n ? ` (+${list.length - n} more)` : '');
@@ -103,6 +104,32 @@ export const checks = [
       if (training.length) out.push(info(`robots.txt opts out of AI training crawlers (${training.map((c) => c.label).join(', ')}). That is a choice, not a fault; it does not affect Google or Bing search`, {}));
       const explicit = CRAWLERS.filter((c) => c.kind !== 'search' && hasGroupFor(crawl.robots.parsed, c.token)).length;
       if (!blocked.length && !explicit) out.push(info('no AI-crawler rules in robots.txt: every crawler is allowed by the default group', {}));
+      return out;
+    },
+  },
+  {
+    // Never more than a warn, and nothing at all against a site without one:
+    // Google Search ignores the file. A wrong one still misleads assistants.
+    id: 'llms-txt',
+    category: 'crawlability',
+    title: 'llms.txt, if there is one, is right',
+    async site({ crawl, byUrl, probe }) {
+      const l = crawl.llms;
+      if (l.isHtml) return [info('/llms.txt answers with an HTML page', { fix: 'Serve plain text, or a real 404.' })];
+      if (l.status !== 200) return [info('no llms.txt. It is optional: Google Search ignores it, and some AI assistants read it', { fix: 'Draft one from the site\'s own pages: seo.mjs llms <client>.' })];
+      const out = [];
+      if (!/^\uFEFF?\s*# \S/.test(l.text)) out.push(info('llms.txt does not start with "# <name of the site>"', { fix: 'Start with one "# " line, then a "> " summary, then lists of links (llmstxt.org).' }));
+      const own = [...new Set(llmsLinks(l.text, l.url))].filter((u) => bareHost(hostOf(u)) === bareHost(crawl.host));
+      const bad = [];
+      for (const u of own.slice(0, 40)) {
+        const page = byUrl.get(u);
+        if (page && page.indexable === false) bad.push(`${u} (kept out of search)`);
+        else if (!page) {
+          const r = await probe(u);
+          if (r.status !== 200) bad.push(`${u} (${r.status || r.error})`);
+        }
+      }
+      if (bad.length) out.push(warn(`llms.txt points at ${bad.length} page(s) it should not: ${first(bad)}`, { fix: 'Write it again from the live pages: seo.mjs llms <client>.' }));
       return out;
     },
   },

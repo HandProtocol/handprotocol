@@ -29,6 +29,20 @@ export async function findPlaywright() {
   return null;
 }
 
+// Playwright wants one exact Chromium build. When another is installed, the
+// newest one does the job. Linux folders only; elsewhere the plain error shows.
+export function findChromium(root = process.env.PLAYWRIGHT_BROWSERS_PATH || join(homedir(), '.cache', 'ms-playwright')) {
+  if (!existsSync(root)) return null;
+  const build = (d) => Number(d.split('-').at(-1));
+  for (const d of readdirSync(root).filter((x) => /^chromium(_headless_shell)?-\d+$/.test(x)).sort((x, y) => build(y) - build(x))) {
+    for (const tail of ['chrome-headless-shell-linux64/chrome-headless-shell', 'chrome-linux64/chrome', 'chrome-linux/headless_shell', 'chrome-linux/chrome']) {
+      const path = join(root, d, tail);
+      if (existsSync(path)) return path;
+    }
+  }
+  return null;
+}
+
 // Runs inside the page.
 function measure() {
   const vw = window.innerWidth;
@@ -90,7 +104,8 @@ export async function runLab(url) {
   if (!pw) return { error: 'Playwright not found (expected under ~/.claude/skills/gstack/node_modules)' };
   let browser;
   try {
-    browser = await pw.chromium.launch({ chromiumSandbox: false, args: ['--no-sandbox'] });
+    const executablePath = existsSync(pw.chromium.executablePath()) ? undefined : findChromium();
+    browser = await pw.chromium.launch({ chromiumSandbox: false, args: ['--no-sandbox'], ...(executablePath ? { executablePath } : {}) });
   } catch (err) {
     return { error: `Chromium did not start: ${String(err.message).split('\n')[0]}` };
   }

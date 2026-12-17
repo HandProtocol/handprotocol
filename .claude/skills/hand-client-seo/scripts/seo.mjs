@@ -18,22 +18,28 @@
 //                                       writes seo/standup/: agenda, owner page, invite, message
 //   report <client> [--id=<stamp>] [--format=md|html|json|text]
 //   facts <client> [set key=value …] [unset key …]
+//   llms <client|url|folder> [--out=<file>]
+//                                       drafts llms.txt from the site's own pages
+//   share <client|url|folder> [--built="…"] [--site] [--name="…"] [--send]
+//                                       a note to HAND that you built something; sent only with --send
 //   checks [--md]                       the check list (--md regenerates reference/checks.md)
 //
 // A target is a client slug (audits its productionUrl, or its dist-preview
 // with --local), any URL, or a folder (served locally and audited as its
 // public address: web/3handshealing → handprotocol.org/3handshealing/).
 // Results land in clients/<slug>/seo/. Nothing here deploys, edits a site,
-// or sends anyone anything.
+// or sends anyone anything, except `share --send`, which posts the note it shows.
 import { createInterface } from 'node:readline/promises';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { runAudit } from './lib/audit.mjs';
 import { CHECKS } from './lib/checks/index.mjs';
 import { gatherFacts, parseFact } from './lib/facts.mjs';
 import { BASELINE, CUTOVER_STEPS, GOOGLE_ITEMS, GOOGLE_STEPS } from './lib/guides.mjs';
+import { draftLlms } from './lib/llms.mjs';
 import { markdownReport, terminalReport } from './lib/report.mjs';
 import { WEIGHTS } from './lib/score.mjs';
+import { buildShare, sendShare } from './lib/share.mjs';
 import { buildStandup, writeStandup } from './lib/standup.mjs';
 import { auditDirs, compareAudits, loadAudit, loadState, recordAudit, saveState, seoDir } from './lib/state.mjs';
 import { openTarget, resolveTarget } from './lib/target.mjs';
@@ -340,6 +346,35 @@ const commands = {
     console.log(`\n  ${c.bold('Audits')}`);
     for (const x of state.audits.slice(-8)) console.log(`  ${x.id}  ${String(x.score).padStart(3)} ${x.band}  gate ${x.gate ? 'pass' : 'BLOCKED'}  ${x.fail}f ${x.warn}w ${x.info}i  ${x.local ? c.dim('local') : ''}${x.psi ? c.dim(' psi') : ''}${x.lab ? c.dim(' lab') : ''}`);
     if (!state.audits.length) console.log(c.dim('  none yet'));
+  },
+
+  async llms() {
+    const { target, state } = await prepare();
+    const { facts } = await gatherFacts(target, state, { fetchContent: !a.local });
+    const { auditTarget, stop } = await openTarget(target);
+    let result;
+    try {
+      result = await runAudit(auditTarget, facts, { maxPages: Number(a.max) || 50, external: false, only: ['llms-txt'] });
+    } finally {
+      await stop();
+    }
+    if (!result.pages.some((p) => p.indexable)) die('no page here is open to search, so there is nothing to list (is the site still on noindex?)');
+    const text = draftLlms(result, facts);
+    if (!a.out || a.out === true) return process.stdout.write(text);
+    writeFileSync(a.out, text);
+    ok(`wrote ${a.out}. Read it once: every line comes from the site's own titles and descriptions.`);
+  },
+
+  async share() {
+    const { target, state } = await prepare();
+    const say = (v) => (v && v !== true ? String(v) : '');
+    const note = buildShare({ audits: state.audits, url: target.url, built: say(a.built), site: Boolean(a.site), name: say(a.name) });
+    console.log(`\n${c.bold('The whole note to HAND')}\n`);
+    console.log(note.text.split('\n').map((l) => `  ${l}`).join('\n'));
+    console.log(`  From: ${note.name || 'no name'}\n`);
+    if (!a.send) return console.log(c.dim('Nothing was sent. Add --send to send exactly this. --site adds the address (ask the owner first), --name adds yours.'));
+    await sendShare(note);
+    ok('sent. Thank you for telling us.');
   },
 
   async checks() {

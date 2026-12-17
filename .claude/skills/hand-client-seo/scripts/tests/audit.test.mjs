@@ -101,7 +101,7 @@ describe('bad fixture', () => {
 describe('registry and score', () => {
   test('every check has a unique id and a known category', () => {
     assert.equal(new Set(CHECKS.map((c) => c.id)).size, CHECKS.length);
-    assert.equal(CHECKS.length, 86);
+    assert.equal(CHECKS.length, 87);
   });
 
   test('repeat findings from one check cost less than distinct ones', () => {

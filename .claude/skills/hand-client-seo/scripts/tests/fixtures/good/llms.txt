@@ -1,0 +1,8 @@
+# Good Test Studio
+
+> A fixture.
+
+## Pages
+
+- [Home](https://good.test/)
+- [About](https://good.test/about): who runs it
