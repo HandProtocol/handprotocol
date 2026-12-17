@@ -1,15 +1,18 @@
 // Editing API (session cookie required; see auth.mjs).
 //
-//   PUT    /api/admin/content                  { content } → publish copy
-//   PATCH  /api/admin/content                  { set: { '<section>.<field>': value } } → publish just those fields
+//   PUT    /api/admin/content                  { content, base? } → publish copy; base = the version the
+//                                              editor was looking at, 409 + the current one when it changed
+//   PATCH  /api/admin/content                  { base?, set: { '<section>.<field>': value } } → publish just those fields
 //                                              (setup ticks, the Looks pick) without touching unpublished drafts
-//   GET    /api/admin/revisions                → last 30 content snapshots
-//   POST   /api/admin/revisions/:id/restore    → publish an old snapshot
+//   GET    /api/admin/revisions                → last 30 content snapshots (?kind=media | all)
+//   POST   /api/admin/revisions/:id/restore    → publish an old snapshot, or put a photo list back
 //   POST   /api/admin/media/upload-url         { name, type, size } → signed upload
 //   POST   /api/admin/media                    register an uploaded object
 //   PATCH  /api/admin/media/:id                { alt, caption, category, featured }
 //   POST   /api/admin/media/:id/replace        swap in a new uploaded object, keep the slot
-//   DELETE /api/admin/media/:id
+//   DELETE /api/admin/media/:id                hide it for 30 days (lib/media-store.mjs)
+//   GET    /api/admin/media/removed            → photos removed or replaced in the last 30 days
+//   POST   /api/admin/media/:id/restore        put one back
 //   PUT    /api/admin/media/order              { ids }
 //   POST   /api/admin/media/remove-placeholders
 //   GET    /api/admin/editors                  (owner) list
@@ -22,9 +25,11 @@
 // Every successful write purges the CDN cache for the home page.
 
 import crypto from 'node:crypto';
-import { createSignedUpload, deleteObjects, objectExists, purgeSiteCache, sb } from './lib/db.mjs';
-import { CONTENT_KEY, SECTIONS, sanitize } from './lib/site.mjs';
+import { createSignedUpload, objectExists, purgeSiteCache, sb } from './lib/db.mjs';
+import { SECTIONS } from './lib/site.mjs';
 import { applyPaths } from './lib/sanitize.mjs';
+import { failure, listRevisions, publishContent, readRevision } from './lib/publish.mjs';
+import { KEEP_DAYS, addMedia, daysLeft, mediaRows, removeMedia, removePlaceholders, removedRows, reorderMedia, replaceMedia, restoreMedia, restoreMediaRevision, updateMedia } from './lib/media-store.mjs';
 import { loadSite, toView } from './lib/content.mjs';
 import { handleError, json, readJson, requireEditor, sameOrigin } from './lib/http.mjs';
 import { adminBookings } from './lib/booking-admin.mjs';
@@ -43,30 +48,13 @@ function clip(v, max) {
   return s.length > max ? s.slice(0, max) : s;
 }
 
-async function publishContent(editor, content, kind = 'content') {
-  const stored = await sb(`/{content}?key=eq.${CONTENT_KEY}&select=value`);
-  const base = stored && stored[0] ? stored[0].value : undefined;
-  const clean = sanitize(content, base ? sanitize(base) : undefined);
-  await sb('/{content}', {
-    method: 'POST',
-    prefer: 'resolution=merge-duplicates,return=minimal',
-    body: { key: CONTENT_KEY, value: clean, updated_at: new Date().toISOString(), updated_by: editor.id },
-  });
-  await sb('/{revisions}', {
-    method: 'POST',
-    prefer: 'return=minimal',
-    body: { editor_id: editor.id, kind, snapshot: clean },
-  }).catch((err) => console.warn('revision insert failed:', err.message));
-  return clean;
+// `base` is the version the editor was looking at (GET /api/content). An editor
+// page from before it existed sends none and is not checked.
+function baseOf(body) {
+  return body && typeof body.base === 'string' ? body.base : undefined;
 }
 
-// Reads the stored document (defaults when nothing is published yet), sets
-// the given paths, and publishes the result like a full PUT would.
-async function patchContent(editor, set) {
-  const stored = await sb(`/{content}?key=eq.${CONTENT_KEY}&select=value`);
-  const base = sanitize(stored && stored[0] ? stored[0].value : undefined);
-  return publishContent(editor, applyPaths(SECTIONS, base, set));
-}
+const saved = async (r) => json(200, await withPurge({ ok: true, content: r.content, version: r.version }));
 
 async function withPurge(result) {
   const purge = await purgeSiteCache();
@@ -88,109 +76,46 @@ async function uploadUrl(req) {
   return json(200, { ok: true, id, path, uploadUrl: signed.uploadUrl, token: signed.token });
 }
 
-async function registerMedia(req, editor) {
-  const body = await readJson(req, 8192);
+async function uploadedFile(body) {
   const path = String(body.path || '');
-  if (!UPLOAD_PATH_RE.test(path)) return json(400, { ok: false, error: 'Bad path' });
-  if (!(await objectExists(path))) return json(400, { ok: false, error: 'The upload did not finish. Try that photo again.' });
-  const existing = await sb('/{media}?select=sort&order=sort.desc&limit=1');
-  const sort = existing && existing[0] ? Number(existing[0].sort) + 10 : 10;
-  const rows = await sb('/{media}', {
-    method: 'POST',
-    prefer: 'return=representation',
-    body: {
-      path,
-      is_placeholder: false,
-      alt: clip(body.alt, 160),
-      caption: clip(body.caption, 160),
-      category: clip(body.category, 40),
-      featured: false,
-      width: Number(body.width) || null,
-      height: Number(body.height) || null,
-      bytes: Number(body.bytes) || null,
-      mime: clip(body.mime, 40) || null,
-      sort,
-    },
-  });
-  const row = rows && rows[0];
-  return json(200, await withPurge({ ok: true, media: { ...row, view: toView(row) } }));
+  if (!UPLOAD_PATH_RE.test(path)) throw failure(400, 'Bad path');
+  if (!(await objectExists(path))) throw failure(400, 'The upload did not finish. Try that photo again.');
+  return { path, width: Number(body.width) || null, height: Number(body.height) || null, bytes: Number(body.bytes) || null, mime: clip(body.mime, 40) || null };
 }
 
-// Swap a new photo into an existing slot: position, caption, category, and
-// featured flag stay; the old file is removed from storage.
-async function replaceMedia(req, id, editor) {
+const withView = (row) => ({ ...row, view: toView(row) });
+
+async function registerMedia(req, who) {
   const body = await readJson(req, 8192);
-  const path = String(body.path || '');
-  if (!UPLOAD_PATH_RE.test(path)) return json(400, { ok: false, error: 'Bad path' });
-  if (!(await objectExists(path))) return json(400, { ok: false, error: 'The upload did not finish. Try that photo again.' });
-  const current = await sb(`/{media}?id=eq.${id}&select=*`);
-  const row = current && current[0];
-  if (!row) return json(404, { ok: false, error: 'Image not found' });
-  await snapshotMedia(editor);
-  const patch = {
-    path,
-    is_placeholder: false,
-    width: Number(body.width) || null,
-    height: Number(body.height) || null,
-    bytes: Number(body.bytes) || null,
-    mime: clip(body.mime, 40) || null,
-    updated_at: new Date().toISOString(),
-  };
-  if ('alt' in body) patch.alt = clip(body.alt, 160);
-  const rows = await sb(`/{media}?id=eq.${id}`, { method: 'PATCH', prefer: 'return=representation', body: patch });
-  const updated = rows && rows[0];
-  if (!row.is_placeholder && !row.path.startsWith('/') && row.path !== path) await deleteObjects([row.path]);
-  return json(200, await withPurge({ ok: true, media: { ...updated, view: toView(updated) } }));
+  const file = await uploadedFile(body);
+  const row = await addMedia({ ...file, alt: clip(body.alt, 160), caption: clip(body.caption, 160), category: clip(body.category, 40) }, who);
+  return json(200, await withPurge({ ok: true, media: withView(row) }));
 }
 
-async function patchMedia(req, id) {
+async function replaceOne(req, id, who) {
   const body = await readJson(req, 8192);
-  const patch = { updated_at: new Date().toISOString() };
+  const file = await uploadedFile(body);
+  if ('alt' in body) file.alt = clip(body.alt, 160);
+  const { row, restorable } = await replaceMedia(id, file, who);
+  return json(200, await withPurge({ ok: true, media: withView(row), restorable }));
+}
+
+async function patchMedia(req, id, who) {
+  const body = await readJson(req, 8192);
+  const patch = {};
   if ('alt' in body) patch.alt = clip(body.alt, 160);
   if ('caption' in body) patch.caption = clip(body.caption, 160);
   if ('category' in body) patch.category = clip(body.category, 40);
   if ('featured' in body) patch.featured = Boolean(body.featured);
-  if (patch.featured) {
-    await sb('/{media}?featured=eq.true', { method: 'PATCH', prefer: 'return=minimal', body: { featured: false } });
-  }
-  const rows = await sb(`/{media}?id=eq.${id}`, { method: 'PATCH', prefer: 'return=representation', body: patch });
-  const row = rows && rows[0];
-  if (!row) return json(404, { ok: false, error: 'Image not found' });
-  return json(200, await withPurge({ ok: true, media: { ...row, view: toView(row) } }));
+  return json(200, await withPurge({ ok: true, media: withView(await updateMedia(id, patch, who)) }));
 }
 
-async function deleteMedia(id) {
-  const rows = await sb(`/{media}?id=eq.${id}`, { method: 'DELETE', prefer: 'return=representation' });
-  const row = rows && rows[0];
-  if (!row) return json(404, { ok: false, error: 'Image not found' });
-  if (!row.is_placeholder && !row.path.startsWith('/')) await deleteObjects([row.path]);
-  return json(200, await withPurge({ ok: true }));
-}
-
-async function reorderMedia(req) {
+async function putOrder(req, who) {
   const body = await readJson(req, 64 * 1024);
   const ids = Array.isArray(body.ids) ? body.ids.filter((id) => UUID_RE.test(String(id))) : [];
   if (!ids.length) return json(400, { ok: false, error: 'No ids' });
-  await Promise.all(
-    ids.map((id, i) =>
-      sb(`/{media}?id=eq.${id}`, { method: 'PATCH', prefer: 'return=minimal', body: { sort: (i + 1) * 10 } })
-    )
-  );
+  await reorderMedia(ids, who);
   return json(200, await withPurge({ ok: true }));
-}
-
-async function removePlaceholders() {
-  await sb('/{media}?is_placeholder=eq.true', { method: 'DELETE', prefer: 'return=minimal' });
-  return json(200, await withPurge({ ok: true }));
-}
-
-async function snapshotMedia(editor) {
-  const rows = await sb('/{media}?select=*&order=sort.asc');
-  await sb('/{revisions}', {
-    method: 'POST',
-    prefer: 'return=minimal',
-    body: { editor_id: editor.id, kind: 'media', snapshot: rows || [] },
-  }).catch(() => {});
 }
 
 // --- editors (owner only) --------------------------------------------------
@@ -241,43 +166,52 @@ export default async (req) => {
     const parts = url.pathname.replace(/^\/api\/admin\/?/, '').split('/').filter(Boolean);
     const [head, second, third] = parts;
     const m = req.method;
+    const who = { editorId: editor.id };
 
     if (head === 'content' && m === 'PUT') {
       const body = await readJson(req);
-      const content = await publishContent(editor, body.content);
-      return json(200, await withPurge({ ok: true, content }));
+      return await saved(await publishContent({ build: () => body.content, base: baseOf(body), editorId: editor.id }));
     }
     if (head === 'content' && m === 'PATCH') {
       const body = await readJson(req, 64 * 1024);
-      const content = await patchContent(editor, body.set);
-      return json(200, await withPurge({ ok: true, content }));
+      return await saved(await publishContent({ build: (current) => applyPaths(SECTIONS, current, body.set), base: baseOf(body), editorId: editor.id }));
     }
     if (head === 'revisions' && !second && m === 'GET') {
-      const rows = await sb(
-        '/{revisions}?kind=eq.content&select=id,created_at,editor_id,editor:{editors}(email)&order=created_at.desc&limit=30'
-      );
-      return json(200, { ok: true, revisions: rows || [] });
+      const kind = url.searchParams.get('kind');
+      return json(200, { ok: true, revisions: await listRevisions(['media', 'all'].includes(kind) ? kind : 'content') });
     }
     if (head === 'revisions' && second && third === 'restore' && m === 'POST') {
-      const rows = await sb(`/{revisions}?id=eq.${encodeURIComponent(second)}&kind=eq.content&select=snapshot`);
-      if (!rows || !rows[0]) return json(404, { ok: false, error: 'Revision not found' });
-      const content = await publishContent(editor, rows[0].snapshot);
-      return json(200, await withPurge({ ok: true, content }));
+      const rev = await readRevision(second);
+      if (!rev) return json(404, { ok: false, error: 'Revision not found' });
+      if (rev.kind === 'media') {
+        const r = await restoreMediaRevision(rev.snapshot, who);
+        return json(200, await withPurge({ ok: true, ...r }));
+      }
+      const body = await readJson(req, 4096);
+      return await saved(await publishContent({ build: () => rev.snapshot, base: baseOf(body), editorId: editor.id }));
     }
 
     if (head === 'media') {
       if (second === 'upload-url' && m === 'POST') return await uploadUrl(req);
-      if (!second && m === 'POST') return await registerMedia(req, editor);
-      if (second === 'order' && m === 'PUT') return await reorderMedia(req);
-      if (second === 'remove-placeholders' && m === 'POST') {
-        await snapshotMedia(editor);
-        return await removePlaceholders();
+      if (!second && m === 'POST') return await registerMedia(req, who);
+      if (second === 'order' && m === 'PUT') return await putOrder(req, who);
+      if (second === 'removed' && m === 'GET') {
+        const gone = removedRows(await mediaRows());
+        return json(200, { ok: true, keep_days: KEEP_DAYS, media: gone.map((row) => ({ ...withView(row), days_left: daysLeft(row) })) });
       }
-      if (second && UUID_RE.test(second) && third === 'replace' && m === 'POST') return await replaceMedia(req, second, editor);
-      if (second && UUID_RE.test(second) && m === 'PATCH') return await patchMedia(req, second);
-      if (second && UUID_RE.test(second) && m === 'DELETE') {
-        await snapshotMedia(editor);
-        return await deleteMedia(second);
+      if (second === 'remove-placeholders' && m === 'POST') {
+        await removePlaceholders(who);
+        return json(200, await withPurge({ ok: true }));
+      }
+      if (second && UUID_RE.test(second) && third === 'replace' && m === 'POST') return await replaceOne(req, second, who);
+      if (second && UUID_RE.test(second) && third === 'restore' && m === 'POST') {
+        await restoreMedia(second, who);
+        return json(200, await withPurge({ ok: true }));
+      }
+      if (second && UUID_RE.test(second) && !third && m === 'PATCH') return await patchMedia(req, second, who);
+      if (second && UUID_RE.test(second) && !third && m === 'DELETE') {
+        const r = await removeMedia(second, who);
+        return json(200, await withPurge({ ok: true, ...r }));
       }
     }
 

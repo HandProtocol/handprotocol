@@ -7,7 +7,7 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
   var DRAFT_KEY = 'site-draft-v1';
 
-  var state = { editor: null, site: null, schema: [], content: null, published: null, media: [], dirty: false, setupOpen: 0, bookings: null, payments: null, route: 'home' };
+  var state = { editor: null, site: null, schema: [], content: null, published: null, version: undefined, media: [], dirty: false, setupOpen: 0, bookings: null, payments: null, route: 'home' };
 
   // ---------------------------------------------------------------- utils --
   function h(tag, attrs, children) {
@@ -37,7 +37,11 @@
     });
     var data = null; try { data = await res.json(); } catch (_) {}
     if (res.status === 401 && path.indexOf('/api/auth/') !== 0) { showLogin(); throw new Error('Signed out'); }
-    if (!res.ok || !data || data.ok === false) throw new Error((data && data.error) || ('Request failed (' + res.status + ')'));
+    if (!res.ok || !data || data.ok === false) {
+      var err = new Error((data && data.error) || ('Request failed (' + res.status + ')'));
+      err.status = res.status; err.data = data || {};
+      throw err;
+    }
     return data;
   }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -307,10 +311,14 @@
   async function loadSite() {
     var data = await api('GET', '/api/content');
     applySite(data.site);
-    state.schema = data.schema; state.published = data.content; state.media = data.media;
+    state.schema = data.schema; state.published = data.content; state.version = data.version; state.media = data.media;
     var draft = null;
     try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (_) {}
+    var old = null;
+    if (draft && draft.content && draft.base !== JSON.stringify(data.content)) { try { old = JSON.parse(draft.base); } catch (_) {} }
     if (draft && draft.base === JSON.stringify(data.content)) state.content = draft.content;
+    // the page changed since this draft was typed: keep what was typed, on top of the page as it is now
+    else if (old) { state.content = mergeTyped(old, draft.content, data.content).content; if (JSON.stringify(state.content) !== JSON.stringify(data.content)) toast('The page changed since you were last here. Your unpublished words are still here.', ''); }
     else { state.content = clone(data.content); localStorage.removeItem(DRAFT_KEY); }
     renderContent(); renderMedia(); renderSetup(); markDirty();
   }
@@ -369,11 +377,52 @@
     catch (err) { toast(err.message, 'bad'); }
     renderSetup();
   }
+  // Three-way merge, field by field: what this person typed (it differs from the
+  // page they started from) stays, everything else follows the page as it is now.
+  // `both` names the fields that were changed on both sides; theirs is kept.
+  function mergeTyped(base, mine, now) {
+    var out = clone(now || {}), both = [];
+    Object.keys(out).forEach(function (s) {
+      var b = (base || {})[s] || {}, m = (mine || {})[s] || {}, n = (now || {})[s] || {};
+      Object.keys(n).forEach(function (f) {
+        if (!(f in m) || JSON.stringify(m[f]) === JSON.stringify(b[f])) return;
+        out[s][f] = clone(m[f]);
+        if (JSON.stringify(n[f]) !== JSON.stringify(b[f]) && JSON.stringify(n[f]) !== JSON.stringify(m[f])) both.push(s + '.' + f);
+      });
+    });
+    return { content: out, both: both };
+  }
+  // The page as the server has it now becomes the starting point; typing stays.
+  function adoptPublished(content, version) {
+    var r = mergeTyped(state.published, state.content, content);
+    state.content = r.content; state.published = content; state.version = version;
+    return r;
+  }
+  function fieldName(path) {
+    var p = path.split('.'), s = state.schema.filter(function (x) { return x.key === p[0]; })[0], f = s && s.fields.filter(function (x) { return x.key === p[1]; })[0];
+    return f ? s.label + ': ' + f.label : path;
+  }
+  // A publish answered 409: someone else changed the page. Nothing was
+  // published. Bring their version in under what was typed, and say so.
+  async function takeTheirs() {
+    var data = await api('GET', '/api/content');
+    var r = adoptPublished(data.content, data.version);
+    markDirty(); renderContent(); renderSetup();
+    return r.both;
+  }
+  function pageChanged(both) {
+    var box = h('div', { class: 'notice notice--bad', id: 'changednotice', role: 'alert' }, [
+      h('p', { text: 'Someone else changed the page while you were editing, so nothing was published. Your words are still here, and their changes are now around them.' }),
+      both.length ? h('p', { text: 'You both changed: ' + both.map(fieldName).join(', ') + '. Yours is shown. Check it, then publish again.' }) : h('p', { text: 'Have a look, then publish again.' }),
+    ]);
+    $('#contentform').insertBefore(box, $('#contentform').firstChild);
+    if (box.scrollIntoView) box.scrollIntoView({ block: 'start' });
+  }
   // Publishes just the given '<section>.<field>' values (setup ticks, the
   // Looks pick) and leaves the owner's unpublished draft edits alone.
   async function patchContent(set) {
     var r = await api('PATCH', '/api/admin/content', { set: set });
-    state.published = r.content;
+    adoptPublished(r.content, r.version);
     Object.keys(set).forEach(function (path) {
       var p = path.split('.');
       if (!state.content[p[0]]) state.content[p[0]] = {};
@@ -532,7 +581,7 @@
     instant.busy = true;
     try {
       var r = await api('PATCH', '/api/admin/content', { set: set });
-      state.published = r.content;
+      adoptPublished(r.content, r.version);
       Object.keys(set).forEach(function (path) { instant.sent[path] = JSON.stringify(set[path]); });
       instant.busy = false;
       markDirty(); renderSetup();
@@ -679,10 +728,16 @@
   $('#publish').addEventListener('click', async function () {
     var btn = $('#publish'); btn.disabled = true; btn.textContent = 'Publishing…';
     try {
-      var r = await api('PUT', '/api/admin/content', { content: state.content });
-      state.published = r.content; state.content = clone(r.content); markDirty(); renderContent(); renderSetup();
+      var r = await api('PUT', '/api/admin/content', { content: state.content, base: state.version });
+      state.published = r.content; state.version = r.version; state.content = clone(r.content); markDirty(); renderContent(); renderSetup();
       toast(r.purged ? 'Published. The site is live.' : 'Published. Live within a few minutes.', 'ok');
-    } catch (err) { toast(err.message, 'bad'); }
+    } catch (err) {
+      if (err.status === 409) {
+        // if their version cannot be read now, the old one stays and the next try says the same
+        try { pageChanged(await takeTheirs()); toast('Not published. Someone else changed the page.', 'bad'); }
+        catch (_) { toast('Not published. Someone else changed the page. Your words are still here: try again in a minute.', 'bad'); }
+      } else toast(err.message, 'bad');
+    }
     btn.disabled = false; btn.textContent = 'Publish changes';
   });
   $('#discard').addEventListener('click', function () {
@@ -700,9 +755,32 @@
     $('#removeplaceholders').hidden = !hasPh;
     var dl = h('datalist', { id: 'cats' }, categories().map(function (c) { return h('option', { value: c }); }));
     grid.appendChild(dl);
+    loadRemoved();
     if (!state.media.length) { grid.appendChild(h('div', { class: 'empty' }, [h('p', { text: 'No photos yet. Add some and they fill your gallery.' }), h('label', { class: 'btn btn--primary btn--sm', for: 'fileinput', text: 'Add photos' })])); return; }
     state.media.forEach(function (m, i) { grid.appendChild(mediaCard(m, i)); });
   }
+
+  // Photos removed or replaced in the last 30 days, each with Put back.
+  var removedSeq = 0;
+  async function loadRemoved() {
+    var box = $('#removedphotos'), ul = $('#removedlist'), seq = ++removedSeq, r;
+    if (!box || !ul) return;
+    try { r = await api('GET', '/api/admin/media/removed'); } catch (_) { return; } // a quiet extra: the list shown before stays
+    if (seq !== removedSeq) return;
+    ul.innerHTML = ''; box.hidden = !r.media.length;
+    r.media.forEach(function (m) {
+      ul.appendChild(h('li', {}, [
+        h('img', { src: m.view.src, alt: m.alt || '', loading: 'lazy', width: 72, height: 54, style: 'object-fit:cover;border-radius:6px' }),
+        h('div', { class: 'grow' }, [h('strong', { text: m.caption || m.alt || 'Photo' }), h('small', { text: (m.replaced_in ? 'Replaced ' : 'Removed ') + fmtDate(m.removed_at) + ' · ' + m.days_left + (m.days_left === 1 ? ' day left' : ' days left') })]),
+        h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: 'Put back', onclick: async function (e) {
+          e.target.disabled = true;
+          try { await api('POST', '/api/admin/media/' + m.id + '/restore', {}); await reloadMedia(); toast('The photo is back on your site.', 'ok'); }
+          catch (err) { toast(err.message, 'bad'); e.target.disabled = false; }
+        } }),
+      ]));
+    });
+  }
+  async function reloadMedia() { state.media = (await api('GET', '/api/content')).media; renderMedia(); }
 
   function mediaCard(m, i) {
     var card = h('article', { class: 'mcard', draggable: 'true', 'data-id': m.id });
@@ -738,7 +816,7 @@
       h('span', { class: 'spacer' }),
       h('button', { class: 'icon btn--danger', type: 'button', title: 'Delete', text: '🗑', onclick: async function () {
         if (!confirm('Delete this image from the site?')) return;
-        try { await api('DELETE', '/api/admin/media/' + m.id); state.media = state.media.filter(function (x) { return x.id !== m.id; }); renderMedia(); toast('Image removed', 'ok'); }
+        try { var gone = await api('DELETE', '/api/admin/media/' + m.id); state.media = state.media.filter(function (x) { return x.id !== m.id; }); renderMedia(); toast(gone.restorable ? 'Image removed. You can put it back for 30 days, below your photos.' : 'Image removed', 'ok'); }
         catch (err) { toast(err.message, 'bad'); }
       } }),
     ]);
@@ -1035,15 +1113,24 @@
   async function loadHistory() {
     var ul = $('#historylist'); ul.innerHTML = '';
     try {
-      var r = await api('GET', '/api/admin/revisions');
+      var r = await api('GET', '/api/admin/revisions?kind=all');
+      var current = true; // the newest version of the words is the page as it is
       if (!r.revisions.length) { ul.appendChild(h('li', { class: 'empty' }, [h('p', { text: 'Nothing published yet. Each time you publish, a copy lands here.' }), h('button', { class: 'btn btn--primary btn--sm', type: 'button', 'data-go': 'content', text: 'Edit your words' })])); return; }
-      r.revisions.forEach(function (rev, i) {
+      r.revisions.forEach(function (rev) {
+        var photos = rev.kind === 'media', live = !photos && current;
+        if (live) current = false;
         ul.appendChild(h('li', {}, [
-          h('div', { class: 'grow' }, [h('strong', { text: fmtDate(rev.created_at) + (i === 0 ? ' · current' : '') }), h('small', { text: rev.editor && rev.editor.email ? 'by ' + rev.editor.email : '' })]),
-          i > 0 ? h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: 'Restore', onclick: async function () {
-            if (!confirm('Publish this earlier version of the copy?')) return;
-            try { var res = await api('POST', '/api/admin/revisions/' + rev.id + '/restore', {}); state.published = res.content; state.content = clone(res.content); markDirty(); renderContent(); loadHistory(); toast('Restored and published', 'ok'); }
-            catch (err) { toast(err.message, 'bad'); }
+          h('div', { class: 'grow' }, [h('strong', { text: fmtDate(rev.created_at) + (live ? ' · current' : photos ? ' · photos, before a change' : '') }), h('small', { text: rev.actor || (rev.editor && rev.editor.email ? 'by ' + rev.editor.email : '') })]),
+          !live ? h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: 'Restore', onclick: async function () {
+            if (!confirm(photos ? 'Put your photos back the way they were then? Photos added since are kept for 30 days.' : 'Publish this earlier version of the copy?')) return;
+            try {
+              var res = await api('POST', '/api/admin/revisions/' + rev.id + '/restore', photos ? {} : { base: state.version });
+              if (photos) { await reloadMedia(); loadHistory(); toast(res.missing ? 'Photos put back. ' + res.missing + ' had already been deleted for good.' : 'Photos put back', 'ok'); return; }
+              state.published = res.content; state.version = res.version; state.content = clone(res.content); markDirty(); renderContent(); loadHistory(); toast('Restored and published', 'ok');
+            } catch (err) {
+              if (err.status === 409 && !photos) { try { await takeTheirs(); loadHistory(); } catch (_) {} toast('Nothing was restored: someone else just changed the page. Look at the list, then try again.', 'bad'); }
+              else toast(err.message, 'bad');
+            }
           } }) : null,
         ]));
       });

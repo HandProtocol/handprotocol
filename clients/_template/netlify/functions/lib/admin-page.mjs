@@ -348,6 +348,11 @@ ${places.filter((d) => d.go !== 'home').map((d) => `            <button class="t
           <div class="dropzone" id="dropzone"><span>Drop photos here</span></div>
           <div class="uploads" id="uploads"></div>
           <div class="mediagrid" id="mediagrid"></div>
+          <section id="removedphotos" hidden>
+            <h3>Removed photos</h3>
+            <p class="muted">Kept for 30 days, then deleted for good.</p>
+            <ul class="list" id="removedlist"></ul>
+          </section>
         </div>
       </section>
 ${
@@ -392,7 +397,7 @@ ${
       <!-- History -->
       <section class="panel panel--single" id="panel-history" hidden>
         <div class="content narrow">
-          <header class="panel__head"><div><h2>Publish history</h2><p class="muted">Every publish is saved. Restore any earlier version of the copy in one click.</p></div></header>
+          <header class="panel__head"><div><h2>Publish history</h2><p class="muted">Every publish is saved, and so is the photo list before each change. Restore any earlier version in one click.</p></div></header>
           <ul class="list" id="historylist"></ul>
         </div>
       </section>

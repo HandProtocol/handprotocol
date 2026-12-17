@@ -1,7 +1,9 @@
 // GET /robots.txt — lets every crawler in, keeps the editor and the API out,
 // and names the sitemap on the production address (config.productionUrl).
 // A pack that ships its own static robots.txt wins (preferStatic); delete the
-// pack's public/robots.txt to get this one.
+// pack's public/robots.txt to get this one. A page the owner keeps out of
+// search is NOT listed here on purpose: a crawler must be able to open it to
+// read its noindex (lib/render.mjs); the sitemap leaves it out.
 
 import { config as site } from './lib/config.mjs';
 

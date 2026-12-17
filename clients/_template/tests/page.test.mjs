@@ -50,3 +50,11 @@ test('seeded raster photos get Image CDN srcsets; svg placeholders and static pr
   process.env.SITE_STATIC_PREVIEW = '1';
   try { assert.equal(toView({ id: 'x', path: '/img/photos/a.jpg', width: 1600, height: 1066 }).srcset, ''); } finally { delete process.env.SITE_STATIC_PREVIEW; }
 });
+
+// The page as it was before the engine could be opted in to new things
+// (2026-12-17). Changed the design or the default copy on purpose? Put the new hash here.
+test('the default page is byte for byte the one this template has always rendered', async () => {
+  const { createHash } = await import('node:crypto');
+  const html = full().replaceAll(String(new Date().getFullYear()), 'YEAR');
+  assert.equal(createHash('sha256').update(html).digest('hex'), '2430248fa50743b6aeda8c8d75f29785505e8ca375bb4563607668ca2041cf90');
+});

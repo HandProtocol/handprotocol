@@ -6,6 +6,7 @@
 // owner is escaped here or by the caller with e().
 
 import { config, siteName } from './config.mjs';
+import { hiddenFromSearch, pageSearch, searchFacts } from './search.mjs';
 import { e, faviconLink, instagramUrl, jsonForScript, paragraphs, smsHref, telHref } from './html.mjs';
 
 export { e, paragraphs, telHref, smsHref, instagramUrl, jsonForScript };
@@ -87,15 +88,16 @@ const VERIFY_RE = /^[A-Za-z0-9_-]{10,120}$/;
 export function headTags({ content, featured, origin = '', path = '/', title, description, extra = '', theme, fonts }) {
   const seo = content.seo || {};
   const url = pageUrl(path);
-  const t = title || seo.title || (content.brand && content.brand.name) || siteName();
-  const d = description || seo.description || '';
-  const img = shareImage(featured);
+  const mine = pageSearch(content, path) || {}; // the owner's own words for this page (lib/search.mjs)
+  const t = mine.title || title || seo.title || (content.brand && content.brand.name) || siteName();
+  const d = mine.description || description || seo.description || '';
+  const img = shareImage(mine.share || featured);
   const has = (attr, key) => new RegExp(`${attr}=["']${key.replace(/[.:]/g, '\\$&')}["']`).test(extra);
   const meta = (attr, key, value) => (value === '' || value == null || has(attr, key) ? '' : `<meta ${attr}="${key}" content="${e(value)}">\n`);
   const gsv = String(seo.google_verification || '').trim();
   const bsv = String(seo.bing_verification || '').trim();
   const bg = (theme && theme.bg) || config.theme.bg;
-  const hold = config.seo.indexing === 'hold';
+  const hold = config.seo.indexing === 'hold' || hiddenFromSearch(content, path);
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${e(t)}</title>
@@ -110,14 +112,14 @@ ${extra}`;
 }
 
 // The business and the site as one JSON-LD @graph. Facts come from the
-// content (name, description, phone, email, Instagram) and from config.seo
-// (type, area, address, hours …); a key is emitted only when its source is
+// content (name, description, phone, email, Instagram; the `search` section when
+// the site has one) and from config.seo (type, area, address, hours …); a key is emitted only when its source is
 // set. `overrides` are applied last to the business node, so a pack's keys
 // win. `origin` is kept in the signature for packs; URLs use productionUrl.
 export function jsonLd(content, origin, featured, overrides = {}) {
   const base = canonicalBase();
   const c = content.contact || {};
-  const s = config.seo;
+  const s = searchFacts(content, config.seo); // the owner's stored facts win
   const name = (content.brand && content.brand.name) || siteName();
   const img = featured ? new URL(featured.full, base).href : undefined;
   const sameAs = [instagramUrl(c.instagram), ...s.sameAs].filter(Boolean);

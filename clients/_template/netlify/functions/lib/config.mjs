@@ -314,6 +314,15 @@ export function normalizeMailLook(email, { theme = {}, fonts = {} } = {}) {
   return { look, address: String(o.address || '').trim(), phone: String(o.phone || '').trim() };
 }
 
+// The pack's Content-Security-Policy, as a string or one directive a line. Pages come
+// from a function, which netlify.toml and _headers do not reach, so lib/render.mjs
+// sends it. A value that cannot be a header stops the build, never a visitor's page.
+export function normalizeCsp(csp) {
+  const parts = (Array.isArray(csp) ? csp : String(csp || '').split(';')).map((p) => String(p).trim()).filter(Boolean);
+  for (const p of parts) if (!/^[a-z-]+( [\x21-\x2b\x2d-\x3a\x3c-\x7e]+)*$/.test(p)) throw new Error(`site.config.mjs: csp has a part that does not read as a directive: ${JSON.stringify(p)}`);
+  return parts.join('; ');
+}
+
 export function normalizeConfig(c) {
   must(c && typeof c === 'object', 'must export an object');
   must(/^[a-z0-9][a-z0-9-]{1,48}$/.test(c.slug || ''), 'slug must be lowercase [a-z0-9-], 2-49 chars');
@@ -368,6 +377,12 @@ export function normalizeConfig(c) {
     payments: normalizePayments(c.payments),
     // Owner-replaced keys (see normalizeKeys above). null = no Keys screen.
     keys: normalizeKeys(c.keys),
+    // The owner-editable search section (lib/search.mjs): titles, share photos,
+    // business facts and redirects. Opt in with `search: true`, then regenerate
+    // netlify.toml (redirects need its catch-all rule). false = as before.
+    search: Boolean(c.search),
+    // Content-Security-Policy of the public pages (see normalizeCsp above). '' = none, as before.
+    csp: normalizeCsp(c.csp),
     tables: {
       editors: `${dbPrefix}_editors`,
       login_tokens: `${dbPrefix}_login_tokens`,
@@ -375,6 +390,9 @@ export function normalizeConfig(c) {
       media: `${dbPrefix}_media`,
       revisions: `${dbPrefix}_revisions`,
       bookings: `${dbPrefix}_bookings`,
+      // the door Kohsi uses (netlify/functions/kohsi.mjs; gen-migration.mjs --door)
+      drafts: `${dbPrefix}_drafts`,
+      door_calls: `${dbPrefix}_door_calls`,
       // only with config.payments or config.keys: an unknown {secrets} placeholder throws in lib/db.mjs
       ...(c.payments || c.keys ? { secrets: `${dbPrefix}_secrets` } : {}),
     },

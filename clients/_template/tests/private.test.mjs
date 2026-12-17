@@ -36,7 +36,7 @@ function plant(sections, base, paths) {
     if (!p.column) { doc[p.section][p.field] = SENTINEL; continue; }
     const field = sections.find((s) => s.key === p.section).fields.find((f) => f.key === p.field);
     const row = {};
-    for (const sub of field.item) row[sub.key] = sub.key === p.column ? SENTINEL : sub.ui === 'date' ? '2031-01-15' : isText(sub) ? 'x' : sub.type === 'toggle' ? true : String((sub.options && (sub.options[0].value ?? sub.options[0])) || '');
+    for (const sub of field.item) row[sub.key] = paths.some((x) => x.section === p.section && x.field === p.field && x.column === sub.key) ? SENTINEL : sub.ui === 'date' ? '2031-01-15' : isText(sub) ? 'x' : sub.type === 'toggle' ? true : String((sub.options && (sub.options[0].value ?? sub.options[0])) || '');
     doc[p.section][p.field] = [row];
   }
   return doc;

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { config, seedMedia } from '../netlify/functions/lib/config.mjs';
+import { config, normalizeCsp, seedMedia } from '../netlify/functions/lib/config.mjs';
 import { DEFAULT_CONTENT, ROUTES, sanitize } from '../netlify/functions/lib/site.mjs';
-import { matchRoute, renderRoute } from '../netlify/functions/lib/render.mjs';
+import { matchRoute, pageCsp, renderRoute } from '../netlify/functions/lib/render.mjs';
 import render, { config as renderConfig } from '../netlify/functions/render.mjs';
 import page from '../netlify/functions/page.mjs';
 import { faviconLink } from '../netlify/functions/lib/html.mjs';
@@ -71,4 +71,21 @@ test('faviconLink types an svg icon and escapes the href', () => {
   assert.equal(faviconLink('/favicon.ico'), '<link rel="icon" href="/favicon.ico">');
   assert.equal(faviconLink('/a"b.png'), '<link rel="icon" href="/a&quot;b.png">');
   assert.equal(faviconLink(''), '');
+});
+
+test('a pack\'s Content-Security-Policy goes out with every page and the 404; none is sent when it has none', async () => {
+  const csp = normalizeCsp(["default-src 'self'", "img-src 'self' data:"]);
+  assert.equal(csp, "default-src 'self'; img-src 'self' data:");
+  for (const path of ['/', '/nope']) assert.match((await renderRoute(req(path), { load: ok, cfg: { ...config, csp } })).headers.get('content-security-policy'), /^default-src 'self'; img-src 'self' data:/);
+  assert.equal((await renderRoute(req('/'), { load: ok, cfg: { ...config, csp: '' } })).headers.get('content-security-policy'), null);
+  assert.equal(normalizeCsp(undefined), '');
+  for (const bad of ["default-src 'self'\nX-Evil: 1", 'img-src a,b', '<script>']) assert.throws(() => normalizeCsp(bad), /csp/);
+});
+
+test('the owner\'s uploaded photos are always allowed by the policy', () => {
+  const store = 'https://db.test';
+  assert.equal(pageCsp("default-src 'self'; img-src 'self'; font-src 'self'", store), "default-src 'self'; img-src 'self' https://db.test; font-src 'self'");
+  assert.equal(pageCsp("img-src 'none'", store), 'img-src https://db.test');
+  assert.equal(pageCsp("img-src https://db.test", store), 'img-src https://db.test');
+  assert.equal(pageCsp("img-src 'self'", ''), "img-src 'self'");
 });

@@ -20,6 +20,21 @@ function pageRewrites() {
     .join('\n');
 }
 
+// With the search section the owner can send old addresses elsewhere without a
+// deploy, so every address nothing else answers must reach page.mjs (it knows
+// the redirects, and answers a 404 for the rest). Not forced: a file in the
+// publish dir still wins. Last rule: the first match counts.
+export function redirectCatchAll(cfg = config) {
+  if (!cfg.search) return '';
+  return `# Any other address → page.mjs: the owner's redirects, or a 404.
+[[redirects]]
+  from = "/*"
+  to = "/.netlify/functions/page"
+  status = 200
+
+`;
+}
+
 // Once the site lives on its own domain, the old <siteName>.netlify.app
 // address answers with a 301 to the same path on the domain. Netlify does
 // not do this by itself; forced host rules run before the functions
@@ -88,7 +103,7 @@ ${hostRedirects() ? `# The old Netlify address sends everyone to the domain (one
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
-`;
+${redirectCatchAll() ? `\n${redirectCatchAll().trimEnd()}\n` : ''}`;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

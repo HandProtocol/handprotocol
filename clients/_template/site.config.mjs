@@ -98,6 +98,15 @@ export default {
   // the older plain card.
   email: { look: 'panel' },
 
+  // The "Found in search" place in the editor (lib/search.mjs): a title,
+  // description and share photo per page, business facts, and redirects that need
+  // no deploy. On an older site: add this line, then `npm run toml` (a pack-owned
+  // netlify.toml needs the catch-all rule by hand) and deploy.
+  search: true,
+
+  // Optional Content-Security-Policy for the public pages, one directive a line:
+  // csp: ["default-src 'self'", "img-src 'self' data:"],
+
   // Footer credit. Set label to '' for a fully white-label site.
   madeBy: { label: 'Made by HAND', href: 'https://handprotocol.org' },
 

@@ -9,7 +9,8 @@ import { CONTENT_KEY, DEFAULT_CONTENT as PACK_DEFAULTS, SECTIONS as PACK_SECTION
 import * as PACK from '../../../site/page.mjs';
 import { assertSections, sanitizeContent } from './sanitize.mjs';
 import { checklistSection } from './checklist.mjs';
-import { BOOKING } from './config.mjs';
+import { BOOKING, config } from './config.mjs';
+import { SEARCH_SECTION, searchDefaults, searchSection } from './search.mjs';
 import { SECTION_KEY as BOOKING_SECTION, bookingDefaults, bookingSection } from './booking.mjs';
 
 // The pack's sections plus the engine's own: the booking calendar settings
@@ -43,14 +44,16 @@ function withSeoDefaults(defaults, sections) {
 
 const setup = checklistSection();
 const calendar = BOOKING ? bookingSection() : null;
-export const SECTIONS = [...withSeoFields(PACK_SECTIONS), ...(calendar ? [calendar] : []), ...(setup ? [setup] : [])];
+const search = config.search ? searchSection() : null;
+export const SECTIONS = [...withSeoFields(PACK_SECTIONS), ...(search ? [search] : []), ...(calendar ? [calendar] : []), ...(setup ? [setup] : [])];
 assertSections(SECTIONS);
 
 // The pack's defaults plus the calendar's (engine defaults, then
-// config.booking.defaults) and '' for the engine's seo fields. A pack never
-// carries engine keys.
+// config.booking.defaults) and '' for the engine's seo fields. A pack may ship
+// first values for `search` (say, the old site's addresses); no other engine key.
 const withCalendar = calendar ? { ...PACK_DEFAULTS, [BOOKING_SECTION]: bookingDefaults(BOOKING.defaults) } : PACK_DEFAULTS;
-export const DEFAULT_CONTENT = withSeoDefaults(withCalendar, SECTIONS);
+const withSearch = search ? { ...withCalendar, [SEARCH_SECTION]: { ...searchDefaults(), ...(PACK_DEFAULTS[SEARCH_SECTION] || {}) } } : withCalendar;
+export const DEFAULT_CONTENT = withSeoDefaults(withSearch, SECTIONS);
 
 export { CONTENT_KEY };
 

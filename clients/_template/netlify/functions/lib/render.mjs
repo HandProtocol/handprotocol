@@ -9,7 +9,9 @@
 
 import { loadStripeKeys } from './stripe.mjs';
 import { config as site, isStrayHost } from './config.mjs';
-import { loadSite, seedMedia } from './content.mjs';
+import { loadSite, seedMedia, toView } from './content.mjs';
+import { supabaseUrl } from './db.mjs';
+import { SEARCH_SECTION, hiddenFromSearch, redirectFor } from './search.mjs';
 import { DEFAULT_CONTENT, NOINDEX, ROUTES, renderNotFound, renderPage, sanitize } from './site.mjs';
 import { escapeHtml } from './html.mjs';
 
@@ -21,7 +23,7 @@ export function matchRoute(pathname, routes = ROUTES) {
   return routes.includes(p) ? p : null;
 }
 
-// noindex: a 404, a route the pack keeps out of search, a site on hold
+// noindex: a 404, a route the pack or the owner keeps out of search, a site on hold
 // (config.seo.indexing = 'hold'), or a stray Netlify host once the site has
 // its own domain. A stray host is never cached, so its noindex can never be
 // served on the real domain.
@@ -33,8 +35,15 @@ const SECURITY = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
 };
 
+// Photos the owner uploads are served from the site's storage, so img-src always allows it.
+export function pageCsp(csp, storage = supabaseUrl()) {
+  if (!csp || !storage) return csp || '';
+  return csp.replace(/(^|; )img-src [^;]*/, (d) => (d.includes(storage) || / \*( |$)/.test(d) ? d : `${d.replace(/ 'none'/, '')} ${storage}`));
+}
+
 function headers(cfg, cache, { noindex = false } = {}) {
   const h = { 'Content-Type': HTML, 'Netlify-Cache-Tag': cfg.cacheTag, 'Netlify-Vary': 'query=theme', ...SECURITY };
+  if (cfg.csp) h['Content-Security-Policy'] = pageCsp(cfg.csp);
   if (noindex) h['X-Robots-Tag'] = 'noindex';
   if (cache) {
     h['Cache-Control'] = 'public, max-age=0, must-revalidate';
@@ -56,7 +65,35 @@ function plainNotFound(cfg) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Page not found · ${escapeHtml(cfg.name)}</title></head><body style="font-family:system-ui;padding:2rem"><h1>Page not found</h1><p><a href="/">${escapeHtml(cfg.name)}</a></p></body></html>`;
 }
 
-// The overrides exist for tests (no database, no pack side effects).
+// The share photo of a page is stored as a photo id; blocks.headTags() needs
+// the photo itself. Untouched content comes back as the same object.
+export function withSharePhotos(content, media) {
+  const sec = content && content[SEARCH_SECTION];
+  if (!sec || !Array.isArray(sec.pages) || !sec.pages.some((p) => p && p.image)) return content;
+  const pages = sec.pages.map((p) => {
+    const row = p && p.image && media.find((m) => m.id === p.image);
+    return row ? { ...p, share: toView(row) } : p;
+  });
+  return { ...content, [SEARCH_SECTION]: { ...sec, pages } };
+}
+
+// An address the owner sends elsewhere (the search section). Tagged like a
+// page so a publish clears it, and never kept by a browser: the owner may undo it.
+function redirected(cfg, origin, to, search) {
+  return new Response(null, {
+    status: 301,
+    headers: {
+      Location: `${origin}${to}${to.includes('?') || to.includes('#') ? '' : search}`,
+      'Cache-Control': 'public, max-age=0, must-revalidate',
+      'Netlify-CDN-Cache-Control': 'public, s-maxage=600, durable',
+      'Netlify-Cache-Tag': cfg.cacheTag,
+      ...SECURITY,
+    },
+  });
+}
+
+// The overrides exist for tests (no database, no pack side effects) and for a
+// draft preview (lib/door.mjs).
 export async function renderRoute(req, { load = loadSite, cfg = site, page = renderPage, notFound = renderNotFound } = {}) {
   const url = new URL(req.url);
   const origin = `${url.protocol}//${url.host}`;
@@ -77,12 +114,16 @@ export async function renderRoute(req, { load = loadSite, cfg = site, page = ren
     fallback = true;
     data = { content: sanitize(DEFAULT_CONTENT), media: seedMedia() };
   }
+  if (!route && !fallback) {
+    const to = redirectFor(data.content, url.pathname, ROUTES);
+    if (to) return redirected(cfg, origin, to, url.search);
+  }
   try {
-    const args = { content: data.content, media: data.media, origin, url, route };
+    const args = { content: withSharePhotos(data.content, data.media), media: data.media, origin, url, route };
     let out = route ? await page(args) : notFound ? await notFound(args) : null;
     if (out instanceof Response) return out;
     if (out == null) out = plainNotFound(cfg);
-    const noindex = !route || hold || stray || NOINDEX.includes(route);
+    const noindex = !route || hold || stray || NOINDEX.includes(route) || hiddenFromSearch(data.content, route);
     return new Response(String(out), { status: route ? 200 : 404, headers: headers(cfg, !fallback && !stray, { noindex }) });
   } catch (err) {
     console.error(`[${cfg.slug}] render failed:`, err && (err.stack || err.message));

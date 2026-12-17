@@ -62,6 +62,12 @@ export async function sb(path, { method = 'GET', body, prefer } = {}) {
   return res.json().catch(() => null);
 }
 
+// True when a request failed because the site's database has not had the latest
+// SQL yet (an unknown column or table). The caller then falls back or says so.
+export function needsSql(err) {
+  return Boolean(err && err.dbStatus >= 400 && err.dbStatus < 500 && /PGRST20[45]|42703|42P01/.test(String(err.message)));
+}
+
 // --- storage -------------------------------------------------------------
 
 export function publicObjectUrl(path) {
@@ -96,8 +102,22 @@ export async function objectExists(path) {
   return res.ok;
 }
 
+// Stores bytes the function itself checked (lib/image-bytes.mjs). Never overwrites.
+export async function uploadObject(path, bytes, type) {
+  const res = await fetch(`${supabaseUrl()}/storage/v1/object/${BUCKET}/${path}`, {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': type, 'x-upsert': 'false' }),
+    body: bytes,
+  });
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '');
+    throw new Error(`storage upload ${res.status}: ${detail.slice(0, 200)}`);
+  }
+}
+
+// true when the storage accepted the delete.
 export async function deleteObjects(paths) {
-  if (!paths.length) return;
+  if (!paths.length) return true;
   const res = await fetch(`${supabaseUrl()}/storage/v1/object/${BUCKET}`, {
     method: 'DELETE',
     headers: authHeaders({ 'Content-Type': 'application/json' }),
@@ -107,6 +127,7 @@ export async function deleteObjects(paths) {
     const detail = await res.text().catch(() => '');
     console.warn(`storage delete ${res.status}: ${detail.slice(0, 200)}`);
   }
+  return res.ok;
 }
 
 // --- cache purge -----------------------------------------------------------
