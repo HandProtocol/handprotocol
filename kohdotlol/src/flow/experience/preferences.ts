@@ -1,7 +1,8 @@
 /**
  * Visitor preferences: one tiny external store shared by every component that
- * calls usePreferences(), persisted to localStorage. The film plays by default ('full');
- * only the 'auto' setting follows the system's prefers-reduced-motion (live).
+ * calls usePreferences(), persisted to localStorage. The film plays by default ('full')
+ * until the visitor turns it off. A system set to reduce motion is asked first
+ * (the Enter screen): until that visitor chooses, nothing moves.
  */
 import { useMemo, useSyncExternalStore } from 'react'
 import type { Pace } from '../cinematic/types'
@@ -9,17 +10,17 @@ import type { MotionSetting, Preferences, PreferencesApi } from './types'
 
 const STORAGE_KEY = 'kohlol.flow.prefs'
 /**
- * 2: the film plays by default (motion 'full'), whatever the system's reduce-motion setting says;
- * koH's call, so phones get the film rather than stills. Version 1 stored 'auto' as its default,
- * so a stored 'auto' from then is read as 'full'; the rest of a version 1 record is kept.
- * 'auto' (follow the system) and 'reduced' stay one tap away in the corner controls.
+ * 3: one choice, video on or off, and whether the visitor made it themselves (motionChosen).
+ * Versions 1 and 2 also had 'auto' (follow the system), now read as "not chosen yet"; they stored
+ * 'full' for everybody, so only a stored 'reduced' counts as a choice. The rest of a record is kept.
  */
-const VERSION = 2
+const VERSION = 3
 const REDUCE_QUERY = '(prefers-reduced-motion: reduce)'
 
 export const defaultPreferences: Preferences = {
   sound: false,
   motion: 'full',
+  motionChosen: false,
   pace: 'cinematic',
   seenIntro: false,
   express: false,
@@ -28,9 +29,10 @@ export const defaultPreferences: Preferences = {
 interface Snapshot {
   prefs: Preferences
   reducedMotion: boolean
+  askFirst: boolean
 }
 
-const MOTIONS: readonly MotionSetting[] = ['auto', 'full', 'reduced']
+const MOTIONS: readonly MotionSetting[] = ['full', 'reduced']
 const PACES: readonly Pace[] = ['cinematic', 'fast']
 
 /** Keep only fields that are present and well formed; anything else falls back to the default. */
@@ -40,16 +42,17 @@ function sanitize(raw: unknown): Preferences {
   const r = raw as Record<string, unknown>
   if (typeof r.sound === 'boolean') out.sound = r.sound
   if (typeof r.motion === 'string' && (MOTIONS as readonly string[]).includes(r.motion)) out.motion = r.motion as MotionSetting
+  if (typeof r.motionChosen === 'boolean') out.motionChosen = r.motionChosen
   if (typeof r.pace === 'string' && (PACES as readonly string[]).includes(r.pace)) out.pace = r.pace as Pace
   if (typeof r.seenIntro === 'boolean') out.seenIntro = r.seenIntro
   if (typeof r.express === 'boolean') out.express = r.express
   return out
 }
 
-/** Version 1 to 2: 'auto' was the default then, so it becomes the new default; everything else carries over. */
-export function migrateV1(raw: unknown): Preferences {
+/** Versions 1 and 2 to 3: 'auto' becomes the default, a stored 'reduced' was the visitor's own choice. */
+export function migrateOld(raw: unknown): Preferences {
   const prefs = sanitize(raw)
-  return prefs.motion === 'auto' ? { ...prefs, motion: 'full' } : prefs
+  return { ...prefs, motionChosen: prefs.motion === 'reduced' }
 }
 
 function storage(): Storage | null {
@@ -66,7 +69,7 @@ function readStored(): Preferences {
     if (!raw) return { ...defaultPreferences }
     const parsed = JSON.parse(raw) as { v?: unknown; prefs?: unknown }
     if (parsed?.v === VERSION) return sanitize(parsed.prefs)
-    if (parsed?.v === 1) return migrateV1(parsed.prefs)
+    if (parsed?.v === 1 || parsed?.v === 2) return migrateOld(parsed.prefs)
     return { ...defaultPreferences }
   } catch {
     return { ...defaultPreferences }
@@ -89,8 +92,9 @@ function systemReduced(): boolean {
   }
 }
 
-function resolve(prefs: Preferences, system: boolean): boolean {
-  return prefs.motion === 'reduced' || (prefs.motion === 'auto' && system)
+function resolve(prefs: Preferences, system: boolean): Snapshot {
+  const askFirst = system && !prefs.motionChosen && prefs.motion !== 'reduced'
+  return { prefs, reducedMotion: prefs.motion === 'reduced' || askFirst, askFirst }
 }
 
 let prefs: Preferences | null = null
@@ -103,7 +107,7 @@ function current(): Snapshot {
   if (!snapshot) {
     prefs = readStored()
     system = systemReduced()
-    snapshot = { prefs, reducedMotion: resolve(prefs, system) }
+    snapshot = resolve(prefs, system)
   }
   return snapshot
 }
@@ -113,13 +117,14 @@ function publish(next: Preferences): void {
     prefs &&
     prefs.sound === next.sound &&
     prefs.motion === next.motion &&
+    prefs.motionChosen === next.motionChosen &&
     prefs.pace === next.pace &&
     prefs.seenIntro === next.seenIntro &&
     prefs.express === next.express
-  const reducedMotion = resolve(next, system)
-  if (same && snapshot && snapshot.reducedMotion === reducedMotion) return
+  const resolved = resolve(next, system)
+  if (same && snapshot && snapshot.reducedMotion === resolved.reducedMotion) return
   prefs = next
-  snapshot = { prefs: next, reducedMotion }
+  snapshot = resolved
   for (const l of listeners) l()
 }
 
@@ -165,7 +170,7 @@ function subscribe(listener: () => void): () => void {
   }
 }
 
-const serverSnapshot: Snapshot = { prefs: defaultPreferences, reducedMotion: false }
+const serverSnapshot: Snapshot = { prefs: defaultPreferences, reducedMotion: false, askFirst: false }
 
 /** Read the preferences outside React (the engine bootstrap, the sound layer). */
 export function getPreferences(): Snapshot {
@@ -181,7 +186,7 @@ export function setPreferences(patch: Partial<Preferences>): void {
 export function usePreferences(): PreferencesApi {
   const snap = useSyncExternalStore(subscribe, current, () => serverSnapshot)
   return useMemo(
-    () => ({ prefs: snap.prefs, reducedMotion: snap.reducedMotion, set: setPreferences }),
+    () => ({ prefs: snap.prefs, reducedMotion: snap.reducedMotion, askFirst: snap.askFirst, set: setPreferences }),
     [snap],
   )
 }
