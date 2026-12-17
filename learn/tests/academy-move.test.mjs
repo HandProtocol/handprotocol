@@ -136,6 +136,33 @@ describe('stored page names run on over the move', () => {
       ['/governance/', 'Governance'],
     ]);
   });
+  test('visit: the token of an invite or stop link never reaches the visit list or the alert', async (t) => {
+    const env = { ...process.env };
+    const real = globalThis.fetch;
+    t.after(() => { globalThis.fetch = real; process.env = env; });
+    Object.assign(process.env, {
+      SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'fake', TELEGRAM_BOT_TOKEN: 'fake', FORUM_GROUP_ID: '-1', ACTIVITY_TOPIC_ID: '1',
+    });
+    const sent = [];
+    globalThis.fetch = async (url, init) => { sent.push({ url: String(url), body: String(init.body) }); return new Response('{"ok":true}', { status: 200 }); };
+    const visit = loadCjs(path.join(REPO, 'netlify/functions/visit.js'));
+    const send = (ref) => visit.handler({
+      httpMethod: 'POST', headers: { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0' },
+      body: JSON.stringify({ path: '/academy/claude-code/', ref }),
+    });
+    for (const ref of [
+      'https://handprotocol.org/academy/join/?i=hi_SECRET', 'https://handprotocol.org/learn/join/stop/?i=hi_SECRET',
+      'https://handprotocol.org/academy/join?i=hi_SECRET', 'https://handprotocol.org/academy/#hi_SECRET',
+      'https://example.com/?q=kept',
+    ]) await send(ref);
+    const rows = sent.filter((c) => c.url.startsWith('https://db.test/')).map((c) => JSON.parse(c.body).referrer);
+    assert.deepEqual(rows, [
+      'https://handprotocol.org/academy/join/', 'https://handprotocol.org/learn/join/stop/',
+      'https://handprotocol.org/academy/join', 'https://handprotocol.org/academy/', 'https://example.com/?q=kept',
+    ]);
+    assert.ok(sent.some((c) => c.url.includes('telegram')), 'the alert was sent (to the fake)');
+    assert.ok(!JSON.stringify(sent).includes('SECRET'));
+  });
   test('the site-wide visit script counts the new address and its file number moved with it', () => {
     assert.match(read('web/assets/visit-beacon.js'), /\^\\\/academy\\\//);
     assert.match(read('web/academy/index.html'), /visit-beacon\.js\?v=2"/);

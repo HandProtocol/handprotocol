@@ -38,6 +38,12 @@ const LEARN_RE = /^\/(?:academy|learn)\/(?:[a-z0-9-]{1,40}\/){0,2}$/;
 const isLearn = (path) => LEARN_RE.test(path) && !/^\/(?:academy|learn)\/coach\//.test(path);
 const storedPath = (path) => path.replace(/^\/academy\//, '/learn/');
 const lessonOf = (path) => path.split('/').slice(2).filter(Boolean).join('/');
+// A private link carries its token in the query (/academy/join/?i=...), and the page opened after it
+// names that link as where the reader came from: our own pages are kept without query or fragment.
+const refOf = (raw) => {
+  const ref = clip(raw, 400);
+  return /^https?:\/\/[^/?#]+\/(?:academy|learn)(?:[/?#]|$)/i.test(ref) ? ref.split(/[?#]/)[0] : ref;
+};
 const allowed = (path) => ALLOWED_PATHS.has(path) || isLearn(path);
 const labelOf = (path) => PAGE_LABELS[path] || (isLearn(path) ? `HAND Academy · ${lessonOf(path) || 'home'}` : path);
 
@@ -134,7 +140,7 @@ exports.handler = async (event) => {
 
   const { city, country } = decodeGeo(headers['x-nf-geo']);
   const ip = headers['x-nf-client-connection-ip'] || headers['x-forwarded-for'] || '';
-  const ref = clip(body.ref, 400);
+  const ref = refOf(body.ref);
 
   await persistVisit({
     page_path: learn ? storedPath(path) : path,

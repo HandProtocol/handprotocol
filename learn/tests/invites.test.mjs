@@ -90,7 +90,8 @@ describe('coach_invite: the email and the token', () => {
     assert.match(mail.html, /Do not email me again/);
     assert.match(mail.html, /handprotocol\.org/);
     assert.doesNotMatch(mail.text + mail.html, /<b>|Smith/, 'only a first name, cut to letters');
-    assert.doesNotMatch(mail.text + mail.subject, /—|--|\b(refer|reward|earn|bonus)/i);
+    // The links go first: a random token may hold "--" by chance.
+    assert.doesNotMatch(mail.text.replace(/https:\S+/g, '') + mail.subject, /—|--|\b(refer|reward|earn|bonus)/i);
     assert.doesNotMatch(JSON.stringify(res.json), /hi_[A-Za-z0-9_-]{43}/, 'the coach never sees the token');
   });
 
