@@ -6,6 +6,8 @@ import type { CinematicSnapshot, Pace } from './types'
 export interface UseCinematicEngineOptions {
   pace?: Pace
   reducedMotion?: boolean
+  /** See CinematicEngineOptions. Read once, when the engine is made. */
+  enterScreen?: boolean
 }
 
 export interface UseCinematicEngine {
@@ -18,8 +20,8 @@ export interface UseCinematicEngine {
  * between changes; time/progress-only changes arrive at about 10 Hz.
  */
 export function useCinematicEngine(manifest: MediaManifest, options: UseCinematicEngineOptions = {}): UseCinematicEngine {
-  const { pace = 'cinematic', reducedMotion = false } = options
-  const [engine] = useState(() => createCinematicEngine(manifest, { pace, reducedMotion }))
+  const { pace = 'cinematic', reducedMotion = false, enterScreen = false } = options
+  const [engine] = useState(() => createCinematicEngine(manifest, { pace, reducedMotion, enterScreen }))
   const snapshot = useSyncExternalStore(engine.subscribe, engine.getSnapshot, engine.getSnapshot)
 
   useEffect(() => engine.setPace(pace), [engine, pace])
