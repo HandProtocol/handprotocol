@@ -1,4 +1,4 @@
-// Learn with HAND's sign-in door for a learner's own AI app (OAuth 2.1 for the
+// HAND Academy's sign-in door for a learner's own AI app (OAuth 2.1 for the
 // learn-mcp endpoint). Pure rules only: no database, no network, the clock
 // passed in. netlify/functions/_learn-oauth.js applies them; the consent page
 // is learn/lib/oauth-page.js.
@@ -112,8 +112,8 @@ function protectedResourceMetadata(base, mcpPath = MCP_PATH) {
     authorization_servers: [base],
     scopes_supported: [SCOPE],
     bearer_methods_supported: ['header'],
-    resource_name: 'Learn with HAND',
-    resource_documentation: `${base}/learn/`,
+    resource_name: 'HAND Academy',
+    resource_documentation: `${base}/academy/`,
   };
 }
 
@@ -134,7 +134,7 @@ function authorizationServerMetadata(base) {
     code_challenge_methods_supported: ['S256'],
     client_id_metadata_document_supported: true,
     authorization_response_iss_parameter_supported: true,
-    service_documentation: `${base}/learn/`,
+    service_documentation: `${base}/academy/`,
   };
 }
 
@@ -282,7 +282,7 @@ function checkClientIdUrl(value, { hosts = CIMD_HOSTS } = {}) {
   if (u.href !== value) return fail('invalid_client', 'A client_id address must be written in its plain form.');
   if (u.username || u.password || u.search || u.hash || u.port) return fail('invalid_client', 'A client_id address has no name, password, port, query or fragment.');
   if (u.pathname === '/' || /(^|\/)\.\.?(\/|$)/.test(u.pathname)) return fail('invalid_client', 'A client_id address needs a plain path.');
-  if (!hosts.includes(u.hostname)) return fail('invalid_client', `Learn with HAND reads app documents only from ${hosts.join(', ')}.`);
+  if (!hosts.includes(u.hostname)) return fail('invalid_client', `HAND Academy reads app documents only from ${hosts.join(', ')}.`);
   return { ok: true, host: u.hostname };
 }
 
@@ -324,7 +324,7 @@ function checkCimdDocument(doc, clientId, { hosts = CALLBACK_HOSTS } = {}) {
   if (SHARED_SECRET_METHODS.includes(method)) return fail('invalid_client', 'An app document must not use a shared secret.');
   const canBePublic = method === 'none' ||
     (Array.isArray(doc.token_endpoint_auth_methods_supported) && doc.token_endpoint_auth_methods_supported.includes('none'));
-  if (!canBePublic) return fail('invalid_client', 'Learn with HAND takes public apps only: the document must allow token_endpoint_auth_method none.');
+  if (!canBePublic) return fail('invalid_client', 'HAND Academy takes public apps only: the document must allow token_endpoint_auth_method none.');
   const name = plainName(doc.client_name);
   if (!name) return fail('invalid_client', 'The app document needs a client_name.');
   const types = checkGrantAndResponseTypes(doc);

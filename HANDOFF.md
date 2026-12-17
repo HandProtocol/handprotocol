@@ -59,7 +59,7 @@ HAND Protocol Foundation is preparing to file as a 501(c)(3) in Austin, Texas, t
 | `web/sovereign-reciprocates/` | AI workstream public page. Reuses discovery design system. | Live |
 | `web/governance/` | Governance hub. Reuses discovery design system + own style.css. | Live |
 | `web/donate-crypto/` | Dedicated crypto-donation page. Crypto demoted from main campaign. | Live |
-| `web/learn/` | HAND Learn: a nine-module "build your first app with Claude Code" course with accounts, progress and a coach dashboard. Unlinked from the public nav. | Live |
+| `web/academy/` | HAND Academy: a nine-module "build your first app with Claude Code" course with accounts, progress and a coach dashboard. Unlinked from the public nav. | Live |
 | `web/project/<slug>/` | Client design previews and pick-one style galleries (Courtney, Untouchable Freedom, (Sub)culture Audio, Legacy Care's first page). All noindex. | Live |
 | `yuhm/` | yuhm, Austin food coordination app, at yuhm.handprotocol.org. Manual CLI deploy. | Live |
 | `waterdrop/` | WaterDrop, Central Texas paddling app, at waterdrop.handprotocol.org. Deploys from `main`. | Live |

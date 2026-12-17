@@ -140,7 +140,7 @@ describe('no em dash or "--" in copy', () => {
     walk(JSON.parse(read('learn/courses.json')), 'courses.json');
   });
   test('strings in learn.js and learn-api.js', () => {
-    for (const rel of ['web/learn/learn.js', 'netlify/functions/learn-api.js', 'netlify/functions/_learn-shared.js', 'netlify/functions/learn-mcp.js']) {
+    for (const rel of ['web/academy/learn.js', 'netlify/functions/learn-api.js', 'netlify/functions/_learn-shared.js', 'netlify/functions/learn-mcp.js']) {
       // Class names (btn--small, mod-dot--stuck) are BEM, not copy.
       const bad = stringLiterals(read(rel))
         .filter((s) => BAD.test(proseOf(s).replace(/[\w-]*[a-z0-9]--[a-z][\w-]*/g, '')));
@@ -158,7 +158,7 @@ describe('no em dash or "--" in copy', () => {
 });
 
 describe('visual rules in the course stylesheet and chrome', () => {
-  const css = read('web/learn/style.css');
+  const css = read('web/academy/style.css');
   const rules = [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^}]*)\}/g)]
     .map((m) => ({ selectors: m[1].split(',').map((s) => s.trim()), body: m[2] }));
 
@@ -168,8 +168,8 @@ describe('visual rules in the course stylesheet and chrome', () => {
   });
   test('no stat-tile grid: the coach summary is a key-value list', () => {
     assert.doesNotMatch(css, /stat-tile/);
-    assert.doesNotMatch(read('web/learn/learn.js'), /stat-tile/);
-    assert.match(outputs.get('web/learn/coach/index.html'), /<dl class="key-value" data-coach-summary><\/dl>/);
+    assert.doesNotMatch(read('web/academy/learn.js'), /stat-tile/);
+    assert.match(outputs.get('web/academy/coach/index.html'), /<dl class="key-value" data-coach-summary><\/dl>/);
   });
   test('classes that share an element with .container use padding longhand', () => {
     const shared = new Set();

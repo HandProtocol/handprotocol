@@ -29,13 +29,17 @@ const PAGE_LABELS = {
   '/sovereign-reciprocates/': 'Sovereign Reciprocates',
 };
 
-// Learn with HAND (koH 2026-12-12: "make sure the alert system of visits to learn is deployed"): the
-// course home and each lesson folder. Learn visitors are anonymous (the Learn terms): no IP or
+// HAND Academy (koH 2026-12-12: "make sure the alert system of visits to learn is deployed"): the
+// course home and each lesson folder. Its visitors are anonymous (its terms): no IP or
 // browser line goes to Telegram, and the browser line is not stored.
-const LEARN_RE = /^\/learn\/(?:[a-z0-9-]{1,40}\/){0,2}$/;
-const isLearn = (path) => LEARN_RE.test(path) && !path.startsWith('/learn/coach/');
+// The pages moved from /learn/ to /academy/ in December 2026. A visit is stored under the first
+// address (storedPath), so a page's count runs on over the move.
+const LEARN_RE = /^\/(?:academy|learn)\/(?:[a-z0-9-]{1,40}\/){0,2}$/;
+const isLearn = (path) => LEARN_RE.test(path) && !/^\/(?:academy|learn)\/coach\//.test(path);
+const storedPath = (path) => path.replace(/^\/academy\//, '/learn/');
+const lessonOf = (path) => path.split('/').slice(2).filter(Boolean).join('/');
 const allowed = (path) => ALLOWED_PATHS.has(path) || isLearn(path);
-const labelOf = (path) => PAGE_LABELS[path] || (path === '/learn/' ? 'Learn with HAND · home' : isLearn(path) ? `Learn with HAND · ${path.slice(7, -1)}` : path);
+const labelOf = (path) => PAGE_LABELS[path] || (isLearn(path) ? `HAND Academy · ${lessonOf(path) || 'home'}` : path);
 
 const { BOT_RE } = require('./_bots.js');
 
@@ -133,7 +137,7 @@ exports.handler = async (event) => {
   const ref = clip(body.ref, 400);
 
   await persistVisit({
-    page_path: path,
+    page_path: learn ? storedPath(path) : path,
     page_label: labelOf(path),
     page_title: clip(body.title, 180) || null,
     referrer: ref || null,

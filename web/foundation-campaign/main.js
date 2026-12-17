@@ -290,7 +290,7 @@ document.addEventListener('DOMContentLoaded', () => {
       business: { href: '/reciprocates/', label: 'Tell us more about your work' },
       contributor: { href: '#tiers', label: 'See the ways to give' },
       builder: { href: 'https://discord.handprotocol.org', label: 'Come say hi in the HAND Discord' },
-      curious: { href: '/learn/', label: 'Start the free AI course' }
+      curious: { href: '/academy/', label: 'Start the free AI course' }
     };
     function nextStepHtml(audienceValue) {
       const step = NEXT_STEP[audienceValue] || NEXT_STEP.curious;

@@ -151,7 +151,7 @@ describe('with migration 068: a whole sign-in', () => {
     assert.equal(jsonOf(await x.send('GET', PRM)).resource, `${BASE}/api/learn-mcp`);
     const bare = await x.ask(null);
     assert.equal(bare.headers['WWW-Authenticate'], `Bearer realm="hand-learn", resource_metadata="${BASE}${PRM}", scope="learn"`);
-    assert.match(jsonOf(bare).error, /Sign in to Learn with HAND from your app/);
+    assert.match(jsonOf(bare).error, /Sign in to HAND Academy from your app/);
     assert.match((await x.ask(`hla_${'B'.repeat(43)}`)).headers['WWW-Authenticate'], /error="invalid_token"$/);
 
     const a = await allow(x, who);

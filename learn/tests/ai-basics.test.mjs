@@ -15,7 +15,7 @@ import { parseNugget, readModule, answerKeyProblems, wordCount, markdownProblems
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const TODAY = '2026-12-14';
 const COURSE = 'ai-basics';
-const JSON_REL = `web/learn/${COURSE}/nuggets.json`;
+const JSON_REL = `web/academy/${COURSE}/nuggets.json`;
 const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
 const reg = loadRegistry(REPO);
 const course = reg.courses.find((c) => c.key === COURSE);
@@ -82,7 +82,7 @@ describe('nuggets.json', () => {
   test('version and checked follow the chapter versions (M8)', () => {
     const changes = JSON.parse(read(`learn/content/${COURSE}/changes.json`));
     assert.equal(data.version, course.modules.map((m) => `${m.key} v${changes[m.key].length}`).join(', '));
-    const page = out.get(`web/learn/${COURSE}/start-talking/index.html`);
+    const page = out.get(`web/academy/${COURSE}/start-talking/index.html`);
     assert.ok(page.includes(`<time datetime="${data.checked}">`), 'the chapter page shows the same checked date');
   });
   test('Standard body is 250 words or fewer, Simple 150 or fewer', () => {
@@ -123,7 +123,7 @@ describe('the source files', () => {
       assert.deepEqual(modelNamesInText(words), [], n.slug);
     }
     for (const [rel, html] of out) {
-      if (rel.startsWith(`web/learn/${COURSE}/`) && rel.endsWith('.html')) assert.deepEqual(modelNamesIn(html), [], rel);
+      if (rel.startsWith(`web/academy/${COURSE}/`) && rel.endsWith('.html')) assert.deepEqual(modelNamesIn(html), [], rel);
     }
     assert.deepEqual(modelNamesIn(read(`learn/content/${COURSE}/start-talking.html`)), []);
   });
@@ -214,7 +214,7 @@ describe('the build', () => {
   function tempRoot(t) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'learn-ai-basics-'));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-    for (const rel of ['learn/content', 'learn/lib/core.js', 'learn/courses.json', 'web/learn/style.css', 'web/learn/learn.js', 'netlify.toml']) {
+    for (const rel of ['learn/content', 'learn/lib/core.js', 'learn/courses.json', 'web/academy/style.css', 'web/academy/learn.js', 'netlify.toml']) {
       fs.cpSync(path.join(REPO, rel), path.join(dir, rel), { recursive: true });
     }
     return dir;

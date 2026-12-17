@@ -69,9 +69,9 @@ describe('signup', () => {
     assert.match(alert, new RegExp(`Course: ${FX_TITLE}`));
     assert.match(alert, /Door: I(&#39;|')?.*run the business/);
     const welcome = h.backend.emails.find((e) => /Welcome/.test(e.subject));
-    assert.equal(welcome.subject, `Welcome to Learn with HAND: your ${FIXTURE_COURSE.short} course`);
+    assert.equal(welcome.subject, `Welcome to HAND Academy: your ${FIXTURE_COURSE.short} course`);
     assert.match(welcome.text, new RegExp(`"${FX_TITLE}\\."`));
-    assert.match(welcome.text, new RegExp(`https://handprotocol\\.org/learn/${FX}/\\n`));
+    assert.match(welcome.text, new RegExp(`https://handprotocol\\.org/academy/${FX}/\\n`));
   });
   test('an unknown door, or a door on a course without doors, is a 400 and makes no account', async (t) => {
     const h = withApi(t);
@@ -87,7 +87,7 @@ describe('signup', () => {
     assert.deepEqual(Object.keys(res.json), ['token', 'learner', 'progress', 'pins']);
     assert.ok(enrollment(h, res.json.learner.id, LEGACY));
     const welcome = h.backend.emails.find((e) => /Welcome/.test(e.subject));
-    assert.match(welcome.text, /https:\/\/handprotocol\.org\/learn\/\n/);
+    assert.match(welcome.text, /https:\/\/handprotocol\.org\/academy\/\n/);
   });
 });
 
@@ -469,8 +469,8 @@ describe('the local-audit course on the API (Phase 4)', () => {
     const summaries = Object.fromEntries(res.json.courses.map((c) => [c.key, c]));
     assert.deepEqual(Object.keys(summaries), [LEGACY, LA, 'claude-code', 'marketing-basics', 'marketing-pro', 'ai-basics', 'design']);
     assert.equal(summaries[LA].status, 'draft');
-    assert.equal(summaries[LA].home, '/learn/local-audit/');
-    assert.equal(summaries[LEGACY].home, '/learn/');
+    assert.equal(summaries[LA].home, '/academy/local-audit/');
+    assert.equal(summaries[LEGACY].home, '/academy/');
     assert.deepEqual(summaries[LA].doors.map((d) => d.key), ['rep', 'owner']);
     assert.equal(summaries[LA].modules.length, 9);
     const enr = res.json.enrollments.find((e) => e.learner_id === s.learner.id && e.course_key === LA);

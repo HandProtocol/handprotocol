@@ -436,7 +436,7 @@
     return payload;
   }
 
-  // Signs the person in on /learn/ too, the way learn.js keeps its session. A device with no v2 store
+  // Signs the person in on /academy/ too, the way learn.js keeps its session. A device with no v2 store
   // yet gets the v1 one, which learn.js moves over on its next page. Another learner's rows and
   // synced progress on a shared device never carry into this account (the same rule as learn.js).
   function keepLearnSession(learn) {
@@ -452,7 +452,7 @@
       }
       window.localStorage.setItem(key, JSON.stringify(next));
     } catch (error) {
-      // Storage blocked: they sign in at /learn/ with their email and passcode instead.
+      // Storage blocked: they sign in at /academy/ with their email and passcode instead.
     }
   }
 
@@ -721,7 +721,7 @@
     </div>`;
   }
 
-  const KIND_LABELS = { course: "Learn with HAND course", website_build: "Free website build application", event: "A seat at the free online event" };
+  const KIND_LABELS = { course: "HAND Academy course", website_build: "Free website build application", event: "A seat at the free online event" };
 
   function optionLabel(key, value) {
     const field = fieldsByKey.get(key);
@@ -744,7 +744,7 @@
     if (path === "event") {
       rows.push({ title: "You", node: "event_details", lines: [`${answers.name || ""} · ${answers.email || ""}`, answers.timezone ? `Time zone: ${answers.timezone}` : "", answers.event_question ? `Your question: ${answers.event_question}` : ""] });
     } else {
-      rows.push({ title: "Learn with HAND course", node: "learn_account", lines: ["Build your first app with Claude Code", `${answers.name || ""} · ${answers.email || ""}`, "Passcode set"] });
+      rows.push({ title: "HAND Academy course", node: "learn_account", lines: ["Build your first app with Claude Code", `${answers.name || ""} · ${answers.email || ""}`, "Passcode set"] });
     }
     if (asBusiness) {
       rows.push({ title: "Your business", node: "biz_basics", lines: [answers.biz_name, answers.biz_city, answers.biz_website ? `Website: ${answers.biz_website}` : ""] });
@@ -804,8 +804,8 @@
       steps.push({
         when: "Now",
         what: exists
-          ? "You already have a Learn with HAND account; sign in at /learn/."
-          : "Your Learn with HAND account is ready. Sign in at /learn/ with this email and your passcode.",
+          ? "You already have a HAND Academy account; sign in at /academy/."
+          : "Your HAND Academy account is ready. Sign in at /academy/ with this email and your passcode.",
       });
     }
     if (kinds.includes("website_build")) {
@@ -827,7 +827,7 @@
       <p class="screen__body screen__body--long">Everything HAND offers is free. Here is what happens next.</p>
       <ol class="next">${steps.map((step) => `<li><span class="next__when">${escapeHtml(step.when)}</span><span class="next__what">${escapeHtml(step.what)}</span></li>`).join("")}</ol>
       <div class="screen__actions">
-        ${kinds.includes("course") ? `<a class="btn btn--primary" href="/learn/">Open Learn with HAND</a>` : ""}
+        ${kinds.includes("course") ? `<a class="btn btn--primary" href="/academy/">Open HAND Academy</a>` : ""}
         <a class="btn btn--ghost" href="/">Back to the site</a>
       </div>
       <p class="aside">Questions? Write to <a href="mailto:${HAND_EMAIL}">${HAND_EMAIL}</a>. A person reads it.</p>

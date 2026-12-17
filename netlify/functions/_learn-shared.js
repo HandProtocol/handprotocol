@@ -1,4 +1,4 @@
-// Learn with HAND: what learn-api.js and learn-mcp.js share. The registry and
+// HAND Academy: what learn-api.js and learn-mcp.js share. The registry and
 // the courses it names, Supabase REST, saved state, and the actions both
 // endpoints run (a coding agent completing a module goes through the same
 // actionProgress as the site). Underscore prefix: Netlify does not deploy it
@@ -15,7 +15,7 @@ const { take, hashKey } = require('./_ratelimit.js');
 const core = require('../../learn/lib/core.js');
 
 // Course and lesson list come from the registry (learn/courses.json, also
-// the source of the /learn/<key>/ pages); esbuild inlines the JSON.
+// the source of the /academy/<key>/ pages); esbuild inlines the JSON.
 const registry = require('../../learn/courses.json');
 // Lesson content (quiz answers included) as learn/build.mjs writes it; only
 // finalQuizPassed reads it here.
@@ -57,10 +57,10 @@ const GATED = [...COURSES.values()].some((c) => c.requires);
 const LEGACY_COURSE = COURSES.get(registry.legacyDefaultCourse);
 
 // Same rule as learn/lib/registry.mjs courseHomeUrl (a test keeps them equal):
-// /learn/ is the default course's home until two or more courses are live.
+// /academy/ is the default course's home until two or more courses are live.
 function courseHomeUrl(course) {
   const live = registry.courses.filter((c) => c.status === 'live').length;
-  return live < 2 && course.key === registry.defaultCourse ? '/learn/' : `/learn/${course.slug}/`;
+  return live < 2 && course.key === registry.defaultCourse ? '/academy/' : `/academy/${course.slug}/`;
 }
 
 // The course a request is about. A missing course is an old tab (the legacy
@@ -339,11 +339,11 @@ async function deliverAlert(sent, topic, message) {
     console.warn('learn-api held count failed:', err.message);
   }
   return notify('alerts', {
-    title: '⏸ Learn with HAND alerts held',
+    title: '⏸ HAND Academy alerts held',
     lines: [
-      `Learn has sent its ${LIMITS.alertHour[2]} alerts for this hour. ` +
+      `HAND Academy has sent its ${LIMITS.alertHour[2]} alerts for this hour. ` +
         `${held >= 1000 ? '1000+' : Math.max(held, 1)} more held this hour so far; the rest of the hour's are held without another message.`,
-      'Every one is saved. Stuck learners show on the coach view: https://handprotocol.org/learn/coach/',
+      'Every one is saved. Stuck learners show on the coach view: https://handprotocol.org/academy/coach/',
     ],
   });
 }
@@ -1128,10 +1128,10 @@ async function actionCoachHelp(body, ip) {
       asked = (await askedWhilePaused(prev.changed_at, null)).length;
       if (asked) {
         await deliverAlert(await alertSlot('digest'), 'alerts', {
-          title: '🔔 Learn with HAND: help is open again',
+          title: '🔔 HAND Academy: help is open again',
           lines: [
             `${asked} learner${asked === 1 ? '' : 's'} asked while help was paused. ` +
-              'They are first on the coach view: https://handprotocol.org/learn/coach/',
+              'They are first on the coach view: https://handprotocol.org/academy/coach/',
           ],
         });
       }
@@ -1359,12 +1359,12 @@ async function actionSignup(body, ip, ctx) {
   if (env('LEARN_SIGNUP_OPS_EMAIL')) await sendLearnEmail({
     to: process.env.EMAIL_TO_OPS || 'hand@handprotocol.org',
     replyTo: email,
-    subject: `New Learn with HAND signup: ${name}`,
+    subject: `New HAND Academy signup: ${name}`,
     text:
-      `${name} <${email}> just joined Learn with HAND.\n\n` +
+      `${name} <${email}> just joined HAND Academy.\n\n` +
       `Mode: ${mode === 'guided' ? 'guided (with a HAND human)' : 'solo self-serve'}\n` +
       `Course: ${course.title}\n` +
-      `Coach dashboard: https://handprotocol.org/learn/coach/\n`,
+      `Coach dashboard: https://handprotocol.org/academy/coach/\n`,
   });
   // Nobody has proved they own this address, so the email carries no text
   // the sign-up chose beyond a first name cut down to letters.
@@ -1373,7 +1373,7 @@ async function actionSignup(body, ip, ctx) {
     to: email,
     // Replies reach a person: the only way back in after a lost passcode.
     replyTo: process.env.EMAIL_TO_OPS || 'hand@handprotocol.org',
-    subject: `Welcome to Learn with HAND: your ${course.short} course`,
+    subject: `Welcome to HAND Academy: your ${course.short} course`,
     text:
       `Hi ${greetingName(name)},\n\n` +
       `You're signed up for "${course.title}."\n\n` +
@@ -2106,7 +2106,7 @@ async function coachWrong() {
   if (!once.ok || !once.allowed) return;
   console.warn('learn-api coach: more than', max, 'wrong passwords this hour');
   await deliverAlert(await alertSlot('coach'), 'alerts', {
-    title: '🔐 Learn with HAND coach password guessing',
+    title: '🔐 HAND Academy coach password guessing',
     lines: [`More than ${max} wrong coach passwords in the last hour, from any network.`,
       'The coach view still opens with the right password. If this keeps up, set a longer LEARN_COACH_PASSWORD.'],
   });
@@ -2444,8 +2444,8 @@ async function quietDigest(now = Date.now()) {
     const sent = await alertSlot('digest');
     if (!sent) return null;
     return notify('alerts', {
-      title: '🔕 Learn with HAND: gone quiet',
-      lines: [`${quietStuck} stuck and quiet for 2+ days, ${paused} paused mid-module for 5+ days. See Gone quiet on the coach view: https://handprotocol.org/learn/coach/`],
+      title: '🔕 HAND Academy: gone quiet',
+      lines: [`${quietStuck} stuck and quiet for 2+ days, ${paused} paused mid-module for 5+ days. See Gone quiet on the coach view: https://handprotocol.org/academy/coach/`],
     });
   } catch (err) {
     console.warn('learn-api quiet digest skipped:', err.message);

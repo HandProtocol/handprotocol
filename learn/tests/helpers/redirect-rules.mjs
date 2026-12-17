@@ -1,7 +1,7 @@
 // Reads redirect rules out of web/_redirects and netlify.toml text, so tests
 // can compare the two files (redirects.test.mjs, switch.test.mjs).
 
-export const isLearn = (r) => /^\/learn(\/|$)/.test(r.from) || /^\/learn(\/|$)/.test(r.to);
+export const isLearn = (r) => /^\/(?:academy|learn)(\/|$)/.test(r.from) || /^\/(?:academy|learn)(\/|$)/.test(r.to);
 export const ruleKey = (r) => `${r.from} -> ${r.to} ${r.status}${r.force ? '!' : ''}`;
 
 export function parseRedirectsFile(text) {

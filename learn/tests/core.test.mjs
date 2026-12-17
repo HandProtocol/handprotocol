@@ -1,5 +1,5 @@
 // Unit tests for learn/lib/core.js, plus the check that the browser copy
-// web/learn/learn-core.js is byte-identical and that every page loading
+// web/academy/learn-core.js is byte-identical and that every page loading
 // learn.js loads learn-core.js first.
 
 import { test, describe } from 'node:test';
@@ -11,7 +11,7 @@ import { loadCjs } from './helpers/load-cjs.mjs';
 import { REPO } from './helpers/fake-backend.mjs';
 
 const CORE = path.join(REPO, 'learn/lib/core.js');
-const BROWSER_CORE = path.join(REPO, 'web/learn/learn-core.js');
+const BROWSER_CORE = path.join(REPO, 'web/academy/learn-core.js');
 const core = loadCjs(CORE);
 
 describe('nextStatus', () => {
@@ -190,10 +190,10 @@ describe('queueProgress', () => {
 });
 
 describe('browser copy', () => {
-  test('web/learn/learn-core.js is byte-identical to learn/lib/core.js', () => {
+  test('web/academy/learn-core.js is byte-identical to learn/lib/core.js', () => {
     const a = fs.readFileSync(CORE);
     const b = fs.readFileSync(BROWSER_CORE);
-    assert.ok(a.equals(b), 'run: cp learn/lib/core.js web/learn/learn-core.js');
+    assert.ok(a.equals(b), 'run: cp learn/lib/core.js web/academy/learn-core.js');
   });
   test('as a plain script it sets window.HandLearnCore', () => {
     const sandbox = { self: {} };
@@ -210,15 +210,15 @@ describe('browser copy', () => {
         else if (ent.name.endsWith('.html')) pages.push(p);
       }
     };
-    walk(path.join(REPO, 'web/learn'));
+    walk(path.join(REPO, 'web/academy'));
     let checked = 0;
     for (const page of pages) {
       const html = fs.readFileSync(page, 'utf8');
       // Pages may carry a ?v=<hash> cache stamp.
-      const learn = html.search(/src="\/learn\/learn\.js(\?v=[0-9a-f]{8})?"/);
+      const learn = html.search(/src="\/academy\/learn\.js(\?v=[0-9a-f]{8})?"/);
       if (learn === -1) continue;
       checked++;
-      const coreAt = html.search(/src="\/learn\/learn-core\.js(\?v=[0-9a-f]{8})?"/);
+      const coreAt = html.search(/src="\/academy\/learn-core\.js(\?v=[0-9a-f]{8})?"/);
       assert.ok(coreAt !== -1 && coreAt < learn, `${path.relative(REPO, page)} loads learn-core.js before learn.js`);
     }
     assert.ok(checked >= 12, `found ${checked} pages`);

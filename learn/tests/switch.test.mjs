@@ -59,17 +59,17 @@ describe('redirect rules for a retired course', () => {
 
   test('each old flat URL, with and without the slash, goes to its mapped module; and nothing else', () => {
     const expected = OLD_KEYS.flatMap((k) => [
-      { from: `/learn/${k}`, to: `/learn/${NEW}/${lessons[k]}/` },
-      { from: `/learn/${k}/`, to: `/learn/${NEW}/${lessons[k]}/` },
+      { from: `/learn/${k}`, to: `/academy/${NEW}/${lessons[k]}/` },
+      { from: `/learn/${k}/`, to: `/academy/${NEW}/${lessons[k]}/` },
     ]);
-    // /learn/ is the new course's home (no picker), so its own slug URL goes there too.
-    expected.push({ from: `/learn/${NEW}`, to: '/learn/' }, { from: `/learn/${NEW}/`, to: '/learn/' });
+    // /academy/ is the new course's home (no picker), so its own slug URL goes there too.
+    for (const b of ['/learn', '/academy']) expected.push({ from: `${b}/${NEW}`, to: '/academy/' }, { from: `${b}/${NEW}/`, to: '/academy/' });
     assert.deepEqual(rules, expected);
   });
-  test('with two live courses /learn/ is the picker and the new course keeps /learn/claude-code/ as its home', () => {
+  test('with two live courses /academy/ is the picker and the new course keeps /academy/claude-code/ as its home', () => {
     const r = retiredRedirects(WITH_AUDIT);
     assert.equal(r.length, OLD_KEYS.length * 2);
-    assert.ok(!r.some((x) => x.from.startsWith(`/learn/${NEW}`)));
+    assert.ok(!r.some((x) => x.from.startsWith(`/academy/${NEW}`)));
   });
   test('no retired course, no rules', () => {
     assert.deepEqual(retiredRedirects(PRE), []);
@@ -117,32 +117,32 @@ describe('the build with the old course retired', () => {
   const outAudit = buildOutputs(REPO, WITH_AUDIT);
 
   test('the nine old pages and the second home are gone, so no file shadows a redirect', () => {
-    for (const k of OLD_KEYS) assert.ok(!out.has(`web/learn/${k}/index.html`), k);
-    assert.ok(!out.has(`web/learn/${NEW}/index.html`));
+    for (const k of OLD_KEYS) assert.ok(!out.has(`web/academy/${k}/index.html`), k);
+    assert.ok(!out.has(`web/academy/${NEW}/index.html`));
     assert.deepEqual(shadowedRedirects(retiredRedirects(SWITCHED), out), []);
     assert.deepEqual(shadowedRedirects(retiredRedirects(WITH_AUDIT), outAudit), []);
   });
-  test('one home per course: /learn/ is the new course home, its modules link back there', () => {
-    const home = out.get('web/learn/index.html');
+  test('one home per course: /academy/ is the new course home, its modules link back there', () => {
+    const home = out.get('web/academy/index.html');
     assert.match(home, new RegExp(`data-course="${NEW}"`));
     assert.match(home, /data-baseline/);
     const homes = [...out.keys()].filter((p) => /index\.html$/.test(p) && /data-page="home"/.test(out.get(p)));
-    assert.deepEqual(homes.sort(), ['web/learn/ai-basics/index.html', 'web/learn/design/index.html', 'web/learn/index.html', 'web/learn/local-audit/index.html', 'web/learn/marketing-basics/index.html', 'web/learn/marketing-pro/index.html']);
+    assert.deepEqual(homes.sort(), ['web/academy/ai-basics/index.html', 'web/academy/design/index.html', 'web/academy/index.html', 'web/academy/local-audit/index.html', 'web/academy/marketing-basics/index.html', 'web/academy/marketing-pro/index.html']);
     for (const c of builtCourses(SWITCHED)) {
       const url = courseHomeUrl(SWITCHED, c);
       assert.equal(homes.filter((p) => p === `web${url}index.html`).length, 1, c.key);
     }
-    assert.match(out.get(`web/learn/${NEW}/setup/index.html`), /href="\/learn\/"/);
+    assert.match(out.get(`web/academy/${NEW}/setup/index.html`), /href="\/academy\/"/);
   });
-  test('with local-audit live too, /learn/ is the picker and each course has its own home', () => {
-    assert.match(outAudit.get('web/learn/index.html'), /Build your first app with Claude Code/);
-    assert.ok(outAudit.has(`web/learn/${NEW}/index.html`));
-    assert.ok(outAudit.has('web/learn/local-audit/index.html'));
-    assert.doesNotMatch(outAudit.get('web/learn/index.html'), /data-page="home"/);
+  test('with local-audit live too, /academy/ is the picker and each course has its own home', () => {
+    assert.match(outAudit.get('web/academy/index.html'), /Build your first app with Claude Code/);
+    assert.ok(outAudit.has(`web/academy/${NEW}/index.html`));
+    assert.ok(outAudit.has('web/academy/local-audit/index.html'));
+    assert.doesNotMatch(outAudit.get('web/academy/index.html'), /data-page="home"/);
   });
   test('registry.js has no retired course pages, only its key', () => {
     const win = {};
-    new Function('window', out.get('web/learn/registry.js'))(win);
+    new Function('window', out.get('web/academy/registry.js'))(win);
     assert.deepEqual(win.HAND_LEARN.retired, [OLD]);
     assert.deepEqual(win.HAND_LEARN.courses.map((c) => c.key), ['local-audit', NEW, 'marketing-basics', 'marketing-pro', 'ai-basics', 'design']);
     assert.equal(win.HAND_LEARN.defaultCourse, NEW);
@@ -164,8 +164,8 @@ describe('learn/scripts/switch-to-rebuilt-course.mjs', () => {
     ]);
     assert.deepEqual(plan.rules, retiredRedirects(SWITCHED));
     assert.deepEqual(plan.files.add, []);
-    assert.deepEqual(plan.files.remove, [...OLD_KEYS.map((k) => `web/learn/${k}/index.html`), `web/learn/${NEW}/index.html`, `web/learn/review/${OLD}.json`].sort());
-    assert.ok(plan.files.change.includes('web/learn/index.html'));
+    assert.deepEqual(plan.files.remove, [...OLD_KEYS.map((k) => `web/academy/${k}/index.html`), `web/academy/${NEW}/index.html`, `web/academy/review/${OLD}.json`].sort());
+    assert.ok(plan.files.change.includes('web/academy/index.html'));
     const text = formatPlan(plan);
     for (const s of ['Apply migration 064', 'Apply migration 065', 'Verify counts', '--apply', 'Run the tests', 'Commit', 'Deploy', 'Re-run migration 065']) {
       assert.ok(text.includes(s), s);
@@ -175,11 +175,11 @@ describe('learn/scripts/switch-to-rebuilt-course.mjs', () => {
 
   test('the dry run (the default) writes nothing', () => {
     if (LEGACY_RETIRED) return;
-    const before = ['learn/courses.json', 'web/_redirects', 'netlify.toml', 'web/learn/registry.js'].map(read);
+    const before = ['learn/courses.json', 'web/_redirects', 'netlify.toml', 'web/academy/registry.js'].map(read);
     const run = spawnSync(process.execPath, [path.join(REPO, 'learn/scripts/switch-to-rebuilt-course.mjs')], { encoding: 'utf8' });
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /Dry run: nothing written/);
-    assert.deepEqual(['learn/courses.json', 'web/_redirects', 'netlify.toml', 'web/learn/registry.js'].map(read), before);
+    assert.deepEqual(['learn/courses.json', 'web/_redirects', 'netlify.toml', 'web/academy/registry.js'].map(read), before);
   });
 
   // The runbook runs the unit tests right after --apply, so every test has to
@@ -193,7 +193,7 @@ describe('learn/scripts/switch-to-rebuilt-course.mjs', () => {
   test('the whole unit suite passes on a switched copy of this checkout', { skip: LEGACY_RETIRED || process.env.LEARN_SWITCHED_COPY === '1' || (!wanted && 'set LEARN_SWITCH_SUITE=1 (CI runs it)') }, (t) => {
     const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'learn-switched-suite-'));
     t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-    for (const rel of ['learn', 'web/learn', 'web/_redirects', 'netlify', 'netlify.toml', 'command/supabase', '.claude-plugin']) {
+    for (const rel of ['learn', 'web/academy', 'web/_redirects', 'netlify', 'netlify.toml', 'command/supabase', '.claude-plugin']) {
       fs.cpSync(path.join(REPO, rel), path.join(dir, rel), { recursive: true });
     }
     // The round-trip tests read the legacy pages from git: give the copy an
@@ -221,7 +221,7 @@ describe('learn/scripts/switch-to-rebuilt-course.mjs', () => {
     test(`--apply${withAudit ? ' --with-audit-live' : ''} on a copy leaves a tree that is up to date and switched`, (t) => {
       const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'learn-switch-'));
       t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-      for (const rel of ['learn/courses.json', 'learn/content', 'learn/lib/core.js', 'web/learn', 'web/_redirects', 'netlify.toml']) {
+      for (const rel of ['learn/courses.json', 'learn/content', 'learn/lib/core.js', 'web/academy', 'web/_redirects', 'netlify.toml']) {
         fs.cpSync(path.join(REPO, rel), path.join(dir, rel), { recursive: true });
       }
       fs.writeFileSync(path.join(dir, 'learn/courses.json'), JSON.stringify(PRE, null, 2) + '\n');
@@ -229,16 +229,16 @@ describe('learn/scripts/switch-to-rebuilt-course.mjs', () => {
       const reg = loadRegistry(dir);
       assert.deepEqual(reg, withAudit ? WITH_AUDIT : SWITCHED);
       assert.deepEqual(checkOutputs(dir, buildOutputs(dir)), []);
-      for (const k of OLD_KEYS) assert.ok(!fs.existsSync(path.join(dir, `web/learn/${k}`)), `${k} folder removed`);
+      for (const k of OLD_KEYS) assert.ok(!fs.existsSync(path.join(dir, `web/academy/${k}`)), `${k} folder removed`);
       const redirects = fs.readFileSync(path.join(dir, 'web/_redirects'), 'utf8');
       const toml = fs.readFileSync(path.join(dir, 'netlify.toml'), 'utf8');
       assert.equal(redirects, withRetiredBlock(read('web/_redirects'), plan.rules, 'redirects'));
       assert.equal(toml, withRetiredBlock(read('netlify.toml'), plan.rules, 'toml'));
       // Applying again changes nothing.
-      const snap = ['learn/courses.json', 'web/_redirects', 'netlify.toml', 'web/learn/index.html'].map((r) => fs.readFileSync(path.join(dir, r), 'utf8'));
+      const snap = ['learn/courses.json', 'web/_redirects', 'netlify.toml', 'web/academy/index.html'].map((r) => fs.readFileSync(path.join(dir, r), 'utf8'));
       const again = applySwitch(dir, { withAudit });
       assert.deepEqual(again.registryChanges, []);
-      assert.deepEqual(['learn/courses.json', 'web/_redirects', 'netlify.toml', 'web/learn/index.html'].map((r) => fs.readFileSync(path.join(dir, r), 'utf8')), snap);
+      assert.deepEqual(['learn/courses.json', 'web/_redirects', 'netlify.toml', 'web/academy/index.html'].map((r) => fs.readFileSync(path.join(dir, r), 'utf8')), snap);
     });
   }
 });

@@ -1,12 +1,12 @@
-// Learn with HAND invites (migration 069). One invite is one email address and
+// HAND Academy invites (migration 069). One invite is one email address and
 // one single-use link. Invites come from HAND only: an admin on the coach
 // page, or (later) a HAND team member through Kohsi. There are no
 // learner-to-friend invites and no referrals (koH, 2026-12-06).
 //
 //   createInvite(...)            the one way an invite is made, renewed and
 //                                mailed (the coach page and the Kohsi door)
-//   actionInviteInfo             public: what /learn/join/ shows for a token
-//   actionInviteBlock            public: "do not email me again" (/learn/join/stop/)
+//   actionInviteInfo             public: what /academy/join/ shows for a token
+//   actionInviteBlock            public: "do not email me again" (/academy/join/stop/)
 //   actionSignupWithInvite       signup, with an invite token or without
 //   actionCoachInvite, actionCoachInvites, actionCoachInviteRevoke,
 //   actionCoachInviteResend      the coach page's Invite panel
@@ -88,8 +88,8 @@ function postalLine() {
   return clip(String(env('LEARN_POSTAL_ADDRESS')).replace(/[\u0000-\u001f\u007f]+/g, ' '), 200);
 }
 
-const joinUrl = (token) => `${SITE}/learn/join/?i=${token}`;
-const stopUrl = (token) => `${SITE}/learn/join/stop/?i=${token}`;
+const joinUrl = (token) => `${SITE}/academy/join/?i=${token}`;
+const stopUrl = (token) => `${SITE}/academy/join/stop/?i=${token}`;
 
 // The one fixed footer: HAND, its web address, the do-not-email link, and
 // the postal address only when LEARN_POSTAL_ADDRESS is set.
@@ -138,11 +138,11 @@ function accessEmail({ row, token, course, clearsTitles, name }) {
     subject: `You now have access: ${clearsTitles[0]}`,
     text:
       `Hi ${greetingName(name)},\n\n` +
-      `${who} opened ${list} for you on Learn with HAND. Saved progress and the quiz are open now. The certificate is coming and is not ready yet.\n\n` +
+      `${who} opened ${list} for you on HAND Academy. Saved progress and the quiz are open now. The certificate is coming and is not ready yet.\n\n` +
       `Sign in with your usual email and passcode:\n${SITE}${courseHomeUrl(course)}\n` + f.text,
     html:
       `<p>Hi ${escapeHtml(greetingName(name))},</p>` +
-      `<p>${escapeHtml(who)} opened ${escapeHtml(list)} for you on Learn with HAND. Saved progress and the quiz are open now. The certificate is coming and is not ready yet.</p>` +
+      `<p>${escapeHtml(who)} opened ${escapeHtml(list)} for you on HAND Academy. Saved progress and the quiz are open now. The certificate is coming and is not ready yet.</p>` +
       `<p><a href="${SITE}${courseHomeUrl(course)}">Go to the course</a></p>` + f.html,
   };
 }
@@ -552,17 +552,17 @@ function kohsiMessage(r, course, clearCourse) {
   if (r.status === 'invalid') return 'That does not look like an email address HAND can send to. Check it and try again.';
   if (r.status === 'sent') return `Sent. ${to} has an invite to "${course.title}". The link works for ${INVITE_DAYS} days.`;
   if (r.status === 'already_learner') {
-    if (!clearCourse) return `No invite sent. ${to} already has a Learn with HAND account, so they can sign in and open "${course.title}".`;
+    if (!clearCourse) return `No invite sent. ${to} already has a HAND Academy account, so they can sign in and open "${course.title}".`;
     return r.mailed
-      ? `${to} already has a Learn with HAND account. "${clearCourse.title}" is open for them now, and they got a short note saying so.`
-      : `${to} already has a Learn with HAND account. "${clearCourse.title}" is open for them now.`;
+      ? `${to} already has a HAND Academy account. "${clearCourse.title}" is open for them now, and they got a short note saying so.`
+      : `${to} already has a HAND Academy account. "${clearCourse.title}" is open for them now.`;
   }
   const reason = publicReason(r.reason);
   if (reason === 'recent') return `Not sent. ${to} had a HAND invite in the last ${ONE_EMAIL_PER_DAYS} days, so HAND waits before sending another.`;
   if (reason === 'daily_cap') return 'Not sent yet. HAND has sent all the invites it can today. Try again tomorrow.';
-  if (reason === 'email_unconfigured') return 'Not sent. Email from Learn with HAND is not set up yet.';
+  if (reason === 'email_unconfigured') return 'Not sent. Email from HAND Academy is not set up yet.';
   if (reason === 'send_failed') return 'Not sent. The email did not go through. Try again in a while.';
-  return `Not sent. Learn with HAND did not send an invite to ${to}.`;
+  return `Not sent. HAND Academy did not send an invite to ${to}.`;
 }
 
 // { email, name?, course?, clear?, inviter }, header x-learn-kohsi-key.

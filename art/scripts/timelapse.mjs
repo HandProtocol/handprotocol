@@ -181,7 +181,7 @@ export function pace(days, snaps, max = MAX_QUIET){
   return [...new Set(out)];
 }
 
-// 'focus: Learn with HAND · HAND Protocol · private work', from the day's busiest projects.
+// 'focus: HAND Academy · HAND Protocol · private work', from the day's busiest projects.
 export function focusNote(snap){
   const top = focusOf(snap.day?.projects);
   if (!top.length) return 'a quiet day';

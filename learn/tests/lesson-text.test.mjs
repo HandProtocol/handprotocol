@@ -35,9 +35,9 @@ describe('parseHtml', () => {
 
 describe('lessonText: every component the fragments use', () => {
   test('paragraphs, inline marks, links made absolute, line breaks', () => {
-    const s = one('<p style="x">A <strong>bold</strong> and <em>soft</em> <code>npm  run</code> <kbd>Esc</kbd>,\n  see <a href="/learn/review/">your list</a> or <a href="https://x.test/a">https://x.test/a</a>.<br>Next line.</p>');
+    const s = one('<p style="x">A <strong>bold</strong> and <em>soft</em> <code>npm  run</code> <kbd>Esc</kbd>,\n  see <a href="/academy/review/">your list</a> or <a href="https://x.test/a">https://x.test/a</a>.<br>Next line.</p>');
     assert.equal(s.title, 'Head');
-    assert.equal(s.text, 'A **bold** and _soft_ `npm run` `Esc`, see [your list](https://handprotocol.org/learn/review/) or https://x.test/a.\nNext line.');
+    assert.equal(s.text, 'A **bold** and _soft_ `npm run` `Esc`, see [your list](https://handprotocol.org/academy/review/) or https://x.test/a.\nNext line.');
   });
   test('h3, lists (ordered, nested), and entities', () => {
     const s = one('<h3>Steps &amp; more</h3><ol><li>One</li><li>Two<ul><li>inner</li></ul></li></ol><ul><li>&#8220;x&#x201D; &lt;b&gt;</li></ul>');

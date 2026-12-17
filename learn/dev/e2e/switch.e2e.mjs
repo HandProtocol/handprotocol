@@ -34,7 +34,7 @@ const server = spawn('node', [path.join(ROOT, 'learn/dev/server.mjs')], {
 
 async function main() {
   for (let i = 0; i < 40; i++) {
-    try { if ((await fetch(`${BASE}/learn/`)).ok) break; } catch (_) { /* starting */ }
+    try { if ((await fetch(`${BASE}/academy/`)).ok) break; } catch (_) { /* starting */ }
     await new Promise((r) => setTimeout(r, 250));
   }
   // A learner with legacy progress, made on the pre-switch server (the stack's own).
@@ -58,7 +58,7 @@ async function main() {
   // Nine old URLs: a 301 each, to the module they fold into.
   for (const [old, mod] of Object.entries(L.lessons)) {
     const res = await fetch(`${BASE}/learn/${old}/`, { redirect: 'manual' });
-    check(res.status === 301 && res.headers.get('location') === `/learn/claude-code/${mod}/`, `/learn/${old}/ -> ${res.status} ${res.headers.get('location')}`);
+    check(res.status === 301 && res.headers.get('location') === `/academy/claude-code/${mod}/`, `/learn/${old}/ -> ${res.status} ${res.headers.get('location')}`);
   }
 
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -70,12 +70,12 @@ async function main() {
   // Three old pin links: the anchors moved to context.
   for (const [anchor, mod] of Object.entries(L.anchors)) {
     await page.goto(`${BASE}/learn/04-core-skills/#${anchor}`, { waitUntil: 'networkidle' });
-    await page.waitForURL(new RegExp(`/learn/claude-code/${mod}/#${anchor}$`), { timeout: 5000 }).catch(() => {});
-    check(page.url() === `${BASE}/learn/claude-code/${mod}/#${anchor}`, `old pin link #${anchor} lands on ${page.url().replace(BASE, '')}`);
+    await page.waitForURL(new RegExp(`/academy/claude-code/${mod}/#${anchor}$`), { timeout: 5000 }).catch(() => {});
+    check(page.url() === `${BASE}/academy/claude-code/${mod}/#${anchor}`, `old pin link #${anchor} lands on ${page.url().replace(BASE, '')}`);
   }
   // The legacy learner signs in on the switched site and sees remapped progress.
-  await page.goto(`${BASE}/learn/`, { waitUntil: 'networkidle' });
-  check(/\/learn\/(claude-code\/)?$/.test(page.url()), `/learn/ after the switch: ${page.url().replace(BASE, '')}`);
+  await page.goto(`${BASE}/academy/`, { waitUntil: 'networkidle' });
+  check(/\/academy\/(claude-code\/)?$/.test(page.url()), `/academy/ after the switch: ${page.url().replace(BASE, '')}`);
   await page.click('[data-auth-tab="login"]');
   await page.fill('[data-login-form] input[type=email]', mail);
   await page.fill('[data-login-form] input[type=password]', 'river-otter-42');

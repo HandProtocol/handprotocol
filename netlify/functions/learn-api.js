@@ -1,5 +1,5 @@
-// Learn with HAND course API — accounts, saved progress, review pins, and
-// stuck-flag alerts for the course surface at /learn/.
+// HAND Academy course API — accounts, saved progress, review pins, and
+// stuck-flag alerts for the course surface at /academy/.
 //
 // One POST endpoint, JSON body { action, course?, v?, ... }. Storage is
 // Supabase (command.course_* tables, migrations 042 and 064) via the service
@@ -119,7 +119,7 @@ exports.handler = async (event) => {
     // The help switch: the coach flips it; anyone may read it, signed in or not.
     if (action === 'coach_help') return await actionCoachHelp(body, ip);
     if (action === 'help') return await actionHelp(ip);
-    // The open numbers (/learn/numbers/): counts only, no names, no sign-in.
+    // The open numbers (/academy/numbers/): counts only, no names, no sign-in.
     if (action === 'numbers') return await actionNumbers(ip);
     if (action === 'invite_info') return await actionInviteInfo(body, ip);
     if (action === 'invite_block') return await actionInviteBlock(body, ip);

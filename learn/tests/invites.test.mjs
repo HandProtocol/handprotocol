@@ -84,9 +84,9 @@ describe('coach_invite: the email and the token', () => {
     assert.match(mail.subject, /^HAND invited you to a free course: /);
     assert.match(mail.text, /^Hi Pat,/);
     assert.match(mail.text, /HAND invited you to "Fixture course/);
-    assert.match(mail.text, /https:\/\/handprotocol\.org\/learn\/join\/\?i=hi_/);
+    assert.match(mail.text, /https:\/\/handprotocol\.org\/academy\/join\/\?i=hi_/);
     assert.match(mail.text, /HAND Protocol · handprotocol\.org · a free course\n/);
-    assert.match(mail.text, /https:\/\/handprotocol\.org\/learn\/join\/stop\/\?i=hi_/);
+    assert.match(mail.text, /https:\/\/handprotocol\.org\/academy\/join\/stop\/\?i=hi_/);
     assert.match(mail.html, /Do not email me again/);
     assert.match(mail.html, /handprotocol\.org/);
     assert.doesNotMatch(mail.text + mail.html, /<b>|Smith/, 'only a first name, cut to letters');
@@ -286,12 +286,12 @@ describe('an address that already has an account', () => {
     const mail = h.backend.emails.at(-1);
     assert.equal(h.backend.emails.length, mailsBefore + 1);
     assert.match(mail.subject, /^You now have access: /);
-    assert.doesNotMatch(mail.text, /\/learn\/join\/\?i=/, 'no join link');
+    assert.doesNotMatch(mail.text, /\/academy\/join\/\?i=/, 'no join link');
     for (const words of [mail.text, mail.html]) {
       assert.match(words, /Saved progress and the quiz are open now\. The certificate is coming and is not ready yet\./);
       assert.doesNotMatch(words, /certificate (is|are) open/, 'nothing issues a certificate yet');
     }
-    assert.match(mail.text, /\/learn\/join\/stop\/\?i=hi_/, 'the stop link is always there');
+    assert.match(mail.text, /\/academy\/join\/stop\/\?i=hi_/, 'the stop link is always there');
     assert.ok(rows(h)[0].joined_at);
   });
   test('without a clearance: nothing to send', async (t) => {
@@ -401,11 +401,11 @@ describe('without migration 069', () => {
 });
 
 describe('the built invite pages', () => {
-  test('/learn/join/ and /learn/join/stop/: the sign-up form with the address fixed, a confirm button, no inline script or style', async () => {
+  test('/academy/join/ and /academy/join/stop/: the sign-up form with the address fixed, a confirm button, no inline script or style', async () => {
     const { buildOutputs } = await import('../build.mjs');
     const out = buildOutputs(REPO);
-    const join = out.get('web/learn/join/index.html');
-    const stop = out.get('web/learn/join/stop/index.html');
+    const join = out.get('web/academy/join/index.html');
+    const stop = out.get('web/academy/join/stop/index.html');
     assert.match(join, /data-page="join"/);
     assert.match(join, /<input id="join-email"[^>]*readonly/);
     for (const id of ['join-name', 'join-email', 'join-pass', 'join-mode']) assert.match(join, new RegExp(`<label for="${id}">`));
@@ -414,7 +414,7 @@ describe('the built invite pages', () => {
     for (const page of [join, stop]) {
       // Only the shared head script every page has (allowed by its hash), no style attribute.
       const inline = (html) => [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
-      assert.deepEqual(inline(page), inline(out.get('web/learn/coach/index.html')));
+      assert.deepEqual(inline(page), inline(out.get('web/academy/coach/index.html')));
       assert.doesNotMatch(page, /\sstyle="/);
       assert.doesNotMatch(page.replace(/<script[\s\S]*?<\/script>/g, ''), /—|\s--\s|\b(refer|reward|earn|bonus)\b/i);
       assert.doesNotMatch(page, /type="checkbox"[^>]*checked/);

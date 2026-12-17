@@ -60,7 +60,7 @@ const NEXT_STEP = {
   curious: {
     text: 'A good place to start: our free course on building with AI. A welcome and nine modules, about 8 hours in all, at your own pace. Make a free account and an "I\'m stuck" button on every lesson sends a note to HAND.',
     label: 'Start the free course',
-    href: `${SITE}/learn/`
+    href: `${SITE}/academy/`
   }
 };
 

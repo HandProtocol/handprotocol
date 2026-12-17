@@ -40,7 +40,7 @@ describe('the committed registry', () => {
     assert.equal(c.baseline, false);
     assert.equal(REAL.legacyDefaultCourse, 'claude-code-101');
     assert.equal(hasPicker(REAL), false);
-    assert.equal(courseHomeUrl(REAL, c), '/learn/');
+    assert.equal(courseHomeUrl(REAL, c), '/academy/');
   });
   test('module number is the array position; the first module is the welcome, with no number', () => {
     const c = defaultCourse(REAL);
@@ -48,7 +48,7 @@ describe('the committed registry', () => {
       // The key keeps its 00 to 08 (URLs, saved progress); the number loses the zero.
       assert.equal(moduleNumber(i), i === 0 ? null : Number(m.key.slice(0, 2)));
       assert.equal(moduleLabel(i), i === 0 ? 'Welcome' : `Module ${Number(m.key.slice(0, 2))}`);
-      assert.equal(moduleUrl(c, m), `/learn/${m.key}/`);
+      assert.equal(moduleUrl(c, m), `/academy/${m.key}/`);
       assert.ok(!('num' in m), 'no stored module number');
     });
     assert.equal(numberedCount(c), 8);
@@ -66,7 +66,7 @@ describe('the committed registry', () => {
     assert.match(resolveModuleTokens('{{modules}}', c).errors[0], /unknown token/);
   });
   test('a nested course builds under its slug', () => {
-    assert.equal(moduleUrl({ slug: 'local-audit' }, { key: 'setup' }), '/learn/local-audit/setup/');
+    assert.equal(moduleUrl({ slug: 'local-audit' }, { key: 'setup' }), '/academy/local-audit/setup/');
   });
 });
 
@@ -130,13 +130,13 @@ describe('validation errors', () => {
     assert.equal(hasPicker(fixtureRegistry({ live: true })), true);
     assert.equal(liveCourses(fixtureRegistry()).length, 1);
   });
-  test('course homes: /learn/ for the default while it is the only live course, else /learn/<slug>/', () => {
+  test('course homes: /academy/ for the default while it is the only live course, else /academy/<slug>/', () => {
     const draft = fixtureRegistry();
-    assert.equal(courseHomeUrl(draft, draft.courses[0]), '/learn/');
-    assert.equal(courseHomeUrl(draft, draft.courses.at(-1)), `/learn/${FIXTURE_COURSE.slug}/`);
+    assert.equal(courseHomeUrl(draft, draft.courses[0]), '/academy/');
+    assert.equal(courseHomeUrl(draft, draft.courses.at(-1)), `/academy/${FIXTURE_COURSE.slug}/`);
     const live = fixtureRegistry({ live: true });
-    assert.equal(courseHomeUrl(live, live.courses[0]), '/learn/claude-code-101/');
-    assert.equal(courseHomeUrl(live, live.courses.at(-1)), `/learn/${FIXTURE_COURSE.slug}/`);
+    assert.equal(courseHomeUrl(live, live.courses[0]), '/academy/claude-code-101/');
+    assert.equal(courseHomeUrl(live, live.courses.at(-1)), `/academy/${FIXTURE_COURSE.slug}/`);
   });
   test('loadRegistry fails with every problem listed', () => {
     const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'learn-reg-'));

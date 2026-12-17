@@ -45,7 +45,7 @@ export function validateRegistry(reg) {
 
   const courseKeys = new Set();
   const slugs = new Set();
-  const flatKeys = new Map(); // module keys that live directly under /learn/
+  const flatKeys = new Map(); // module keys that live directly under /academy/
   reg.courses.forEach((c, ci) => {
     const where = `course ${c && isText(c.key) ? c.key : '#' + ci}`;
     if (!c || typeof c !== 'object') { errors.push(`${where}: must be an object`); return; }
@@ -136,7 +136,7 @@ export function validateRegistry(reg) {
       if (c.legacyFlatUrls) {
         if (reserved.includes(m.key)) errors.push(`${mw}: key "${m.key}" is reserved (${reserved.join(', ')})`);
         const other = flatKeys.get(m.key);
-        if (other && other !== c.key) errors.push(`${mw}: key "${m.key}" clashes with course ${other} at /learn/${m.key}/`);
+        if (other && other !== c.key) errors.push(`${mw}: key "${m.key}" clashes with course ${other} at /academy/${m.key}/`);
         flatKeys.set(m.key, c.key);
       }
     });
@@ -193,7 +193,7 @@ export function validateRegistry(reg) {
 
   for (const [key, owner] of flatKeys) {
     if (slugs.has(key) && !reg.courses.some((c) => c.key === owner && c.slug === key)) {
-      errors.push(`course ${owner} module ${key}: clashes with a course slug at /learn/${key}/`);
+      errors.push(`course ${owner} module ${key}: clashes with a course slug at /academy/${key}/`);
     }
   }
   if (!isText(reg.defaultCourse) || !courseKeys.has(reg.defaultCourse)) {
@@ -346,7 +346,7 @@ export function replacementOf(reg, key) {
   return reg.courses.find((c) => c && c.legacy && typeof c.legacy === 'object' && c.legacy.course === key) || null;
 }
 
-// /learn/ lists the courses only once two or more are live; until then it is
+// /academy/ lists the courses only once two or more are live; until then it is
 // the default course's home, exactly as before.
 export function hasPicker(reg) {
   return liveCourses(reg).length >= 2;
@@ -354,16 +354,16 @@ export function hasPicker(reg) {
 
 // learn-api.js keeps a copy of this rule (courseHomeUrl); a test keeps them equal.
 export function courseHomeUrl(reg, course) {
-  return !hasPicker(reg) && course.key === reg.defaultCourse ? '/learn/' : `/learn/${course.slug}/`;
+  return !hasPicker(reg) && course.key === reg.defaultCourse ? '/academy/' : `/academy/${course.slug}/`;
 }
 
 export function courseHomePath(reg, course) {
   return `web${courseHomeUrl(reg, course)}index.html`;
 }
 
-// Today's course keeps its flat URLs (/learn/<key>/); later courses nest.
+// Today's course keeps its flat URLs (/academy/<key>/); later courses nest.
 export function moduleUrl(course, mod) {
-  return course.legacyFlatUrls ? `/learn/${mod.key}/` : `/learn/${course.slug}/${mod.key}/`;
+  return course.legacyFlatUrls ? `/academy/${mod.key}/` : `/academy/${course.slug}/${mod.key}/`;
 }
 
 // Output path relative to the repo root.
@@ -393,5 +393,5 @@ export function captionsPath(course, mod) {
 }
 
 export function captionsUrl(course, mod) {
-  return `/learn/media/${course.key}/${mod.key}.vtt`;
+  return `/academy/media/${course.key}/${mod.key}.vtt`;
 }

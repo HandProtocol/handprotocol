@@ -1,4 +1,4 @@
-// /start/ sign-ups: the Learn with HAND course, a free website build application,
+// /start/ sign-ups: the HAND Academy course, a free website build application,
 // and a seat at the free online event. Posted by web/start/app.js.
 //
 // Save before success: the person sees success only after Kohsi (HAND's
@@ -266,7 +266,7 @@ function peopleAlertLines(form, learnStatus) {
     `Kinds: ${escapeHtml(form.kinds.map((k) => KIND_LABEL[k]).join(', '))}`,
   ];
   if (form.business) lines.push(`Business: ${escapeHtml(form.business.name)}`);
-  if (learnStatus === 'exists') lines.push('Learn: already had an account');
+  if (learnStatus === 'exists') lines.push('HAND Academy: already had an account');
   if (form.updatesOptIn) lines.push('Wants occasional updates');
   return lines;
 }
@@ -276,9 +276,9 @@ function receiptItems(form, { learnStatus, signups }) {
   const items = [];
   if (form.kinds.includes('course')) {
     items.push({
-      label: `Learn with HAND: "${COURSE.title}"`,
+      label: `HAND Academy: "${COURSE.title}"`,
       text: learnStatus === 'exists'
-        ? `You already have a Learn with HAND account. Sign in at ${COURSE_URL}`
+        ? `You already have a HAND Academy account. Sign in at ${COURSE_URL}`
         : `Your account is ready. Sign in at ${COURSE_URL} with this email and the passcode you chose.`,
     });
   }
@@ -398,7 +398,7 @@ exports.handler = async (event) => {
       learnResult = await learn.openLearnerAccount({ fields: form.account, ip: net, course: COURSE, source: 'start' });
     } catch (err) {
       console.error('[start-signup] learn account failed:', err && err.message);
-      await alertNotSaved(form, 'Learn account could not be opened');
+      await alertNotSaved(form, 'HAND Academy account could not be opened');
       return notSaved();
     }
     if (learnResult.status === 'limited') {

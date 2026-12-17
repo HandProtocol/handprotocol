@@ -188,7 +188,7 @@ function intakeReceipt(name, { followUp = false } = {}) {
       ? "Thanks for the update on your work. We've added it to what you sent before. This note is automatic; the reply won't be."
       : "Thanks for telling us about your work. This note is automatic; the reply won't be. A real person at HAND reads every one." },
     { text: "What happens next: we read it and write back within five business days. If there's something to build on, we set up a 30-minute call within about two weeks. It's a conversation, not a sales meeting. If we're not a fit right now, you'll still get a reply that says so and points you somewhere useful." },
-    { text: "While you wait, our free course on building with AI is open to everyone.", label: 'Start the free course', href: 'https://handprotocol.org/learn/' },
+    { text: "While you wait, our free course on building with AI is open to everyone.", label: 'Start the free course', href: 'https://handprotocol.org/academy/' },
     { text: 'Want to add something? Just reply to this email.' },
     { sign: true, text: 'HAND Protocol · Austin, Texas · handprotocol.org' },
     { small: true, text: "You got this because this address was entered on handprotocol.org/reciprocates. If that wasn't you, reply and we'll delete it." }

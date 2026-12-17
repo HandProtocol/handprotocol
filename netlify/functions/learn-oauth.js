@@ -1,4 +1,4 @@
-// Learn with HAND's sign-in door for a learner's own AI app: OAuth 2.1 in front
+// HAND Academy's sign-in door for a learner's own AI app: OAuth 2.1 in front
 // of the learn-mcp endpoint, so Claude (claude.ai, the desktop and phone
 // apps, Claude Code), ChatGPT, Codex and Gemini connect with one sign-in
 // instead of a pasted code (which still works).
@@ -6,7 +6,7 @@
 //   GET  /.well-known/oauth-protected-resource[/api/learn-mcp]   RFC 9728
 //   GET  /.well-known/oauth-authorization-server                 RFC 8414
 //   POST /oauth/learn/register     RFC 7591, public apps only
-//   GET  /oauth/learn/authorize    the Learn with HAND page: sign in, Allow or Not now
+//   GET  /oauth/learn/authorize    the HAND Academy page: sign in, Allow or Not now
 //   POST /oauth/learn/authorize    that page's form
 //   POST /oauth/learn/token        authorization_code (PKCE S256) and refresh_token
 //   POST /oauth/learn/revoke       RFC 7009
@@ -170,7 +170,7 @@ async function authorizePost(event) {
   const headers = lowerHeaders(event);
   // The form comes from this page only; another site's page cannot post it.
   if (headers.origin !== undefined && headers.origin !== '' && !originAllowed(event, headers.origin)) {
-    return problem(403, 'That form did not come from Learn with HAND.');
+    return problem(403, 'That form did not come from HAND Academy.');
   }
   const pairs = bodyPairs(event);
   if (!pairs) return problem(400, 'The form could not be read.');
@@ -202,7 +202,7 @@ async function authorizePost(event) {
 }
 
 const ENDPOINTS = new Set([rules.TOKEN_PATH, rules.REGISTER_PATH, rules.REVOKE_PATH]);
-const NOT_OPEN = 'Signing in to Learn with HAND from an app is not open yet.';
+const NOT_OPEN = 'Signing in to HAND Academy from an app is not open yet.';
 
 function notOpen(state, route, isMeta) {
   if (state === 'unknown') {

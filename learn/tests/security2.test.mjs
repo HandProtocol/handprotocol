@@ -213,7 +213,7 @@ describe('item 2: workshop day', () => {
     const h = withApi(t, { env: { LEARN_SIGNUP_OPS_EMAIL: '1' } });
     await signupAt(h, '198.51.100.79');
     assert.equal(h.backend.emails.length, 2);
-    assert.ok(h.backend.emails.some((e) => /New Learn with HAND signup/.test(e.subject)));
+    assert.ok(h.backend.emails.some((e) => /New HAND Academy signup/.test(e.subject)));
   });
 
   test('email spent or not set up: the sign-up works and says no welcome email is coming; old tabs keep their keys', async (t) => {
@@ -454,7 +454,7 @@ describe('item 6: the setup lines check the pasted code before writing anything'
       const line = lines.find((l) => /read -rs/.test(l) && /codex mcp add/.test(l)).replace('{endpoint}', 'https://handprotocol.org/.netlify/functions/learn-mcp');
       const run = (input) => execFileSync('/bin/bash', ['-c', line], { input: `${input}\n`, env: { HOME: home, PATH: `${home}/bin:/usr/bin:/bin` }, encoding: 'utf8' });
       const out = run("hl_x'; touch $HOME/PWNED; '");
-      assert.match(out, /That is not a Learn with HAND code, so nothing was saved/);
+      assert.match(out, /That is not a HAND Academy code, so nothing was saved/);
       assert.ok(!fs.existsSync(path.join(home, '.config/hand-learn/env')));
       assert.ok(!fs.existsSync(path.join(home, '.bashrc')));
       assert.ok(!fs.existsSync(path.join(home, 'codex.log')));

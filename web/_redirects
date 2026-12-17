@@ -103,12 +103,14 @@ http://fund.handprotocol.org/   /fund/index.html  200!
 /bucket-of-doom         /mosquitos/                            301
 /bucket-styles          /mosquitos/styles/                     301
 
-# HAND Learn — Claude Code course (web/learn/)
-/learn                  /learn/                                301
-/course                 /learn/                                301
-/claude-code            /learn/claude-code/                     301
+# HAND Academy (web/academy/). It was "Learn with HAND" at /learn/ until December 2026.
+# Every old /learn/... address keeps working: see "/learn/*" further down.
+/academy                /academy/                              301
+/learn                  /academy/                              301!
+/course                 /academy/                              301
+/claude-code            /academy/claude-code/                  301
 
-# Learn with HAND: sign-in for a learner's own AI app (OAuth 2.1, netlify/functions/learn-oauth.js)
+# HAND Academy: sign-in for a learner's own AI app (OAuth 2.1, netlify/functions/learn-oauth.js)
 # and the agent endpoint's own address. Forced rewrites to the functions.
 /.well-known/oauth-protected-resource    /.netlify/functions/learn-oauth/.well-known/oauth-protected-resource          200!
 /.well-known/oauth-protected-resource/*  /.netlify/functions/learn-oauth/.well-known/oauth-protected-resource/:splat   200!
@@ -133,30 +135,35 @@ http://fund.handprotocol.org/   /fund/index.html  200!
 /subculture-audio       /project/subculture-audio/             301
 
 # learn:retired BEGIN (written by learn/scripts/switch-to-rebuilt-course.mjs from learn/courses.json; do not edit by hand)
-/learn/00-welcome       /learn/claude-code/start-here/         301
-/learn/00-welcome/      /learn/claude-code/start-here/         301
-/learn/01-what-is-claude-code /learn/claude-code/start-here/         301
-/learn/01-what-is-claude-code/ /learn/claude-code/start-here/         301
-/learn/02-set-up        /learn/claude-code/setup/              301
-/learn/02-set-up/       /learn/claude-code/setup/              301
-/learn/03-first-conversation /learn/claude-code/prompting/          301
-/learn/03-first-conversation/ /learn/claude-code/prompting/          301
-/learn/04-core-skills   /learn/claude-code/prompting/          301
-/learn/04-core-skills/  /learn/claude-code/prompting/          301
-/learn/05-plan-your-app /learn/claude-code/build-the-app/      301
-/learn/05-plan-your-app/ /learn/claude-code/build-the-app/      301
-/learn/06-build-and-iterate /learn/claude-code/build-the-app/      301
-/learn/06-build-and-iterate/ /learn/claude-code/build-the-app/      301
-/learn/07-put-it-online /learn/claude-code/build-the-app/      301
-/learn/07-put-it-online/ /learn/claude-code/build-the-app/      301
-/learn/08-level-up      /learn/claude-code/loop-engineering/   301
-/learn/08-level-up/     /learn/claude-code/loop-engineering/   301
+/learn/00-welcome       /academy/claude-code/start-here/       301
+/learn/00-welcome/      /academy/claude-code/start-here/       301
+/learn/01-what-is-claude-code /academy/claude-code/start-here/       301
+/learn/01-what-is-claude-code/ /academy/claude-code/start-here/       301
+/learn/02-set-up        /academy/claude-code/setup/            301
+/learn/02-set-up/       /academy/claude-code/setup/            301
+/learn/03-first-conversation /academy/claude-code/prompting/        301
+/learn/03-first-conversation/ /academy/claude-code/prompting/        301
+/learn/04-core-skills   /academy/claude-code/prompting/        301
+/learn/04-core-skills/  /academy/claude-code/prompting/        301
+/learn/05-plan-your-app /academy/claude-code/build-the-app/    301
+/learn/05-plan-your-app/ /academy/claude-code/build-the-app/    301
+/learn/06-build-and-iterate /academy/claude-code/build-the-app/    301
+/learn/06-build-and-iterate/ /academy/claude-code/build-the-app/    301
+/learn/07-put-it-online /academy/claude-code/build-the-app/    301
+/learn/07-put-it-online/ /academy/claude-code/build-the-app/    301
+/learn/08-level-up      /academy/claude-code/loop-engineering/ 301
+/learn/08-level-up/     /academy/claude-code/loop-engineering/ 301
 
 # learn:retired END
 
-# A missing page under /learn/: Learn's own not-found page, which works under
-# Learn's Content-Security-Policy (the site-wide /404.html does not). Above the catch-all.
-/learn/*                /learn/404.html                        404
+# Every other old /learn/... address goes to the same place under /academy/, query kept.
+# For good: learners hold invite, stop and lesson links in their mail. Below the retired
+# lessons above (they name a new place), and forced, so no file can ever hide it.
+/learn/*                /academy/:splat                        301!
+
+# A missing page under /academy/: the Academy's own not-found page, which works under its
+# Content-Security-Policy (the site-wide /404.html does not). Above the catch-all.
+/academy/*              /academy/404.html                      404
 
 # 404 fallback — branded compass page with radial sitemap (keep last; matches anything else)
 /*                      /404.html                              404
