@@ -25,7 +25,7 @@ function pageRewrites() {
 // the redirects, and answers a 404 for the rest). Not forced: a file in the
 // publish dir still wins. Last rule: the first match counts.
 export function redirectCatchAll(cfg = config) {
-  if (!cfg.search) return '';
+  if (!cfg.search && !cfg.pages) return '';
   return `# Any other address → page.mjs: the owner's redirects, or a 404.
 [[redirects]]
   from = "/*"

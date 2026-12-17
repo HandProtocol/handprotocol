@@ -12,13 +12,16 @@ import { config as site, isStrayHost } from './config.mjs';
 import { loadSite, seedMedia, toView } from './content.mjs';
 import { supabaseUrl } from './db.mjs';
 import { SEARCH_SECTION, hiddenFromSearch, redirectFor } from './search.mjs';
-import { DEFAULT_CONTENT, NOINDEX, ROUTES, renderNotFound, renderPage, sanitize } from './site.mjs';
+import { DEFAULT_CONTENT, NOINDEX, SECTIONS, renderNotFound, renderPage, routesOf, sanitize } from './site.mjs';
+import { movedTo, pageAt } from './pages.mjs';
+import { renderOwnPage } from './page-view.mjs';
+import { announcement, applyTimed, cacheSeconds } from './timed.mjs';
 import { escapeHtml } from './html.mjs';
 
 const HTML = 'text/html; charset=utf-8';
 
 // '/about/' counts as '/about'. null when the pack has no such route.
-export function matchRoute(pathname, routes = ROUTES) {
+export function matchRoute(pathname, routes = routesOf(null)) {
   const p = pathname.length > 1 && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
   return routes.includes(p) ? p : null;
 }
@@ -41,13 +44,14 @@ export function pageCsp(csp, storage = supabaseUrl()) {
   return csp.replace(/(^|; )img-src [^;]*/, (d) => (d.includes(storage) || / \*( |$)/.test(d) ? d : `${d.replace(/ 'none'/, '')} ${storage}`));
 }
 
-function headers(cfg, cache, { noindex = false } = {}) {
+function headers(cfg, cache, { noindex = false, content = null, now } = {}) {
   const h = { 'Content-Type': HTML, 'Netlify-Cache-Tag': cfg.cacheTag, 'Netlify-Vary': 'query=theme', ...SECURITY };
   if (cfg.csp) h['Content-Security-Policy'] = pageCsp(cfg.csp);
   if (noindex) h['X-Robots-Tag'] = 'noindex';
   if (cache) {
     h['Cache-Control'] = 'public, max-age=0, must-revalidate';
-    h['Netlify-CDN-Cache-Control'] = 'public, s-maxage=600, stale-while-revalidate=86400, durable';
+    const { fresh, stale } = cacheSeconds(content, { fresh: 600, stale: 86400 }, now);
+    h['Netlify-CDN-Cache-Control'] = `public, s-maxage=${fresh}, stale-while-revalidate=${stale}, durable`;
   } else {
     h['Cache-Control'] = 'no-store';
   }
@@ -94,7 +98,7 @@ function redirected(cfg, origin, to, search) {
 
 // The overrides exist for tests (no database, no pack side effects) and for a
 // draft preview (lib/door.mjs).
-export async function renderRoute(req, { load = loadSite, cfg = site, page = renderPage, notFound = renderNotFound } = {}) {
+export async function renderRoute(req, { load = loadSite, cfg = site, page = renderPage, notFound = renderNotFound, preview = false, now = Date.now() } = {}) {
   const url = new URL(req.url);
   const origin = `${url.protocol}//${url.host}`;
   if (url.pathname === '/index.html') return Response.redirect(`${origin}/${url.search}`, 301);
@@ -114,17 +118,23 @@ export async function renderRoute(req, { load = loadSite, cfg = site, page = ren
     fallback = true;
     data = { content: sanitize(DEFAULT_CONTENT), media: seedMedia() };
   }
-  if (!route && !fallback) {
-    const to = redirectFor(data.content, url.pathname, ROUTES);
+  // The document as it reads right now (lib/timed.mjs), and the owner's own page at this address.
+  const stored = data.content;
+  if (cfg.timed) data = { ...data, content: applyTimed(stored, SECTIONS, now) };
+  const own = !route && !fallback && cfg.pages ? pageAt(data.content, url.pathname, { preview }) : null;
+  if (own && url.pathname !== own.slug) return Response.redirect(`${origin}${own.slug}${url.search}`, 301);
+  if (!route && !own && !fallback) {
+    const to = (cfg.pages && movedTo(data.content, url.pathname)) || redirectFor(data.content, url.pathname, routesOf(data.content));
     if (to) return redirected(cfg, origin, to, url.search);
   }
   try {
     const args = { content: withSharePhotos(data.content, data.media), media: data.media, origin, url, route };
-    let out = route ? await page(args) : notFound ? await notFound(args) : null;
+    let out = route ? await page(args) : own ? await renderOwnPage({ ...args, page: own }) : notFound ? await notFound(args) : null;
     if (out instanceof Response) return out;
     if (out == null) out = plainNotFound(cfg);
-    const noindex = !route || hold || stray || NOINDEX.includes(route) || hiddenFromSearch(data.content, route);
-    return new Response(String(out), { status: route ? 200 : 404, headers: headers(cfg, !fallback && !stray, { noindex }) });
+    if (cfg.timed) { const bar = announcement(data.content, now); if (bar) out = String(out).replace(/<body[^>]*>/i, (m) => `${m}\n${bar}`); }
+    const noindex = (!route && !own) || hold || stray || NOINDEX.includes(route) || hiddenFromSearch(data.content, own ? own.slug : route);
+    return new Response(String(out), { status: route || own ? 200 : 404, headers: headers(cfg, !fallback && !stray, { noindex, content: cfg.timed ? stored : null, now }) });
   } catch (err) {
     console.error(`[${cfg.slug}] render failed:`, err && (err.stack || err.message));
     return unavailable(cfg);

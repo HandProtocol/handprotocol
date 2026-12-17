@@ -1,6 +1,7 @@
 // Normalized site config + everything derived from it (table names, bucket,
 // cookie, env names). Import THIS in engine code, never site.config.mjs.
 
+import { normalizeDesign, normalizeLayout, normalizePages, normalizeTimed } from './options.mjs';
 import raw from '../../../site.config.mjs';
 import { lookOf } from './mail-layout.mjs';
 
@@ -381,6 +382,12 @@ export function normalizeConfig(c) {
     // business facts and redirects. Opt in with `search: true`, then regenerate
     // netlify.toml (redirects need its catch-all rule). false = as before.
     search: Boolean(c.search),
+    // The owner-editable look, section order, own pages and timed changes
+    // (lib/options.mjs has every key). null = not asked for, as before.
+    design: normalizeDesign(c.design),
+    layout: normalizeLayout(c.layout, Array.isArray(c.nav) ? c.nav : []),
+    pages: normalizePages(c.pages),
+    timed: normalizeTimed(c.timed, c.booking && c.booking.tz),
     // Content-Security-Policy of the public pages (see normalizeCsp above). '' = none, as before.
     csp: normalizeCsp(c.csp),
     tables: {

@@ -9,7 +9,7 @@
 import { config as site } from './lib/config.mjs';
 import { loadSite } from './lib/content.mjs';
 import { hiddenFromSearch } from './lib/search.mjs';
-import { NOINDEX, ROUTES } from './lib/site.mjs';
+import { NOINDEX, routesOf } from './lib/site.mjs';
 
 // The overrides exist for tests (no database).
 export async function sitemapXml({ load = loadSite, cfg = site } = {}) {
@@ -23,7 +23,7 @@ export async function sitemapXml({ load = loadSite, cfg = site } = {}) {
     lastmod = ''; // a database hiccup costs the date, never the sitemap
   }
   const origin = cfg.productionUrl;
-  const rows = ROUTES.filter((r) => !NOINDEX.includes(r) && !hiddenFromSearch(content, r))
+  const rows = routesOf(content).filter((r) => !NOINDEX.includes(r) && !hiddenFromSearch(content, r))
     .map((r) => `  <url><loc>${origin}${r}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}</url>`)
     .join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>

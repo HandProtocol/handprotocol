@@ -67,6 +67,13 @@ function fit(color, surfaces, target, min = AA) {
   return mix(color, target, hi);
 }
 
+// The closest colour to `color` that reads at `min` on every surface, going
+// toward white or black, whichever is nearer; null when neither does.
+export function closestReadable(color, surfaces, min = AA) {
+  const far = (c) => { const a = hexToRgb(c), b = hexToRgb(color); return a.reduce((n, v, i) => n + (v - b[i]) ** 2, 0); };
+  return ['#ffffff', '#000000'].map((t) => fit(color, surfaces, t, min)).filter(Boolean).sort((a, b) => far(a) - far(b))[0] || null;
+}
+
 // The pole (white or black) that reads best on `bg`.
 const poleFor = (bg) => (contrast('#ffffff', bg) >= contrast('#000000', bg) ? '#ffffff' : '#000000');
 

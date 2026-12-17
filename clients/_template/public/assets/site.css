@@ -46,7 +46,7 @@ h3 { font-size: 1.35rem; letter-spacing: -0.01em; }
 .skip:focus { top: 16px; }
 
 .wrap { max-width: var(--maxw); margin: 0 auto; padding-left: var(--gutter); padding-right: var(--gutter); }
-.section { padding-top: clamp(5rem, 12vw, 9rem); padding-bottom: clamp(5rem, 12vw, 9rem); position: relative; }
+.section { padding-top: calc(clamp(5rem, 12vw, 9rem) * var(--space, 1)); padding-bottom: calc(clamp(5rem, 12vw, 9rem) * var(--space, 1)); position: relative; }
 .section__head { max-width: 720px; margin-bottom: clamp(2rem, 5vw, 3.5rem); }
 .section__head h2 { margin-top: 0.9rem; }
 .lede { color: var(--ink-2); font-size: clamp(1.05rem, 1.6vw, 1.25rem); line-height: 1.6; margin-top: 1.1rem; max-width: 60ch; }
@@ -60,7 +60,7 @@ h3 { font-size: 1.35rem; letter-spacing: -0.01em; }
 .btn {
   --pad-y: 0.85rem; --pad-x: 1.45rem;
   display: inline-flex; align-items: center; gap: 0.6rem;
-  padding: var(--pad-y) var(--pad-x); border-radius: 999px;
+  padding: var(--pad-y) var(--pad-x); border-radius: var(--r-btn, 999px);
   font-weight: 700; font-size: 0.98rem; letter-spacing: 0.005em; line-height: 1;
   position: relative; isolation: isolate; white-space: nowrap;
   transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease), background 0.3s, color 0.3s, border-color 0.3s;
@@ -354,6 +354,16 @@ body.is-ready .hero__stats { opacity: 1; }
   .aurora__b, .marquee__track, .about__ring, body::after { animation: none !important; }
   .tile { transform: none !important; }
 }
+
+/* Motion: none, chosen in the editor (--motion: 0; site.js sets the class) */
+html.still { scroll-behavior: auto; }
+.still .loader { display: none; }
+.still body.is-loading { overflow: auto; }
+.still :is(.hero__img, .hero__eyebrow, .hero__sub, .hero__cta, .hero__stats, .hero__title .w > span, .reveal) { opacity: 1 !important; transform: none !important; filter: none !important; transition: none !important; }
+.still :is(.aurora__b, .marquee__track, .about__ring), .still body::after { animation: none !important; }
+
+/* The announcement bar (config.timed) keeps its own line above the header. */
+.hand-bar ~ .nav { position: sticky; margin-bottom: calc(-1 * var(--nav-h)); }
 
 /* ---- booking calendar (config.booking): the engine's #book form ----------
    Generic form styles on the site's tokens; public/booking/booking.css adds

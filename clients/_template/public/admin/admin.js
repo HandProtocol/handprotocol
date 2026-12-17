@@ -69,7 +69,7 @@
   // #media, #look, #payments, #setup, #editors, #history). go() shows it and
   // pushes history, so the phone's back gesture steps back through places.
   var PHONE = window.matchMedia ? window.matchMedia('(max-width: 900px)') : { matches: false };
-  var TITLES = { home: 'Home', bookings: 'Bookings', content: 'Words and info', media: 'Photos', look: 'Look', payments: 'Payments', keys: 'Keys', setup: 'Setup', account: 'Your sign-in', editors: 'Who can edit', history: 'Publish history' };
+  var TITLES = { home: 'Home', bookings: 'Bookings', content: 'Words and info', media: 'Photos', pages: 'Pages', look: 'Look', payments: 'Payments', keys: 'Keys', setup: 'Setup', account: 'Your sign-in', editors: 'Who can edit', history: 'Publish history' };
   function showLogin() {
     $('#app').dataset.state = 'login';
     $('#login').hidden = false; $('#shell').hidden = true;
@@ -118,6 +118,7 @@
     if (name === 'bookings') loadBookings();
     if (name === 'payments') loadPayments();
     if (name === 'keys' && window.HandKeys) window.HandKeys.load();
+    if (name === 'pages' && window.HandPages) window.HandPages.load();
     if (name === 'look') mountLooks();
     if (name === 'home') renderHome();
     if (name === 'setup') { var nxt = $('#setuplist .task:not(.is-done):not([data-later])'); if (nxt && !(opts && opts.keepScroll)) setTimeout(function () { nxt.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(nxt); }, 60); }
@@ -311,6 +312,7 @@
   async function loadSite() {
     var data = await api('GET', '/api/content');
     applySite(data.site);
+    DATA.hand = Boolean(data.hand);
     state.schema = data.schema; state.published = data.content; state.version = data.version; state.media = data.media;
     var draft = null;
     try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (_) {}
@@ -395,6 +397,12 @@
   // The page as the server has it now becomes the starting point; typing stays.
   function adoptPublished(content, version) {
     var r = mergeTyped(state.published, state.content, content);
+    // The forms on screen hold the lists they were drawn from: a value that did
+    // not change stays the same object, or the next tap would edit a copy nobody reads.
+    Object.keys(r.content).forEach(function (s) {
+      var was = (state.content || {})[s] || {};
+      Object.keys(r.content[s] || {}).forEach(function (f) { if (JSON.stringify(was[f]) === JSON.stringify(r.content[s][f])) r.content[s][f] = was[f]; });
+    });
     state.content = r.content; state.published = content; state.version = version;
     return r;
   }
@@ -602,6 +610,9 @@
     if (on) { var n = draftChanges(); $('#savemsg').textContent = n > 1 ? n + ' changes not on your site yet' : '1 change not on your site yet'; }
   }
 
+  // What the server knows and the schema does not say (lib/admin-page.mjs editorData).
+  var DATA = {};
+  try { DATA = JSON.parse($('#editordata').textContent || '{}'); } catch (_) {}
   function fieldEl(field, value, onChange, opts) {
     var wrap = h('label', { class: 'field' + (opts && opts.wide ? ' field--wide' : '') });
     var label = h('span', {}, [field.label]);
@@ -625,6 +636,22 @@
       wrap.appendChild(looksPicker(value));
       if (field.help) wrap.appendChild(h('span', { class: 'help', text: field.help }));
       return wrap;
+    } else if (field.type === 'photo') {
+      // not a <label>: tapping the picture must not press the first button
+      wrap = h('div', { class: 'field field--wide' }, [h('span', { text: field.label }), photoPick(value, onChange)]);
+    } else if (field.type === 'color') {
+      wrap = h('div', { class: 'field' }, [h('span', { text: field.label }), colorPick(field, value, onChange)]);
+    } else if (field.type === 'datetime') {
+      input = h('input', { type: 'datetime-local' });
+      input.value = value || '';
+      input.addEventListener('change', function () { onChange(input.value); });
+      wrap.appendChild(input);
+    } else if (field.ui === 'timed') {
+      var pl = DATA.places || { fields: [], sections: [] };
+      input = h('select', {}, [h('option', { value: '', text: 'Choose' })].concat(pl.sections.map(function (o) { return h('option', { value: o.value, text: 'Section: ' + o.label }); }), pl.fields.map(function (o) { return h('option', { value: o.value, text: o.label }); })));
+      input.value = value || '';
+      input.addEventListener('change', function () { onChange(input.value); });
+      wrap.appendChild(input);
     } else if (field.type === 'select') {
       input = h('select', {}, (field.options || []).map(function (o) {
         var v = typeof o === 'string' ? o : String(o.value), l = typeof o === 'string' ? o : (o.label || String(o.value));
@@ -639,6 +666,10 @@
       input.addEventListener('input', function () { counter.textContent = input.value.length + '/' + field.max; onChange(input.value); });
       wrap.appendChild(input);
     }
+    if (field.locked && !DATA.hand) {
+      $$('input,select,textarea,button', wrap).forEach(function (x) { x.disabled = true; });
+      wrap.appendChild(h('span', { class: 'help', text: 'Locked. Only HAND can change this.' }));
+    }
     if (field.help) wrap.appendChild(h('span', { class: 'help', text: field.help }));
     if (field.go) wrap.appendChild(goBtn(field.go));
     return wrap;
@@ -648,13 +679,44 @@
   // (schema: go: { to: 'media', label: 'Open Photos' }).
   function goBtn(g) { return h('button', { class: 'btn btn--ghost btn--sm help__go', type: 'button', 'data-go': g.to, text: g.label }); }
 
+  // A photo field: the picture chosen, and the site's photos to choose from.
+  function photoPick(id, onChange) {
+    var box = h('div', { class: 'ppick' }), open = false;
+    function pic(m) { return h('img', { src: m.view.src, alt: m.alt || '', loading: 'lazy' }); }
+    function set(v) { id = v; open = false; onChange(v); draw(); }
+    function draw() {
+      var m = state.media.filter(function (x) { return x.id === id; })[0];
+      box.innerHTML = '';
+      box.appendChild(h('div', { class: 'pgrow' }, [m ? pic(m) : h('span', { class: 'muted tiny', text: id ? 'That photo is gone. Nothing shows there.' : 'No photo' }),
+        h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'aria-expanded': String(open), text: m ? 'Change' : 'Choose a photo', onclick: function () { open = !open; draw(); } }),
+        id ? h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: 'Remove', onclick: function () { set(''); } }) : null]));
+      if (open) box.appendChild(h('div', { class: 'ppick__grid' }, state.media.map(function (x, i) { return h('button', { type: 'button', class: x.id === id ? 'is-active' : '', 'aria-label': x.alt || 'Photo ' + (i + 1), 'aria-pressed': String(x.id === id), onclick: function () { set(x.id); } }, [pic(x)]); })));
+    }
+    draw();
+    return box;
+  }
+  function colorPick(field, value, onChange) {
+    var box = h('div', { class: 'pgrow' });
+    function set(v) { value = v; onChange(v); draw(); }
+    function draw() {
+      box.innerHTML = '';
+      box.appendChild(h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'aria-pressed': String(!value), text: 'As set up', onclick: function () { set(''); } }));
+      (field.choices || []).forEach(function (c) { var b = h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'aria-pressed': String(value === c.value), onclick: function () { set(c.value); } }, [h('i', { class: 'swatch', style: 'background:' + c.value }), h('span', { text: c.label })]); box.appendChild(b); });
+      if (!field.only_choices) { var i = h('input', { type: 'color', 'aria-label': 'Another colour' }); i.value = value || '#888888'; i.addEventListener('change', function () { set(i.value); }); box.appendChild(i); }
+      box.appendChild(h('span', { class: 'muted tiny', text: value || 'As set up' }));
+    }
+    draw();
+    return box;
+  }
+
   function listEl(field, sectionKey) {
     var box = h('div', { class: 'listfield' });
     box.dataset.path = sectionKey + '.' + field.key;
     function render() {
       box.innerHTML = '';
       var rows = state.content[sectionKey][field.key];
-      var head = h('div', { class: 'listfield__head' }, [
+      var locked = field.locked && !DATA.hand;
+      var head = h('div', { class: 'listfield__head' }, locked || field.fixed ? [h('span', { text: field.label + (locked ? ' (locked: only HAND can change this)' : '') })] : [
         h('span', { text: field.label + ' · ' + rows.length + '/' + field.max }),
         h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: '+ Add', disabled: rows.length >= field.max, onclick: function () {
           var blank = {}; field.item.forEach(function (f) { blank[f.key] = f.type === 'toggle' ? false : ''; });
@@ -666,14 +728,17 @@
       if (field.go) box.appendChild(goBtn(field.go));
       rows.forEach(function (row, i) {
         var fields = h('div', { class: 'item__fields' });
-        field.item.forEach(function (f) {
+        field.item.forEach(function (f, n) {
+          if (field.fixed && n === 0) { var o = f.options.filter(function (x) { return x.value === row[f.key]; })[0]; fields.appendChild(h('strong', { text: o ? o.label : row[f.key] })); return; }
+          if (f.type === 'toggle' && (field.required || []).indexOf(row.id) >= 0) { fields.appendChild(h('span', { class: 'muted tiny', text: 'Always shown' })); return; }
           fields.appendChild(fieldEl(f, row[f.key], function (v) { row[f.key] = v; markDirty(); }, { wide: f.type === 'textarea' }));
         });
         var tools = h('div', { class: 'item__tools' }, [
           h('button', { class: 'icon', type: 'button', title: 'Move up', text: '↑', disabled: i === 0, onclick: function () { rows.splice(i - 1, 0, rows.splice(i, 1)[0]); markDirty(); render(); } }),
           h('button', { class: 'icon', type: 'button', title: 'Move down', text: '↓', disabled: i === rows.length - 1, onclick: function () { rows.splice(i + 1, 0, rows.splice(i, 1)[0]); markDirty(); render(); } }),
           h('button', { class: 'icon', type: 'button', title: 'Remove', text: '×', onclick: function () { if (confirm('Remove this item?')) { rows.splice(i, 1); markDirty(); render(); } } }),
-        ]);
+        ].slice(0, field.fixed ? 2 : 3));
+        if (locked) { $$('input,select,textarea,button', fields).concat($$('button', tools)).forEach(function (x) { x.disabled = true; }); }
         box.appendChild(h('div', { class: 'item' }, [fields, tools]));
       });
     }
@@ -681,11 +746,21 @@
     return box;
   }
 
+  // The page as it would look with what is typed now: a form post, so the
+  // sign-in cookie goes along and nothing is stored (admin.mjs previewPage).
+  function previewDoc(doc, path) {
+    var f = h('form', { method: 'post', action: '/api/admin/preview', target: '_blank' }, [h('input', { type: 'hidden', name: 'path' }), h('input', { type: 'hidden', name: 'content' })]);
+    f.children[0].value = path || '/'; f.children[1].value = JSON.stringify(doc);
+    d.body.appendChild(f); f.submit(); f.remove();
+  }
+  if (DATA.preview) $('#previewtyped').addEventListener('click', function () { previewDoc(state.content, '/'); });
+  window.HandEditor = { h: h, state: state, toast: toast, patch: async function (set) { var r = await patchContent(set); renderContent(); return r; }, field: fieldEl, preview: previewDoc };
+
   function renderContent() {
     var form = $('#contentform'), nav = $('#sidenav'), index = $('#secindexlist');
     form.innerHTML = ''; nav.innerHTML = ''; index.innerHTML = '';
     state.schema.forEach(function (section) {
-      if (section.hidden) return; // engine-owned sections (the Setup checklist) have their own tab
+      if (section.hidden || section.screen) return; // own pages have their own screen (pages.js); engine-owned sections (the Setup checklist) have their own tab
       var sec = h('section', { class: 'sec', id: 'sec-' + section.key });
       sec.appendChild(h('div', { class: 'sec__head' }, [h('h2', { text: section.label }), section.help ? h('p', { text: section.help }) : null, section.go ? goBtn(section.go) : null,
         INSTANT.indexOf(section.key) >= 0 ? h('p', { class: 'instant', id: 'instant-' + section.key, role: 'status', 'aria-live': 'polite', text: 'Saves on its own. No Publish needed.' }) : null]));

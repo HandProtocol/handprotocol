@@ -4,6 +4,7 @@
 //                                              editor was looking at, 409 + the current one when it changed
 //   PATCH  /api/admin/content                  { base?, set: { '<section>.<field>': value } } → publish just those fields
 //                                              (setup ticks, the Looks pick) without touching unpublished drafts
+//   POST   /api/admin/preview                  form: content (JSON), path → that page as it would look, not stored
 //   GET    /api/admin/revisions                → last 30 content snapshots (?kind=media | all)
 //   POST   /api/admin/revisions/:id/restore    → publish an old snapshot, or put a photo list back
 //   POST   /api/admin/media/upload-url         { name, type, size } → signed upload
@@ -26,9 +27,10 @@
 
 import crypto from 'node:crypto';
 import { createSignedUpload, objectExists, purgeSiteCache, sb } from './lib/db.mjs';
-import { SECTIONS } from './lib/site.mjs';
+import { SECTIONS, sanitize } from './lib/site.mjs';
+import { renderRoute } from './lib/render.mjs';
 import { applyPaths } from './lib/sanitize.mjs';
-import { failure, listRevisions, publishContent, readRevision } from './lib/publish.mjs';
+import { failure, isHand, listRevisions, publishContent, readRevision, restored } from './lib/publish.mjs';
 import { KEEP_DAYS, addMedia, daysLeft, mediaRows, removeMedia, removePlaceholders, removedRows, reorderMedia, replaceMedia, restoreMedia, restoreMediaRevision, updateMedia } from './lib/media-store.mjs';
 import { loadSite, toView } from './lib/content.mjs';
 import { handleError, json, readJson, requireEditor, sameOrigin } from './lib/http.mjs';
@@ -59,6 +61,22 @@ const saved = async (r) => json(200, await withPurge({ ok: true, content: r.cont
 async function withPurge(result) {
   const purge = await purgeSiteCache();
   return { ...result, purged: purge.ok };
+}
+
+// The editor's unpublished words through the site's real renderer, for a
+// signed-in editor only. A form post (content = JSON, path), so it can open in
+// a frame or a new tab; nothing is stored.
+async function previewPage(req, url) {
+  const text = await req.text();
+  if (text.length > 2 * 1024 * 1024) return json(413, { ok: false, error: 'Too long to preview' });
+  const form = new URLSearchParams(text);
+  let typed;
+  try { typed = JSON.parse(form.get('content') || '{}'); } catch (_) { return json(400, { ok: false, error: 'Invalid JSON' }); }
+  const site = await loadSite();
+  const path = String(form.get('path') || '/');
+  const page = await renderRoute(new Request(new URL(/^\/(?![/\\])/.test(path) ? path : '/', url.origin)), { load: async () => ({ ...site, content: sanitize(typed, site.content) }), preview: true });
+  const headers = new Headers({ 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Netlify-CDN-Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'X-Frame-Options': 'SAMEORIGIN', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
+  return new Response(await page.text(), { status: page.status === 301 ? 404 : page.status, headers });
 }
 
 // --- media -----------------------------------------------------------------
@@ -167,14 +185,15 @@ export default async (req) => {
     const [head, second, third] = parts;
     const m = req.method;
     const who = { editorId: editor.id };
+    const asWho = { editorId: editor.id, name: editor.email, role: isHand(editor.email) ? 'hand' : editor.role === 'owner' ? 'owner' : 'editor' };
 
     if (head === 'content' && m === 'PUT') {
       const body = await readJson(req);
-      return await saved(await publishContent({ build: () => body.content, base: baseOf(body), editorId: editor.id }));
+      return await saved(await publishContent({ build: () => body.content, base: baseOf(body), ...asWho }));
     }
     if (head === 'content' && m === 'PATCH') {
-      const body = await readJson(req, 64 * 1024);
-      return await saved(await publishContent({ build: (current) => applyPaths(SECTIONS, current, body.set), base: baseOf(body), editorId: editor.id }));
+      const body = await readJson(req, 128 * 1024);
+      return await saved(await publishContent({ build: (current) => applyPaths(SECTIONS, current, body.set), base: baseOf(body), ...asWho }));
     }
     if (head === 'revisions' && !second && m === 'GET') {
       const kind = url.searchParams.get('kind');
@@ -188,8 +207,10 @@ export default async (req) => {
         return json(200, await withPurge({ ok: true, ...r }));
       }
       const body = await readJson(req, 4096);
-      return await saved(await publishContent({ build: () => rev.snapshot, base: baseOf(body), editorId: editor.id }));
+      return await saved(await publishContent({ build: (current) => restored(current, rev.snapshot), base: baseOf(body), ...asWho, restoring: true }));
     }
+
+    if (head === 'preview' && m === 'POST') return await previewPage(req, url);
 
     if (head === 'media') {
       if (second === 'upload-url' && m === 'POST') return await uploadUrl(req);

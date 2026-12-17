@@ -13,7 +13,12 @@
 //      the SQL has run the column is missing and the row is saved without it.
 
 import { needsSql, sb } from './db.mjs';
-import { CONTENT_KEY, ROUTES, sanitize } from './site.mjs';
+import { CONTENT_KEY, ROUTES, SECTIONS, routesOf, sanitize } from './site.mjs';
+import { config, siteEnv } from './config.mjs';
+import { designProblems } from './design.mjs';
+import { layoutProblems } from './layout.mjs';
+import { PAGES_SECTION, pagesProblems, restorePages, settlePages } from './pages.mjs';
+import { timedProblems, timedVariants } from './timed.mjs';
 import { SEARCH_SECTION, searchProblems } from './search.mjs';
 import { canonicalJson, contentVersion } from './version.mjs';
 
@@ -92,21 +97,69 @@ async function writeOver(row, value, editorId) {
 export function checkSearch(next, before, mediaIds = null) {
   const a = next[SEARCH_SECTION];
   if (!a || canonicalJson(a) === canonicalJson((before || {})[SEARCH_SECTION])) return;
-  const problems = searchProblems(a, { routes: ROUTES, mediaIds });
+  const problems = searchProblems(a, { routes: routesOf(next), mediaIds });
   if (problems.length) throw failure(400, problems[0].message, { code: 'bad_search', problems });
+}
+
+// The same for the engine's other sections. Only a section this change touches.
+const CHECKS = [
+  ['design', 'bad_design', (doc) => designProblems(doc)],
+  ['layout', 'bad_layout', (doc) => layoutProblems(doc)],
+  ['pages', 'bad_page', (doc, before) => pagesProblems(doc, before, ROUTES)],
+  ['timed', 'bad_timed', (doc) => [...timedProblems(doc, SECTIONS), ...timedVariants(doc, SECTIONS).flatMap((v) => designProblems(v)).map((p) => ({ ...p, path: 'timed.changes' }))]],
+];
+export function checkDocument(next, before, mediaIds = null) {
+  checkSearch(next, before, mediaIds);
+  for (const [key, code, check] of CHECKS) {
+    if (!config[key] || !next[key] || canonicalJson(next[key]) === canonicalJson((before || {})[key])) continue;
+    const problems = check(next, before);
+    if (problems.length) throw failure(400, problems[0].message, { code, problems });
+  }
+}
+
+// Who is HAND: the sign-in addresses in <PREFIX>_HAND_EMAILS (comma separated),
+// set on the site by HAND. Nobody when it is empty, so a lock then holds for all.
+export function isHand(email) {
+  const mail = String(email || '').trim().toLowerCase();
+  return Boolean(mail) && siteEnv('HAND_EMAILS').toLowerCase().split(',').map((s) => s.trim()).includes(mail);
+}
+
+const LOCKED = SECTIONS.flatMap((s) => s.fields.filter((f) => f.locked).map((f) => [s.key, f.key, f.label]));
+// A locked field keeps its value unless HAND changes it: refused, or (an older
+// version put back) quietly left as it is.
+function holdLocks(next, before, { keep = false } = {}) {
+  const was = before || sanitize(undefined);
+  let out = next;
+  for (const [s, f, label] of LOCKED) {
+    if (canonicalJson(next[s][f]) === canonicalJson(was[s][f])) continue;
+    if (!keep) throw failure(403, `“${label}” is locked. Only HAND can change it.`, { code: 'locked_field', path: `${s}.${f}` });
+    out = { ...out, [s]: { ...out[s], [f]: was[s][f] } };
+  }
+  return out;
+}
+
+// An older version, as the next document: the locks and the pages keep their own rules.
+export function restored(current, snapshot) {
+  return config.pages ? { ...snapshot, [PAGES_SECTION]: restorePages(current[PAGES_SECTION], (snapshot || {})[PAGES_SECTION]) } : snapshot;
 }
 
 // Publishes build(current document) → the next one (sanitized here either way).
 //   base       the version the caller last saw; undefined = do not check
+//   role       'owner' | 'editor' | 'hand': who may unlock, sign off, delete (lib/pages.mjs)
+//   restoring  an older version put back: locked fields stay, pages keep the state they had
+//   settled    the pages were already decided when the draft was made (the door)
 //   beforeWrite(version)   called with the version about to go live
 // Returns { content, version, revision }.
-export async function publishContent({ build, base, editorId = null, actor = '', strict = false, beforeWrite }) {
+export async function publishContent({ build, base, editorId = null, actor = '', strict = false, beforeWrite, role = 'editor', name = '', restoring = false, settled = false }) {
   for (let i = 0; i < TRIES; i++) {
     const { row, version } = await readStored();
     if (base !== undefined && base !== version) throw conflict(version);
     const current = row ? sanitize(row.value) : undefined;
-    const clean = sanitize(build(current || sanitize(undefined)), current);
-    checkSearch(clean, current);
+    let clean = sanitize(build(current || sanitize(undefined)), current);
+    if (role !== 'hand') clean = holdLocks(clean, current, { keep: restoring });
+    if (config.pages && !restoring && !settled) clean = settlePages(clean, current, { role, name });
+    if (!restoring) checkDocument(clean, current);
+    else checkSearch(clean, current);
     await ensureCurrentSaved(row);
     const next = contentVersion(clean);
     if (beforeWrite) await beforeWrite(next);

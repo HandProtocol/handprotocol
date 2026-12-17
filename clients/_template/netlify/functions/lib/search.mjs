@@ -44,7 +44,7 @@ export function searchSection() {
           { key: 'path', type: 'text', label: 'Page address, for example / or /about', max: 200 },
           { key: 'title', type: 'text', label: 'Title in search results', max: 70 },
           { key: 'description', type: 'textarea', label: 'Description in search results', max: 200 },
-          { key: 'image', type: 'text', label: 'Share photo (the photo’s id)', max: 36 },
+          { key: 'image', type: 'photo', label: 'Share photo', max: 36 },
           { key: 'hide', type: 'toggle', label: 'Keep this page out of search' },
         ],
       },
@@ -153,7 +153,7 @@ export function redirectKey(path) {
 }
 
 // Addresses the engine or the host answers. A redirect never touches them.
-const RESERVED = /^\/(admin|api|assets|img|booking|review|\.netlify|\.well-known|calendar\.ics|sitemap\.xml|robots\.txt|favicon[^/]*|index\.html)(\/|$)/i;
+export const RESERVED = /^\/(admin|api|assets|img|booking|review|\.netlify|\.well-known|calendar\.ics|sitemap\.xml|robots\.txt|favicon[^/]*|index\.html)(\/|$)/i;
 // A path on this site: one leading slash (two, or a backslash, is another host to a browser).
 const FROM = /^\/[^/\\\s?#"'<>][^\\\s?#"'<>]*$/;
 const TO = /^\/(?:[^/\\\s"'<>][^\\\s"'<>]*)?$/;

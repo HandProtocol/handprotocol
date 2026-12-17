@@ -104,6 +104,21 @@ export default {
   // netlify.toml needs the catch-all rule by hand) and deploy.
   search: true,
 
+  // The owner's own pages, look, section order and timed changes. Each is optional;
+  // lib/options.mjs lists every key. Pages need the catch-all rule in netlify.toml
+  // (`npm run toml`). Untouched, they change nothing on the page.
+  pages: true,
+  design: {
+    accents: [{ label: 'Violet', value: '#8b3dff' }, { label: 'Rose', value: '#e0407b' }, { label: 'Teal', value: '#1fa39a' }],
+  },
+  layout: {
+    sections: [
+      { id: 'work', label: 'Work (photos)' }, { id: 'about', label: 'About' }, { id: 'services', label: 'Services' },
+      { id: 'process', label: 'How it works' }, { id: 'quotes', label: 'Kind words' }, { id: 'book', label: 'Book', required: true },
+    ],
+  },
+  timed: { tz: 'America/Chicago' },
+
   // Optional Content-Security-Policy for the public pages, one directive a line:
   // csp: ["default-src 'self'", "img-src 'self' data:"],
 

@@ -5,7 +5,8 @@
 //
 //   GET    manifest            what this site has and what the door can do
 //   GET    content             the words and photos as they are live
-//   POST   draft               { set, base?, asked_by? } → a draft and its private preview address
+//   ("Kohsi-Door: 2" adds pages, design, layout and timed changes; without it, version 1)
+//   POST   draft               { set, base?, asked_by?, as? } → a draft and its private preview address
 //   GET    draft/:id           the draft again, with a fresh preview address
 //   GET    preview?draft&exp&sig[&path]   the page itself (the signed link is the key)
 //   POST   publish             { draft, base, idempotency_key, asked_by?, signature? }
@@ -27,7 +28,7 @@ import { failure, publishContent, readRevision } from './lib/publish.mjs';
 import { addMedia, daysLeft, mediaRows, removeMedia, removedRows, replaceMedia, restoreMedia, restoreMediaRevision, updateMedia } from './lib/media-store.mjs';
 import { cleanImage } from './lib/image-bytes.mjs';
 import { contentVersion, mediaVersion, sha256Hex } from './lib/version.mjs';
-import { MAX_IMAGE_BYTES, actorLine, approved, createDraft, describeDraft, doorContent, doorToken, manifest, once, photos, previewResponse, publishDraft, readDraft, restoredOver, tokenMatches } from './lib/door.mjs';
+import { MAX_IMAGE_BYTES, actorLine, approved, createDraft, describeDraft, doorContent, doorToken, manifest, once, photos, doorVersion, previewResponse, publishDraft, readDraft, restoredOver, tokenMatches } from './lib/door.mjs';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BODY_MAX = 256 * 1024;
@@ -81,9 +82,9 @@ async function mediaAnswer(extra) {
 
 // --- routes ----------------------------------------------------------------------
 
-async function getContent() {
+async function getContent(v) {
   const site = await loadSite();
-  return { ok: true, version: site.version, updated_at: site.updated_at, source: site.source, content: doorContent(site.content), media: photos(site.media), media_version: mediaVersion(site.media) };
+  return { ok: true, version: site.version, updated_at: site.updated_at, source: site.source, content: doorContent(site.content, v), media: photos(site.media), media_version: mediaVersion(site.media) };
 }
 
 async function getRevisions() {
@@ -123,7 +124,7 @@ async function restore(req) {
       return approved({ signature, action: 'restore', change: { revision: String(rev.id) }, base: b.base }, async () => mediaAnswer(await restoreMediaRevision(rev.snapshot, who(b))));
     }
     return approved({ signature, action: 'restore', change: { revision: String(rev.id), version: contentVersion(rev.snapshot) }, base: b.base }, async () => {
-      const r = await publishContent({ base: b.base, actor: actorLine(b.asked_by), strict: true, build: (current) => restoredOver(current, rev.snapshot) });
+      const r = await publishContent({ base: b.base, actor: actorLine(b.asked_by), strict: true, role: 'owner', restoring: true, build: (current) => restoredOver(current, rev.snapshot) });
       return live({ ok: true, version: r.version, revision: r.revision });
     });
   });
@@ -222,8 +223,8 @@ export default async (req) => {
     if (extra) return nothingHere();
 
     if (m === 'GET' && !id) {
-      if (head === 'manifest') return json(200, { ok: true, ...(await manifest()) });
-      if (head === 'content') return json(200, await getContent());
+      if (head === 'manifest') return json(200, { ok: true, ...(await manifest(doorVersion(req))) });
+      if (head === 'content') return json(200, await getContent(doorVersion(req)));
       if (head === 'revisions') return json(200, await getRevisions());
     }
     if (head === 'draft' && id && m === 'GET') {
@@ -233,7 +234,7 @@ export default async (req) => {
     if (m === 'POST' && !id) {
       if (head === 'draft') {
         const b = await body(req);
-        return json(201, { ok: true, ...(await createDraft({ set: b.set, base: b.base, askedBy: b.asked_by }, url.origin)) });
+        return json(201, { ok: true, ...(await createDraft({ set: b.set, base: b.base, askedBy: b.asked_by, as: b.as, v: doorVersion(req) }, url.origin)) });
       }
       if (head === 'publish') return json(200, await publish(req));
       if (head === 'restore') return json(200, await restore(req));

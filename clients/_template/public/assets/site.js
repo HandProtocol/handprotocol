@@ -5,8 +5,11 @@
 (function () {
   'use strict';
   var d = document, w = window, body = d.body;
-  var reduce = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var fine = w.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  // The site's own choice (Design in the editor) on top of the visitor's setting, which always wins.
+  var motion = w.getComputedStyle(d.documentElement).getPropertyValue('--motion').trim();
+  var reduce = w.matchMedia('(prefers-reduced-motion: reduce)').matches || motion === '0';
+  var fine = w.matchMedia('(hover: hover) and (pointer: fine)').matches && motion !== '0.5';
+  if (reduce) d.documentElement.classList.add('still');
   var $ = function (s, r) { return (r || d).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
 

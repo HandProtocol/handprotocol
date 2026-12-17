@@ -56,6 +56,13 @@ netlify/functions/lib/secrets.mjs
 netlify/functions/lib/site-keys.mjs
 netlify/functions/lib/keys-admin.mjs
 netlify/functions/lib/db-key.mjs
+netlify/functions/lib/options.mjs
+netlify/functions/lib/pages.mjs
+netlify/functions/lib/page-view.mjs
+netlify/functions/lib/photo-view.mjs
+netlify/functions/lib/design.mjs
+netlify/functions/lib/layout.mjs
+netlify/functions/lib/timed.mjs
 netlify/functions/lib/netlify-api.mjs
 netlify/functions/lib/password.mjs
 netlify/functions/lib/session.mjs
@@ -67,6 +74,7 @@ public/admin/admin.css
 public/admin/admin.js
 public/admin/keys.css
 public/admin/keys.js
+public/admin/pages.js
 public/booking/booking.css
 public/booking/booking.js
 public/review/review.css
@@ -110,4 +118,5 @@ tests/door.test.mjs
 tests/door-sign.test.mjs
 tests/image-bytes.test.mjs
 tests/search.test.mjs
+tests/own-pages.test.mjs
 ENGINE_FILES
