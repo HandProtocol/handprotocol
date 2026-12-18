@@ -7,8 +7,10 @@
 // forwards the mail only when one of its recipients is listed in RESEND_FORWARD_ROUTES. Every
 // other address is left alone: its mail stays in Resend's received list, as before.
 //
-// The forward carries the original as forwarded_message.eml, and its Reply-To is the original
-// sender, so pressing Reply in the inbox answers the person who wrote.
+// The forward carries the original as forwarded_message.eml, and its Reply-To is the original's own
+// Reply-To, else its sender, so pressing Reply in the inbox answers the person who wrote. Our form
+// mail comes from hand@ with the applicant in Reply-To: until 2026-12-18 the sender was used, and
+// replies to applicants went to hand@ instead.
 //
 // Env vars (Netlify → handprotocol → Environment):
 //   RESEND_FORWARD_ROUTES  "arva@handprotocol.org=someone@example.com; other@handprotocol.org=a@x.com,b@y.com"
@@ -129,6 +131,15 @@ function isLoop(from, targets, forwardFrom) {
   return !sender || targets.includes(sender) || sender === normalizeAddress(forwardFrom);
 }
 
+// The addresses in the original's Reply-To header (folded lines joined), without our own ones and
+// the forward's targets; an address inside a quoted name does not count.
+function replyAddresses(raw, targets = []) {
+  const head = raw.subarray(0, 256 * 1024).toString('latin1').split(/\r?\n\r?\n/, 1)[0].replace(/\r?\n[ \t]+/g, ' ');
+  const value = head.match(/^reply-to:(.*)$/im)?.[1] || '';
+  const found = (value.replace(/"[^"]*"/g, ' ').match(/[^\s<>,;]+@[^\s<>,;]+/g) || []).map(normalizeAddress);
+  return [...new Set(found)].filter((a) => EMAIL_RE.test(a) && !isOurs(a) && !targets.includes(a)).slice(0, 5);
+}
+
 async function resendRequest(path, { method = 'GET', apiKey, body } = {}) {
   const res = await fetch(`https://api.resend.com${path}`, {
     method,
@@ -140,14 +151,15 @@ async function resendRequest(path, { method = 'GET', apiKey, body } = {}) {
   return { ok: true, data };
 }
 
-function forwardText({ from, subject, sources }) {
+function forwardText({ from, subject, sources, replyTo }) {
   return [
     `Forwarded mail for ${sources.join(', ')}`,
     '',
     `From: ${from || 'unknown sender'}`,
     `Subject: ${subject}`,
     '',
-    'Reply to this email to answer the sender. The original is attached as forwarded_message.eml.',
+    replyTo.length ? `Reply to this email to answer ${replyTo.join(', ')}.` : 'There is no address to reply to on this one.',
+    'The original is attached as forwarded_message.eml.',
   ].join('\n');
 }
 
@@ -225,16 +237,18 @@ exports.handler = async (event) => {
   }
 
   const subject = email.subject || data.subject || '(no subject)';
-  const replyTo = normalizeAddress(data.from);
+  const sender = normalizeAddress(data.from);
+  const named = replyAddresses(rawBytes, targets);
+  const replyTo = named.length ? named : [sender].filter((a) => EMAIL_RE.test(a));
   const sent = await resendRequest('/emails', {
     method: 'POST',
     apiKey: sendKey,
     body: {
       from: forwardFrom,
       to: targets,
-      ...(EMAIL_RE.test(replyTo) ? { reply_to: replyTo } : {}),
+      ...(replyTo.length ? { reply_to: replyTo } : {}),
       subject: /^fwd:/i.test(subject) ? subject : `Fwd: ${subject}`,
-      text: forwardText({ from: data.from, subject, sources }),
+      text: forwardText({ from: data.from, subject, sources, replyTo }),
       attachments: [{ filename: 'forwarded_message.eml', content: rawBytes.toString('base64'), content_type: 'message/rfc822' }],
     },
   });
@@ -245,4 +259,4 @@ exports.handler = async (event) => {
   return json(200, { status: 'forwarded', id: sent.data?.id });
 };
 
-exports._test = { parseRoutes, routeFor, isLoop, verifyResendSignature, normalizeAddress, forwardBudget, forwardCap };
+exports._test = { parseRoutes, routeFor, replyAddresses, isLoop, verifyResendSignature, normalizeAddress, forwardBudget, forwardCap };
