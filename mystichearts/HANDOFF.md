@@ -58,10 +58,9 @@ twice and the almanac opens.
   screen, and its cue reads "Top" at the last stop. Closing still lands on the closed book, on purpose (koH
   likes that screen); throwing the visitor back to the top was the other option. (2) More to see while
   scrolling: the film pushes in a little with each stop, the headlines rise in word by word, the contents
-  come in row by row, and the coming-soon stop has the mark stamped on, koH's words "Land under
-  development. Come see us soon!", and a builder's drawing in gold line (`BuilderPlate`) drafted from the
-  left as the stop arrives. The drawing is a picture of the idea, not a plan: it does not say where
-  anything stands. (3) The almanac's own bottom nav, also wrong on the live site: from 960px to about
+  come in row by row, and the coming-soon stop has the mark stamped on and koH's words "Land under
+  development. Come see us soon!" (the builder's drawing in gold line that sat under them was taken out
+  on 2026-12-18 at koH's word). (3) The almanac's own bottom nav, also wrong on the live site: from 960px to about
   1170px wide the four ribbons did not fit the right half and the first was cut off at the spine. Fixed
   in `components/almanac/almanac.css` (ribbons, gaps and the door band give way; unchanged from about
   1300px up).
