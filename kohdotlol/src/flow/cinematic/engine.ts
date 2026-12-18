@@ -51,6 +51,11 @@ export interface StageLayers {
 export interface CinematicEngineOptions {
   pace?: Pace
   reducedMotion?: boolean
+  /**
+   * The page will offer a button when the browser refuses to play before the first journey,
+   * and calls start() from it. Without one, the first tap anywhere starts the film.
+   */
+  enterScreen?: boolean
 }
 
 export type StageEngine = CinematicEngine & {
@@ -74,6 +79,8 @@ const LOAD_STALL_MS = 30000
 const PLAY_STALL_MS = 12000
 /** After a seek reports done, how long to wait for a presented frame before trusting it. */
 const FRAME_GRACE_MS = 160
+/** How long a browser may take to say whether it would play; no answer counts as yes. */
+const ASK_MS = 500
 
 interface Layer {
   el: HTMLVideoElement
@@ -125,6 +132,43 @@ function readSaveData(): boolean {
   if (typeof navigator === 'undefined') return false
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection
   return connection?.saveData === true
+}
+
+/**
+ * Would this browser play by itself? play() refuses at once, before anything is loaded, so an
+ * element with no source can be asked: nothing is downloaded and nothing moves.
+ */
+function askToPlay(el: HTMLVideoElement): Promise<boolean> {
+  return new Promise((resolve) => {
+    setTimeout(() => resolve(true), ASK_MS)
+    try {
+      const attempt = el.play() as Promise<void> | undefined
+      el.pause()
+      if (attempt) attempt.then(() => resolve(true), (error: unknown) => resolve((error as { name?: string } | null)?.name !== 'NotAllowedError'))
+      else resolve(true)
+    } catch {
+      resolve(true)
+    }
+  })
+}
+
+/**
+ * Inside a tap: a muted play() then pause() is what unlocks a video element, and some browsers
+ * (iOS in Low Power Mode) want it for each one. So every video on the page gets its turn, the
+ * running water over the held frames (WaterLoop) included.
+ */
+function unlockVideos(): void {
+  for (const el of document.querySelectorAll<HTMLVideoElement>('.flow video')) {
+    if (!el.paused) continue
+    el.muted = true
+    try {
+      const attempt = el.play() as Promise<void> | undefined
+      attempt?.catch(() => {})
+      el.pause()
+    } catch {
+      /* no source yet: the gesture still counts for this element */
+    }
+  }
 }
 
 export function createCinematicEngine(manifestIn: MediaManifest, options: CinematicEngineOptions = {}): StageEngine {
@@ -197,6 +241,7 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
   let posterTravel: PosterTravel | null = null
 
   let chosenSrc: string | null = null
+  let asked = false
   let filmLoaded = false
   let sawCanPlayThrough = false
   let takeoverBusy = false
@@ -436,6 +481,17 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
 
   function loadFilm(): void {
     if (!els || !layers || draft.media !== 'pending') return
+    if (!asked && !gestured) {
+      // Ask before loading: a refusal found now can be put to the visitor before the opening
+      // has gone by as stills, and before the film is downloaded.
+      asked = true
+      void askToPlay(layers[active].el).then((allowed) => {
+        if (destroyed || draft.media !== 'pending') return
+        if (allowed || gestured) loadFilm()
+        else block()
+      })
+      return
+    }
     if (chosenSrc === null) {
       const shortSide = saveData ? 0 : Math.min(window.innerWidth || 0, window.innerHeight || 0) || 720
       const probe = layers[0].el
@@ -523,6 +579,8 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     if (gestureOff || typeof document === 'undefined') return
     const onGesture = (event: Event): void => {
       if (event instanceof KeyboardEvent && (event.key === 'Tab' || event.key === 'Shift')) return
+      // The video control answers for itself: its click turns the film on, not on and off again.
+      if (event.target instanceof Element && event.target.closest('[data-video-toggle]')) return
       gestured = true
       if (draft.media === 'blocked') unblock()
       disarmGesture()
@@ -538,32 +596,26 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     gestureOff = null
   }
 
-  /** The browser will not play (or load) the film by itself yet: posters stand in, and the next tap tries again. */
+  /** The browser will not play (or load) the film by itself yet: posters stand in until the Enter button or the next tap. */
   function block(): void {
     if (destroyed || (draft.media !== 'pending' && draft.media !== 'ready')) return
     const wasReady = draft.media === 'ready'
     commit({ media: 'blocked', loadProgress: 1 })
     toPosters(wasReady)
     publish()
-    armGesture()
+    if (!options.enterScreen || gestured || draft.target !== 'LOADING') armGesture()
   }
 
-  /** Inside the tap: let both elements play (a muted play() then pause() is what unlocks them), then load as usual. */
+  /** Inside the tap: unlock the videos, then load as usual. From any state in which posters stand in. */
   function unblock(): void {
-    if (destroyed || draft.media !== 'blocked') return
-    if (layers) {
-      for (const layer of layers) {
-        const el = layer.el
-        el.muted = true
-        try {
-          const attempt = el.play()
-          if (attempt && typeof attempt.catch === 'function') attempt.catch(() => {})
-          el.pause()
-        } catch {
-          /* no source yet: the gesture still counts for this element */
-        }
-      }
+    if (destroyed || draft.media === 'pending' || draft.media === 'ready') return
+    if (draft.media === 'failed') {
+      // a fresh try: setting the source again is what clears the element's error
+      filmLoaded = false
+      sawCanPlayThrough = false
+      if (layers) for (const layer of layers) layer.hasSrc = false
     }
+    unlockVideos()
     lastLoadChange = now()
     commit({ media: 'pending', loadProgress: filmLoaded ? 1 : 0 })
     if (els) loadFilm()
@@ -1141,6 +1193,14 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
 
     setPace(next: Pace) {
       pace = next // read on the next frame; the rate eases over
+    },
+
+    start() {
+      if (destroyed) return
+      gestured = true
+      reduced = false
+      disarmGesture()
+      unblock()
     },
 
     setReducedMotion(next: boolean) {
