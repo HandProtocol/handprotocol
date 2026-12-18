@@ -6,10 +6,28 @@
 // owner is escaped here or by the caller with e().
 
 import { config, siteName } from './config.mjs';
+import { toView } from './photo-view.mjs';
+import { hiddenFromSearch, pageSearch, searchFacts } from './search.mjs';
 import { e, faviconLink, instagramUrl, jsonForScript, paragraphs, smsHref, telHref } from './html.mjs';
 
 export { e, paragraphs, telHref, smsHref, instagramUrl, jsonForScript };
 export { config };
+
+// The owner's own order, names and pages (config.layout, config.pages):
+//   B.arrange(content, { about: () => html, … })   the movable sections in order, hidden ones left out
+//   B.menu(content, nav, has)                      [{ id, label, href }]: no link to a hidden section, own pages last
+//   B.photo(media, id)                             a photo field's view, or null when that photo is gone
+import { arrange, menuItems, sectionHidden } from './layout.mjs';
+import { pageLinks } from './pages.mjs';
+import { designFor, fontSheet } from './design.mjs';
+export { arrange, sectionHidden };
+export function menu(content, nav, has = {}) {
+  return [...menuItems(content, nav, has).map((n) => ({ ...n, href: n.href || `#${n.id}` })), ...(config.pages ? pageLinks(content) : [])];
+}
+export function photo(media, id) {
+  const row = id && (media || []).find((m) => m.id === id);
+  return row ? toView(row) : null;
+}
 
 // --- theme -----------------------------------------------------------------
 
@@ -84,18 +102,20 @@ const VERIFY_RE = /^[A-Za-z0-9_-]{10,120}$/;
 // Console / Bing meta tags so the owner verifies from the editor. A tag the
 // pack already passes in `extra` (og:site_name, og:image:alt …) is not
 // emitted twice.
-export function headTags({ content, featured, origin = '', path = '/', title, description, extra = '', theme, fonts }) {
+export function headTags({ content, featured, origin = '', path = '/', title, description, extra = '', theme, fonts, share = null }) {
   const seo = content.seo || {};
   const url = pageUrl(path);
-  const t = title || seo.title || (content.brand && content.brand.name) || siteName();
-  const d = description || seo.description || '';
-  const img = shareImage(featured);
+  const mine = pageSearch(content, path) || {}; // the owner's own words for this page (lib/search.mjs)
+  const t = mine.title || title || seo.title || (content.brand && content.brand.name) || siteName();
+  const d = mine.description || description || seo.description || '';
+  const img = shareImage(mine.share || share || featured);
   const has = (attr, key) => new RegExp(`${attr}=["']${key.replace(/[.:]/g, '\\$&')}["']`).test(extra);
   const meta = (attr, key, value) => (value === '' || value == null || has(attr, key) ? '' : `<meta ${attr}="${key}" content="${e(value)}">\n`);
   const gsv = String(seo.google_verification || '').trim();
   const bsv = String(seo.bing_verification || '').trim();
-  const bg = (theme && theme.bg) || config.theme.bg;
-  const hold = config.seo.indexing === 'hold';
+  const design = designFor(content, theme || undefined); // null until the owner changes something (lib/design.mjs)
+  const bg = (design && design.bg) || (theme && theme.bg) || config.theme.bg;
+  const hold = config.seo.indexing === 'hold' || hiddenFromSearch(content, path);
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${e(t)}</title>
@@ -103,21 +123,21 @@ ${meta('name', 'description', d)}${hold ? '<meta name="robots" content="noindex"
 ${meta('property', 'og:title', t)}${meta('property', 'og:description', d)}${meta('property', 'og:type', 'website')}${meta('property', 'og:url', url)}${meta('property', 'og:site_name', (content.brand && content.brand.name) || siteName())}${meta('property', 'og:locale', config.seo.locale)}${img ? meta('property', 'og:image', img.url) + meta('property', 'og:image:width', img.width) + meta('property', 'og:image:height', img.height) + meta('property', 'og:image:alt', img.alt) : ''}<meta name="twitter:card" content="summary_large_image">
 ${meta('name', 'twitter:title', t)}${meta('name', 'twitter:description', d)}${img ? meta('name', 'twitter:image', img.url) : ''}<meta name="theme-color" content="${e(bg)}">
 ${VERIFY_RE.test(gsv) ? `<meta name="google-site-verification" content="${e(gsv)}">\n` : ''}${VERIFY_RE.test(bsv) ? `<meta name="msvalidate.01" content="${e(bsv)}">\n` : ''}${faviconLink(config.favicon)}
-${fontLinks(fonts)}
+${design && design.font ? design.font.css ? fontSheet(design.font) : fontLinks(design.font) : fontLinks(fonts)}
 ${themeStyle(theme, fonts)}
-<link rel="stylesheet" href="/assets/site.css?v=${e(config.assetVersion)}">
+<link rel="stylesheet" href="/assets/site.css?v=${e(config.assetVersion)}">${design ? `\n${design.style}` : ''}
 ${extra}`;
 }
 
 // The business and the site as one JSON-LD @graph. Facts come from the
-// content (name, description, phone, email, Instagram) and from config.seo
-// (type, area, address, hours …); a key is emitted only when its source is
+// content (name, description, phone, email, Instagram; the `search` section when
+// the site has one) and from config.seo (type, area, address, hours …); a key is emitted only when its source is
 // set. `overrides` are applied last to the business node, so a pack's keys
 // win. `origin` is kept in the signature for packs; URLs use productionUrl.
 export function jsonLd(content, origin, featured, overrides = {}) {
   const base = canonicalBase();
   const c = content.contact || {};
-  const s = config.seo;
+  const s = searchFacts(content, config.seo); // the owner's stored facts win
   const name = (content.brand && content.brand.name) || siteName();
   const img = featured ? new URL(featured.full, base).href : undefined;
   const sameAs = [instagramUrl(c.instagram), ...s.sameAs].filter(Boolean);

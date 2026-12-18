@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { migrationSql } from '../scripts/gen-migration.mjs';
+import { doorMigrationSql, doorSql, migrationSql } from '../scripts/gen-migration.mjs';
 import { BOOKING, config, seedMedia } from '../netlify/functions/lib/config.mjs';
 import { netlifyToml } from '../scripts/gen-netlify-toml.mjs';
 import { bookingsMigrationSql, bookingsTableSql } from '../scripts/gen-migration.mjs';
@@ -55,4 +55,15 @@ test('the 2-hour reminder marker is in a fresh table and is added to a table tha
   for (const stmt of block.replace(/^\s*--.*$/gm, '').split(';').map((x) => x.trim()).filter(Boolean)) {
     assert.match(stmt, /^(create table if not exists|create index if not exists|alter table \S+\s+add column if not exists|alter table \S+ enable row level security|revoke all on)/, `not re-runnable: ${stmt.slice(0, 60)}`);
   }
+});
+
+test('the door SQL only adds, can run twice, and is part of the full migration', () => {
+  const sql = doorSql();
+  assert.ok(migrationSql().includes(sql));
+  assert.ok(doorMigrationSql().includes(sql));
+  for (const stmt of sql.replace(/^\s*--.*$/gm, '').split(';').map((x) => x.trim()).filter(Boolean)) {
+    assert.match(stmt, /^(create table if not exists|create index if not exists|alter table \S+\s+add column if not exists|alter table \S+ enable row level security|revoke all on)/, `not re-runnable: ${stmt.slice(0, 60)}`);
+    assert.equal(/\bdrop\b|\bdelete\b|\btruncate\b/i.test(stmt), false);
+  }
+  for (const col of ['actor text', 'removed_at timestamptz', 'replaced_in uuid']) assert.ok(sql.includes(`add column if not exists ${col}`), col);
 });

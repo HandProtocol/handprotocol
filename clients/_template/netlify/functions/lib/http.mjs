@@ -75,6 +75,9 @@ export async function requireEditor(req) {
 
 export function handleError(err) {
   const status = err && err.status ? err.status : 500;
+  // `expose` marks a message written for the person (never a database's own
+  // words); `extra` goes in the body (a 409 carries the current version).
+  const extra = err && err.extra ? err.extra : {};
   if (status >= 500) console.error(`[${config.slug}] api error:`, err && (err.stack || err.message));
-  return json(status, { ok: false, error: status >= 500 ? 'Something went wrong' : err.message });
+  return json(status, { ok: false, error: status >= 500 && !(err && err.expose) ? 'Something went wrong' : err.message, ...extra });
 }

@@ -53,7 +53,8 @@ function makeDoc() {
 const settle = () => new Promise((r) => setTimeout(r, 30));
 
 // routes: { '/api/…': data | number (an HTTP failure) }
-async function boot(routes, hash = '#home') {
+async function boot(routes, hash = '#home', draft = null) {
+  const store = { draft: draft ? JSON.stringify(draft) : null };
   const doc = makeDoc();
   const win = { listeners: {}, addEventListener(t, f) { (this.listeners[t] ||= []).push(f); } };
   const location = { hash, search: '', host: 'example.test', hostname: 'example.test', reload() {} };
@@ -64,13 +65,14 @@ async function boot(routes, hash = '#home') {
     calls.push({ method: opts.method || 'GET', path, body });
     let hit = routes[String(path).split('?')[0]];
     if (typeof hit === 'function') hit = hit(opts.method || 'GET', body);
+    if (hit && hit.httpStatus) return res(hit.httpStatus, Object.assign({ ok: false }, hit));
     if (hit === undefined) return res(404, { ok: false, error: 'not stubbed: ' + path });
     return typeof hit === 'number' ? res(hit, { ok: false, error: 'Request failed (' + hit + ')' }) : res(200, Object.assign({ ok: true }, hit));
   };
   const ctx = vm.createContext({
     window: win, document: doc, location, fetch, console, setTimeout, clearTimeout, URLSearchParams, Intl, Date, JSON, Math, Promise,
     history: { replaceState() {}, pushState(_, __, url) { location.hash = String(url).replace(/^[^#]*/, ''); } },
-    localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    localStorage: { getItem: () => store.draft, setItem(_, v) { store.draft = v; }, removeItem() { store.draft = null; } },
     navigator: {}, confirm: () => true,
   });
   win.matchMedia = () => ({ matches: true, addEventListener() {} });
@@ -79,7 +81,7 @@ async function boot(routes, hash = '#home') {
   await settle();
   const $ = (s) => doc.querySelector(s);
   const goTo = async (h) => { location.hash = h; (win.listeners.popstate || []).forEach((f) => f()); await settle(); };
-  return { $, goTo, routes, calls };
+  return { $, goTo, routes, calls, store };
 }
 
 const BASE = () => ({
@@ -206,4 +208,58 @@ test('owner-facing words: no em dashes, no old place names', async () => {
     assert.doesNotMatch(text, /—/, where + ': em dash');
     assert.doesNotMatch(text, /Media tab|Content tab|Open Media|from the logs/, where + ': old place names');
   }
+});
+
+// --- someone else changed the page ---------------------------------------------
+const SCHEMA = [{ key: 'hero', label: 'Hero', fields: [{ key: 'headline', type: 'text', label: 'Headline', max: 80 }, { key: 'eyebrow', type: 'text', label: 'Eyebrow', max: 80 }, { key: 'note', type: 'text', label: 'Note', max: 80 }] }];
+const hero = (headline, eyebrow, note) => ({ hero: { headline, eyebrow, note } });
+const inputs = (el) => [...el.walk()].filter((x) => x.tagName === 'INPUT').map((x) => x.value || x.attrs.value);
+const page = (content, version) => ({ site: { slug: 'test', name: 'Test' }, schema: SCHEMA, content, version, media: [] });
+
+test('publishing sends the version that was read; a 409 keeps what was typed, takes in the other change, and says so', async () => {
+  const draft = { base: JSON.stringify(hero('old', 'old', 'old')), content: hero('typed', 'typed', 'old') };
+  const routes = Object.assign(BASE(), { '/api/content': page(hero('old', 'old', 'old'), 'v1') });
+  let publish = { httpStatus: 409, error: 'changed', code: 'changed', version: 'v2' };
+  routes['/api/admin/content'] = () => publish;
+  const { $, calls, store } = await boot(routes, '#content', draft);
+  routes['/api/content'] = page(hero('old', 'theirs', 'theirs'), 'v2');
+  await click($('#publish'));
+  const puts = () => calls.filter((c) => c.method === 'PUT');
+  assert.equal(puts()[0].body.base, 'v1');
+  assert.deepEqual(inputs($('#contentform')), ['typed', 'typed', 'theirs']);
+  assert.deepEqual(JSON.parse(store.draft).content, hero('typed', 'typed', 'theirs'));
+  const said = $('#contentform').textContent;
+  assert.match(said, /Someone else changed the page/);
+  assert.match(said, /You both changed: Hero: Eyebrow\./);
+  publish = { content: hero('typed', 'typed', 'theirs'), version: 'v3', purged: true };
+  await click($('#publish'));
+  assert.equal(puts()[1].body.base, 'v2');
+  assert.deepEqual(puts()[1].body.content, hero('typed', 'typed', 'theirs'));
+  assert.equal(store.draft, null);
+});
+
+test('a draft typed before someone else published is still there after a reload', async () => {
+  const draft = { base: JSON.stringify(hero('old', 'old', 'old')), content: hero('typed', 'old', 'old') };
+  const { $ } = await boot(Object.assign(BASE(), { '/api/content': page(hero('old', 'theirs', 'old'), 'v2') }), '#content', draft);
+  assert.deepEqual(inputs($('#contentform')), ['typed', 'theirs', 'old']);
+});
+
+test('Photos: what was removed is listed with the days left and can be put back; history tells words from photos', async () => {
+  const gone = { id: 'm1', alt: 'A door', removed_at: '2026-12-01T00:00:00Z', days_left: 12, view: { src: '/x.jpg' } };
+  const routes = Object.assign(BASE(), {
+    '/api/admin/media/removed': { media: [gone] }, '/api/admin/media/m1/restore': {},
+    '/api/admin/revisions': { revisions: [{ id: 3, kind: 'media', created_at: '2026-12-03T00:00:00Z', actor: 'Kohsi, asked by the owner' }, { id: 2, kind: 'content', created_at: '2026-12-02T00:00:00Z' }, { id: 1, kind: 'content', created_at: '2026-12-01T00:00:00Z', editor: { email: 'a@b.test' } }] },
+  });
+  const { $, goTo, calls } = await boot(routes);
+  await goTo('#media');
+  assert.equal($('#removedphotos').hidden, false);
+  assert.match($('#removedlist').textContent, /A door.*12 days left/);
+  await click($('#removedlist').buttons().find((b) => b.textContent === 'Put back'));
+  assert.ok(calls.some((c) => c.method === 'POST' && c.path === '/api/admin/media/m1/restore'));
+  await goTo('#history');
+  const rows = $('#historylist').children.map((c) => c.textContent);
+  assert.match(rows[0], /photos, before a change.*Kohsi, asked by the owner.*Restore/);
+  assert.match(rows[1], /current/);
+  assert.doesNotMatch(rows[1], /Restore/);
+  assert.match(rows[2], /by a@b\.test.*Restore/);
 });

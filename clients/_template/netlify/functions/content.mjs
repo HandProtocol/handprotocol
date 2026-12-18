@@ -8,6 +8,7 @@
 import { loadSite, toView } from './lib/content.mjs';
 import { SECTIONS, schemaForClient } from './lib/site.mjs';
 import { publicContent } from './lib/sanitize.mjs';
+import { isHand } from './lib/publish.mjs';
 import { currentEditor, json, handleError } from './lib/http.mjs';
 
 // Which document this viewer reads. An editor gets the stored object as is:
@@ -24,10 +25,11 @@ export default async (req) => {
     // falling back to the public copy would hand a signed-in editor a stripped
     // document to save over the real one. A 500 is the safe answer.
     const editor = await currentEditor(req);
-    const { content, media, source, updated_at, site } = await loadSite();
+    const { content, media, source, updated_at, version, site } = await loadSite();
     return json(200, {
       ok: true,
       ...contentForViewer(content, editor),
+      ...(editor ? { version, ...(isHand(editor.email) ? { hand: true } : {}) } : {}), // what the editor sends back as `base` when it publishes
       media: media.map((row) => ({ ...row, view: toView(row) })),
       schema: schemaForClient(),
       site,

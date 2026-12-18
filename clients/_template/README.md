@@ -50,6 +50,11 @@ netlify/functions/
   admin-page.mjs        GET /admin/      the owner editor, server-rendered in the site's theme (lib/admin-page.mjs + lib/theme.mjs)
   auth.mjs              /api/auth/*      magic-link sign-in → HttpOnly session cookie
   admin.mjs             /api/admin/*     publish copy, media CRUD + order + in-place replace, editors, revisions, bookings, payments
+  kohsi.mjs             /api/kohsi/*     the door Kohsi uses: read, preview, publish, undo (off without its token)
+  site-sweep.mjs        daily            deletes photos removed over 30 days ago, old drafts
+  lib/publish.mjs       the one way words go live: base check, undo saved first, who did it
+  lib/media-store.mjs   every photo change: list saved first, removed photos kept 30 days
+  lib/search.mjs        the "Found in search" section (config.search): titles, facts, redirects
   lib/payments.mjs      /api/admin/payments  the owner connects their own Stripe (config.payments)
   lib/secrets.mjs       sealed owner keys in <prefix>_secrets (AES-256-GCM, HKDF of the session secret)
   lib/site-keys.mjs     the email keys: the owner's pasted one first, then the env var (loadSiteKeys(), siteKey())
@@ -80,6 +85,18 @@ tests/                  node --test; runs with no network, no DB
   `bg`/`ink`/`accent` (`lib/theme.mjs`), and `config.theme.admin` sets the
   editor's feel (radii, label case, weights, primary-button fill). One
   brand's editor is pill-and-glow, another's is square gold hairlines.
+- **Undo and conflicts.** The document being replaced and the new one are in
+  `<prefix>_revisions` before the page changes; if that fails nothing is
+  published. The editor sends the version it read (`base`); when someone else
+  published meanwhile it gets a 409, keeps what was typed and merges the rest.
+- **The door** (`netlify/functions/kohsi.mjs`, off by default). Set
+  `<PREFIX>_KOHSI_TOKEN` (`openssl rand -base64 32`) to open it. Optional:
+  `<PREFIX>_PUBLISH_KEYS` + `<PREFIX>_PUBLISH_LOCK=1` (signed changes only,
+  `lib/door-sign.mjs`). A live site needs `gen-migration.mjs --door` applied;
+  before that everything works as it used to and the door can only read.
+- **Found in search** (`config.search: true`, opt-in). Regenerate `netlify.toml`
+  after switching it on: redirects need its last rule, which also sends every
+  unknown address to the pack's own 404.
 - **Photos.** Browser resizes to ≤2400 px WebP, PUTs straight to a signed
   Supabase upload URL, then registers the row (after a HEAD check). Served via
   the Netlify Image CDN with responsive `srcset`. Replace swaps a file while
