@@ -7,6 +7,15 @@ https://book.mysticheartshealing.com/ and the collective's admin at
 https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
 board is built in Kohsi but not landed.
 
+## 2026-12-18: visitor notices to HAND
+
+koH asked for the visitor notices the other sites have. `public/assets/visit.js` (loaded by
+`app/layout.tsx`) posts once per page per browser session to HAND's visit function
+(`../netlify/functions/visit.js`, `SITES`), which posts "Visit · Mystic Hearts · <page>" to HAND's
+Activity topic and keeps a row in `command.public_visits` (page, city, country, outside referrer; no
+IP, no browser line). `/todo` never pings, and a browser that asks not to be tracked sends nothing.
+`/privacy` says so ("When you open a page"). The security header already allowed `handprotocol.org`.
+
 ## 2026-12-13: the calendar and visit pages, the sky over the land, more ways to write (LIVE 2026-12-14)
 
 On `feat/mh-book-landing`, after the landing work below. koH asked to make "come out to the land" and
