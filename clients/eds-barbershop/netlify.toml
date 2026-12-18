@@ -13,3 +13,16 @@
   for = "/img/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# One address for search engines: the Netlify name goes to the domain.
+[[redirects]]
+  from = "https://eds-barbershop.netlify.app/*"
+  to = "https://eds-barbershop.com/:splat"
+  status = 301
+  force = true
