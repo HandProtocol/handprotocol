@@ -118,8 +118,6 @@ export const COMING_SOON = {
   title: ["Land under development.", "Come see us soon!"],
   body: "First gatherings open fall 2027. Until then, the story of the land is kept in an almanac. Scroll once more and it opens.",
   next: "On to the almanac",
-  // the names on the builder's drawing: spaces from LAND.spaces, and the pergola in the film
-  plate: ["Main House", "Gathering Yurt", "The pergola", "Stay yurts"],
 };
 
 export const THE_BOOK = {

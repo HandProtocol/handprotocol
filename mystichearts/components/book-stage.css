@@ -128,79 +128,10 @@ html:has(.run[data-live])::-webkit-scrollbar { display: none; }
 .cs-title em { display: block; font-style: normal; color: var(--gold); }
 .beat-soon .lede { margin-top: 1.2rem; max-width: 46ch; }
 
-/* --- the builder's drawing along the foot of stop 1 ----------------------------------------
-   --draw runs 0 to 1 as the stop arrives; the drawing is uncovered from the left by that much,
-   a point of light running at the edge like the draughtsman's pen. It fades as the stop leaves. */
-/* its height is what a screen has left under the words: more on a tall screen, less on a short
-   one, and never wider than the screen */
-.run { --plate-h: clamp(4.5rem, min(calc(42vh - 13rem), 18.6vw), 12.5rem); }
-.plate {
-  --draw: clamp(0, calc((var(--p) - 0.42) * 2), 1);
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  right: 0;
-  bottom: clamp(4.8rem, 10.5vh, 6.2rem);
-  height: var(--plate-h);
-  pointer-events: none;
-  color: var(--gold);
-  opacity: min(0.6, calc((1.6 - var(--p)) * 2));
-}
-.plate-draw {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  justify-items: center;
-  clip-path: inset(-12% calc((1 - var(--draw)) * 100%) -12% 0);
-}
-/* the ground runs on to both edges of the screen */
-.plate-draw::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 13%;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, currentColor 14%, currentColor 86%, transparent);
-  opacity: 0.45;
-}
-.plate svg { position: absolute; left: 50%; top: 0; height: 100%; width: auto; max-width: none; overflow: visible; transform: translateX(-50%); }
-.plate path, .plate circle { vector-effect: non-scaling-stroke; }
-.plate-names text {
-  font-family: var(--font-sc), var(--font-sans), sans-serif;
-  font-size: 16px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-.plate-bulbs circle { animation: plate-bulb 3.4s ease-in-out infinite alternate; filter: drop-shadow(0 0 4px rgba(255, 214, 140, 0.9)); }
-.plate-bulbs circle:nth-child(2n) { animation-delay: -1.3s; }
-.plate-bulbs circle:nth-child(3n) { animation-delay: -2.4s; }
-@keyframes plate-bulb { from { opacity: 0.45; } to { opacity: 1; } }
-.plate-pen {
-  position: absolute;
-  inset: 0;
-  transform: translate3d(calc(var(--draw) * 100%), 0, 0);
-  opacity: calc(var(--draw) * (1 - var(--draw)) * 7);
-}
-.plate-pen::before {
-  content: "";
-  position: absolute;
-  left: -1px;
-  top: 6%;
-  bottom: 12%;
-  width: 2px;
-  background: linear-gradient(180deg, transparent, #fff3cf 30%, #fff3cf 70%, transparent);
-  box-shadow: 0 0 16px 3px rgba(217, 165, 78, 0.7);
-}
-/* the words sit clear of the drawing; on a wide screen the rail and its cue are the way on, so
-   the "on to the almanac" line is for phones */
-.beat-soon { padding-bottom: calc(var(--plate-h) + 0.4rem); }
+/* on a wide screen the rail and its cue are the way on, so the "on to the almanac" line is for
+   phones */
 @media (min-width: 40rem) {
   .beat-soon .cs-next { display: none; }
-}
-/* on a short screen the drawing is too small for its names to be read */
-@media (max-height: 50rem) {
-  .plate-names { display: none; }
 }
 
 .snl { margin-top: 1.7rem; width: min(100%, 31rem); display: grid; gap: 0.6rem; justify-items: center; }
@@ -685,10 +616,6 @@ html:has(.run[data-live])::-webkit-scrollbar { display: none; }
   .cs-next { margin-top: 0.6rem; }
   .cs-seal { width: clamp(8rem, 40vw, 10.5rem); margin-bottom: 0.7rem; }
   .cs-title { font-size: clamp(1.9rem, min(9.4vw, 5.2svh), 2.9rem); }
-  /* the drawing sits just above the chapter pills, without its names */
-  .run { --plate-h: 4.7rem; }
-  .plate { bottom: 7.4rem; }
-  .plate-names { display: none; }
   .beat-soon .lede { margin-top: 0.9rem; font-size: 0.95rem; line-height: 1.55; max-width: 32ch; }
   .snl { margin-top: 1.2rem; }
   .snl-fine { font-size: 0.78rem; }
@@ -718,7 +645,6 @@ html:has(.run[data-live])::-webkit-scrollbar { display: none; }
   .stage[data-beat="1"] .rail-cue { opacity: 0; visibility: hidden; }
 }
 @media (max-width: 40rem) and (max-height: 44rem) {
-  .plate { display: none; }
   .beat-soon { padding-bottom: 0.6rem; }
   .cs-seal { width: 7.5rem; margin-bottom: 0.5rem; }
   .tome { --th: clamp(10rem, 31dvh, 14rem); }
@@ -732,9 +658,6 @@ html:has(.run[data-live])::-webkit-scrollbar { display: none; }
   .run .hero-video, .run .hero-poster { scale: none; }
   .w { --t: 1; transition: none; }
   .contents li { --t: 1; transition: none; }
-  .plate { --draw: 1; }
-  .plate-pen { display: none; }
-  .plate-bulbs circle { animation: none; }
   .stage[data-beat="1"] .cs-logo, .stage[data-beat="1"] .cs-seal::after { animation: none; }
   .tome, .tome-sheen, .rail-cue i::after { animation: none; }
   .tome-body { transform: rotateX(9deg) rotateY(-24deg) rotateZ(-1deg); transition: none; }
@@ -754,6 +677,6 @@ html:has(.run[data-live])::-webkit-scrollbar { display: none; }
   .run > .stage { position: relative; height: auto; min-height: max(100svh, 34rem); }
   .run[data-live] .run-stops { display: none; }
   html:has(.run[data-live]) { scroll-snap-type: none; }
-  .rail, .beat-soon, .beat-book, .stage-dusk, .plate { display: none; }
+  .rail, .beat-soon, .beat-book, .stage-dusk { display: none; }
   .run .hero-video, .run .hero-poster { scale: none; }
 }
