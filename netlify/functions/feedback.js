@@ -193,7 +193,9 @@ async function insertPin(payload) {
   }
 }
 
-async function notifyTelegram(payload, pin) {
+// mailed: whether the ops email for this note went. An ask is answered from
+// that email, so when it did not go the line sends staff to the pin instead.
+async function notifyTelegram(payload, pin, mailed) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.FORUM_GROUP_ID;
   const threadId = process.env.INSPECTOR_TOPIC_ID;
@@ -209,7 +211,11 @@ async function notifyTelegram(payload, pin) {
   const sourceLabel = payload.kind === 'ask'
     ? `💬 Ask HAND${payload.source ? ` · ${payload.source}` : ''}`
     : payload.source ? `${payload.source} note` : 'Deck note';
-  const replyLine = payload.kind === 'ask' ? 'Waiting for a reply: answer from the ops email (Reply-To is set).' : null;
+  const replyLine = payload.kind !== 'ask'
+    ? null
+    : mailed
+      ? 'Waiting for a reply: answer from the ops email (Reply-To is set).'
+      : 'Waiting for a reply: no email went for this one. Open it in kanban for their address.';
 
   const lines = [
     `<b>${payload.kind === 'ask' ? '' : '🪶 '}${escapeHtml(sourceLabel)}</b> · <code>${escapeHtml(payload.path)}</code>`,
@@ -376,13 +382,14 @@ exports.handler = async (event) => {
 
   // Insert first so the Telegram message and email can link to the pin row.
   const pinResult = await insertPin(normalized);
-  const tgResult = await notifyTelegram(normalized, pinResult.pin);
   // Third best-effort sink, capped per day inside notifyEmail (via sendEmail's
   // `share`: email:feedback at FEEDBACK_EMAIL_DAILY_CAP, or email:ask at
   // ASK_EMAIL_DAILY_CAP for an ask). Past the cap the note still lands as a
   // pin + Telegram, it just doesn't spend a Resend email, and one alert a day
   // names the cap.
   const emailResult = await notifyEmail(normalized, pinResult.pin);
+  // Telegram goes after the email so an ask's line can say where to answer from.
+  const tgResult = await notifyTelegram(normalized, pinResult.pin, emailResult.ok);
 
   if (!pinResult.ok && !tgResult.ok && !emailResult.ok) {
     return json(502, {
