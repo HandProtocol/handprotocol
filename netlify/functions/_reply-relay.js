@@ -1,7 +1,7 @@
 // The reply relay: pressing Reply on a forwarded hand@ mail answers the person from hand@handprotocol.org.
 // Pure rules only; the mail itself is fetched and sent by resend-inbound-forward.js.
 //
-// A forward's Reply-To is hand-copy+<id of the original in Resend><seal>@handprotocol.org. Kohsi Mail hands
+// A forward's sender and Reply-To are hand-copy+<id of the original in Resend><seal>@handprotocol.org. Kohsi Mail hands
 // hand-copy+anything@ to Resend inbound like hand-copy@ itself (checked 2026-12-19), so the reply comes back to the
 // forwarder, which reads the original again to know who to answer. Nothing is stored. The seal keeps anyone from
 // making up an address, and the forwarder also asks that the reply comes from one of our own inboxes, proven by DMARC.
@@ -49,7 +49,7 @@ function ownWords(text) {
   let cut = lines.length;
   let quoted = false;
   for (let i = 0; i < lines.length; i += 1) {
-    if (/^(_{5,}|-{2,} ?(original|forwarded) message ?-{2,}|\*?from:\*? .*reachout@handprotocol\.org)/i.test(lines[i])) { cut = i; break; }
+    if (/^(_{5,}|-{2,} ?(original|forwarded) message ?-{2,}|\*?from:\*? .*(reachout@|hand-copy\+[0-9a-f]+@)handprotocol\.org)/i.test(lines[i])) { cut = i; break; }
     if (lines[i].startsWith('>')) { cut = i; quoted = true; break; }
     if (/wrote:\s*$/.test(lines[i])) {
       const next = lines.slice(i + 1).find((l) => l.trim());

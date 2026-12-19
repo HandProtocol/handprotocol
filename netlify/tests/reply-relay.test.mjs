@@ -40,6 +40,7 @@ test('the whole way: an application is forwarded, Reply is pressed, the applican
   const [fwd] = net.sent;
   assert.match(fwd.text, /Reply to this email to answer pat@example\.org\. They get your words from hand@/);
   assert.match(fwd.reply_to[0], /^"pat \(through HAND\)" <hand-copy\+[0-9a-f]{52}@handprotocol\.org>$/);
+  assert.equal(fwd.from, fwd.reply_to[0], 'answering the sender works too');
   const to = fwd.reply_to[0].match(/<(.+)>/)[1];
   assert.ok(to.split('@')[0].length <= 64);
   assert.deepEqual((await sendReply({ to: [to] })).body, { status: 'relayed', id: 'em-2' });
@@ -104,6 +105,7 @@ test('other forwarded addresses keep the direct reply', async () => {
   net.received[ORIGINAL].to = ['arva@handprotocol.org'];
   await deliver({ email_id: ORIGINAL, from: 'hand@handprotocol.org', to: ['arva@handprotocol.org'], subject: 'x' });
   assert.deepEqual(net.sent[0].reply_to, ['pat@example.org']);
+  assert.equal(net.sent[0].from, 'HAND Protocol <reachout@handprotocol.org>');
 });
 
 test('ownWords: the real shape of a Gmail reply, broken lines joined, own lines that look like a quote kept', () => {
@@ -113,6 +115,8 @@ test('ownWords: the real shape of a Gmail reply, broken lines joined, own lines 
   assert.equal(ownWords(`On Monday we can talk.\nHere is what Sam wrote:\nhello\n\n${QUOTE}`).text, 'On Monday we can talk.\nHere is what Sam wrote:\nhello');
   assert.equal(ownWords('No quote at all').text, 'No quote at all');
   assert.equal(ownWords(`Hi\r\n\r\n________________________________\r\nFrom: HAND Protocol <reachout@handprotocol.org>\r\nSent: now`).text, 'Hi');
+  assert.equal(ownWords(`Hi\n\nFrom: pat (through HAND) <hand-copy+${'a'.repeat(52)}@handprotocol.org>\nSent: now`).text, 'Hi');
+  assert.equal(ownWords(`Second note\nOn Sat, Dec 19, 2026 at 12:24 PM Hand Protocol <team-inbox@example.com>\nwrote:\n\n> First note\n>\n> ${QUOTE.trim().replace(/\n/g, '\n> ')}\n`).text, 'Second note', 'a second reply in the thread');
   assert.equal(ownWords(QUOTE).why, 'empty');
   assert.equal(ownWords('').why, 'empty');
   assert.equal(ownWords('Hola\n\nEl jue, HAND Protocol <reachout@handprotocol.org> escribió:\n\n> x').why, 'unclear');
