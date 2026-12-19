@@ -12,7 +12,8 @@
 // mail comes from hand@ with the applicant in Reply-To: until 2026-12-18 the sender was used, and
 // replies to applicants went to hand@ instead.
 //
-// hand@ mail (since 2026-12-19): the Reply-To is a relay address (_reply-relay.js). The reply comes back here and goes
+// hand@ mail (since 2026-12-19): the sender and the Reply-To are a relay address (_reply-relay.js); the sender too,
+// because some mail programs, and a second reply in one Gmail thread, answer the sender. The reply comes back here and goes
 // on to the person from hand@handprotocol.org, without the quoted forward. A reply that cannot be passed on is
 // answered with a mail that says so, and so is a reply that stopped at hand@ itself: none is lost in silence.
 //
@@ -353,12 +354,13 @@ exports.handler = async (event) => {
   // hand@ mail with a person outside to answer: the reply goes through hand@.
   const person = replyTo.some((a) => !isOurs(a));
   const through = person && sources.some((s) => RELAY_SOURCES.includes(s)) ? relayAddress(data.email_id, process.env.RESEND_WEBHOOK_SECRET) : null;
-  const replyHeader = through ? [`"${replyTo[0].split('@')[0].replace(/[^\w.+-]/g, '')} (through HAND)" <${through}>`] : replyTo;
+  const relayName = through && `"${replyTo[0].split('@')[0].replace(/[^\w.+-]/g, '')} (through HAND)" <${through}>`;
+  const replyHeader = through ? [relayName] : replyTo;
   const sent = await resendRequest('/emails', {
     method: 'POST',
     apiKey: sendKey,
     body: {
-      from: forwardFrom,
+      from: relayName || forwardFrom,
       to: targets,
       ...(replyHeader.length ? { reply_to: replyHeader } : {}),
       subject: /^fwd:/i.test(subject) ? subject : `Fwd: ${subject}`,
