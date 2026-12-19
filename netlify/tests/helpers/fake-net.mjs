@@ -46,7 +46,7 @@ export function fakeNet() {
   const realWarn = console.warn; const realError = console.error;
   const net = {
     clock: 1_800_000_000_000,
-    hits: [], counts: [], sent: [], telegram: [], pins: [], down: {},
+    hits: [], counts: [], sent: [], onceKeys: [], files: {}, telegram: [], pins: [], down: {},
     received: {}, raw: Buffer.from('From: a@example.com\r\nSubject: hi\r\n\r\nhello'),
     logs: [],
     alerts() { return this.telegram.filter((m) => m.message_thread_id === 7); },
@@ -97,7 +97,7 @@ export function fakeNet() {
     }
     if (u === 'https://api.resend.com/emails') {
       const f = fail('resend'); if (f) return f;
-      net.sent.push(body);
+      net.sent.push(body); net.onceKeys.push(init.headers?.['Idempotency-Key'] ?? null);
       return answer(200, { id: `em-${net.sent.length}` });
     }
     const got = u.match(/^https:\/\/api\.resend\.com\/emails\/receiving\/([^/]+)$/);
@@ -106,6 +106,8 @@ export function fakeNet() {
       const email = net.received[decodeURIComponent(got[1])];
       return email ? answer(200, email) : answer(404, { message: 'not found' });
     }
+    const files = u.match(/^https:\/\/api\.resend\.com\/emails\/receiving\/([^/]+)\/attachments$/);
+    if (files) return answer(200, { data: net.files[decodeURIComponent(files[1])] ?? [] });
     if (u === 'https://raw.test/eml') {
       const f = fail('raw'); if (f) return f;
       return answer(200, net.raw);

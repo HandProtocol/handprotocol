@@ -12,6 +12,10 @@
 // mail comes from hand@ with the applicant in Reply-To: until 2026-12-18 the sender was used, and
 // replies to applicants went to hand@ instead.
 //
+// hand@ mail (since 2026-12-19): the Reply-To is a relay address (_reply-relay.js). The reply comes back here and goes
+// on to the person from hand@handprotocol.org, without the quoted forward. A reply that cannot be passed on is
+// answered with a mail that says so, and so is a reply that stopped at hand@ itself: none is lost in silence.
+//
 // Env vars (Netlify → handprotocol → Environment):
 //   RESEND_FORWARD_ROUTES  "arva@handprotocol.org=someone@example.com; other@handprotocol.org=a@x.com,b@y.com"
 //   RESEND_FULL_ACCESS_API_KEY  reads the received email (falls back to RESEND_API_KEY)
@@ -28,6 +32,7 @@ const crypto = require('crypto');
 const { take } = require('./_ratelimit.js');
 const { takeAccountBudget, DAY_SECONDS } = require('./_email.js');
 const { notify } = require('./_telegram.js');
+const { RELAY_SOURCES, relayAddress, readRelay, ownWords, relaySubject } = require('./_reply-relay.js');
 
 const DEFAULT_FORWARD_DAILY_CAP = 25;
 function forwardCap() {
@@ -50,6 +55,7 @@ async function forwardBudget() {
 // mail.kohsi.net), so a kohsi.net address is now a valid target: hand@ forwards a copy to the Kohsi Mail mailbox that way.
 const SOURCE_DOMAINS = ['handprotocol.org'];
 const isOurs = (address) => SOURCE_DOMAINS.some((d) => address.endsWith('@' + d));
+const HAND_FROM = 'HAND Protocol <hand@handprotocol.org>';
 const DEFAULT_FORWARD_FROM = 'HAND Protocol <reachout@handprotocol.org>';
 const SIGNATURE_TOLERANCE_SECONDS = 5 * 60;
 const MAX_RAW_BYTES = 30 * 1024 * 1024;
@@ -140,10 +146,10 @@ function replyAddresses(raw, targets = []) {
   return [...new Set(found)].filter((a) => EMAIL_RE.test(a) && !isOurs(a) && !targets.includes(a)).slice(0, 5);
 }
 
-async function resendRequest(path, { method = 'GET', apiKey, body } = {}) {
+async function resendRequest(path, { method = 'GET', apiKey, body, once } = {}) {
   const res = await fetch(`https://api.resend.com${path}`, {
     method,
-    headers: { Authorization: `Bearer ${apiKey}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    headers: { Authorization: `Bearer ${apiKey}`, ...(body ? { 'Content-Type': 'application/json' } : {}), ...(once ? { 'Idempotency-Key': once } : {}) },
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
@@ -151,16 +157,109 @@ async function resendRequest(path, { method = 'GET', apiKey, body } = {}) {
   return { ok: true, data };
 }
 
-function forwardText({ from, subject, sources, replyTo }) {
+function forwardText({ from, subject, sources, replyTo, relayed }) {
   return [
     `Forwarded mail for ${sources.join(', ')}`,
     '',
     `From: ${from || 'unknown sender'}`,
     `Subject: ${subject}`,
     '',
-    replyTo.length ? `Reply to this email to answer ${replyTo.join(', ')}.` : 'There is no address to reply to on this one.',
+    replyTo.length ? `Reply to this email to answer ${replyTo.join(', ')}.${relayed ? ' They get your words from hand@handprotocol.org, without this mail quoted.' : ''}` : 'There is no address to reply to on this one.',
     'The original is attached as forwarded_message.eml.',
   ].join('\n');
+}
+
+// Who a received mail should be answered to: { people, ours } (ours: it is one of our own notices).
+async function peopleOf(email, targets) {
+  const raw = await fetch(email.raw.download_url);
+  if (!raw.ok) throw new Error(`raw download ${raw.status}`);
+  const bytes = Buffer.from(await raw.arrayBuffer());
+  const sender = normalizeAddress(email.from);
+  const named = replyAddresses(bytes, targets);
+  return { people: named.length ? named : [sender].filter((a) => EMAIL_RE.test(a) && !isOurs(a)), ours: isOurs(sender) };
+}
+
+const NOT_SENT = {
+  empty: 'There were no words in it above the quoted mail.',
+  below: 'Some of your words were under or between the quoted lines. Write them all above the quoted mail and send it again.',
+  unclear: 'The quoted mail could not be told apart from your words. Delete the quoted part and send it again.',
+  unproven: 'It could not be proven that it came from your inbox.',
+  link: 'The address it was sent to is not one of ours, or is no longer valid.',
+  gone: 'The mail it answers is no longer kept. Write to the person directly.',
+  nobody: 'The mail it answers names nobody outside HAND.',
+  stopped: 'It was addressed to hand@ itself, which happens when you reply to an older forward. Write to the person directly.',
+};
+
+// Tell the one who replied that nobody outside HAND got it.
+async function sayNotSent({ to, subject, why, id, apiKey }) {
+  const sent = await resendRequest('/emails', {
+    method: 'POST', apiKey, once: `not-sent-${id}`,
+    body: {
+      from: process.env.RESEND_FORWARD_FROM || DEFAULT_FORWARD_FROM, to: [to], subject: 'Your reply was not delivered',
+      text: `Your reply "${String(subject || '').replace(/[\r\n]+/g, ' ').slice(0, 200)}" did not reach anyone outside HAND.\n\n${NOT_SENT[why]}`,
+    },
+  });
+  if (!sent.ok) throw new Error(`notice ${sent.status}`);
+  return json(200, { status: 'not-sent', why });
+}
+
+// A reply from one of our inboxes to a relay address: on to the person, from hand@. Throws when a try later can work.
+async function passOn({ data, relay, staff, readKey, sendKey }) {
+  const from = normalizeAddress(data.from);
+  if (!staff.includes(from)) {
+    console.warn('[resend-inbound-forward] relay refused: not from our inbox');
+    return json(200, { status: 'relay-refused' });
+  }
+  const refuse = (why) => sayNotSent({ to: from, subject: data.subject, why, id: data.email_id, apiKey: sendKey });
+  const got = await resendRequest(`/emails/receiving/${encodeURIComponent(data.email_id)}`, { apiKey: readKey });
+  if (!got.ok) throw new Error(`reply lookup ${got.status}`);
+  if (got.data.authentication?.dmarc !== 'pass') return refuse('unproven');
+  if (!relay.id) return refuse('link');
+  const original = await resendRequest(`/emails/receiving/${relay.id}`, { apiKey: readKey });
+  if (original.status === 404) return refuse('gone');
+  if (!original.ok) throw new Error(`original lookup ${original.status}`);
+  const { people, ours } = await peopleOf(original.data, staff);
+  if (!people.length) return refuse('nobody');
+  const words = ownWords(got.data.text);
+  if (!words.ok) return refuse(words.why);
+
+  let files = [];
+  if (got.data.attachments?.length) {
+    const list = await resendRequest(`/emails/receiving/${encodeURIComponent(data.email_id)}/attachments`, { apiKey: readKey });
+    if (!list.ok) throw new Error(`attachments ${list.status}`);
+    files = list.data.data.map((a, i) => ({ filename: a.filename || `file-${i + 1}`, path: a.download_url }));
+  }
+  await takeAccountBudget(); // counted, never held: a person at HAND wrote this
+  const threadId = !ours && original.data.message_id;
+  const sent = await resendRequest('/emails', {
+    method: 'POST', apiKey: sendKey, once: `relay-${data.email_id}`,
+    body: {
+      from: HAND_FROM, to: people, reply_to: 'hand@handprotocol.org', subject: relaySubject(original.data.subject, ours), text: words.text,
+      ...(threadId ? { headers: { 'In-Reply-To': threadId, References: threadId } } : {}),
+      ...(files.length ? { attachments: files } : {}),
+    },
+  });
+  if (!sent.ok) throw new Error(`send ${sent.status}`);
+  return json(200, { status: 'relayed', id: sent.data?.id });
+}
+
+// A reply from our inbox that stopped at hand@, with nobody outside HAND on it.
+async function stoppedAtHand({ data, staff, readKey }) {
+  if (!staff.includes(normalizeAddress(data.from)) || !/^re:/i.test(String(data.subject || '').trim())) return false;
+  const got = await resendRequest(`/emails/receiving/${encodeURIComponent(data.email_id)}`, { apiKey: readKey });
+  if (!got.ok) throw new Error(`reply lookup ${got.status}`);
+  const named = `${got.data.headers?.to || ''},${got.data.headers?.cc || ''}`.match(/[^\s<>,;"]+@[^\s<>,;"]+/g) || [];
+  return got.data.authentication?.dmarc === 'pass' && named.length > 0 && named.every((a) => isOurs(normalizeAddress(a)));
+}
+
+// Something is down: Resend calls again for hours, and the first miss is said out loud.
+async function tryLater(error, emailId) {
+  console.error('[resend-inbound-forward] relay failed, will be tried again', String(error?.message || error).slice(0, 120));
+  const first = await take('email:relay-late', String(emailId), DAY_SECONDS, 1);
+  if (first.ok && first.allowed) {
+    await notify('alerts', { title: '📭 A reply from HAND is waiting', lines: ['A reply to a forwarded hand@ mail could not be passed on yet. It is tried again by itself.'] }).catch(() => {});
+  }
+  return json(502, { error: 'Could not pass the reply on yet' });
 }
 
 exports.handler = async (event) => {
@@ -182,18 +281,29 @@ exports.handler = async (event) => {
 
   const data = payload.data || {};
   const routes = parseRoutes(process.env.RESEND_FORWARD_ROUTES);
+  const readKey = process.env.RESEND_FULL_ACCESS_API_KEY || process.env.RESEND_API_KEY;
+  const sendKey = process.env.RESEND_API_KEY || readKey;
+  const staff = [...new Set(RELAY_SOURCES.flatMap((s) => routes.get(s) || []))];
+  const envelope = (Array.isArray(data.to) ? data.to : []).map(normalizeAddress);
+  const relay = readRelay(envelope, process.env.RESEND_WEBHOOK_SECRET);
+  if (relay && readKey && data.email_id) {
+    try { return await passOn({ data, relay, staff, readKey, sendKey }); } catch (error) { return tryLater(error, data.email_id); }
+  }
   // A first look with every recipient the webhook names (envelope and headers): nothing routed means nothing to fetch.
   const anyRoute = routeFor({ to: [...(Array.isArray(data.received_for) ? data.received_for : []), ...(Array.isArray(data.to) ? data.to : []), ...(Array.isArray(data.cc) ? data.cc : [])] }, routes);
   if (!anyRoute.targets.length) return json(200, { status: 'not-routed' });
 
   const forwardFrom = process.env.RESEND_FORWARD_FROM || DEFAULT_FORWARD_FROM;
   if (isLoop(data.from, anyRoute.targets, forwardFrom)) {
+    try {
+      if (readKey && data.email_id && envelope.some((a) => RELAY_SOURCES.includes(a)) && await stoppedAtHand({ data, staff, readKey })) {
+        return await sayNotSent({ to: normalizeAddress(data.from), subject: data.subject, why: 'stopped', id: data.email_id, apiKey: sendKey });
+      }
+    } catch (error) { return tryLater(error, data.email_id); }
     console.warn('[resend-inbound-forward] skipped a possible loop', { sources: anyRoute.sources });
     return json(200, { status: 'skipped-loop' });
   }
 
-  const readKey = process.env.RESEND_FULL_ACCESS_API_KEY || process.env.RESEND_API_KEY;
-  const sendKey = process.env.RESEND_API_KEY || readKey;
   if (!readKey) {
     console.error('[resend-inbound-forward] missing Resend API key');
     return json(500, { error: 'Email forwarding is not configured' });
@@ -240,15 +350,19 @@ exports.handler = async (event) => {
   const sender = normalizeAddress(data.from);
   const named = replyAddresses(rawBytes, targets);
   const replyTo = named.length ? named : [sender].filter((a) => EMAIL_RE.test(a));
+  // hand@ mail with a person outside to answer: the reply goes through hand@.
+  const person = replyTo.some((a) => !isOurs(a));
+  const through = person && sources.some((s) => RELAY_SOURCES.includes(s)) ? relayAddress(data.email_id, process.env.RESEND_WEBHOOK_SECRET) : null;
+  const replyHeader = through ? [`"${replyTo[0].split('@')[0].replace(/[^\w.+-]/g, '')} (through HAND)" <${through}>`] : replyTo;
   const sent = await resendRequest('/emails', {
     method: 'POST',
     apiKey: sendKey,
     body: {
       from: forwardFrom,
       to: targets,
-      ...(replyTo.length ? { reply_to: replyTo } : {}),
+      ...(replyHeader.length ? { reply_to: replyHeader } : {}),
       subject: /^fwd:/i.test(subject) ? subject : `Fwd: ${subject}`,
-      text: forwardText({ from: data.from, subject, sources, replyTo }),
+      text: forwardText({ from: data.from, subject, sources, replyTo, relayed: Boolean(through) }),
       attachments: [{ filename: 'forwarded_message.eml', content: rawBytes.toString('base64'), content_type: 'message/rfc822' }],
     },
   });
