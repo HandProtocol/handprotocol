@@ -2,3 +2,6 @@
 # absolute path (or ~/path) per line. sync-engine.mjs treats them like
 # clients/<slug>; scaffold/provision do not apply to them.
 ~/Documents/lhwt
+# Client sites that moved to their own private repos (2026-12-19)
+~/Documents/handprotocol-clients/3handshealing
+~/Documents/handprotocol-clients/legacy-care-llc
