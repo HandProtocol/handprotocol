@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SHARE_IMAGE } from "@/components/share-image";
 import { FairyBallPage } from "@/components/fairy-ball-page";
 import { FAIRY_BALL } from "@/components/events";
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
     siteName: "Mystic Hearts Healing Collective",
     title: FAIRY_BALL.title,
     description: DESCRIPTION,
-    images: ["/assets/images/hero-pergola-poster.jpg"],
+    images: [SHARE_IMAGE],
   },
 };
 

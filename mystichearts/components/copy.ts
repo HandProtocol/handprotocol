@@ -19,7 +19,7 @@ export const CHAPTERS: { key: ChapterKey; label: string; path: string; title: st
     key: "principles",
     label: "How we live",
     path: "/how-we-live/",
-    title: "How we live together: nine community principles | Mystic Hearts",
+    title: "How we live together: nine principles | Mystic Hearts",
     description:
       "Acceptance, sobriety, dedication to healing, non-violent communication, reverence for the land, self-responsibility, stewardship, reciprocity and confidentiality.",
   },
@@ -27,7 +27,7 @@ export const CHAPTERS: { key: ChapterKey; label: string; path: string; title: st
     key: "land",
     label: "The land",
     path: "/the-land/",
-    title: "The land: ten acres of healing spaces in East Austin | Mystic Hearts",
+    title: "The land: ten healing acres in East Austin | Mystic Hearts",
     description:
       "The Healing House, Main House, a large gathering yurt, short-stay yurts, pool and hot tub, bathhouse and event lawn, on 10 acres in East Austin, Texas.",
   },
@@ -35,7 +35,7 @@ export const CHAPTERS: { key: ChapterKey; label: string; path: string; title: st
     key: "gatherings",
     label: "Gatherings",
     path: "/gatherings/",
-    title: "Gatherings, workshops and retreats in East Austin | Mystic Hearts",
+    title: "Gatherings and retreats in East Austin | Mystic Hearts",
     description:
       "Workshops, classes, retreats, community meals and healing arts on the land in East Austin. Host your own gathering in the yurt, Healing House or on the event lawn.",
   },
@@ -194,6 +194,12 @@ export const MEMBERS = [
     url: "https://3handshealing.com/",
     booking: "https://book.3handshealing.com/",
     about: "EFT tapping, energy healing, bodywork, Qi Gong and Family Constellations, online or in person in Texas.",
-    schema: { "@type": "HealthAndBeautyBusiness", "@id": "https://3handshealing.com/#business" },
+    schema: {
+      "@type": "HealthAndBeautyBusiness",
+      "@id": "https://3handshealing.com/#business",
+      email: "maria@3handshealing.com",
+      image: "https://3handshealing.com/img/photos/maria-arch-laughing.jpg",
+      areaServed: { "@type": "State", name: "Texas" },
+    },
   },
 ];

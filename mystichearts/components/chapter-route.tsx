@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SHARE_IMAGE } from "./share-image";
 import { chapterInfo, type ChapterKey } from "./copy";
 
 // Metadata for a chapter's own address (/vision/, /how-we-live/, /the-land/, /gatherings/).
@@ -14,7 +15,7 @@ export function chapterMetadata(key: ChapterKey): Metadata {
       siteName: "Mystic Hearts Healing Collective",
       title,
       description,
-      images: ["/assets/images/hero-pergola-poster.jpg"],
+      images: [SHARE_IMAGE],
     },
   };
 }
