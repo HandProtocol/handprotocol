@@ -1,9 +1,23 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+/**
+ * WebKit (every iPhone browser) paints nothing while a stylesheet in the page and the code are both
+ * still on their way, so the still and the Skip button in index.html waited for the code. Asked for
+ * as a print sheet, the stylesheet does not hold the first paint; it applies once it is here.
+ */
+const paintFirst = {
+  name: 'paint-first',
+  apply: 'build',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html) => html.replace(/<link rel="stylesheet"/g, `<link rel="stylesheet" media="print" onload="this.media='all'"`),
+  },
+}
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), paintFirst],
   define: {
     'process.env': {},
   },

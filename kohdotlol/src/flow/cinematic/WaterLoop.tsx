@@ -11,13 +11,15 @@ import { useEffect, useRef } from 'react'
 
 interface WaterLoopProps {
   src: string
+  /** The held frame it plays over. */
+  poster: string
   active: boolean
 }
 
 const SETTLE_MS = 900
 const RATE = 0.6
 
-export function WaterLoop({ src, active }: WaterLoopProps) {
+export function WaterLoop({ src, poster, active }: WaterLoopProps) {
   const ref = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
@@ -56,9 +58,12 @@ export function WaterLoop({ src, active }: WaterLoopProps) {
       ref={ref}
       className="flow-spatial__water flow-spatial__water--clip"
       src={active ? src : undefined}
+      poster={poster}
       muted
       loop
+      autoPlay
       playsInline
+      {...{ 'webkit-playsinline': '' }}
       preload="auto"
       disablePictureInPicture
       aria-hidden="true"

@@ -9,6 +9,9 @@ export interface CinematicStageProps {
   manifest: MediaManifest
 }
 
+/** React has no name for the older spelling iPhone browsers still read. */
+const OLD_INLINE = { 'webkit-playsinline': '' }
+
 /** Portrait or narrow: the crop follows mobileFocal. */
 const MOBILE_QUERY = '(orientation: portrait), (max-width: 720px)'
 
@@ -57,14 +60,16 @@ export function CinematicStage({ engine, manifest }: CinematicStageProps) {
   const state = manifest.states[stateId]
   const position = objectPosition(state ? (mobile ? state.mobileFocal : state.focal) : { x: 0.5, y: 0.5 })
   const crop = { objectPosition: position }
+  const first = manifest.states.LOADING.poster
+  const video = { ...OLD_INLINE, className: 'flow-stage__video', muted: true, playsInline: true, autoPlay: true, preload: 'auto', poster: first, disablePictureInPicture: true, tabIndex: -1, style: crop }
 
   return (
     <div className="flow-stage" aria-hidden="true" data-crop={mobile ? 'mobile' : 'wide'}>
       <img ref={poster} className="flow-stage__poster" alt="" decoding="async" draggable={false} style={crop} />
       <img ref={posterNext} className="flow-stage__poster" alt="" decoding="async" draggable={false} style={crop} />
       <div ref={film} className="flow-stage__film">
-        <video ref={a} className="flow-stage__video" muted playsInline preload="auto" disablePictureInPicture tabIndex={-1} style={crop} />
-        <video ref={b} className="flow-stage__video" muted playsInline preload="auto" disablePictureInPicture tabIndex={-1} style={crop} />
+        <video ref={a} {...video} />
+        <video ref={b} {...video} />
       </div>
     </div>
   )

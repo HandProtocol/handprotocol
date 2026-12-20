@@ -40,6 +40,42 @@
     <script src="/cleanup-sw.js"></script>
   </head>
   <body>
+    <!-- The homepage's first paint: the film's first frame and a way past it, before any code has
+         arrived. FlowPage takes it away (window.__flowFirst). If the code never arrives, Skip goes to
+         the booking page on kohsi.net. Keep the button like .flow-loading__skip in src/flow/flow.css. -->
+    <div id="flow-first" hidden>
+      <style>
+        #flow-first { position: fixed; inset: 0; z-index: 10; background: #050908; overflow: hidden; }
+        #flow-first[hidden] { display: none; }
+        #flow-first img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        /* the page draws the picture this much larger (stageScale in SpatialEffects.tsx) */
+        @media (prefers-reduced-motion: no-preference) { #flow-first img { transform: scale(1.0442); } }
+        #flow-first button {
+          position: absolute; box-sizing: border-box; margin: 0;
+          top: calc(env(safe-area-inset-top) + 52px); right: calc(env(safe-area-inset-right) + 14px);
+          min-width: 88px; min-height: 48px; padding: 0 20px;
+          font: 600 14px/1.45 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif; letter-spacing: 0.08em;
+          color: #f4efe3; background: rgb(8 20 22 / 0.82); border: 1px solid rgb(217 210 192 / 0.5); border-radius: 0;
+          -webkit-appearance: none; appearance: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+        }
+      </style>
+      <img src="/src/flow/media/posters/cube.webp" alt="" loading="lazy" />
+      <button type="button" aria-label="Skip to booking">Skip</button>
+    </div>
+    <script>
+      if (location.pathname === '/') (function () {
+        var box = document.getElementById('flow-first')
+        var button = box.querySelector('button')
+        var first = (window.__flowFirst = { skipped: false, done: function () { box.remove(); window.__flowFirst = undefined } })
+        box.hidden = false
+        button.addEventListener('click', function () {
+          if (first.skipped) return
+          first.skipped = true
+          button.textContent = 'One moment'
+          setTimeout(function () { if (box.isConnected) location.href = 'https://kohsi.net/book/kohdotlol' }, 4000)
+        })
+      })()
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
     <noscript>

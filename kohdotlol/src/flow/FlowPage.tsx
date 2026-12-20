@@ -36,14 +36,18 @@ const MEDIA_PATIENCE_MS = 6000
 /** First visit only: long enough to read the wordmark. */
 const FIRST_VISIT_HOLD_MS = 1400
 
-/** The Enter screen is shown at most once per browser session. */
-const ENTERED_KEY = 'kohlol.flow.entered'
+/** The film has not been seen to play by now: offer the Enter button. The film may still start by itself under it. */
+const PLAY_PATIENCE_MS = 1500
 
-function enteredThisSession(): boolean {
-  try {
-    return window.sessionStorage.getItem(ENTERED_KEY) !== null
-  } catch {
-    return false
+/** The still and the Skip button index.html shows before this code arrives. */
+interface FirstPaint {
+  /** Skip was tapped there. */
+  skipped: boolean
+  done(): void
+}
+declare global {
+  interface Window {
+    __flowFirst?: FirstPaint
   }
 }
 
@@ -60,12 +64,15 @@ export default function FlowPage() {
   const [awake, setAwake] = useState(false)
   const [patienceOver, setPatienceOver] = useState(false)
   const [heldLongEnough, setHeldLongEnough] = useState(returning)
-  const [enterScreen] = useState(() => !enteredThisSession())
   const [entered, setEntered] = useState(false)
+  const [late, setLate] = useState(false)
+  // Skip was pressed on the way in: the booking shows at once and the opening is not played.
+  const [skipped, setSkipped] = useState(false)
+  const skippedRef = useRef(false)
 
   // A returning visitor gets the awakening at the fast pace; after that, their own setting.
   const pace = !awake && returning ? 'fast' : prefs.pace
-  const { engine, snapshot } = useCinematicEngine(manifest, { pace, reducedMotion, enterScreen })
+  const { engine, snapshot } = useCinematicEngine(manifest, { pace, reducedMotion, enterScreen: true })
 
   const { state } = booking
   // Skip the film: one panel, the picture parks on the still pool, no journeys.
@@ -75,7 +82,17 @@ export default function FlowPage() {
 
   // The video plays by itself wherever it may. The door waits for a click only when the browser
   // refuses to play without one, or the system asks for less motion and the visitor has not chosen.
-  const asking = !started && !entered && (askFirst || (enterScreen && snapshot.media === 'blocked'))
+  const asking = !started && !entered && (askFirst || snapshot.media === 'blocked')
+
+  // A browser may also say nothing at all: no refusal, and no film. Then the button is offered
+  // while the door's own clock (below) keeps running, so nobody has to find it.
+  const waitingForPlay = !started && !entered && !reducedMotion && !snapshot.proven && snapshot.media === 'pending'
+  useEffect(() => {
+    if (!waitingForPlay) return
+    const timer = window.setTimeout(() => setLate(true), PLAY_PATIENCE_MS)
+    return () => window.clearTimeout(timer)
+  }, [waitingForPlay])
+  const offering = asking || (late && !started && !entered)
 
   useEffect(() => {
     if (asking) return
@@ -85,7 +102,7 @@ export default function FlowPage() {
       window.clearTimeout(patience)
       window.clearTimeout(hold)
     }
-  }, [asking])
+  }, [asking, entered])
 
   const bookingSettled = state.boot !== 'loading'
   const mediaSettled = snapshot.media !== 'pending' || patienceOver
@@ -106,11 +123,6 @@ export default function FlowPage() {
 
   const enter = useCallback(
     (withVideo: boolean) => {
-      try {
-        window.sessionStorage.setItem(ENTERED_KEY, '1')
-      } catch {
-        // No storage: the choice still holds for this page.
-      }
       setVideo(withVideo)
       setEntered(true)
       setHeldLongEnough(true) // the wordmark has been read
@@ -130,7 +142,7 @@ export default function FlowPage() {
 
   useEffect(() => {
     let live = true
-    void engine.goTo(target, { instant: express }).then(() => {
+    void engine.goTo(target, { instant: express || (skippedRef.current && target === 'SERVICE_IDLE') }).then(() => {
       if (live && target !== 'LOADING') setAwake(true)
     })
     return () => {
@@ -153,13 +165,51 @@ export default function FlowPage() {
 
   const skip = useCallback(() => engine.skip(), [engine])
 
+  /** Straight to booking, whatever the film is doing: loading, refused, or half way through its opening. */
+  const skipIntro = useCallback(() => {
+    if (!reducedMotion) engine.start() // inside the tap, so the film may still play between the steps
+    skippedRef.current = true
+    setSkipped(true)
+    setStarted(true)
+    engine.skip()
+  }, [engine, reducedMotion])
+
+  // Take over from the first paint once the same still is on screen here. A tap on its Skip counts.
+  // An effect, not a layout effect: the stage (a child) has to have given its poster a picture first.
+  useEffect(() => {
+    const first = window.__flowFirst
+    if (!first) return
+    let live = true
+    const take = () => {
+      if (!live) return
+      first.done()
+      if (first.skipped) skipIntro()
+    }
+    if (first.skipped) {
+      take()
+      return
+    }
+    const still = document.querySelector<HTMLImageElement>('.flow-stage__poster[src]')
+    const giveUp = window.setTimeout(take, 1000)
+    if (still?.decode) void still.decode().then(take, take)
+    else take()
+    return () => {
+      live = false
+      window.clearTimeout(giveUp)
+    }
+    // once, when the page arrives
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && snapshot.phase === 'transition') skip()
+      if (event.key !== 'Escape') return
+      if (!awake && !skipped) skipIntro()
+      else if (snapshot.phase === 'transition') skip()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [skip, snapshot.phase])
+  }, [skip, skipIntro, awake, skipped, snapshot.phase])
 
   /* ---------- sound follows the place; silent until asked ---------- */
 
@@ -202,9 +252,10 @@ export default function FlowPage() {
   /* ---------- what is on screen ---------- */
 
   // The container shows only once the film has reached (or nearly reached) the place this step lives in.
-  const uiVisible = started && snapshot.uiVisible && snapshot.target === target
+  // After Skip it does not wait for the picture at all.
+  const uiVisible = started && snapshot.target === target && (snapshot.uiVisible || (skipped && !awake))
   const uiPosition = manifest.states[target].ui.position
-  const loadingPhase = asking ? 'enter' : !started ? 'loading' : !awake ? 'awakening' : 'done'
+  const loadingPhase = skipped ? 'done' : offering ? 'enter' : !started ? 'loading' : !awake ? 'awakening' : 'done'
 
   return (
     <div
@@ -238,18 +289,18 @@ export default function FlowPage() {
         />
       </main>
 
-      {asking ? null : (
+      {!started ? null : (
         <ExperienceControls
           prefs={prefsApi}
           onSound={setSound}
           videoOn={snapshot.media === 'pending' || snapshot.media === 'ready'}
           onVideo={setVideo}
-          canSkip={started && snapshot.phase === 'transition'}
+          canSkip={snapshot.phase === 'transition' && !(skipped && !awake)}
           onSkip={skip}
         />
       )}
 
-      <LoadingExperience phase={loadingPhase} progress={loadProgress} onSkip={skip} onEnter={enter} />
+      <LoadingExperience phase={loadingPhase} progress={loadProgress} stillOffered={askFirst} onSkip={skipIntro} onEnter={enter} />
     </div>
   )
 }

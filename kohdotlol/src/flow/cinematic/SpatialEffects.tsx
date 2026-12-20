@@ -696,7 +696,7 @@ export function SpatialEffects({ snapshot, manifest, reducedMotion, intensity = 
       <div ref={stageRef} className="flow-spatial__stage">
         {children}
         <LivingWater src={state.poster} active={livingWater && !waterClip} waterLine={WATER_LINE[snapshot.target] ?? 0.6} />
-        <WaterLoop src={waterClip ?? serviceLoop} active={waterClip !== null} />
+        <WaterLoop src={waterClip ?? serviceLoop} poster={state.poster} active={waterClip !== null} />
       </div>
       <div className="flow-spatial__fx" aria-hidden="true">
         <div className="flow-spatial__mist" style={{ opacity: clamp01(effects.mist) }}>

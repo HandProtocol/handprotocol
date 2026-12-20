@@ -1414,30 +1414,33 @@
 }
 
 .flow .flow-loading__skip {
+  /* the same place, size and look as the first paint's button (#flow-first in index.html) */
   position: absolute;
-  left: 50%;
-  bottom: max(26px, calc(env(safe-area-inset-bottom) + 14px));
-  translate: -50% 0;
+  top: calc(env(safe-area-inset-top) + 52px);
+  right: calc(env(safe-area-inset-right) + 14px);
   min-width: 88px;
-  min-height: 44px;
-  padding: 0 16px;
+  min-height: 48px;
+  padding: 0 20px;
   pointer-events: auto;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: rgb(236 231 218 / 0.7);
-  text-shadow: 0 0 12px rgb(5 9 8 / 0.8);
-  transition: color 200ms ease;
-  animation: flow-arrive 700ms ease 500ms both;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #f4efe3;
+  background: rgb(8 20 22 / 0.82);
+  border: 1px solid rgb(217 210 192 / 0.5);
+  touch-action: manipulation;
+  transition:
+    color 200ms ease,
+    border-color 200ms ease;
 }
 
 .flow .flow-loading__skip:hover,
 .flow .flow-loading__skip:focus-visible {
-  color: #f4efe3;
+  color: var(--flow-accent-pale);
+  border-color: var(--flow-accent-pale);
 }
 
-/* the Enter screen: the same words, with two ways in of equal weight where the channel was */
+/* the Enter screen: the same words, with the way in where the channel was */
 .flow .flow-loading__words.flow-enter {
   top: auto;
   bottom: max(34px, calc(env(safe-area-inset-bottom) + 22px));
@@ -1450,8 +1453,11 @@
 
 .flow .flow-enter__ways {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 10px;
+  width: 100%;
+  max-width: 460px;
+  padding: 0 max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+  box-sizing: border-box;
   margin-top: 14px;
   pointer-events: auto;
 }
@@ -1471,6 +1477,15 @@
     color 200ms ease;
 }
 
+/* the one to see: the whole width of a phone, pale on the dark */
+.flow .flow-enter__way--main {
+  min-height: 56px;
+  background: var(--flow-accent-pale);
+  border-color: var(--flow-accent-pale);
+  color: var(--flow-ink);
+  font-size: 15px;
+}
+
 .flow .flow-enter__way:hover,
 .flow .flow-enter__way:focus-visible {
   background: var(--flow-accent-pale);
@@ -1483,13 +1498,8 @@
   }
 
   .flow .flow-enter__ways {
-    grid-template-columns: 1fr;
-    gap: 10px;
+    max-width: none;
     margin-top: 10px;
-  }
-
-  .flow .flow-enter__way {
-    min-height: 48px;
   }
 }
 
@@ -1726,17 +1736,6 @@
 
   .flow .flow-loading__words {
     top: 76%;
-  }
-
-  /* bottom centre is where the slab rises: Skip goes under the corner controls */
-  .flow .flow-loading__skip {
-    left: auto;
-    bottom: auto;
-    translate: none;
-    top: max(50px, calc(env(safe-area-inset-top) + 44px));
-    right: max(8px, env(safe-area-inset-right));
-    min-width: 0;
-    padding: 0 12px;
   }
 }
 

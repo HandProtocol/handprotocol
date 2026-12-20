@@ -13,11 +13,22 @@ machine, and each booking step releases the next stretch of it.
 ## Video on, video off
 
 The film plays by itself for everybody until they press Stop video in the corner
-(remembered in localStorage). The Enter screen appears only when a click is
-needed: the browser refuses to play without one (iOS Low Power Mode, an autoplay
-setting; once per browser session), or the system asks for reduced motion and
-the visitor has not chosen yet. Nothing is downloaded or moves before they
-choose. If the film cannot load or play, stills stand in and booking carries on.
+(remembered in localStorage).
+
+A phone may refuse to play without a tap (Brave on iPhone, Low Power Mode), or say nothing at
+all, so the opening never depends on the film:
+
+- `index.html` shows the film's first frame and a Skip button before any code has arrived.
+- Skip stays in the same place until the booking is up, and goes straight to it.
+- The film is asked to play at once, under its poster. An iPhone loads only the file's header until then.
+- Refused, or not seen to play within 1.5 s: a full-width Enter button, whose tap starts it, silent.
+- Not refused but still not playing after 6 s: booking opens over stills.
+
+A system set to reduce motion is asked first, and also offered "Enter without video".
+Nothing moves before the visitor chooses. If the film cannot load or play, stills stand in
+and booking carries on.
+
+`scripts/ios-film-check.mjs` walks all of this in Playwright's WebKit. It cannot stand in for a real iPhone.
 
 ## Run
 

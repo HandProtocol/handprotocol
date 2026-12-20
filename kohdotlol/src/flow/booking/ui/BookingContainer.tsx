@@ -155,7 +155,7 @@ export function BookingContainer({ booking, visible, position, onCue, express, o
   if (view === 'boot') {
     eyebrow = 'koh.lol'
     heading = state.boot === 'loading' ? 'One moment.' : 'The times did not load.'
-    lede = state.boot === 'loading' ? 'Asking again.' : (state.bootError ?? 'Something got in the way.')
+    lede = state.boot === 'loading' ? 'Finding the open times.' : (state.bootError ?? 'Something got in the way.')
     body = (
       <p className="flow-note">
         You can also{' '}
