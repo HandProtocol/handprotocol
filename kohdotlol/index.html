@@ -68,12 +68,15 @@
         var button = box.querySelector('button')
         var first = (window.__flowFirst = { skipped: false, done: function () { box.remove(); window.__flowFirst = undefined } })
         box.hidden = false
-        button.addEventListener('click', function () {
+        // The press counts, not only the click: the page may take this button away under the finger.
+        function skip() {
           if (first.skipped) return
           first.skipped = true
           button.textContent = 'One moment'
           setTimeout(function () { if (box.isConnected) location.href = 'https://kohsi.net/book/kohdotlol' }, 4000)
-        })
+        }
+        button.addEventListener('pointerdown', skip)
+        button.addEventListener('click', skip)
       })()
     </script>
     <div id="root"></div>

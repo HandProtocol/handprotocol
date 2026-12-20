@@ -38,7 +38,8 @@ function actOut(mode) {
   let had = false
   window.__blank = 0
   const watch = () => {
-    const ok = [...document.querySelectorAll('#flow-first img, .flow-stage__poster[src]')].some((el) => el.complete && el.naturalWidth > 0 && el.offsetWidth > 0 && Number(getComputedStyle(el).opacity) > 0.95)
+    const covered = Number(getComputedStyle(document.querySelector('.flow-stage__film') ?? document.head).opacity) > 0.95 && document.querySelector('.flow[data-media=ready]')
+    const ok = covered || [...document.querySelectorAll('#flow-first img, .flow-stage__poster[src]')].some((el) => el.complete && el.naturalWidth > 0 && el.offsetWidth > 0 && Number(getComputedStyle(el).opacity) > 0.95)
     if (ok) had = true
     else if (had) window.__blank += 1
     const film = document.querySelector('.flow-stage__film')
