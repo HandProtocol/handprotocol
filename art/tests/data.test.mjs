@@ -103,7 +103,7 @@ test('the builder writes a valid snapshot for HEAD, and its code survives a seco
   checkContract(built);
   checkCode(built);
   const names = built.projects.map(p => p.slug);
-  for (const s of ['hand', 'learn', 'mystic-hearts', 'three-hands-healing', 'hamburguesas-emilia', 'demo-sites', 'earlier-work']) assert.ok(names.includes(s), s);
+  for (const s of ['hand', 'learn', 'mystic-hearts', 'three-hands-healing', 'demo-sites', 'earlier-work']) assert.ok(names.includes(s), s);
   assert.match(built.projects.find(p => p.slug === 'demo-sites').name, /^\d+ demo sites$/);
 });
 

@@ -21,7 +21,7 @@ This monorepo holds the public web presence (foundation campaign + discovery res
 | [`solarpunk/`](solarpunk/) | SolarPunk Summit volunteer driver sign-up ([sps.handprotocol.org](https://sps.handprotocol.org)). | Live |
 | [`mystichearts/`](mystichearts/) | Mystic Hearts website source. | Live (landing) |
 | [`projects/waterfall/`](projects/waterfall/) | HAND as a 3D waterfall ([waterfall.handprotocol.org](https://waterfall.handprotocol.org)). | Live |
-| `clients/` | Owner-editable websites for Develop clients, each deployed to its own Netlify site and domain. | Live, not in git yet |
+| `clients/` | The shared engine (`_template/`) for owner-editable Develop client sites. Each client's site lives in its own private repo. | Live |
 | [`web/landingpage/`](web/landingpage/) | Pre-pivot Next.js Web3 starter homepage. | Preserved, not deployed |
 | [`sweetspot/`](sweetspot/) | SweetSpot dApp + Solidity contracts + subgraph indexer. | Preserved, not deployed |
 | [`projects/spin/`](projects/spin/) | Vite + React + TS sub-project. | Standalone |
