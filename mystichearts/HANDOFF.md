@@ -7,6 +7,17 @@ https://book.mysticheartshealing.com/ and the collective's admin at
 https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
 board is built in Kohsi but not landed.
 
+## 2026-12-20: one H1 per page, and search tags (PR #109, NOT deployed)
+
+- Each chapter address has its own H1 (the open chapter's title). The stage headline is the H1 only
+  when no chapter is open (`Headline` in `components/mystic-hearts-page.tsx`, `FocusTitle as="h1"`).
+- The spaces moved from the Organization to a `location` Place in the JSON-LD; Three Hands
+  Healing's entry gained email, photo and Texas. No phone: nobody has confirmed one.
+- No Event markup: Kohsi lists no gathering ahead. Add it on /gatherings/ when a real date exists.
+- Share image size and alt text on every page (`components/share-image.ts`), three shorter titles,
+  alt text on the coming-soon logo.
+- `SKIP_INDEXNOW=1 ./scripts/publish-mhh.sh "..."` publishes without pinging Bing.
+
 ## 2026-12-18: visitor notices to HAND
 
 koH asked for the visitor notices the other sites have. `public/assets/visit.js` (loaded by

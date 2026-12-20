@@ -46,5 +46,7 @@ if [ -n "$(find "$STAGE/site" -ipath '*3dland*' -print -quit)" ]; then echo "som
 MODE=(--prod); [ -n "${DRAFT:-}" ] && MODE=(--alias "$DRAFT")
 (cd "$STAGE" && NETLIFY_AUTH_TOKEN="$TOKEN" timeout 600 netlify deploy "${MODE[@]}" --no-build --dir site --functions functions --site "$SITE_ID" --message "${1:-publish} (main@$SHA)")
 # Tell Bing about the pages (IndexNow). A failure here never undoes the deploy.
+# SKIP_INDEXNOW=1 publishes without telling Bing.
 [ -n "${DRAFT:-}" ] && exit 0
+[ "${SKIP_INDEXNOW:-}" = 1 ] && { echo "IndexNow skipped (SKIP_INDEXNOW=1)"; exit 0; }
 node scripts/indexnow.mjs || echo "IndexNow ping failed; the deploy itself is fine" >&2
