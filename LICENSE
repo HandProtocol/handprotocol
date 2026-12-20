@@ -29,3 +29,13 @@ under the Creative Commons Attribution-ShareAlike 4.0 International License
 (CC BY-SA 4.0). See https://creativecommons.org/licenses/by-sa/4.0/ for the
 full text. The HAND Protocol name and logo (the circle-with-stylized-hand
 mark) are reserved.
+
+---
+
+Not covered by either licence above: work made for, or belonging to, HAND's
+clients and the groups it works with. This includes their websites and designs,
+names, logos, photos, videos, artwork, and written words, wherever they appear
+in this repository (for example under clients/, web/project/, and the folders
+named after them). All rights in that material stay with its owners. Please ask
+before you reuse it. The shared site engine in clients/_template/ is HAND's own
+work and remains under the MIT License.

@@ -67,7 +67,7 @@ Everyone taking part follows our [Code of Conduct](CODE_OF_CONDUCT.md). To repor
 
 ## License
 
-The code in this repository is released under the [MIT License](LICENSE). Content (documentation, copy, research notes in `web/discovery/`) is released under [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The HAND Protocol name and logo are reserved.
+The code in this repository is released under the [MIT License](LICENSE). Content (documentation, copy, research notes in `web/discovery/`) is released under [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The HAND Protocol name and logo are reserved. Work made for clients and partner groups (their sites, designs, names, logos, photos and words) is not covered by either licence and stays with its owners.
 
 ## Status
 
