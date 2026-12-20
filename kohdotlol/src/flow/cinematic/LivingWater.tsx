@@ -11,8 +11,8 @@
  *   the booking panel covers the pool, so this is the water a phone can see;
  * - light off the pool plays over the stone.
  *
- * Only water pixels are covered. The rest is added light, so the layer can fade
- * in while the crop still glides and fade out as the film moves on. Slow frames
+ * Stone is left uncovered, or only as covered as the light on it needs, so the
+ * layer can fade in while the crop still glides and out as the film moves on. Slow frames
  * cost it resolution first; if they stay slow, or WebGL is missing, it is off.
  */
 import { useEffect, useRef } from 'react'
@@ -166,8 +166,15 @@ void main() {
     light += vec3(0.20, 0.27, 0.24) * net * stone * caustics;
   }
 
-  // Premultiplied: water covers the frame, light is added to it.
-  gl_FragColor = vec4(col * cover + light * amp, cover);
+  // Light on the picture, as an ordinary covering pixel: the least opacity that can show it.
+  // Colour brighter than its opacity is out of range, and what a browser does with it is its own choice.
+  vec3 under = mix(base, col, cover);
+  vec3 lit = min(under + light * amp, vec3(1.0));
+  vec3 need = (lit - under) / max(vec3(1.0) - under, vec3(0.02));
+  float a = clamp(max(cover, max(need.r, max(need.g, need.b)) * 1.02), 0.0, 1.0);
+  // What has to be drawn at opacity a so that the frame behind it ends up as lit.
+  vec3 ink = clamp(lit - base * (1.0 - a), vec3(0.0), vec3(a));
+  gl_FragColor = vec4(ink, a);
 }`
 
 function compile(gl: WebGLRenderingContext, type: number, source: string): WebGLShader | null {
