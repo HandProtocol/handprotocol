@@ -62,9 +62,12 @@
   height: 100%;
   pointer-events: none;
   opacity: 0;
+  transition: opacity 280ms ease;
 }
 
+/* a film of the whole frame: gone at once, or the old place would show through the moving one */
 .flow .flow-spatial__water--clip {
+  transition: none;
   display: block;
   object-fit: cover;
   object-position: 50% 50%;

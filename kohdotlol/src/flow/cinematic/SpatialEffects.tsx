@@ -12,6 +12,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import type { MediaManifest, RestStateId, UiPosition } from '../config/timeline'
 import type { CinematicSnapshot } from './types'
 import { LivingWater } from './LivingWater'
+import { PLAIN_WATER, WATER } from './waterScenes'
 import { WaterLoop } from './WaterLoop'
 import serviceLoop from '../media/loops/service.mp4?url'
 import './spatial.css'
@@ -33,19 +34,6 @@ const DEPTH = { mist: 1.8, light: 0.6, ripples: 1 } as const
 const TRANSITION_AMOUNT = 0.25
 /** Manifest scrim value to gradient opacity. */
 const SCRIM_GAIN = 1.4
-
-/**
- * Where the water starts in each rest state, as a fraction of the frame height.
- * Ripples only appear below it. Not a timestamp: a place in the picture.
- */
-const WATER_LINE: Partial<Record<RestStateId, number>> = {
-  SERVICE_IDLE: 0.42,
-  DATE_IDLE: 0.62,
-  TIME_IDLE: 0.46,
-  DETAILS_IDLE: 0.6,
-  CONFIRMING: 0.6,
-  COMPLETE_IDLE: 0.64,
-}
 
 /** Rest states with a real water loop cut for their held frame. Keyed by hold time so a retimed manifest drops it. */
 const WATER_CLIP: Partial<Record<RestStateId, { at: number; src: string }>> = {
@@ -271,7 +259,8 @@ interface Ripple {
 }
 
 const MAX_RIPPLES = 14
-const SLOW_FRAME_MS = 24
+/** Above the 33 ms an iPhone in Low Power Mode takes: that is its normal, not a struggle. */
+const SLOW_FRAME_MS = 40
 const SLOW_FOR_MS = 2000
 const WARMUP_MS = 3000
 
@@ -599,6 +588,7 @@ export function SpatialEffects({ snapshot, manifest, reducedMotion, intensity = 
   // A held frame over water: keep the water moving (see LivingWater).
   const livingWater =
     !reducedMotion && !transition && state.kind === 'rest' && state.idle.mode === 'hold' && effects.ripples
+  const water = WATER[snapshot.target] ?? PLAIN_WATER
   const clip = WATER_CLIP[snapshot.target]
   const waterClip =
     livingWater && snapshot.media === 'ready' && clip && state.idle.mode === 'hold' && state.idle.at === clip.at
@@ -619,7 +609,7 @@ export function SpatialEffects({ snapshot, manifest, reducedMotion, intensity = 
   live.intensity = level
   live.transition = transition
   live.ripples = ripplesOn
-  live.waterLine = WATER_LINE[snapshot.target] ?? 0.6
+  live.waterLine = water.waterLine
   live.mist = mistOn
 
   // Textures, once.
@@ -695,7 +685,7 @@ export function SpatialEffects({ snapshot, manifest, reducedMotion, intensity = 
     <div ref={rootRef} className="flow-spatial" data-reduced={reducedMotion ? '' : undefined}>
       <div ref={stageRef} className="flow-spatial__stage">
         {children}
-        <LivingWater src={state.poster} active={livingWater && !waterClip} waterLine={WATER_LINE[snapshot.target] ?? 0.6} />
+        <LivingWater src={state.poster} active={livingWater && !waterClip} scene={water} />
         <WaterLoop src={waterClip ?? serviceLoop} poster={state.poster} active={waterClip !== null} />
       </div>
       <div className="flow-spatial__fx" aria-hidden="true">

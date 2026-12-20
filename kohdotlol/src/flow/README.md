@@ -30,6 +30,14 @@ and booking carries on.
 
 `scripts/ios-film-check.mjs` walks all of this in Playwright's WebKit. It cannot stand in for a real iPhone.
 
+## What moves while a step waits
+
+Every booking step holds one frame and its water keeps moving; the camera never loops.
+The first step plays a steadied clip (`WaterLoop`). The others are drawn by `LivingWater`:
+pool ripples, the falls in the picture running, new falls behind the stone, pool light on the walls.
+Where each one is in the picture is in `cinematic/waterScenes.ts`. On a phone the panel covers the
+pool, so put something in the top third of the frame.
+
 ## Run
 
 ```bash
