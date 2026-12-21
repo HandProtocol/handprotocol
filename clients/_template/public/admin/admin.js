@@ -7,7 +7,7 @@
   var $$ = function (s, r) { return Array.prototype.slice.call((r || d).querySelectorAll(s)); };
   var DRAFT_KEY = 'site-draft-v1';
 
-  var state = { editor: null, site: null, schema: [], content: null, published: null, media: [], dirty: false, setupOpen: 0, bookings: null, payments: null, route: 'home' };
+  var state = { editor: null, site: null, schema: [], content: null, published: null, version: undefined, media: [], dirty: false, setupOpen: 0, bookings: null, payments: null, route: 'home' };
 
   // ---------------------------------------------------------------- utils --
   function h(tag, attrs, children) {
@@ -37,7 +37,11 @@
     });
     var data = null; try { data = await res.json(); } catch (_) {}
     if (res.status === 401 && path.indexOf('/api/auth/') !== 0) { showLogin(); throw new Error('Signed out'); }
-    if (!res.ok || !data || data.ok === false) throw new Error((data && data.error) || ('Request failed (' + res.status + ')'));
+    if (!res.ok || !data || data.ok === false) {
+      var err = new Error((data && data.error) || ('Request failed (' + res.status + ')'));
+      err.status = res.status; err.data = data || {};
+      throw err;
+    }
     return data;
   }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -65,7 +69,7 @@
   // #media, #look, #payments, #setup, #editors, #history). go() shows it and
   // pushes history, so the phone's back gesture steps back through places.
   var PHONE = window.matchMedia ? window.matchMedia('(max-width: 900px)') : { matches: false };
-  var TITLES = { home: 'Home', bookings: 'Bookings', content: 'Words and info', media: 'Photos', look: 'Look', payments: 'Payments', keys: 'Keys', setup: 'Setup', account: 'Your sign-in', editors: 'Who can edit', history: 'Publish history' };
+  var TITLES = { home: 'Home', bookings: 'Bookings', content: 'Words and info', media: 'Photos', pages: 'Pages', look: 'Look', payments: 'Payments', keys: 'Keys', setup: 'Setup', account: 'Your sign-in', editors: 'Who can edit', history: 'Publish history' };
   function showLogin() {
     $('#app').dataset.state = 'login';
     $('#login').hidden = false; $('#shell').hidden = true;
@@ -114,6 +118,7 @@
     if (name === 'bookings') loadBookings();
     if (name === 'payments') loadPayments();
     if (name === 'keys' && window.HandKeys) window.HandKeys.load();
+    if (name === 'pages' && window.HandPages) window.HandPages.load();
     if (name === 'look') mountLooks();
     if (name === 'home') renderHome();
     if (name === 'setup') { var nxt = $('#setuplist .task:not(.is-done):not([data-later])'); if (nxt && !(opts && opts.keepScroll)) setTimeout(function () { nxt.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(nxt); }, 60); }
@@ -307,10 +312,15 @@
   async function loadSite() {
     var data = await api('GET', '/api/content');
     applySite(data.site);
-    state.schema = data.schema; state.published = data.content; state.media = data.media;
+    DATA.hand = Boolean(data.hand);
+    state.schema = data.schema; state.published = data.content; state.version = data.version; state.media = data.media;
     var draft = null;
     try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (_) {}
+    var old = null;
+    if (draft && draft.content && draft.base !== JSON.stringify(data.content)) { try { old = JSON.parse(draft.base); } catch (_) {} }
     if (draft && draft.base === JSON.stringify(data.content)) state.content = draft.content;
+    // the page changed since this draft was typed: keep what was typed, on top of the page as it is now
+    else if (old) { state.content = mergeTyped(old, draft.content, data.content).content; if (JSON.stringify(state.content) !== JSON.stringify(data.content)) toast('The page changed since you were last here. Your unpublished words are still here.', ''); }
     else { state.content = clone(data.content); localStorage.removeItem(DRAFT_KEY); }
     renderContent(); renderMedia(); renderSetup(); markDirty();
   }
@@ -369,11 +379,58 @@
     catch (err) { toast(err.message, 'bad'); }
     renderSetup();
   }
+  // Three-way merge, field by field: what this person typed (it differs from the
+  // page they started from) stays, everything else follows the page as it is now.
+  // `both` names the fields that were changed on both sides; theirs is kept.
+  function mergeTyped(base, mine, now) {
+    var out = clone(now || {}), both = [];
+    Object.keys(out).forEach(function (s) {
+      var b = (base || {})[s] || {}, m = (mine || {})[s] || {}, n = (now || {})[s] || {};
+      Object.keys(n).forEach(function (f) {
+        if (!(f in m) || JSON.stringify(m[f]) === JSON.stringify(b[f])) return;
+        out[s][f] = clone(m[f]);
+        if (JSON.stringify(n[f]) !== JSON.stringify(b[f]) && JSON.stringify(n[f]) !== JSON.stringify(m[f])) both.push(s + '.' + f);
+      });
+    });
+    return { content: out, both: both };
+  }
+  // The page as the server has it now becomes the starting point; typing stays.
+  function adoptPublished(content, version) {
+    var r = mergeTyped(state.published, state.content, content);
+    // The forms on screen hold the lists they were drawn from: a value that did
+    // not change stays the same object, or the next tap would edit a copy nobody reads.
+    Object.keys(r.content).forEach(function (s) {
+      var was = (state.content || {})[s] || {};
+      Object.keys(r.content[s] || {}).forEach(function (f) { if (JSON.stringify(was[f]) === JSON.stringify(r.content[s][f])) r.content[s][f] = was[f]; });
+    });
+    state.content = r.content; state.published = content; state.version = version;
+    return r;
+  }
+  function fieldName(path) {
+    var p = path.split('.'), s = state.schema.filter(function (x) { return x.key === p[0]; })[0], f = s && s.fields.filter(function (x) { return x.key === p[1]; })[0];
+    return f ? s.label + ': ' + f.label : path;
+  }
+  // A publish answered 409: someone else changed the page. Nothing was
+  // published. Bring their version in under what was typed, and say so.
+  async function takeTheirs() {
+    var data = await api('GET', '/api/content');
+    var r = adoptPublished(data.content, data.version);
+    markDirty(); renderContent(); renderSetup();
+    return r.both;
+  }
+  function pageChanged(both) {
+    var box = h('div', { class: 'notice notice--bad', id: 'changednotice', role: 'alert' }, [
+      h('p', { text: 'Someone else changed the page while you were editing, so nothing was published. Your words are still here, and their changes are now around them.' }),
+      both.length ? h('p', { text: 'You both changed: ' + both.map(fieldName).join(', ') + '. Yours is shown. Check it, then publish again.' }) : h('p', { text: 'Have a look, then publish again.' }),
+    ]);
+    $('#contentform').insertBefore(box, $('#contentform').firstChild);
+    if (box.scrollIntoView) box.scrollIntoView({ block: 'start' });
+  }
   // Publishes just the given '<section>.<field>' values (setup ticks, the
   // Looks pick) and leaves the owner's unpublished draft edits alone.
   async function patchContent(set) {
     var r = await api('PATCH', '/api/admin/content', { set: set });
-    state.published = r.content;
+    adoptPublished(r.content, r.version);
     Object.keys(set).forEach(function (path) {
       var p = path.split('.');
       if (!state.content[p[0]]) state.content[p[0]] = {};
@@ -532,7 +589,7 @@
     instant.busy = true;
     try {
       var r = await api('PATCH', '/api/admin/content', { set: set });
-      state.published = r.content;
+      adoptPublished(r.content, r.version);
       Object.keys(set).forEach(function (path) { instant.sent[path] = JSON.stringify(set[path]); });
       instant.busy = false;
       markDirty(); renderSetup();
@@ -553,6 +610,9 @@
     if (on) { var n = draftChanges(); $('#savemsg').textContent = n > 1 ? n + ' changes not on your site yet' : '1 change not on your site yet'; }
   }
 
+  // What the server knows and the schema does not say (lib/admin-page.mjs editorData).
+  var DATA = {};
+  try { DATA = JSON.parse($('#editordata').textContent || '{}'); } catch (_) {}
   function fieldEl(field, value, onChange, opts) {
     var wrap = h('label', { class: 'field' + (opts && opts.wide ? ' field--wide' : '') });
     var label = h('span', {}, [field.label]);
@@ -576,6 +636,22 @@
       wrap.appendChild(looksPicker(value));
       if (field.help) wrap.appendChild(h('span', { class: 'help', text: field.help }));
       return wrap;
+    } else if (field.type === 'photo') {
+      // not a <label>: tapping the picture must not press the first button
+      wrap = h('div', { class: 'field field--wide' }, [h('span', { text: field.label }), photoPick(value, onChange)]);
+    } else if (field.type === 'color') {
+      wrap = h('div', { class: 'field' }, [h('span', { text: field.label }), colorPick(field, value, onChange)]);
+    } else if (field.type === 'datetime') {
+      input = h('input', { type: 'datetime-local' });
+      input.value = value || '';
+      input.addEventListener('change', function () { onChange(input.value); });
+      wrap.appendChild(input);
+    } else if (field.ui === 'timed') {
+      var pl = DATA.places || { fields: [], sections: [] };
+      input = h('select', {}, [h('option', { value: '', text: 'Choose' })].concat(pl.sections.map(function (o) { return h('option', { value: o.value, text: 'Section: ' + o.label }); }), pl.fields.map(function (o) { return h('option', { value: o.value, text: o.label }); })));
+      input.value = value || '';
+      input.addEventListener('change', function () { onChange(input.value); });
+      wrap.appendChild(input);
     } else if (field.type === 'select') {
       input = h('select', {}, (field.options || []).map(function (o) {
         var v = typeof o === 'string' ? o : String(o.value), l = typeof o === 'string' ? o : (o.label || String(o.value));
@@ -590,6 +666,10 @@
       input.addEventListener('input', function () { counter.textContent = input.value.length + '/' + field.max; onChange(input.value); });
       wrap.appendChild(input);
     }
+    if (field.locked && !DATA.hand) {
+      $$('input,select,textarea,button', wrap).forEach(function (x) { x.disabled = true; });
+      wrap.appendChild(h('span', { class: 'help', text: 'Locked. Only HAND can change this.' }));
+    }
     if (field.help) wrap.appendChild(h('span', { class: 'help', text: field.help }));
     if (field.go) wrap.appendChild(goBtn(field.go));
     return wrap;
@@ -599,13 +679,44 @@
   // (schema: go: { to: 'media', label: 'Open Photos' }).
   function goBtn(g) { return h('button', { class: 'btn btn--ghost btn--sm help__go', type: 'button', 'data-go': g.to, text: g.label }); }
 
+  // A photo field: the picture chosen, and the site's photos to choose from.
+  function photoPick(id, onChange) {
+    var box = h('div', { class: 'ppick' }), open = false;
+    function pic(m) { return h('img', { src: m.view.src, alt: m.alt || '', loading: 'lazy' }); }
+    function set(v) { id = v; open = false; onChange(v); draw(); }
+    function draw() {
+      var m = state.media.filter(function (x) { return x.id === id; })[0];
+      box.innerHTML = '';
+      box.appendChild(h('div', { class: 'pgrow' }, [m ? pic(m) : h('span', { class: 'muted tiny', text: id ? 'That photo is gone. Nothing shows there.' : 'No photo' }),
+        h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'aria-expanded': String(open), text: m ? 'Change' : 'Choose a photo', onclick: function () { open = !open; draw(); } }),
+        id ? h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: 'Remove', onclick: function () { set(''); } }) : null]));
+      if (open) box.appendChild(h('div', { class: 'ppick__grid' }, state.media.map(function (x, i) { return h('button', { type: 'button', class: x.id === id ? 'is-active' : '', 'aria-label': x.alt || 'Photo ' + (i + 1), 'aria-pressed': String(x.id === id), onclick: function () { set(x.id); } }, [pic(x)]); })));
+    }
+    draw();
+    return box;
+  }
+  function colorPick(field, value, onChange) {
+    var box = h('div', { class: 'pgrow' });
+    function set(v) { value = v; onChange(v); draw(); }
+    function draw() {
+      box.innerHTML = '';
+      box.appendChild(h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'aria-pressed': String(!value), text: 'As set up', onclick: function () { set(''); } }));
+      (field.choices || []).forEach(function (c) { var b = h('button', { class: 'btn btn--ghost btn--sm', type: 'button', 'aria-pressed': String(value === c.value), onclick: function () { set(c.value); } }, [h('i', { class: 'swatch', style: 'background:' + c.value }), h('span', { text: c.label })]); box.appendChild(b); });
+      if (!field.only_choices) { var i = h('input', { type: 'color', 'aria-label': 'Another colour' }); i.value = value || '#888888'; i.addEventListener('change', function () { set(i.value); }); box.appendChild(i); }
+      box.appendChild(h('span', { class: 'muted tiny', text: value || 'As set up' }));
+    }
+    draw();
+    return box;
+  }
+
   function listEl(field, sectionKey) {
     var box = h('div', { class: 'listfield' });
     box.dataset.path = sectionKey + '.' + field.key;
     function render() {
       box.innerHTML = '';
       var rows = state.content[sectionKey][field.key];
-      var head = h('div', { class: 'listfield__head' }, [
+      var locked = field.locked && !DATA.hand;
+      var head = h('div', { class: 'listfield__head' }, locked || field.fixed ? [h('span', { text: field.label + (locked ? ' (locked: only HAND can change this)' : '') })] : [
         h('span', { text: field.label + ' · ' + rows.length + '/' + field.max }),
         h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: '+ Add', disabled: rows.length >= field.max, onclick: function () {
           var blank = {}; field.item.forEach(function (f) { blank[f.key] = f.type === 'toggle' ? false : ''; });
@@ -617,14 +728,17 @@
       if (field.go) box.appendChild(goBtn(field.go));
       rows.forEach(function (row, i) {
         var fields = h('div', { class: 'item__fields' });
-        field.item.forEach(function (f) {
+        field.item.forEach(function (f, n) {
+          if (field.fixed && n === 0) { var o = f.options.filter(function (x) { return x.value === row[f.key]; })[0]; fields.appendChild(h('strong', { text: o ? o.label : row[f.key] })); return; }
+          if (f.type === 'toggle' && (field.required || []).indexOf(row.id) >= 0) { fields.appendChild(h('span', { class: 'muted tiny', text: 'Always shown' })); return; }
           fields.appendChild(fieldEl(f, row[f.key], function (v) { row[f.key] = v; markDirty(); }, { wide: f.type === 'textarea' }));
         });
         var tools = h('div', { class: 'item__tools' }, [
           h('button', { class: 'icon', type: 'button', title: 'Move up', text: '↑', disabled: i === 0, onclick: function () { rows.splice(i - 1, 0, rows.splice(i, 1)[0]); markDirty(); render(); } }),
           h('button', { class: 'icon', type: 'button', title: 'Move down', text: '↓', disabled: i === rows.length - 1, onclick: function () { rows.splice(i + 1, 0, rows.splice(i, 1)[0]); markDirty(); render(); } }),
           h('button', { class: 'icon', type: 'button', title: 'Remove', text: '×', onclick: function () { if (confirm('Remove this item?')) { rows.splice(i, 1); markDirty(); render(); } } }),
-        ]);
+        ].slice(0, field.fixed ? 2 : 3));
+        if (locked) { $$('input,select,textarea,button', fields).concat($$('button', tools)).forEach(function (x) { x.disabled = true; }); }
         box.appendChild(h('div', { class: 'item' }, [fields, tools]));
       });
     }
@@ -632,11 +746,21 @@
     return box;
   }
 
+  // The page as it would look with what is typed now: a form post, so the
+  // sign-in cookie goes along and nothing is stored (admin.mjs previewPage).
+  function previewDoc(doc, path) {
+    var f = h('form', { method: 'post', action: '/api/admin/preview', target: '_blank' }, [h('input', { type: 'hidden', name: 'path' }), h('input', { type: 'hidden', name: 'content' })]);
+    f.children[0].value = path || '/'; f.children[1].value = JSON.stringify(doc);
+    d.body.appendChild(f); f.submit(); f.remove();
+  }
+  if (DATA.preview) $('#previewtyped').addEventListener('click', function () { previewDoc(state.content, '/'); });
+  window.HandEditor = { h: h, state: state, toast: toast, patch: async function (set) { var r = await patchContent(set); renderContent(); return r; }, field: fieldEl, preview: previewDoc };
+
   function renderContent() {
     var form = $('#contentform'), nav = $('#sidenav'), index = $('#secindexlist');
     form.innerHTML = ''; nav.innerHTML = ''; index.innerHTML = '';
     state.schema.forEach(function (section) {
-      if (section.hidden) return; // engine-owned sections (the Setup checklist) have their own tab
+      if (section.hidden || section.screen) return; // own pages have their own screen (pages.js); engine-owned sections (the Setup checklist) have their own tab
       var sec = h('section', { class: 'sec', id: 'sec-' + section.key });
       sec.appendChild(h('div', { class: 'sec__head' }, [h('h2', { text: section.label }), section.help ? h('p', { text: section.help }) : null, section.go ? goBtn(section.go) : null,
         INSTANT.indexOf(section.key) >= 0 ? h('p', { class: 'instant', id: 'instant-' + section.key, role: 'status', 'aria-live': 'polite', text: 'Saves on its own. No Publish needed.' }) : null]));
@@ -679,10 +803,16 @@
   $('#publish').addEventListener('click', async function () {
     var btn = $('#publish'); btn.disabled = true; btn.textContent = 'Publishing…';
     try {
-      var r = await api('PUT', '/api/admin/content', { content: state.content });
-      state.published = r.content; state.content = clone(r.content); markDirty(); renderContent(); renderSetup();
+      var r = await api('PUT', '/api/admin/content', { content: state.content, base: state.version });
+      state.published = r.content; state.version = r.version; state.content = clone(r.content); markDirty(); renderContent(); renderSetup();
       toast(r.purged ? 'Published. The site is live.' : 'Published. Live within a few minutes.', 'ok');
-    } catch (err) { toast(err.message, 'bad'); }
+    } catch (err) {
+      if (err.status === 409) {
+        // if their version cannot be read now, the old one stays and the next try says the same
+        try { pageChanged(await takeTheirs()); toast('Not published. Someone else changed the page.', 'bad'); }
+        catch (_) { toast('Not published. Someone else changed the page. Your words are still here: try again in a minute.', 'bad'); }
+      } else toast(err.message, 'bad');
+    }
     btn.disabled = false; btn.textContent = 'Publish changes';
   });
   $('#discard').addEventListener('click', function () {
@@ -700,9 +830,32 @@
     $('#removeplaceholders').hidden = !hasPh;
     var dl = h('datalist', { id: 'cats' }, categories().map(function (c) { return h('option', { value: c }); }));
     grid.appendChild(dl);
+    loadRemoved();
     if (!state.media.length) { grid.appendChild(h('div', { class: 'empty' }, [h('p', { text: 'No photos yet. Add some and they fill your gallery.' }), h('label', { class: 'btn btn--primary btn--sm', for: 'fileinput', text: 'Add photos' })])); return; }
     state.media.forEach(function (m, i) { grid.appendChild(mediaCard(m, i)); });
   }
+
+  // Photos removed or replaced in the last 30 days, each with Put back.
+  var removedSeq = 0;
+  async function loadRemoved() {
+    var box = $('#removedphotos'), ul = $('#removedlist'), seq = ++removedSeq, r;
+    if (!box || !ul) return;
+    try { r = await api('GET', '/api/admin/media/removed'); } catch (_) { return; } // a quiet extra: the list shown before stays
+    if (seq !== removedSeq) return;
+    ul.innerHTML = ''; box.hidden = !r.media.length;
+    r.media.forEach(function (m) {
+      ul.appendChild(h('li', {}, [
+        h('img', { src: m.view.src, alt: m.alt || '', loading: 'lazy', width: 72, height: 54, style: 'object-fit:cover;border-radius:6px' }),
+        h('div', { class: 'grow' }, [h('strong', { text: m.caption || m.alt || 'Photo' }), h('small', { text: (m.replaced_in ? 'Replaced ' : 'Removed ') + fmtDate(m.removed_at) + ' · ' + m.days_left + (m.days_left === 1 ? ' day left' : ' days left') })]),
+        h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: 'Put back', onclick: async function (e) {
+          e.target.disabled = true;
+          try { await api('POST', '/api/admin/media/' + m.id + '/restore', {}); await reloadMedia(); toast('The photo is back on your site.', 'ok'); }
+          catch (err) { toast(err.message, 'bad'); e.target.disabled = false; }
+        } }),
+      ]));
+    });
+  }
+  async function reloadMedia() { state.media = (await api('GET', '/api/content')).media; renderMedia(); }
 
   function mediaCard(m, i) {
     var card = h('article', { class: 'mcard', draggable: 'true', 'data-id': m.id });
@@ -738,7 +891,7 @@
       h('span', { class: 'spacer' }),
       h('button', { class: 'icon btn--danger', type: 'button', title: 'Delete', text: '🗑', onclick: async function () {
         if (!confirm('Delete this image from the site?')) return;
-        try { await api('DELETE', '/api/admin/media/' + m.id); state.media = state.media.filter(function (x) { return x.id !== m.id; }); renderMedia(); toast('Image removed', 'ok'); }
+        try { var gone = await api('DELETE', '/api/admin/media/' + m.id); state.media = state.media.filter(function (x) { return x.id !== m.id; }); renderMedia(); toast(gone.restorable ? 'Image removed. You can put it back for 30 days, below your photos.' : 'Image removed', 'ok'); }
         catch (err) { toast(err.message, 'bad'); }
       } }),
     ]);
@@ -1035,15 +1188,24 @@
   async function loadHistory() {
     var ul = $('#historylist'); ul.innerHTML = '';
     try {
-      var r = await api('GET', '/api/admin/revisions');
+      var r = await api('GET', '/api/admin/revisions?kind=all');
+      var current = true; // the newest version of the words is the page as it is
       if (!r.revisions.length) { ul.appendChild(h('li', { class: 'empty' }, [h('p', { text: 'Nothing published yet. Each time you publish, a copy lands here.' }), h('button', { class: 'btn btn--primary btn--sm', type: 'button', 'data-go': 'content', text: 'Edit your words' })])); return; }
-      r.revisions.forEach(function (rev, i) {
+      r.revisions.forEach(function (rev) {
+        var photos = rev.kind === 'media', live = !photos && current;
+        if (live) current = false;
         ul.appendChild(h('li', {}, [
-          h('div', { class: 'grow' }, [h('strong', { text: fmtDate(rev.created_at) + (i === 0 ? ' · current' : '') }), h('small', { text: rev.editor && rev.editor.email ? 'by ' + rev.editor.email : '' })]),
-          i > 0 ? h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: 'Restore', onclick: async function () {
-            if (!confirm('Publish this earlier version of the copy?')) return;
-            try { var res = await api('POST', '/api/admin/revisions/' + rev.id + '/restore', {}); state.published = res.content; state.content = clone(res.content); markDirty(); renderContent(); loadHistory(); toast('Restored and published', 'ok'); }
-            catch (err) { toast(err.message, 'bad'); }
+          h('div', { class: 'grow' }, [h('strong', { text: fmtDate(rev.created_at) + (live ? ' · current' : photos ? ' · photos, before a change' : '') }), h('small', { text: rev.actor || (rev.editor && rev.editor.email ? 'by ' + rev.editor.email : '') })]),
+          !live ? h('button', { class: 'btn btn--ghost btn--sm', type: 'button', text: 'Restore', onclick: async function () {
+            if (!confirm(photos ? 'Put your photos back the way they were then? Photos added since are kept for 30 days.' : 'Publish this earlier version of the copy?')) return;
+            try {
+              var res = await api('POST', '/api/admin/revisions/' + rev.id + '/restore', photos ? {} : { base: state.version });
+              if (photos) { await reloadMedia(); loadHistory(); toast(res.missing ? 'Photos put back. ' + res.missing + ' had already been deleted for good.' : 'Photos put back', 'ok'); return; }
+              state.published = res.content; state.version = res.version; state.content = clone(res.content); markDirty(); renderContent(); loadHistory(); toast('Restored and published', 'ok');
+            } catch (err) {
+              if (err.status === 409 && !photos) { try { await takeTheirs(); loadHistory(); } catch (_) {} toast('Nothing was restored: someone else just changed the page. Look at the list, then try again.', 'bad'); }
+              else toast(err.message, 'bad');
+            }
           } }) : null,
         ]));
       });

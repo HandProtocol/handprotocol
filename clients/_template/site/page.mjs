@@ -83,7 +83,7 @@ function marquee(c, cta) {
 }
 
 function navLinks(nav) {
-  return nav.map((n) => `<a href="#${e(n.id)}">${e(n.label)}</a>`).join('');
+  return nav.map((n) => `<a href="${e(n.href)}">${e(n.label)}</a>`).join('');
 }
 
 export function renderPage({ content, media, origin = '' }) {
@@ -107,7 +107,8 @@ export function renderPage({ content, media, origin = '' }) {
     quotes: c.testimonials.items.length > 0,
     book: true,
   };
-  const nav = B.config.nav.filter((n) => has[n.id] !== false);
+  for (const id of Object.keys(has)) if (B.sectionHidden(c, id)) has[id] = false;
+  const nav = B.menu(c, B.config.nav, has); // never a link to a section that is empty or hidden
   let n = 0;
   const num = () => String(++n).padStart(2, '0');
 
@@ -117,6 +118,94 @@ export function renderPage({ content, media, origin = '' }) {
     sms ? `<a class="btn btn--ghost btn--lg" href="${e(sms)}" data-magnetic>${B.ICONS.message}<span>Text us</span></a>` : '',
     cta.kind !== 'email' && mail ? `<a class="btn btn--ghost btn--lg" href="${e(mail)}" data-magnetic>${B.ICONS.mail}<span>Email</span></a>` : '',
   ].join('');
+
+  // The owner may move or hide these (config.layout); numbered in the order shown.
+  const sections = {
+    work: () => has.work
+    ? `<section class="section work" id="work">
+  <div class="wrap">
+    <header class="section__head reveal">
+      <p class="eyebrow">${num()} — ${e(L.work || 'Work')}</p>
+      <h2>${e(c.work.heading)}</h2>
+      ${c.work.subhead ? `<p class="lede">${e(c.work.subhead)}</p>` : ''}
+    </header>
+    ${chips(categories)}
+    <div class="gallery" id="gallery">
+      ${views.map(tile).join('\n')}
+    </div>
+  </div>
+</section>`
+    : '',
+    about: () => has.about
+    ? `<section class="section about" id="about">
+  <div class="wrap about__inner">
+    <div class="about__text reveal">
+      <p class="eyebrow">${num()} — ${e(L.about || 'About')}</p>
+      <h2>${e(c.about.heading)}</h2>
+      ${paragraphs(c.about.body, 'lede')}
+      ${B.ctaButton(cta, 'btn--lg about__cta')}
+    </div>
+    <div class="about__art" data-parallax-group>
+      ${aboutImgs
+        .map(
+          (m, i) =>
+            `<figure class="about__img about__img--${i + 1} reveal" style="--d:${i * 150}ms" data-parallax-item="${i ? '-0.08' : '0.06'}">${B.img(m, { sizes: '(min-width: 900px) 30vw, 60vw' })}</figure>`
+        )
+        .join('')}
+      <span class="about__ring" aria-hidden="true"></span>
+    </div>
+  </div>
+</section>`
+    : '',
+    services: () => has.services
+    ? `<section class="section services" id="services">
+  <div class="wrap">
+    <header class="section__head reveal">
+      <p class="eyebrow">${num()} — ${e(L.services || 'Services')}</p>
+      <h2>${e(c.services.heading)}</h2>
+      ${c.services.subhead ? `<p class="lede">${e(c.services.subhead)}</p>` : ''}
+    </header>
+    <div class="cards">${serviceCards(c.services.items)}</div>
+  </div>
+</section>`
+    : '',
+    process: () => has.process
+    ? `<section class="section process" id="process">
+  <div class="wrap process__inner">
+    <header class="section__head reveal">
+      <p class="eyebrow">${num()} — ${e(L.process || 'Process')}</p>
+      <h2>${e(c.process.heading)}</h2>
+    </header>
+    <ol class="steps" id="steps"><span class="steps__line" aria-hidden="true"><i></i></span>${steps(c.process.steps)}</ol>
+  </div>
+</section>`
+    : '',
+    quotes: () => has.quotes
+    ? `<section class="section quotes" id="quotes">
+  <div class="wrap">
+    <header class="section__head reveal"><p class="eyebrow">${e(L.quotes || 'Kind words')}</p><h2>${e(c.testimonials.heading)}</h2></header>
+  </div>
+  <div class="quotes__rail" tabindex="0" aria-label="Testimonials"><div class="wrap quotes__track">${quotes(c.testimonials.items)}</div></div>
+</section>`
+    : '',
+    book: () => `<section class="section book" id="book">
+  <div class="aurora aurora--book" aria-hidden="true"><i class="aurora__b aurora__b--1"></i><i class="aurora__b aurora__b--2"></i></div>
+  <div class="wrap book__inner">
+    <p class="eyebrow reveal">${num()} — ${e(L.book || 'Book')}</p>
+    <h2 class="reveal">${e(c.contact.heading)}</h2>
+    ${c.contact.body ? `<p class="lede reveal">${e(c.contact.body)}</p>` : ''}
+    ${tel ? `<a class="book__phone reveal" href="${e(tel)}">${e(c.contact.phone)}</a>` : ''}
+    <div class="book__cta reveal">${bookCta}${bookExtras}</div>
+    <dl class="book__meta reveal">
+      ${c.contact.hours ? `<div><dt>Hours</dt><dd>${e(c.contact.hours)}</dd></div>` : ''}
+      ${c.contact.location ? `<div><dt>Location</dt><dd>${e(c.contact.location)}</dd></div>` : ''}
+      ${ig ? `<div><dt>Instagram</dt><dd><a href="${e(ig)}" rel="noopener" target="_blank">${e(c.contact.instagram.startsWith('@') ? c.contact.instagram : `@${c.contact.instagram}`)}</a></dd></div>` : ''}
+      ${c.contact.email ? `<div><dt>Email</dt><dd><a href="${e(mail)}">${e(c.contact.email)}</a></dd></div>` : ''}
+    </dl>
+    ${B.config.booking && B.config.booking.mode === 'request' ? `<div class="book__form reveal">${B.bookingBlock({ content: c })}</div>` : ''}
+  </div>
+</section>`,
+  };
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -174,105 +263,7 @@ ${B.jsonLd(c, origin, featured)}
 
 ${marquee(c, cta)}
 
-${
-  has.work
-    ? `<section class="section work" id="work">
-  <div class="wrap">
-    <header class="section__head reveal">
-      <p class="eyebrow">${num()} — ${e(L.work || 'Work')}</p>
-      <h2>${e(c.work.heading)}</h2>
-      ${c.work.subhead ? `<p class="lede">${e(c.work.subhead)}</p>` : ''}
-    </header>
-    ${chips(categories)}
-    <div class="gallery" id="gallery">
-      ${views.map(tile).join('\n')}
-    </div>
-  </div>
-</section>`
-    : ''
-}
-
-${
-  has.about
-    ? `<section class="section about" id="about">
-  <div class="wrap about__inner">
-    <div class="about__text reveal">
-      <p class="eyebrow">${num()} — ${e(L.about || 'About')}</p>
-      <h2>${e(c.about.heading)}</h2>
-      ${paragraphs(c.about.body, 'lede')}
-      ${B.ctaButton(cta, 'btn--lg about__cta')}
-    </div>
-    <div class="about__art" data-parallax-group>
-      ${aboutImgs
-        .map(
-          (m, i) =>
-            `<figure class="about__img about__img--${i + 1} reveal" style="--d:${i * 150}ms" data-parallax-item="${i ? '-0.08' : '0.06'}">${B.img(m, { sizes: '(min-width: 900px) 30vw, 60vw' })}</figure>`
-        )
-        .join('')}
-      <span class="about__ring" aria-hidden="true"></span>
-    </div>
-  </div>
-</section>`
-    : ''
-}
-
-${
-  has.services
-    ? `<section class="section services" id="services">
-  <div class="wrap">
-    <header class="section__head reveal">
-      <p class="eyebrow">${num()} — ${e(L.services || 'Services')}</p>
-      <h2>${e(c.services.heading)}</h2>
-      ${c.services.subhead ? `<p class="lede">${e(c.services.subhead)}</p>` : ''}
-    </header>
-    <div class="cards">${serviceCards(c.services.items)}</div>
-  </div>
-</section>`
-    : ''
-}
-
-${
-  has.process
-    ? `<section class="section process" id="process">
-  <div class="wrap process__inner">
-    <header class="section__head reveal">
-      <p class="eyebrow">${num()} — ${e(L.process || 'Process')}</p>
-      <h2>${e(c.process.heading)}</h2>
-    </header>
-    <ol class="steps" id="steps"><span class="steps__line" aria-hidden="true"><i></i></span>${steps(c.process.steps)}</ol>
-  </div>
-</section>`
-    : ''
-}
-
-${
-  has.quotes
-    ? `<section class="section quotes" id="quotes">
-  <div class="wrap">
-    <header class="section__head reveal"><p class="eyebrow">${e(L.quotes || 'Kind words')}</p><h2>${e(c.testimonials.heading)}</h2></header>
-  </div>
-  <div class="quotes__rail" tabindex="0" aria-label="Testimonials"><div class="wrap quotes__track">${quotes(c.testimonials.items)}</div></div>
-</section>`
-    : ''
-}
-
-<section class="section book" id="book">
-  <div class="aurora aurora--book" aria-hidden="true"><i class="aurora__b aurora__b--1"></i><i class="aurora__b aurora__b--2"></i></div>
-  <div class="wrap book__inner">
-    <p class="eyebrow reveal">${num()} — ${e(L.book || 'Book')}</p>
-    <h2 class="reveal">${e(c.contact.heading)}</h2>
-    ${c.contact.body ? `<p class="lede reveal">${e(c.contact.body)}</p>` : ''}
-    ${tel ? `<a class="book__phone reveal" href="${e(tel)}">${e(c.contact.phone)}</a>` : ''}
-    <div class="book__cta reveal">${bookCta}${bookExtras}</div>
-    <dl class="book__meta reveal">
-      ${c.contact.hours ? `<div><dt>Hours</dt><dd>${e(c.contact.hours)}</dd></div>` : ''}
-      ${c.contact.location ? `<div><dt>Location</dt><dd>${e(c.contact.location)}</dd></div>` : ''}
-      ${ig ? `<div><dt>Instagram</dt><dd><a href="${e(ig)}" rel="noopener" target="_blank">${e(c.contact.instagram.startsWith('@') ? c.contact.instagram : `@${c.contact.instagram}`)}</a></dd></div>` : ''}
-      ${c.contact.email ? `<div><dt>Email</dt><dd><a href="${e(mail)}">${e(c.contact.email)}</a></dd></div>` : ''}
-    </dl>
-    ${B.config.booking && B.config.booking.mode === 'request' ? `<div class="book__form reveal">${B.bookingBlock({ content: c })}</div>` : ''}
-  </div>
-</section>
+${B.arrange(c, sections)}
 </main>
 
 <footer class="foot">

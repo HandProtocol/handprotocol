@@ -48,3 +48,11 @@ export function jsonForScript(value) {
   // Safe to embed inside <script type="application/json">.
   return JSON.stringify(value).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
 }
+
+// A link an owner typed, or '' when it is not one: https, mailto, tel, or a
+// path on this site (/about, #book). Nothing else becomes an address.
+export function safeHref(v) {
+  const s = String(v == null ? '' : v).trim();
+  if ([...s].some((c) => c.charCodeAt(0) <= 32 || '"\'<>\\'.includes(c))) return '';
+  return /^(https:\/\/[^/]|mailto:[^/]|tel:[+\d(]|\/(?!\/)|#[\w-]+$)/i.test(s) ? s : '';
+}

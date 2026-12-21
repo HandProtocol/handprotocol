@@ -10,8 +10,11 @@
 // Photos / Menu one tap away. Places are routes (#home, #bookings,
 // #content/<section>, #look, #payments …) so the phone's back button works.
 
+import { BLOCKS, HINTS, KEEP_DAYS, MAX_BLOCKS, STARTERS, offerLists } from './pages.mjs';
+import { timedPlaces } from './timed.mjs';
+import { SECTIONS } from './site.mjs';
 import { BOOKING, PAYMENTS, config } from './config.mjs';
-import { escapeHtml as e, faviconLink } from './html.mjs';
+import { escapeHtml as e, faviconLink, jsonForScript } from './html.mjs';
 import { adminThemeVars } from './theme.mjs';
 import { checklistHtml, checklistItems, looksHtml } from './checklist.mjs';
 import { TIME_OPTIONS } from './booking.mjs';
@@ -122,16 +125,29 @@ export function icon(name) {
   return `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 }
 
+// What the editor needs beyond the schema: the blocks and starters of own
+// pages, and the places a timed change may touch. Nothing the owner wrote.
+const OWN = Boolean(config.pages || config.design || config.layout || config.timed);
+function editorData() {
+  const places = config.timed ? timedPlaces(SECTIONS) : null;
+  return {
+    preview: true,
+    ...(config.pages ? { blocks: BLOCKS, starters: STARTERS, hints: HINTS, offers: offerLists(SECTIONS), max_blocks: MAX_BLOCKS, keep_days: KEEP_DAYS } : {}),
+    ...(places ? { places: { sections: places.sections, fields: places.fields.map(({ value, label }) => ({ value, label })) } } : {}),
+  };
+}
+
 // Every place in the editor, in the order the menu shows them. `go` is the
 // route admin.js understands (#home, #bookings, #content/<section> …);
 // `when` drops places a site does not have. The Home tiles, the phone dock
 // and the menu's "Find" box all read from this one list.
-export function destinations({ booking = BOOKING, payments = PAYMENTS, themes = config.themes, tasks = checklistItems(), keys = config.keys } = {}) {
+export function destinations({ booking = BOOKING, payments = PAYMENTS, themes = config.themes, tasks = checklistItems(), keys = config.keys, pages = config.pages } = {}) {
   const all = [
     { group: 'Today', go: 'home', icon: 'home', label: 'Home', sub: 'Everything at a glance' },
     { group: 'Today', go: 'bookings', icon: 'bookings', label: 'Bookings', sub: 'Requests, confirmed jobs, add one by hand', badge: 'bookingcount', when: Boolean(booking) },
     { group: 'Your site', go: 'content', icon: 'content', label: 'Words and info', sub: 'Every line on your site, phone, email, services' },
     { group: 'Your site', go: 'media', icon: 'media', label: 'Photos', sub: 'Add, replace, reorder', badge: 'mediacount' },
+    { group: 'Your site', go: 'pages', icon: 'content', label: 'Pages', sub: 'Add a page, change one, take one off', when: Boolean(pages) },
     { group: 'Your site', go: 'look', icon: 'look', label: 'Look', sub: 'Colours and style, previewed live', when: Boolean(themes) },
     { group: 'Business', go: 'content/calendar', icon: 'hours', label: 'Hours and days off', sub: 'When people can ask for a time', when: Boolean(booking) },
     { group: 'Business', go: 'payments', icon: 'payments', label: 'Payments', sub: 'Connect Stripe, see if it is live', badge: 'paycount', when: Boolean(payments) },
@@ -332,7 +348,11 @@ ${places.filter((d) => d.go !== 'home').map((d) => `            <button class="t
       </section>
 
       <!-- Media -->
-      <section class="panel panel--single" id="panel-media" hidden>
+${config.pages ? `      <section class="panel panel--single" id="panel-pages" hidden>
+        <header class="panel__head"><div><h2>Pages</h2><p class="muted">Your own pages. Look at the preview, then publish.</p></div></header>
+        <div class="pgs" id="pagesbox"></div>
+      </section>
+` : ''}      <section class="panel panel--single" id="panel-media" hidden>
         <div class="content">
           <header class="panel__head">
             <div>
@@ -348,6 +368,11 @@ ${places.filter((d) => d.go !== 'home').map((d) => `            <button class="t
           <div class="dropzone" id="dropzone"><span>Drop photos here</span></div>
           <div class="uploads" id="uploads"></div>
           <div class="mediagrid" id="mediagrid"></div>
+          <section id="removedphotos" hidden>
+            <h3>Removed photos</h3>
+            <p class="muted">Kept for 30 days, then deleted for good.</p>
+            <ul class="list" id="removedlist"></ul>
+          </section>
         </div>
       </section>
 ${
@@ -392,7 +417,7 @@ ${
       <!-- History -->
       <section class="panel panel--single" id="panel-history" hidden>
         <div class="content narrow">
-          <header class="panel__head"><div><h2>Publish history</h2><p class="muted">Every publish is saved. Restore any earlier version of the copy in one click.</p></div></header>
+          <header class="panel__head"><div><h2>Publish history</h2><p class="muted">Every publish is saved, and so is the photo list before each change. Restore any earlier version in one click.</p></div></header>
           <ul class="list" id="historylist"></ul>
         </div>
       </section>
@@ -427,7 +452,8 @@ ${checklistHtml()}
 
     <div class="savebar" id="savebar" hidden>
       <span id="savemsg">1 change not on your site yet</span>
-      <div class="row">
+      <div class="row">${OWN ? `
+        <button class="btn btn--ghost btn--sm" id="previewtyped" type="button">Preview</button>` : ''}
         <button class="btn btn--ghost btn--sm" id="discard" type="button">Discard</button>
         <button class="btn btn--primary" id="publish" type="button">Publish changes</button>
       </div>
@@ -452,7 +478,9 @@ ${
 </div>`
     : ''
 }
-${config.keys ? `<script src="/admin/keys.js?v=${v}" defer></script>\n` : ''}<script src="/admin/admin.js?v=${v}" defer></script>
+${OWN ? `<script id="editordata" type="application/json">${jsonForScript(editorData())}</script>
+` : ''}${config.pages ? `<script src="/admin/pages.js?v=${v}" defer></script>
+` : ''}${config.keys ? `<script src="/admin/keys.js?v=${v}" defer></script>\n` : ''}<script src="/admin/admin.js?v=${v}" defer></script>
 </body>
 </html>`;
 }

@@ -9,7 +9,12 @@ import { CONTENT_KEY, DEFAULT_CONTENT as PACK_DEFAULTS, SECTIONS as PACK_SECTION
 import * as PACK from '../../../site/page.mjs';
 import { assertSections, sanitizeContent } from './sanitize.mjs';
 import { checklistSection } from './checklist.mjs';
-import { BOOKING } from './config.mjs';
+import { BOOKING, config } from './config.mjs';
+import { SEARCH_SECTION, searchDefaults, searchSection } from './search.mjs';
+import { DESIGN_SECTION, designSection } from './design.mjs';
+import { LAYOUT_SECTION, layoutSection } from './layout.mjs';
+import { PAGES_SECTION, pagePaths, pagesSection } from './pages.mjs';
+import { TIMED_SECTION, timedSection } from './timed.mjs';
 import { SECTION_KEY as BOOKING_SECTION, bookingDefaults, bookingSection } from './booking.mjs';
 
 // The pack's sections plus the engine's own: the booking calendar settings
@@ -43,14 +48,21 @@ function withSeoDefaults(defaults, sections) {
 
 const setup = checklistSection();
 const calendar = BOOKING ? bookingSection() : null;
-export const SECTIONS = [...withSeoFields(PACK_SECTIONS), ...(calendar ? [calendar] : []), ...(setup ? [setup] : [])];
+const search = config.search ? searchSection() : null;
+// The owner's own pages, look, section order and timed changes (lib/options.mjs), each only when asked for.
+const own = [config.pages && pagesSection(), config.design && designSection(), config.layout && layoutSection(), config.timed && timedSection()].filter(Boolean);
+export const SECTIONS = [...withSeoFields(PACK_SECTIONS), ...own, ...(search ? [search] : []), ...(calendar ? [calendar] : []), ...(setup ? [setup] : [])];
 assertSections(SECTIONS);
 
 // The pack's defaults plus the calendar's (engine defaults, then
-// config.booking.defaults) and '' for the engine's seo fields. A pack never
-// carries engine keys.
+// config.booking.defaults) and '' for the engine's seo fields. A pack may ship
+// first values for `search` (say, the old site's addresses); no other engine key.
 const withCalendar = calendar ? { ...PACK_DEFAULTS, [BOOKING_SECTION]: bookingDefaults(BOOKING.defaults) } : PACK_DEFAULTS;
-export const DEFAULT_CONTENT = withSeoDefaults(withCalendar, SECTIONS);
+const withSearch = search ? { ...withCalendar, [SEARCH_SECTION]: { ...searchDefaults(), ...(PACK_DEFAULTS[SEARCH_SECTION] || {}) } } : withCalendar;
+const blank = (s) => Object.fromEntries(s.fields.map((f) => [f.key, f.type === 'list' ? [] : '']));
+export const DEFAULT_CONTENT = withSeoDefaults(own.length ? { ...withSearch, ...Object.fromEntries(own.map((s) => [s.key, { ...blank(s), ...(PACK_DEFAULTS[s.key] || {}) }])) } : withSearch, SECTIONS);
+// Sections only a site that asked for them has; the door's version 1 never knew them.
+export const NEW_SECTIONS = [PAGES_SECTION, DESIGN_SECTION, LAYOUT_SECTION, TIMED_SECTION];
 
 export { CONTENT_KEY };
 
@@ -72,7 +84,13 @@ function normalizeRoutes(list) {
 }
 export const ROUTES = normalizeRoutes(PACK.ROUTES);
 export const NOINDEX = (Array.isArray(PACK.NOINDEX) ? PACK.NOINDEX : []).map(String).filter((r) => ROUTES.includes(r));
+// Every address with a public page: the pack's and the owner's own.
+export const routesOf = (content) => (config.pages ? [...ROUTES, ...pagePaths(content)] : ROUTES);
 export const renderPage = PACK.renderPage;
+// Optional, for config.pages: renderPageShell({ page, html, content, media, origin, url }) and
+// renderBlock(block, ctx) (null = the engine's own block). See lib/page-view.mjs.
+export const renderPageShell = typeof PACK.renderPageShell === 'function' ? PACK.renderPageShell : null;
+export const renderPackBlock = typeof PACK.renderBlock === 'function' ? PACK.renderBlock : null;
 export const renderNotFound = typeof PACK.renderNotFound === 'function' ? PACK.renderNotFound : null;
 if (typeof renderPage !== 'function') throw new Error('site/page.mjs must export renderPage');
 
