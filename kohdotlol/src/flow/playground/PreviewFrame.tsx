@@ -15,6 +15,7 @@ import { createMockAdapter, type MockFailMode } from '../booking/mock'
 import type { BookingEngine, BookingStep } from '../booking/types'
 import { useBooking } from '../booking/useBooking'
 import { CinematicStage } from '../cinematic/CinematicStage'
+import { framingFor } from '../cinematic/engineLogic'
 import type { StageEngine } from '../cinematic/engine'
 import { SpatialEffects } from '../cinematic/SpatialEffects'
 import type { CinematicSnapshot } from '../cinematic/types'
@@ -148,6 +149,7 @@ function FrameStage({ manifest, options }: { manifest: MediaManifest; options: F
     }
   }, [engine])
   const shown = view.getSnapshot()
+  const framing = framingFor(effective, shown, options.pace)
 
   /* ---------- commands ---------- */
 
@@ -366,8 +368,8 @@ function FrameStage({ manifest, options }: { manifest: MediaManifest; options: F
       data-reduced-motion={options.reducedMotion ? 'true' : 'false'}
       data-effects={options.effects ? 'on' : 'off'}
     >
-      <SpatialEffects snapshot={shown} manifest={effective} reducedMotion={options.reducedMotion} intensity={intensity}>
-        <CinematicStage engine={view} manifest={effective} />
+      <SpatialEffects snapshot={shown} manifest={effective} reducedMotion={options.reducedMotion} intensity={intensity} landing={framing.id === shown.target}>
+        <CinematicStage engine={view} manifest={effective} framing={framing} />
       </SpatialEffects>
 
       {real.status === 'mounted' && real.Container ? (

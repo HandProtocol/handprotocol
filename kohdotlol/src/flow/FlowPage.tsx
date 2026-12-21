@@ -4,6 +4,7 @@ import type { BookingStep } from './booking/types'
 import { useBooking } from './booking/useBooking'
 import { BookingContainer } from './booking/ui/BookingContainer'
 import { CinematicStage } from './cinematic/CinematicStage'
+import { framingFor } from './cinematic/engineLogic'
 import { LoadingExperience } from './cinematic/LoadingExperience'
 import { SpatialEffects } from './cinematic/SpatialEffects'
 import { useCinematicEngine } from './cinematic/useCinematicEngine'
@@ -204,6 +205,7 @@ export default function FlowPage() {
   // The container shows only once the film has reached (or nearly reached) the place this step lives in.
   const uiVisible = started && snapshot.uiVisible && snapshot.target === target
   const uiPosition = manifest.states[target].ui.position
+  const framing = framingFor(manifest, snapshot, pace)
   const loadingPhase = asking ? 'enter' : !started ? 'loading' : !awake ? 'awakening' : 'done'
 
   return (
@@ -216,8 +218,8 @@ export default function FlowPage() {
       data-ui-position={uiPosition}
       data-reduced-motion={reducedMotion ? 'true' : 'false'}
     >
-      <SpatialEffects snapshot={snapshot} manifest={manifest} reducedMotion={reducedMotion}>
-        <CinematicStage engine={engine} manifest={manifest} />
+      <SpatialEffects snapshot={snapshot} manifest={manifest} reducedMotion={reducedMotion} landing={framing.id === target}>
+        <CinematicStage engine={engine} manifest={manifest} framing={framing} />
       </SpatialEffects>
 
       <main className="flow-main">

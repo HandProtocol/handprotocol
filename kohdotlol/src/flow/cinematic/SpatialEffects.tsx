@@ -22,6 +22,8 @@ export interface SpatialEffectsProps {
   reducedMotion: boolean
   /** 0..2 multiplier on the parallax (the playground drives it). Default 1. */
   intensity?: number
+  /** The film is about to stop: take the rest state's parallax now, while it still moves. */
+  landing?: boolean
   children: ReactNode
 }
 
@@ -245,6 +247,8 @@ function paintLight(canvas: HTMLCanvasElement): void {
 interface Live {
   intensity: number
   transition: boolean
+  /** Travelling, and not yet about to stop: the pointer moves the picture less. */
+  calm: boolean
   ripples: boolean
   waterLine: number
   /** Mist is on screen, so its drift is worth drawing. */
@@ -309,7 +313,7 @@ function startLoop(els: Elements, live: Live, onQuality: (level: number) => void
   let ty = 0
   let cx = 0
   let cy = 0
-  let amount = live.transition ? TRANSITION_AMOUNT : 1
+  let amount = live.calm ? TRANSITION_AMOUNT : 1
   let lightX = pointerX
   let lightY = pointerY
   let cursorShown = false
@@ -497,7 +501,7 @@ function startLoop(els: Elements, live: Live, onQuality: (level: number) => void
     const kp = ease(420)
     cx += (tx - cx) * kp
     cy += (ty - cy) * kp
-    const targetAmount = live.transition ? TRANSITION_AMOUNT : 1
+    const targetAmount = live.calm ? TRANSITION_AMOUNT : 1
     amount += (targetAmount - amount) * ease(600)
 
     const amp = PARALLAX_AMP * live.intensity * amount
@@ -588,11 +592,12 @@ function stageScale(intensity: number): number {
 
 // ---------------------------------------------------------------------------
 
-export function SpatialEffects({ snapshot, manifest, reducedMotion, intensity = 1, children }: SpatialEffectsProps) {
+export function SpatialEffects({ snapshot, manifest, reducedMotion, intensity = 1, landing = false, children }: SpatialEffectsProps) {
   const state = manifest.states[snapshot.state] ?? manifest.states[snapshot.target]
   const effects = state.effects
   const position: UiPosition = state.ui.position
   const transition = snapshot.phase === 'transition'
+  const calm = transition && !landing
   const ripplesOn = effects.ripples && !reducedMotion && !transition
   const level = Math.max(0, Math.min(2, intensity))
   const mistOn = effects.mist > 0
@@ -615,9 +620,10 @@ export function SpatialEffects({ snapshot, manifest, reducedMotion, intensity = 
   const cursorRef = useRef<HTMLDivElement>(null)
   const loopRef = useRef<Loop | null>(null)
 
-  const live = useRef<Live>({ intensity: level, transition, ripples: ripplesOn, waterLine: 0.6, mist: true }).current
+  const live = useRef<Live>({ intensity: level, transition, calm, ripples: ripplesOn, waterLine: 0.6, mist: true }).current
   live.intensity = level
   live.transition = transition
+  live.calm = calm
   live.ripples = ripplesOn
   live.waterLine = WATER_LINE[snapshot.target] ?? 0.6
   live.mist = mistOn
@@ -683,7 +689,7 @@ export function SpatialEffects({ snapshot, manifest, reducedMotion, intensity = 
   // Settle into the new intensity, phase or ripple setting even when idle.
   useEffect(() => {
     loopRef.current?.kick()
-  }, [level, transition, ripplesOn, mistOn])
+  }, [level, transition, calm, ripplesOn, mistOn])
 
   // The manifest's scrim is a 0..1 feel; 0.55 (the usual rest value) maps to
   // about 0.85 opacity of the gradient, which is what white 15 px text over

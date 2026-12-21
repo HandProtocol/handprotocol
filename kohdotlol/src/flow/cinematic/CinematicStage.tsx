@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { MediaManifest } from '../config/timeline'
 import type { StageEngine } from './engine'
-import { objectPosition } from './engineLogic'
+import { objectPosition, type Framing } from './engineLogic'
 import './stage.css'
 
 export interface CinematicStageProps {
   engine: StageEngine
   manifest: MediaManifest
+  /** Whose framing to take, and how long the glide there may last (framingFor). */
+  framing: Framing
 }
 
 /** Portrait or narrow: the crop follows mobileFocal. */
@@ -30,7 +32,7 @@ function useMobileCrop(): boolean {
  * keeps the crop on the current state's focal point (eased in stage.css, and
  * the same for posters and film so swapping one for the other does not shift).
  */
-export function CinematicStage({ engine, manifest }: CinematicStageProps) {
+export function CinematicStage({ engine, manifest, framing }: CinematicStageProps) {
   const a = useRef<HTMLVideoElement>(null)
   const b = useRef<HTMLVideoElement>(null)
   const film = useRef<HTMLDivElement>(null)
@@ -48,15 +50,10 @@ export function CinematicStage({ engine, manifest }: CinematicStageProps) {
     })
   }, [engine])
 
-  const stateId = useSyncExternalStore(
-    engine.subscribe,
-    () => engine.getSnapshot().state,
-    () => engine.getSnapshot().state,
-  )
   const mobile = useMobileCrop()
-  const state = manifest.states[stateId]
+  const state = manifest.states[framing.id]
   const position = objectPosition(state ? (mobile ? state.mobileFocal : state.focal) : { x: 0.5, y: 0.5 })
-  const crop = { objectPosition: position }
+  const crop = { objectPosition: position, '--flow-glide': `${Math.round(framing.glide * 1000)}ms` } as CSSProperties
 
   return (
     <div className="flow-stage" aria-hidden="true" data-crop={mobile ? 'mobile' : 'wide'}>

@@ -23,6 +23,7 @@ import type { CinematicStateId, MediaManifest, RestState, RestStateId } from '..
 import {
   ease,
   frameSlack,
+  landingRate,
   loadFraction,
   loadNeed,
   loopTiming,
@@ -916,7 +917,9 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       const status = travelStatus(manifest, path, time)
       activeState = status.state
       current.wantPlay = true
-      setRate(current, travelRate(manifest, path, time, pace), true)
+      const landing = landingRate(manifest, path, time, current.rate)
+      if (landing === null) setRate(current, travelRate(manifest, path, time, pace), true)
+      else setRate(current, landing, false)
       if (status.arrived || current.el.ended || time >= manifest.duration - slack) {
         enterRest(target)
       } else {

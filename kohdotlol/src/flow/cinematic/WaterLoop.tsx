@@ -15,6 +15,8 @@ interface WaterLoopProps {
 }
 
 const SETTLE_MS = 900
+/** Longest to wait for a crop still gliding (after a jump) before showing anyway. */
+const GLIDE_WAIT_MS = 2000
 const RATE = 0.6
 
 export function WaterLoop({ src, active }: WaterLoopProps) {
@@ -31,7 +33,16 @@ export function WaterLoop({ src, active }: WaterLoopProps) {
     crop()
     video.defaultPlaybackRate = RATE
     video.playbackRate = RATE
-    const settled = new Promise<void>((resolve) => window.setTimeout(resolve, SETTLE_MS))
+    // Never over a picture that is still moving into place: two layers sliding apart read as a glitch.
+    const gliding = () => !!stage && getComputedStyle(stage).objectPosition !== (stage.style.objectPosition || '50% 50%')
+    const settled = new Promise<void>((resolve) => {
+      const giveUp = performance.now() + SETTLE_MS + GLIDE_WAIT_MS
+      const check = () => {
+        if (cancelled || !gliding() || performance.now() > giveUp) resolve()
+        else window.setTimeout(check, 100)
+      }
+      window.setTimeout(check, SETTLE_MS)
+    })
     const playing = video.play().then(
       () => true,
       () => false,

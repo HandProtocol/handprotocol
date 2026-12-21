@@ -4,6 +4,8 @@ import type { CinematicState, CinematicStateId, MediaManifest, RestState } from 
 import {
   ease,
   findPath,
+  framingFor,
+  landingRate,
   loadFraction,
   loadNeed,
   loopTiming,
@@ -272,4 +274,35 @@ test('poster journeys', () => {
   assert.equal(back.state, 'SERVICE_IDLE')
   assert.equal(back.uiVisible, false)
   assert.equal(posterStatus(manifest, { kind: 'jump' }, 'LOADING', 0.7, 0.7).uiVisible, false)
+})
+
+test('the frame reaches the rest state before the film stops', () => {
+  const t = manifest.states.SERVICE_TO_DATE
+  assert.ok(t.kind === 'transition')
+  const at = (time: number, over = {}) =>
+    framingFor(manifest, { state: 'SERVICE_TO_DATE', target: 'DATE_IDLE', phase: 'transition', time, media: 'ready', ...over }, 'cinematic')
+  const whole = (t.end - t.start) / rateFor(t, 'cinematic')
+  const glide = at(t.start).glide
+  // Moving film left when the glide starts: at least the glide itself.
+  const first = Array.from({ length: 400 }, (_, i) => t.start + ((t.end - t.start) * i) / 400).find((time) => at(time).id === 'DATE_IDLE')
+  assert.ok(first !== undefined && (t.end - first) / rateFor(t, 'cinematic') >= glide)
+  assert.ok(glide <= whole)
+  assert.equal(at(t.end - 0.01).id, 'DATE_IDLE')
+  // Passing through to somewhere further, or on posters: the state's own framing.
+  assert.equal(at(t.end - 0.01, { target: 'TIME_IDLE' }).id, 'SERVICE_TO_DATE')
+  assert.equal(at(t.end - 0.01, { media: 'static' }).id, 'SERVICE_TO_DATE')
+  assert.equal(framingFor(manifest, { state: 'DATE_IDLE', target: 'DATE_IDLE', phase: 'rest', time: t.end, media: 'ready' }, 'cinematic').id, 'DATE_IDLE')
+})
+
+test('the film slows into a held frame', () => {
+  const path: CinematicStateId[] = ['SERVICE_TO_DATE', 'DATE_IDLE']
+  const end = (manifest.states.SERVICE_TO_DATE as { end: number }).end
+  const held = { ...manifest, states: { ...manifest.states, DATE_IDLE: rest('DATE_IDLE', end, end + 0.04, [], { mode: 'hold', at: end }, 1) } }
+  assert.equal(landingRate(held, path, end - 2, 4), null)
+  assert.equal(landingRate(held, path, end - 0.5, 4), 2)
+  assert.equal(landingRate(held, path, end - 0.01, 4), 0.5)
+  // Already slower than that: leave it.
+  assert.equal(landingRate(held, path, end - 0.5, 1), null)
+  // A loop, or a hold further on, does not stop at the end of the transition.
+  assert.equal(landingRate({ ...held, states: { ...held.states, DATE_IDLE: rest('DATE_IDLE', end, end + 2, [], { mode: 'hold', at: end + 1 }, 1) } }, path, end - 0.01, 4), null)
 })

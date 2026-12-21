@@ -203,6 +203,26 @@ export function travelRate(manifest: MediaManifest, path: CinematicStateId[], ti
   return last ? rateFor(last, pace) : 1
 }
 
+/** The film eases into its mark over about this many wall seconds, never slower than the floor. */
+const LANDING_TAU_S = 0.25
+const LANDING_MIN_RATE = 0.5
+
+/**
+ * Speed for the last moments before the film holds a frame, or null while it
+ * should cruise. Stopping at full speed misses the mark by several frames, and the
+ * still laid over it afterwards (WaterLoop, LivingWater) then shows the picture
+ * jumping; slowing down lands on the frame and takes the jolt out of the stop.
+ */
+export function landingRate(manifest: MediaManifest, path: CinematicStateId[], time: number, cruise: number): number | null {
+  const rest = manifest.states[path[path.length - 1]]
+  const last = manifest.states[path[path.length - 2]]
+  if (rest?.kind !== 'rest' || rest.idle.mode !== 'hold' || last?.kind !== 'transition') return null
+  // A rest that plays on a little before it holds does not stop here.
+  if (Math.abs(rest.idle.at - last.end) > frameSlack(manifest)) return null
+  const rate = Math.max(LANDING_MIN_RATE, (rest.idle.at - time) / LANDING_TAU_S)
+  return rate < cruise ? Math.round(rate * 20) / 20 : null
+}
+
 export interface LoopTiming {
   /** False when the range is too short to loop: hold its first frame instead. */
   loops: boolean
@@ -316,6 +336,41 @@ export function posterStatus(
 /** Is this film time inside the state's range? */
 export function inRange(state: CinematicState, time: number, slack = 0): boolean {
   return time >= state.start - slack && time <= state.end + slack
+}
+
+/** Longest the picture takes to glide to a rest state's framing, in wall seconds. */
+export const GLIDE_S = 1.6
+/** The glide is over this long before the film stops, so nothing moves once it has. */
+const GLIDE_MARGIN_S = 0.15
+
+export interface Framing {
+  /** The state whose framing the picture should have, or be gliding to. */
+  id: CinematicStateId
+  /** Wall seconds the glide there may take. */
+  glide: number
+}
+
+/**
+ * Whose framing the picture takes right now. While the film travels it keeps the
+ * transition's own, then glides to the coming rest state's in time to be there when
+ * the film stops: moving the frame after that reads as a glitch. A transition too
+ * short for the whole glide starts it at once and takes it faster.
+ */
+export function framingFor(
+  manifest: MediaManifest,
+  now: { state: CinematicStateId; target: CinematicStateId; phase: 'rest' | 'transition'; time: number; media: string },
+  pace: Pace,
+): Framing {
+  const state = manifest.states[now.state]
+  // Posters dissolve and have no playhead: they keep the plain glide.
+  if (now.media !== 'ready' || now.phase === 'rest' || state?.kind !== 'transition' || state.settlesTo !== now.target) {
+    return { id: now.state, glide: GLIDE_S }
+  }
+  const rate = rateFor(state, pace)
+  const whole = (state.end - state.start) / rate
+  const glide = Math.min(GLIDE_S, Math.max(0.3, whole - GLIDE_MARGIN_S))
+  const left = (state.end - now.time) / rate
+  return { id: left <= glide + GLIDE_MARGIN_S ? state.settlesTo : now.state, glide }
 }
 
 /** object-position for a focal point. */
