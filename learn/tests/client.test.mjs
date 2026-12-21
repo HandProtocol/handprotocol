@@ -1,4 +1,4 @@
-// Runs web/learn/learn.js (with learn-core.js) in a vm against a tiny DOM
+// Runs web/academy/learn.js (with learn-core.js) in a vm against a tiny DOM
 // stub and a faked fetch, to check the outbox retry, the checkpoint wiring,
 // the v2 store and the course each page is about. No browser, no network.
 
@@ -14,13 +14,13 @@ import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
 import { switchedRegistry } from '../lib/switch.mjs';
 import { loadCjs } from './helpers/load-cjs.mjs';
 
-const LEARN_JS = fs.readFileSync(path.join(REPO, 'web/learn/learn.js'), 'utf8');
-const CORE_JS = fs.readFileSync(path.join(REPO, 'web/learn/learn-core.js'), 'utf8');
+const LEARN_JS = fs.readFileSync(path.join(REPO, 'web/academy/learn.js'), 'utf8');
+const CORE_JS = fs.readFileSync(path.join(REPO, 'web/academy/learn-core.js'), 'utf8');
 // The registry as it was before the switch (helpers/pre-switch.mjs): these
 // tests are about the first course's pages.
 const REGISTRY_JS = LEGACY_RETIRED
-  ? buildOutputs(REPO, preSwitchRegistry()).get('web/learn/registry.js')
-  : fs.readFileSync(path.join(REPO, 'web/learn/registry.js'), 'utf8');
+  ? buildOutputs(REPO, preSwitchRegistry()).get('web/academy/registry.js')
+  : fs.readFileSync(path.join(REPO, 'web/academy/registry.js'), 'utf8');
 const STORE_KEY = 'hand_learn_v2';
 const V1_KEY = 'hand_learn_v1';
 const LEGACY = 'claude-code-101';
@@ -315,7 +315,7 @@ describe('core loading', () => {
       withCore: false,
     });
     assert.equal(page.headScripts.length, 1);
-    assert.equal(page.headScripts[0].src, '/learn/learn-core.js');
+    assert.equal(page.headScripts[0].src, '/academy/learn-core.js');
     vm.runInContext(CORE_JS, page.ctx);
     page.headScripts[0].onload();
     await settle();
@@ -328,10 +328,10 @@ describe('core loading', () => {
       withCore: false,
       withRegistry: false,
     });
-    assert.deepEqual(page.headScripts.map((s) => s.src), ['/learn/learn-core.js']);
+    assert.deepEqual(page.headScripts.map((s) => s.src), ['/academy/learn-core.js']);
     vm.runInContext(CORE_JS, page.ctx);
     page.headScripts[0].onload();
-    assert.deepEqual(page.headScripts.map((s) => s.src), ['/learn/learn-core.js', '/learn/registry.js']);
+    assert.deepEqual(page.headScripts.map((s) => s.src), ['/academy/learn-core.js', '/academy/registry.js']);
     vm.runInContext(REGISTRY_JS, page.ctx);
     page.headScripts[1].onload();
     await settle();
@@ -344,7 +344,7 @@ describe('core loading', () => {
 
 describe('store v2 and the page course', () => {
   const FX = FIXTURE_COURSE.key;
-  const fixtureRegistryJs = (t) => buildOutputs(fixtureRoot(t)).get('web/learn/registry.js');
+  const fixtureRegistryJs = (t) => buildOutputs(fixtureRoot(t)).get('web/academy/registry.js');
 
   test('a device with only a v1 store moves to v2 on first load and keeps v1 as it was', async () => {
     const v1 = JSON.stringify({
@@ -457,7 +457,7 @@ describe('store v2 and the page course', () => {
 
 describe('enroll and baseline against an old or new server', () => {
   const FX = FIXTURE_COURSE.key;
-  const fixtureRegistryJs = (t) => buildOutputs(fixtureRoot(t)).get('web/learn/registry.js');
+  const fixtureRegistryJs = (t) => buildOutputs(fixtureRoot(t)).get('web/academy/registry.js');
 
   test('an old server\'s "Unknown action." is queued quietly, then sent once the server knows it', async (t) => {
     const registryJs = fixtureRegistryJs(t);
@@ -537,7 +537,7 @@ describe('coach view per course', () => {
     const dom = coachDom();
     const page = bootPage({
       storage: signedInStore({ lastCourse: FX }),
-      registryJs: buildOutputs(fixtureRoot(t)).get('web/learn/registry.js'),
+      registryJs: buildOutputs(fixtureRoot(t)).get('web/academy/registry.js'),
       bodyAttrs: { 'data-page': 'coach' },
       selectors: { '[data-coach]': dom.page },
       respond: () => ({ status: 200, json: payload }),
@@ -566,7 +566,7 @@ describe('coach view per course', () => {
     const page2 = { ...payload, learners: [{ ...payload.learners[1], id: 'c', name: 'Cy' }], enrollments: [{ learner_id: 'c', course_key: FX, door: 'owner' }], progress: [], events: [] };
     const page = bootPage({
       storage: signedInStore({ lastCourse: FX }),
-      registryJs: buildOutputs(fixtureRoot(t)).get('web/learn/registry.js'),
+      registryJs: buildOutputs(fixtureRoot(t)).get('web/academy/registry.js'),
       bodyAttrs: { 'data-page': 'coach' },
       selectors: { '[data-coach]': dom.page },
       windowExtra: { sessionStorage },
@@ -601,7 +601,7 @@ describe('coach view per course', () => {
 
 describe('skip ahead and the Start here check (Phase 3)', () => {
   const FX = FIXTURE_COURSE.key;
-  const fixtureRegistryJs = (t) => buildOutputs(fixtureRoot(t)).get('web/learn/registry.js');
+  const fixtureRegistryJs = (t) => buildOutputs(fixtureRoot(t)).get('web/academy/registry.js');
 
   function skipBarDom() {
     const skip = stubEl();
@@ -832,12 +832,12 @@ describe('the Start here check on the fixture course home, end to end on the dev
       const state = stubEl();
       const card = stubEl({ querySelector: (sel) => (sel === '.module-card__state' ? state : null) });
       card.setAttribute('data-lesson', m.key);
-      card.setAttribute('href', `/learn/${FX}/${m.key}/`);
+      card.setAttribute('href', `/academy/${FX}/${m.key}/`);
       return { card, state };
     });
     const page = bootPage({
       storage: {},
-      registryJs: buildOutputs(fixtureRoot(t)).get('web/learn/registry.js'),
+      registryJs: buildOutputs(fixtureRoot(t)).get('web/academy/registry.js'),
       bodyAttrs: { 'data-page': 'home', 'data-course': FX },
       selectors: { '[data-baseline]': box },
       selectorsAll: { '.module-card[data-lesson]': cards.map((c) => c.card) },
@@ -860,14 +860,14 @@ describe('the Start here check on the fixture course home, end to end on the dev
     assert.ok(texts.includes('Redo the check'));
     // The map: "start" is known and offers test-out, so it links to its checkpoint.
     assert.equal(cards[0].state.textContent, 'You likely know this: try the checkpoint');
-    assert.equal(cards[0].card.getAttribute('href'), `/learn/${FX}/start/#checkpoint`);
+    assert.equal(cards[0].card.getAttribute('href'), `/academy/${FX}/start/#checkpoint`);
     assert.ok(!cards[0].card.classList.has('is-complete') && !cards[0].card.classList.has('is-skipped'), 'never marks anything by itself');
   });
 });
 
 describe('the Start here result agrees with itself (real claude-code course)', () => {
   const CC = 'claude-code';
-  const realRegistryJs = buildOutputs(REPO).get('web/learn/registry.js');
+  const realRegistryJs = buildOutputs(REPO).get('web/academy/registry.js');
   const keys = (() => { const w = {}; new Function('window', realRegistryJs)(w); return w.HAND_LEARN.courses.find((c) => c.key === CC).modules.map((m) => m.key); })();
   function showSaved(known) {
     const result = stubEl();
@@ -1020,7 +1020,7 @@ describe('coach view: skipped, tested out and the baseline line', () => {
     const pageNode = stubEl({ querySelector: (sel) => nodes[sel] || null });
     bootPage({
       storage: signedInStore({ lastCourse: FX }),
-      registryJs: buildOutputs(fixtureRoot(t)).get('web/learn/registry.js'),
+      registryJs: buildOutputs(fixtureRoot(t)).get('web/academy/registry.js'),
       bodyAttrs: { 'data-page': 'coach' },
       selectors: { '[data-coach]': pageNode },
       respond: () => ({ status: 200, json: {
@@ -1514,7 +1514,7 @@ describe('doors and the audit scorecard (Phase 4)', () => {
 });
 
 describe('after the switch (claude-code-101 retired)', () => {
-  const SWITCHED_JS = buildOutputs(REPO, switchedRegistry(preSwitchRegistry())).get('web/learn/registry.js');
+  const SWITCHED_JS = buildOutputs(REPO, switchedRegistry(preSwitchRegistry())).get('web/academy/registry.js');
   const NEW = 'claude-code';
   const loc = (hash) => {
     const replaced = [];
@@ -1538,7 +1538,7 @@ describe('after the switch (claude-code-101 retired)', () => {
       storage: signedInStore(), registryJs: SWITCHED_JS, windowExtra: { location: l.location },
       bodyAttrs: { 'data-lesson': 'prompting', 'data-course': NEW }, respond: () => okState(),
     });
-    assert.deepEqual(l.replaced, ['/learn/claude-code/context/#fresh-sessions']);
+    assert.deepEqual(l.replaced, ['/academy/claude-code/context/#fresh-sessions']);
     assert.deepEqual(page.calls, [], 'no request from the page it left');
   });
 
@@ -1548,7 +1548,7 @@ describe('after the switch (claude-code-101 retired)', () => {
       storage: {}, registryJs: SWITCHED_JS, windowExtra: { location: l.location },
       bodyAttrs: { 'data-lesson': '08-level-up', 'data-course': LEGACY }, respond: () => okState(),
     });
-    assert.deepEqual(l.replaced, ['/learn/claude-code/context/#claude-md']);
+    assert.deepEqual(l.replaced, ['/academy/claude-code/context/#claude-md']);
   });
 
   test('before the switch nothing hops', () => {
@@ -1681,7 +1681,7 @@ describe('coding agent: connect card, do it for real, coach (Phase 6a)', () => {
     const card = () => inserted[inserted.length - 1].innerHTML;
     assert.match(card(), /<h2 id="agent-connect-title">Connect your AI app<\/h2>/);
     assert.match(card(), />Claude<\/button>[\s\S]*>Claude Code<\/button>[\s\S]*>ChatGPT<\/button>[\s\S]*>Codex<\/button>[\s\S]*>Gemini CLI<\/button>[\s\S]*>Gemini app<\/button>/);
-    assert.match(card(), /href="https:\/\/claude\.ai\/customize\/connectors\?modal=add-custom-connector&amp;connectorName=Learn%20with%20HAND&amp;connectorUrl=https?%3A%2F%2F[^"]*%2Fapi%2Flearn-mcp" target="_blank" rel="noopener noreferrer"/);
+    assert.match(card(), /href="https:\/\/claude\.ai\/customize\/connectors\?modal=add-custom-connector&amp;connectorName=HAND%20Academy&amp;connectorUrl=https?%3A%2F%2F[^"]*%2Fapi%2Flearn-mcp" target="_blank" rel="noopener noreferrer"/);
     assert.doesNotMatch(card(), /Use a code instead|Make a code/, 'this app takes no code');
     assert.match(card(), /Connected apps[\s\S]*Claude[\s\S]*>Disconnect<\/button>[\s\S]*An app with a code/);
     tabs[1].handlers.click();
@@ -1819,7 +1819,7 @@ describe('sign-out tells the server (security round, finding 5)', () => {
   });
 });
 
-describe('pins made while Learn with HAND was away, and a sign-out from another device', () => {
+describe('pins made while HAND Academy was away, and a sign-out from another device', () => {
   const section = (id) => stubEl({ id });
   const pinBtnFor = (page, n) => page.created.filter((c) => c.className === 'pin-btn')[n];
 
@@ -1927,7 +1927,7 @@ describe('shared computers (security round 2, item 7)', () => {
     assert.deepEqual(s.outbox.map((e) => e.learner_id), ['learner-2'], 'only another learner\'s entry stays');
     assert.ok(!JSON.stringify(s).includes('my private note'));
     assert.deepEqual(s.local, {}, 'synced device progress is gone');
-    assert.match(lastToast(page), /2 saves that could not reach Learn with HAND were removed from this computer/);
+    assert.match(lastToast(page), /2 saves that could not reach HAND Academy were removed from this computer/);
   });
 
   test('device progress synced into one account is never poured into the next one signing in', async () => {
@@ -1993,7 +1993,7 @@ describe('renumbering: the welcome has no number, counts name the numbered modul
       const state = stubEl();
       const card = stubEl({ querySelector: (sel) => (sel === '.module-card__state' ? state : null) });
       card.setAttribute('data-lesson', k);
-      card.setAttribute('href', `/learn/${k}/`);
+      card.setAttribute('href', `/academy/${k}/`);
       return card;
     });
     const rows = done.map((k) => ({ course_key: LEGACY, lesson_key: k, status: 'complete', checkpoint: null }));
@@ -2045,7 +2045,7 @@ describe('a course with requires (069): reading open, saves held back while lock
     const reg = JSON.parse(fs.readFileSync(file, 'utf8'));
     reg.courses.find((c) => c.key === FXK).requires = LEGACY;
     fs.writeFileSync(file, JSON.stringify(reg));
-    return buildOutputs(root).get('web/learn/registry.js');
+    return buildOutputs(root).get('web/academy/registry.js');
   }
   function lessonPage(t, storage, respond) {
     const n = stubEl();
@@ -2116,7 +2116,7 @@ describe('invite pages (069)', () => {
       storage: {}, bodyAttrs: { 'data-page': 'join' }, selectors: { '[data-join]': dom.page },
       windowExtra: { location },
       respond: (b) => (b.action === 'invite_info'
-        ? { status: 200, json: { ok: true, open: true, email: 'pat@handprotocol.org', inviter: 'HAND', name: 'Pat', course: { key: LEGACY, title: 'Course A', home: '/learn/' }, clears: [] } }
+        ? { status: 200, json: { ok: true, open: true, email: 'pat@handprotocol.org', inviter: 'HAND', name: 'Pat', course: { key: LEGACY, title: 'Course A', home: '/academy/' }, clears: [] } }
         : { status: 200, json: { token: 'fake-token', learner: LEARNER, progress: [], pins: [] } }),
     });
     await settle();
@@ -2132,7 +2132,7 @@ describe('invite pages (069)', () => {
     assert.equal(signup.email, 'pat@handprotocol.org');
     assert.equal(signup.course, LEGACY);
     assert.equal(signup.token, undefined);
-    assert.equal(location.href, '/learn/');
+    assert.equal(location.href, '/academy/');
   });
 
   test('join: a closed or missing link shows the way on and asks nothing more', async () => {
@@ -2238,7 +2238,7 @@ describe('time beacon', () => {
       windowExtra: {
         Date: FakeDate,
         Blob,
-        location: { pathname: '/learn/02-set-up/', hash: '' },
+        location: { pathname: '/academy/02-set-up/', hash: '' },
         addEventListener(type, fn) { winHandlers[type] = fn; },
         navigator: { sendBeacon(url, blob) { beacons.push({ url, blob }); return true; } },
         IntersectionObserver: class { constructor(cb) { this.cb = cb; this.nodes = []; observers.push(this); } observe(n) { this.nodes.push(n); } disconnect() {} },
@@ -2274,8 +2274,8 @@ describe('time beacon', () => {
     assert.equal(b.token, undefined);
     assert.equal(b.share, undefined);
     assert.deepEqual(b.events.map((e) => [e.kind, e.page, e.section, e.ms, e.lang]), [
-      ['view', '/learn/02-set-up/', undefined, undefined, 'en'],
-      ['section_time', '/learn/02-set-up/', 'what-you-need', 4000, 'en'],
+      ['view', '/academy/02-set-up/', undefined, undefined, 'en'],
+      ['section_time', '/academy/02-set-up/', 'what-you-need', 4000, 'en'],
     ]);
   });
 
@@ -2377,7 +2377,7 @@ describe('the lesson account wall: who is signed in, on a lesson page', () => {
     docExtra: { documentElement: root },
     windowExtra: {
       addEventListener(type, fn) { winHandlers[type] = fn; },
-      location: { pathname: '/learn/x/01-install/', reload: () => reloads.push(1) },
+      location: { pathname: '/academy/x/01-install/', reload: () => reloads.push(1) },
       sessionStorage: {
         getItem: (k) => (k in session ? session[k] : null),
         setItem: (k, v) => { session[k] = String(v); },
@@ -2487,7 +2487,7 @@ describe('Learn site polish (2026-12-12): the account forms, the hero, the invit
   }
   const bootHome = (dom, { hash = '', respond = () => okState(), storage = {} } = {}) => bootPage({
     storage, bodyAttrs: { 'data-page': 'home' }, selectors: { '[data-auth-card]': dom.card },
-    windowExtra: { location: { hash, search: '', href: '', pathname: '/learn/' } }, respond,
+    windowExtra: { location: { hash, search: '', href: '', pathname: '/academy/' } }, respond,
   });
 
   test('a "Create a free account" link (#join) opens the sign-up form in view with its first field focused', async () => {
@@ -2561,7 +2561,7 @@ describe('Learn site polish (2026-12-12): the account forms, the hero, the invit
     const cards = ['00-welcome', '01-what-is-claude-code', '02-set-up'].map((k) => {
       const c = stubEl({ querySelector: () => stubEl() });
       c.setAttribute('data-lesson', k);
-      c.setAttribute('href', `/learn/${k}/`);
+      c.setAttribute('href', `/academy/${k}/`);
       return c;
     });
     bootPage({
@@ -2579,11 +2579,11 @@ describe('Learn site polish (2026-12-12): the account forms, the hero, the invit
   });
 
   test('the course home\'s hero: signed out it offers the account, signed in it leads on (the CSS swaps them before first paint)', () => {
-    const home = fs.readFileSync(path.join(REPO, 'web/learn/claude-code/index.html'), 'utf8');
+    const home = fs.readFileSync(path.join(REPO, 'web/academy/claude-code/index.html'), 'utf8');
     const actions = /<div class="hero__actions">([\s\S]*?)<\/div>/.exec(home)[1];
     assert.match(actions, /<a class="btn btn--primary" href="#join" data-hero-out>Create a free account<\/a>/);
     assert.match(actions, /<a class="btn btn--primary" href="[^"]+" data-hero-in data-resume-link>Start the course →<\/a>/);
-    const css = fs.readFileSync(path.join(REPO, 'web/learn/style.css'), 'utf8');
+    const css = fs.readFileSync(path.join(REPO, 'web/academy/style.css'), 'utf8');
     assert.match(css, /\.hero__actions \[data-hero-in\] \{ display: none; \}/);
     assert.match(css, /html\.signed-in \.hero__actions \[data-hero-in\] \{ display: inline-flex; \}/);
     assert.match(css, /html\.signed-in \.hero__actions \[data-hero-out\], html\.signed-in \.hero__open-note \{ display: none; \}/);
@@ -2624,12 +2624,12 @@ describe('Learn site polish (2026-12-12): the account forms, the hero, the invit
     assert.ok(lede.classList.contains('sr-only'));
     assert.notEqual(lede.hidden, true);
     assert.equal(closed.hidden, false);
-    const html = fs.readFileSync(path.join(REPO, 'web/learn/join/index.html'), 'utf8');
+    const html = fs.readFileSync(path.join(REPO, 'web/academy/join/index.html'), 'utf8');
     const note = /<div class="empty-note" data-join-closed hidden>([\s\S]*?)<\/div>\s*<\/div>/.exec(html)[1];
     assert.doesNotMatch(note, /cannot be used/, 'said once, in the heading');
     assert.match(note, /Ask the person who invited you for a new link/);
     assert.match(html, /<p class="page-lede" data-join-lede aria-live="polite">/);
-    assert.match(fs.readFileSync(path.join(REPO, 'web/learn/style.css'), 'utf8'), /^\.sr-only \{\n  position: absolute; width: 1px; height: 1px; overflow: hidden;/m);
+    assert.match(fs.readFileSync(path.join(REPO, 'web/academy/style.css'), 'utf8'), /^\.sr-only \{\n  position: absolute; width: 1px; height: 1px; overflow: hidden;/m);
   });
 
   // The course home with the window's own listeners kept, so a test can
@@ -2640,7 +2640,7 @@ describe('Learn site polish (2026-12-12): the account forms, the hero, the invit
     const boot = bootPage({
       storage: {}, bodyAttrs: { 'data-page': 'home' }, selectors: { '[data-auth-card]': dom.card }, respond: () => okState(),
       windowExtra: {
-        location: { hash, search: '', href: `https://handprotocol.org/learn/${hash}`, pathname: '/learn/' },
+        location: { hash, search: '', href: `https://handprotocol.org/academy/${hash}`, pathname: '/academy/' },
         addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
         removeEventListener(type, fn) { listeners[type] = (listeners[type] || []).filter((f) => f !== fn); },
         setTimeout: (fn, ms) => { const t = setTimeout(fn, ms); if (ms > 500) t.unref(); return t; },
@@ -2660,7 +2660,7 @@ describe('Learn site polish (2026-12-12): the account forms, the hero, the invit
     await settle(); await wait();
     dom.scrolls.length = 0; dom.focused.length = 0;
     // No hashchange comes for the same hash: the press itself must do it.
-    const same = press({ hash: '#join', href: 'https://handprotocol.org/learn/#join' });
+    const same = press({ hash: '#join', href: 'https://handprotocol.org/academy/#join' });
     fire('click', same);
     await wait();
     assert.equal(same.prevented, true, 'the browser does not jump to the top of the section');
@@ -2670,12 +2670,12 @@ describe('Learn site polish (2026-12-12): the account forms, the hero, the invit
     // hash differs (hashchange handles that one), a press something else took.
     dom.scrolls.length = 0; dom.focused.length = 0;
     const others = [
-      press({ hash: '#join', href: 'https://handprotocol.org/learn/ai-basics/#join' }),
-      press({ hash: '#join', href: 'https://handprotocol.org/learn/#join' }, { ctrlKey: true }),
-      press({ hash: '#join', href: 'https://handprotocol.org/learn/#join' }, { button: 1 }),
-      press({ hash: '#join', href: 'https://handprotocol.org/learn/#join', target: '_blank' }),
-      press({ hash: '#modules', href: 'https://handprotocol.org/learn/#modules' }),
-      press({ hash: '#join', href: 'https://handprotocol.org/learn/#join' }, { defaultPrevented: true }),
+      press({ hash: '#join', href: 'https://handprotocol.org/academy/ai-basics/#join' }),
+      press({ hash: '#join', href: 'https://handprotocol.org/academy/#join' }, { ctrlKey: true }),
+      press({ hash: '#join', href: 'https://handprotocol.org/academy/#join' }, { button: 1 }),
+      press({ hash: '#join', href: 'https://handprotocol.org/academy/#join', target: '_blank' }),
+      press({ hash: '#modules', href: 'https://handprotocol.org/academy/#modules' }),
+      press({ hash: '#join', href: 'https://handprotocol.org/academy/#join' }, { defaultPrevented: true }),
       press(null),
     ];
     for (const e of others) fire('click', e);
@@ -2685,11 +2685,11 @@ describe('Learn site polish (2026-12-12): the account forms, the hero, the invit
   });
 
   test('on a phone the wordmark steps aside for the account chip only where the bar has one (the coach and not-found pages keep it)', () => {
-    const css = fs.readFileSync(path.join(REPO, 'web/learn/style.css'), 'utf8');
+    const css = fs.readFileSync(path.join(REPO, 'web/academy/style.css'), 'utf8');
     assert.match(css, /html\.signed-in \.nav__inner:has\(\[data-account-chip\]\) \.nav__logo > span \{[^}]*clip: rect\(0 0 0 0\)/);
     assert.doesNotMatch(css, /html\.signed-in \.nav__logo > span/);
     for (const [file, has] of [['index.html', true], ['review/index.html', true], ['coach/index.html', false], ['404.html', false]]) {
-      const page = fs.readFileSync(path.join(REPO, 'web/learn', file), 'utf8');
+      const page = fs.readFileSync(path.join(REPO, 'web/academy', file), 'utf8');
       assert.equal(/<nav class="nav"[\s\S]*?data-account-chip[\s\S]*?<\/nav>/.test(page), has, file);
     }
   });
@@ -2700,13 +2700,13 @@ describe('Learn site polish (2026-12-12): the account forms, the hero, the invit
     bootPage({
       storage: signedInStore(), bodyAttrs: { 'data-page': 'home' }, selectors: { '[data-auth-card]': dom.card }, respond: () => okState(),
       windowExtra: {
-        location: { hash: '#join', search: '', href: 'https://handprotocol.org/learn/#join', pathname: '/learn/' },
+        location: { hash: '#join', search: '', href: 'https://handprotocol.org/academy/#join', pathname: '/academy/' },
         addEventListener(type, fn) { (listeners[type] = listeners[type] || []).push(fn); },
         removeEventListener() {},
       },
     });
     await settle(); await wait();
-    const e = press({ hash: '#join', href: 'https://handprotocol.org/learn/#join' });
+    const e = press({ hash: '#join', href: 'https://handprotocol.org/academy/#join' });
     (listeners.click || []).forEach((fn) => fn(e));
     await wait();
     assert.equal(e.prevented, false);

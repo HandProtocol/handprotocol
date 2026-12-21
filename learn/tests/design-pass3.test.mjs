@@ -11,8 +11,8 @@ import path from 'node:path';
 import { REPO } from './helpers/fake-backend.mjs';
 
 const read = (p) => fs.readFileSync(path.join(REPO, p), 'utf8');
-const LEARN_JS = read('web/learn/learn.js');
-const CSS = read('web/learn/style.css');
+const LEARN_JS = read('web/academy/learn.js');
+const CSS = read('web/academy/style.css');
 const noComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 const fnBody = (name) => {
   const start = LEARN_JS.indexOf(`function ${name}(`);
@@ -47,8 +47,8 @@ test('tour numbers retire once seen: remembered on this device, not shown again'
 });
 
 test('the rail sits in .lesson-body after the skip bar, so on wide screens it starts level with the first content', () => {
-  const pages = ['web/learn/local-audit/reviews/index.html', 'web/learn/local-audit/start-here/index.html',
-    'web/learn/claude-code/start-here/index.html', 'web/learn/00-welcome/index.html'].filter((f) => fs.existsSync(path.join(REPO, f)));
+  const pages = ['web/academy/local-audit/reviews/index.html', 'web/academy/local-audit/start-here/index.html',
+    'web/academy/claude-code/start-here/index.html', 'web/academy/00-welcome/index.html'].filter((f) => fs.existsSync(path.join(REPO, f)));
   assert.ok(pages.length >= 3);
   for (const f of pages) {
     const html = read(f);
@@ -106,8 +106,8 @@ test('the checkpoint button has every state: rest, hover, pressed, disabled and 
 });
 
 test('every field names itself with the words of its visible label, so no two read alike', () => {
-  const files = ['web/learn/index.html', 'web/learn/local-audit/index.html', 'web/learn/claude-code/index.html',
-    'web/learn/coach/index.html', 'web/learn/local-audit/reviews/index.html', 'web/learn/00-welcome/index.html']
+  const files = ['web/academy/index.html', 'web/academy/local-audit/index.html', 'web/academy/claude-code/index.html',
+    'web/academy/coach/index.html', 'web/academy/local-audit/reviews/index.html', 'web/academy/00-welcome/index.html']
     .filter((f) => fs.existsSync(path.join(REPO, f)));
   let seen = 0;
   for (const f of files) {
@@ -145,7 +145,7 @@ test('empty review list and signed-out coach page are composed: what it is for, 
     assert.equal((m[0].match(/class="btn /g) || []).length, 1, m[0]);
     assert.match(m[0], /class="btn btn--primary"/);
   }
-  const coach = read('web/learn/coach/index.html');
+  const coach = read('web/academy/coach/index.html');
   const gate = coach.slice(coach.indexOf('<div class="coach-gate">'), coach.indexOf('</form>'));
   assert.match(gate, /<p class="eyebrow">What you will see<\/p>\s*<ol class="empty-key">(\s*<li>[^<]+<\/li>){4}\s*<\/ol>/);
   assert.equal((gate.match(/class="btn /g) || []).length, 1, 'one next step on the coach page');
@@ -167,18 +167,18 @@ function webpSize(buf) {
 
 test('the nav logo is the same mark at the sizes it is drawn, a few KB, with its size set', () => {
   for (const [name, px] of [['logo-60.webp', 60], ['logo-90.webp', 90]]) {
-    const buf = fs.readFileSync(path.join(REPO, 'web/learn/img', name));
+    const buf = fs.readFileSync(path.join(REPO, 'web/academy/img', name));
     assert.deepEqual(webpSize(buf), [px, px], name);
     assert.ok(buf.length < 8 * 1024, `${name} is ${buf.length} bytes`);
   }
-  const pages = fs.readdirSync(path.join(REPO, 'web/learn'), { recursive: true })
-    .filter((f) => f.endsWith('index.html')).map((f) => `web/learn/${f}`);
+  const pages = fs.readdirSync(path.join(REPO, 'web/academy'), { recursive: true })
+    .filter((f) => f.endsWith('index.html')).map((f) => `web/academy/${f}`);
   // At least every built course's modules and homes (fewer once the legacy course is retired).
   assert.ok(pages.length >= 20, `${pages.length} pages`);
   for (const f of pages) {
     const html = read(f);
     assert.doesNotMatch(html, /\/assets\/logo\.png/, f);
-    assert.match(html, /<img src="\/learn\/img\/logo-60\.webp" srcset="\/learn\/img\/logo-60\.webp 2x, \/learn\/img\/logo-90\.webp 3x" alt="" width="30" height="30"/, f);
+    assert.match(html, /<img src="\/academy\/img\/logo-60\.webp" srcset="\/academy\/img\/logo-60\.webp 2x, \/academy\/img\/logo-90\.webp 3x" alt="" width="30" height="30"/, f);
   }
 });
 

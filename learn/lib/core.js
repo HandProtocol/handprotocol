@@ -1,7 +1,7 @@
-/* Learn with HAND: shared pure rules for the browser, the learn-api function and
+/* HAND Academy: shared pure rules for the browser, the learn-api function and
    the tests. No DOM, no network, no storage.
 
-   Source of truth is learn/lib/core.js. web/learn/learn-core.js is a
+   Source of truth is learn/lib/core.js. web/academy/learn-core.js is a
    byte-identical copy served to the browser (a test fails if they differ).
    UMD: require() gets module.exports; a plain <script> sets window.HandLearnCore. */
 

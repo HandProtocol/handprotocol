@@ -1,10 +1,10 @@
-name: HAND Learn CI
+name: HAND Academy CI
 
 on:
   pull_request:
     paths:
       - "learn/**"
-      - "web/learn/**"
+      - "web/academy/**"
       - "netlify/functions/learn-api.js"
       - "netlify/functions/learn-mcp.js"
       - "netlify/functions/learn-oauth.js"
@@ -21,7 +21,7 @@ on:
     branches: [main]
     paths:
       - "learn/**"
-      - "web/learn/**"
+      - "web/academy/**"
       - "netlify/functions/learn-api.js"
       - "netlify/functions/learn-mcp.js"
       - "netlify/functions/learn-oauth.js"

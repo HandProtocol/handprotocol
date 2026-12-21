@@ -44,7 +44,7 @@ export const PAGES = [
   { slug: 'donate-crypto', path: '/donate-crypto/', group: 'core' },
   { slug: 'audio', path: '/audio/', group: 'core' },
   { slug: 'legacy', path: '/legacy/', group: 'core' },
-  { slug: 'learn', path: '/learn/', group: 'core' },
+  { slug: 'academy', path: '/academy/', group: 'core' },
   { slug: 'not-found', path: '/404.html', group: 'core' },
   { slug: 'reciprocates-preview-onboarding', path: '/reciprocates/preview-onboarding.html', group: 'unlisted' },
 ]
@@ -52,7 +52,7 @@ export const PAGES = [
 const EXPORT_PATHS = [
   'web/assets', 'web/foundation-campaign', 'web/discovery', 'web/reciprocates',
   'web/sovereign-reciprocates', 'web/governance', 'web/fiscal', 'web/donate-crypto',
-  'web/audio', 'web/legacy', 'web/learn', 'web/404.html', 'web/robots.txt', 'web/sitemap.xml',
+  'web/audio', 'web/legacy', 'web/academy', 'web/404.html', 'web/robots.txt', 'web/sitemap.xml',
 ]
 
 const VIEWPORTS = [

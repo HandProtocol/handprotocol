@@ -107,7 +107,7 @@ describe('remapLocal', () => {
 });
 
 describe('legacyHop', () => {
-  const mod = (key, sections) => ({ key, url: `/learn/claude-code/${key}/`, sections: sections.map((id) => ({ id, title: id })) });
+  const mod = (key, sections) => ({ key, url: `/academy/claude-code/${key}/`, sections: sections.map((id) => ({ id, title: id })) });
   const REG = {
     retired: ['claude-code-101'],
     courses: [{
@@ -119,7 +119,7 @@ describe('legacyHop', () => {
   const hop = (page) => core.legacyHop(REG, { onPage: () => false, ...page });
 
   test('a moved section on the wrong module goes to its module', () => {
-    assert.equal(hop({ course: 'claude-code', lesson: 'prompting', hash: '#fresh-sessions' }), '/learn/claude-code/context/#fresh-sessions');
+    assert.equal(hop({ course: 'claude-code', lesson: 'prompting', hash: '#fresh-sessions' }), '/academy/claude-code/context/#fresh-sessions');
   });
   test('a section on this page, an unknown hash or no hash stays', () => {
     assert.equal(hop({ course: 'claude-code', lesson: 'prompting', hash: '#plan-mode' }), null);
@@ -128,12 +128,12 @@ describe('legacyHop', () => {
     assert.equal(core.legacyHop(REG, { course: 'claude-code', lesson: 'prompting', hash: '#claude-md', onPage: () => true }), null);
   });
   test('a cached page of the retired course goes to the mapped module', () => {
-    assert.equal(hop({ course: 'claude-code-101', lesson: '04-core-skills', hash: '' }), '/learn/claude-code/prompting/');
-    assert.equal(hop({ course: 'claude-code-101', lesson: '04-core-skills', hash: '#slash-commands' }), '/learn/claude-code/context/#slash-commands');
-    assert.equal(hop({ course: null, lesson: '00-welcome', hash: '#intro' }), '/learn/claude-code/start-here/#intro');
+    assert.equal(hop({ course: 'claude-code-101', lesson: '04-core-skills', hash: '' }), '/academy/claude-code/prompting/');
+    assert.equal(hop({ course: 'claude-code-101', lesson: '04-core-skills', hash: '#slash-commands' }), '/academy/claude-code/context/#slash-commands');
+    assert.equal(hop({ course: null, lesson: '00-welcome', hash: '#intro' }), '/academy/claude-code/start-here/#intro');
   });
   test('while the old course is not retired, its pages stay', () => {
-    const live = { ...REG, retired: [], courses: [...REG.courses, { key: 'claude-code-101', modules: [{ key: '04-core-skills', url: '/learn/04-core-skills/', sections: [] }] }] };
+    const live = { ...REG, retired: [], courses: [...REG.courses, { key: 'claude-code-101', modules: [{ key: '04-core-skills', url: '/academy/04-core-skills/', sections: [] }] }] };
     assert.equal(core.legacyHop(live, { course: 'claude-code-101', lesson: '04-core-skills', hash: '#fresh-sessions', onPage: () => true }), null);
     assert.equal(core.legacyHop(live, { course: null, lesson: '04-core-skills', hash: '' }), null);
   });

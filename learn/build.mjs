@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Builds the Learn with HAND pages in web/learn from learn/courses.json and the
+// Builds the HAND Academy pages in web/academy from learn/courses.json and the
 // fragments in learn/content. The output is committed; Netlify does not build.
 //
-//   node learn/build.mjs           write web/learn
+//   node learn/build.mjs           write web/academy
 //   node learn/build.mjs --check   exit 1 and list files that are stale, missing or orphaned
 
 import { cspProblems } from './lib/csp.mjs';
@@ -30,15 +30,15 @@ import {
 } from './lib/templates.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT_DIR = 'web/learn';
+const OUT_DIR = 'web/academy';
 // What the coding-agent endpoint serves (netlify/functions/learn-mcp.js
-// requires it; esbuild inlines it). Generated and committed like web/learn.
+// requires it; esbuild inlines it). Generated and committed like web/academy.
 export const LESSONS_FILE = 'netlify/functions/_learn-lessons.json';
-// Hand-written files in web/learn: not generated, but stamped by content.
-export const STATIC_FILES = ['web/learn/learn.js', 'web/learn/style.css'];
+// Hand-written files in web/academy: not generated, but stamped by content.
+export const STATIC_FILES = ['web/academy/learn.js', 'web/academy/style.css'];
 // Hand-placed files the pages use as they are: the self-hosted fonts and
 // their licences, and the nav logo at the sizes it is drawn (img/).
-export const STATIC_DIRS = ['web/learn/fonts/', 'web/learn/img/'];
+export const STATIC_DIRS = ['web/academy/fonts/', 'web/academy/img/'];
 
 export const stamp = (content) => crypto.createHash('sha256').update(content).digest('hex').slice(0, 8);
 
@@ -381,13 +381,13 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
     try { agentSignin = JSON.parse(read(root, signinRel)); } catch (err) { errors.push(`${signinRel}: could not be read: ${err.message}`); }
     if (agentSignin) validateAgentSignin(agentSignin, agentSetup).forEach((e) => errors.push(`${signinRel}: ${e}`));
   }
-  if (errors.length) throw new Error(`Learn with HAND build failed:\n  - ${errors.join('\n  - ')}`);
+  if (errors.length) throw new Error(`HAND Academy build failed:\n  - ${errors.join('\n  - ')}`);
   // Markup the lesson text does not know fails the build (no words dropped).
   let lessons;
   try {
     lessons = lessonsData(builtCourses(reg), rawFragments, achievements, scorecards);
   } catch (err) {
-    throw new Error(`Learn with HAND build failed:\n  - ${err.message}`);
+    throw new Error(`HAND Academy build failed:\n  - ${err.message}`);
   }
 
   const outputs = new Map();
@@ -408,8 +408,8 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
   const registryJs = renderRegistryJs(reg, sections, homeUrls, baselines, scorecards, achievements,
     { endpointPath: AGENT_ENDPOINT_PATH, setup: agentSetup, signin: { endpointPath: AGENT_SIGNIN_PATH, apps: agentSignin } });
   const stamps = {
-    'style.css': stamp(read(root, 'web/learn/style.css')),
-    'learn.js': stamp(read(root, 'web/learn/learn.js')),
+    'style.css': stamp(read(root, 'web/academy/style.css')),
+    'learn.js': stamp(read(root, 'web/academy/learn.js')),
     'learn-core.js': stamp(core),
     'registry.js': stamp(registryJs),
   };
@@ -451,7 +451,7 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
       stamps,
     }));
   }
-  const defaultHome = homeUrls[reg.defaultCourse] || '/learn/';
+  const defaultHome = homeUrls[reg.defaultCourse] || '/academy/';
   outputs.set(`${OUT_DIR}/review/index.html`, renderReviewPage({ stamps, homeUrl: defaultHome }));
   outputs.set(`${OUT_DIR}/coach/index.html`, renderCoachPage({ stamps, homeUrl: defaultHome }));
   // Invites (069): the join link's page and the "do not email me again" page.
@@ -481,15 +481,15 @@ export function buildOutputs(root = ROOT, registry = null, { today = todayIso() 
   for (const rel of [`${OUT_DIR}/terms/index.html`, `${OUT_DIR}/about/index.html`]) {
     const allowed = rel.endsWith('/about/index.html') ? ABOUT_PAGE_NAMES : [];
     const names = modelNamesIn(outputs.get(rel)).filter((n) => !allowed.includes(n));
-    if (names.length) throw new Error(`Learn with HAND build failed:\n  - ${rel} names an AI model (${names.join(', ')}); say "leading and experimental models" instead`);
+    if (names.length) throw new Error(`HAND Academy build failed:\n  - ${rel} names an AI model (${names.join(', ')}); say "leading and experimental models" instead`);
   }
-  // The /learn/* policy allows the pages' inline scripts by hash only
+  // The /academy/* policy allows the pages' inline scripts by hash only
   // (learn/lib/csp.mjs): a changed script with a stale hash fails the build.
   const tomlAbs = path.join(root, 'netlify.toml');
   if (fs.existsSync(tomlAbs)) {
     const pages = [...outputs].filter(([rel]) => rel.endsWith('.html'));
     const problems = cspProblems(fs.readFileSync(tomlAbs, 'utf8'), pages);
-    if (problems.length) throw new Error(`Learn with HAND build failed:\n  - ${problems.join('\n  - ')}`);
+    if (problems.length) throw new Error(`HAND Academy build failed:\n  - ${problems.join('\n  - ')}`);
   }
   return outputs;
 }
@@ -543,10 +543,10 @@ function main(argv) {
   if (argv.includes('--check')) {
     const problems = checkOutputs(root, outputs);
     if (problems.length) {
-      console.error(`web/learn is out of date with learn/ (run: node learn/build.mjs):\n  ${problems.join('\n  ')}`);
+      console.error(`web/academy is out of date with learn/ (run: node learn/build.mjs):\n  ${problems.join('\n  ')}`);
       return 1;
     }
-    console.log(`web/learn is up to date (${outputs.size} generated files).`);
+    console.log(`web/academy is up to date (${outputs.size} generated files).`);
     return 0;
   }
   const written = writeOutputs(root, outputs);
@@ -554,7 +554,7 @@ function main(argv) {
   written.forEach((rel) => console.log(`wrote ${rel}`));
   console.log(`${written.length} of ${outputs.size} generated files changed.`);
   if (orphans.length) {
-    console.error(`files in web/learn the build does not make (delete or add to the registry):\n  ${orphans.join('\n  ')}`);
+    console.error(`files in web/academy the build does not make (delete or add to the registry):\n  ${orphans.join('\n  ')}`);
     return 1;
   }
   return 0;

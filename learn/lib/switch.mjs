@@ -10,8 +10,8 @@ export const BEGIN = '# learn:retired BEGIN (written by learn/scripts/switch-to-
 export const END = '# learn:retired END';
 
 // The registry after the switch: `from` retired, `to` live and the course
-// /learn/ and old tabs mean. withAudit also sets local-audit live (then
-// /learn/ is the picker).
+// /academy/ and old tabs mean. withAudit also sets local-audit live (then
+// /academy/ is the picker).
 export function switchedRegistry(reg, { from = 'claude-code-101', to = 'claude-code', withAudit = false } = {}) {
   const out = JSON.parse(JSON.stringify(reg));
   const oldCourse = out.courses.find((c) => c.key === from);
@@ -32,8 +32,8 @@ export function switchedRegistry(reg, { from = 'claude-code-101', to = 'claude-c
 
 // What a retired course's URLs become: each old module page (with and
 // without the trailing slash, as the /learn rule does) to the module its
-// lesson folds into. While /learn/ is the replacing course's home (no
-// picker), its own /learn/<slug>/ goes to /learn/ too, so one course never
+// lesson folds into. While /academy/ is the replacing course's home (no
+// picker), its own /academy/<slug>/ goes to /academy/ too, so one course never
 // has two homes. Nothing else.
 //   [{ from, to }] in course and module order
 export function retiredRedirects(reg) {
@@ -44,12 +44,15 @@ export function retiredRedirects(reg) {
     for (const m of old.modules) {
       const target = by.modules.find((x) => x.key === by.legacy.lessons[m.key]);
       if (!target) continue;
-      const url = moduleUrl(old, m);
+      // A retired course only ever lived under the old /learn/ address.
+      const url = moduleUrl(old, m).replace(/^\/academy\//, '/learn/');
       const to = moduleUrl(by, target);
       rules.push({ from: url.replace(/\/$/, ''), to }, { from: url, to });
     }
     if (!hasPicker(reg) && reg.defaultCourse === by.key) {
-      rules.push({ from: `/learn/${by.slug}`, to: '/learn/' }, { from: `/learn/${by.slug}/`, to: '/learn/' });
+      for (const base of ['/learn', '/academy']) {
+        rules.push({ from: `${base}/${by.slug}`, to: '/academy/' }, { from: `${base}/${by.slug}/`, to: '/academy/' });
+      }
     }
   }
   return rules;

@@ -1,15 +1,15 @@
 import type { ReactNode } from 'react'
-import type { MotionSetting, PreferencesApi } from './types'
+import type { PreferencesApi } from './types'
 
 interface Props {
   prefs: PreferencesApi
   onSound: (on: boolean) => void
+  /** The film is playing or on its way (not turned off, refused or failed). */
+  videoOn: boolean
+  onVideo: (on: boolean) => void
   canSkip: boolean
   onSkip: () => void
 }
-
-const MOTION_ORDER: MotionSetting[] = ['auto', 'full', 'reduced']
-const MOTION_LABEL: Record<MotionSetting, string> = { auto: 'Auto', full: 'Full', reduced: 'Reduced' }
 
 function Icon({ children }: { children: ReactNode }) {
   return (
@@ -19,14 +19,13 @@ function Icon({ children }: { children: ReactNode }) {
   )
 }
 
-/** A discreet cluster in a corner: sound, motion, pace, and a way past the film. */
-export function ExperienceControls({ prefs, onSound, canSkip, onSkip }: Props) {
-  const { sound, motion, pace } = prefs.prefs
-  const nextMotion = MOTION_ORDER[(MOTION_ORDER.indexOf(motion) + 1) % MOTION_ORDER.length]
+/** A discreet cluster in a corner: sound, video, pace, and a way past the film. */
+export function ExperienceControls({ prefs, onSound, videoOn, onVideo, canSkip, onSkip }: Props) {
+  const { sound, pace } = prefs.prefs
   const nextPace = pace === 'cinematic' ? 'fast' : 'cinematic'
 
   return (
-    <div className="flow-controls" role="group" aria-label="Sound and motion">
+    <div className="flow-controls" role="group" aria-label="Sound and video">
       {canSkip ? (
         <button type="button" className="flow-controls__skip" onClick={onSkip}>
           Skip
@@ -43,22 +42,10 @@ export function ExperienceControls({ prefs, onSound, canSkip, onSkip }: Props) {
         </Icon>
       </button>
 
-      <button
-        type="button"
-        className="flow-controls__btn"
-        aria-label={`Motion: ${MOTION_LABEL[motion]}. Change to ${MOTION_LABEL[nextMotion]}.`}
-        data-tip={`Motion: ${MOTION_LABEL[motion]}`}
-        onClick={() => prefs.set({ motion: nextMotion })}
-      >
-        <Icon>
-          {motion === 'reduced' ? (
-            <path d="M5 8h14M5 12h14M5 16h14" />
-          ) : motion === 'full' ? (
-            <path d="M4 8c2.5-2 4.5 2 8 0s5.5-2 8 0M4 12c2.5-2 4.5 2 8 0s5.5-2 8 0M4 16c2.5-2 4.5 2 8 0s5.5-2 8 0" />
-          ) : (
-            <path d="M4 8c2.5-2 4.5 2 8 0s5.5-2 8 0M5 12h14M4 16c2.5-2 4.5 2 8 0s5.5-2 8 0" />
-          )}
-        </Icon>
+      {/* data-video-toggle: the engine's tap-anywhere start leaves this button alone */}
+      <button type="button" className="flow-controls__video" data-video-toggle="" onClick={() => onVideo(!videoOn)}>
+        <Icon>{videoOn ? <path d="M9 7v10M15 7v10" /> : <path d="m9 6.5 8 5.5-8 5.5v-11Z" />}</Icon>
+        {videoOn ? 'Stop video' : 'Play video'}
       </button>
 
       <button

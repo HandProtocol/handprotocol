@@ -82,7 +82,7 @@ describe('no website, no shop: what does not apply is skipped', () => {
     assert.match(read('learn/content/local-audit/run-the-audit.html'), SAYS);
     assert.match(read('learn/content/local-audit/website-basics.html'), SAYS);
     assert.match(read('learn/lib/scorecard.mjs'), SAYS);
-    assert.match(read('web/learn/learn.js'), /Having no website does cost points, since a website is one of the places people look, but none of the ' \+/);
+    assert.match(read('web/academy/learn.js'), /Having no website does cost points, since a website is one of the places people look, but none of the ' \+/);
     assert.match(byId['site-exists'].how, /No website does cost points.*none of the website detail questions count/);
     for (const f of ['run-the-audit.html', 'website-basics.html', 'scorecard.json']) {
       assert.doesNotMatch(read(`learn/content/local-audit/${f}`), /do not count against/i, f);

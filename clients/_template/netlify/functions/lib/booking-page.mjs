@@ -11,20 +11,22 @@ import { bookingRows, outcomeText, usableEmail, whenText } from './booking-email
 
 const T = {
   en: {
-    title: 'Your booking', sent: 'Request sent. You will hear back to confirm.',
+    title: 'Your booking', sent: 'Request sent. You will hear back to confirm.', works: 'Good, see you then. It is already confirmed: nothing else to do.',
     status: { requested: 'Waiting for confirmation', confirmed: 'Confirmed', declined: 'Not confirmed', cancelled: 'Cancelled', completed: 'Done', no_show: 'Closed' },
     cancel: 'Cancel this booking', another: 'Ask for another time', back: 'Back to the site', book: 'Book again',
     cancelled_now: 'Cancelled. Book again any time.', confirm: 'Are you sure?',
   },
   es: {
-    title: 'Tu reserva', sent: 'Solicitud enviada. Te confirmamos pronto.',
+    title: 'Tu reserva', sent: 'Solicitud enviada. Te confirmamos pronto.', works: 'Perfecto, nos vemos. Ya está confirmada: no tienes que hacer nada más.',
     status: { requested: 'Esperando confirmación', confirmed: 'Confirmada', declined: 'No confirmada', cancelled: 'Cancelada', completed: 'Terminada', no_show: 'Cerrada' },
     cancel: 'Cancelar esta reserva', another: 'Pedir otra hora', back: 'Volver al sitio', book: 'Reservar de nuevo',
     cancelled_now: 'Cancelada. Puedes reservar de nuevo cuando quieras.', confirm: '¿Seguro?',
   },
 };
 
-export function renderManagePage({ booking: b, token, intake = [], settings = null, sent = false, justCancelled = false, error = '' }) {
+// `works`: they tapped This works in a mail that proposed a new time (lib/booking-look.mjs).
+// That time is already confirmed, so the page says so and changes nothing.
+export function renderManagePage({ booking: b, token, intake = [], settings = null, sent = false, works = false, justCancelled = false, error = '', now = Date.now() }) {
   const lang = b && b.lang === 'es' ? 'es' : 'en';
   const s = T[lang];
   const active = b && (b.status === 'requested' || b.status === 'confirmed');
@@ -32,7 +34,7 @@ export function renderManagePage({ booking: b, token, intake = [], settings = nu
   const body = !b
     ? `<h1>${e(s.title)}</h1><p class="muted">${e(error || (lang === 'es' ? 'Este enlace ya no es válido.' : 'This link is not valid any more.'))}</p><p><a class="btn" href="/#book">${e(s.book)}</a></p>`
     : `${sent ? `<p class="banner">${e(s.sent)}</p>` : ''}${justCancelled ? `<p class="banner">${e(s.cancelled_now)}</p>` : ''}
-<h1>${e(s.title)}</h1>
+${works && b.status === 'confirmed' && new Date(b.starts_at).getTime() > now ? `<p class="banner">${e(s.works)}</p>` : ''}<h1>${e(s.title)}</h1>
 <p class="status status--${e(b.status)}">${e(s.status[b.status] || b.status)}</p>
 <dl>${rows.map(([l, v]) => `<div><dt>${e(l)}</dt><dd>${e(v).replace(/\n/g, '<br>')}</dd></div>`).join('')}</dl>
 ${

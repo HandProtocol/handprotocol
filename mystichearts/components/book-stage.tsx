@@ -234,66 +234,6 @@ function Words({ text, from = 0 }: { text: string; from?: number }) {
   ));
 }
 
-// The builder's drawing along the foot of the coming-soon stop: the land's spaces as a
-// draughtsman's elevation in gold line, drafted from left to right as the scroll arrives. It is
-// a picture of the idea, not a plan: nothing in it says where anything stands.
-export function BuilderPlate() {
-  const rule = Array.from({ length: 24 }, (_, i) => `M${10 + i * 51.3} 200v${i % 4 === 0 ? 10 : 5}`).join("");
-  const rafters = Array.from({ length: 10 }, (_, i) => `M${699 + i * 29} 96v-9`).join("");
-  const lattice = Array.from({ length: 5 }, (_, i) => `M${370 + i * 36} 146l36 54M${406 + i * 36} 146l-36 54`).join("");
-  const [house, yurt, pergola, stay] = COMING_SOON.plate;
-  return (
-    <div className="plate" aria-hidden="true">
-      <div className="plate-draw">
-        <svg viewBox="0 0 1200 230" focusable="false">
-          <g fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round">
-            {/* the ground, ruled like a measuring staff */}
-            <path d="M10 200H1190" />
-            <path d={rule} opacity="0.7" />
-            {/* a tree, the house */}
-            <path d="M38 200v-48" />
-            <circle cx="38" cy="128" r="25" />
-            <path d="M80 200V128H240V200M66 132 160 74l94 58M148 200v-42h24v42M100 150h28v24h-28zM192 150h28v24h-28z" />
-            {/* the gathering yurt: lattice wall, roof poles, crown */}
-            <path d="M370 200V146H550V200M358 146l82-62h40l82 62M440 84q20-15 40 0M450 84l-30 62M470 84l30 62M460 76v8" />
-            <path d={lattice} opacity="0.55" />
-            <path d="M446 200v-40q14-11 28 0v40" fill="var(--night)" />
-            {/* the pergola and its string of lights */}
-            <path d="M700 200V104M830 200V104M960 200V104M690 200h20M820 200h20M950 200h20M676 104H984M676 96H984M676 96v8M984 96v8" />
-            <path d={rafters} />
-            <path d="M700 110q65 34 130 0q65 34 130 0" opacity="0.8" />
-            {/* a stay yurt, a tree, a surveyor's stake */}
-            <path d="M1045 200v-34h80v34M1038 166l38-32h18l38 32M1076 134q9-8 18 0" />
-            <path d="M1176 200v-56" />
-            <circle cx="1176" cy="120" r="27" />
-            <path d="M610 200v-46l22 8-22 8" />
-            {/* the draughtsman's measures */}
-            <g opacity="0.75">
-              <path d="M80 60H240M80 54v12M240 54v12M370 60H550M370 54v12M550 54v12M676 60H984M676 54v12M984 54v12M1045 116h80M1045 110v12M1125 110v12" />
-              <path d="M22 26h16M30 18v16M1162 26h16M1170 18v16" />
-            </g>
-          </g>
-          <g className="plate-bulbs" fill="#fff3cf">
-            <circle cx="732" cy="124" r="3.2" />
-            <circle cx="765" cy="127" r="3.2" />
-            <circle cx="798" cy="124" r="3.2" />
-            <circle cx="862" cy="124" r="3.2" />
-            <circle cx="895" cy="127" r="3.2" />
-            <circle cx="928" cy="124" r="3.2" />
-          </g>
-          <g className="plate-names" fill="currentColor" textAnchor="middle">
-            <text x="160" y="44">{house}</text>
-            <text x="460" y="44">{yurt}</text>
-            <text x="830" y="44">{pergola}</text>
-            <text x="1080" y="100">{stay}</text>
-          </g>
-        </svg>
-      </div>
-      <i className="plate-pen" />
-    </div>
-  );
-}
-
 // Stop 1: the land is being made ready. The collective's mark is stamped on, the words rise in
 // with the scroll, and under them is the way to hear when the first gatherings open.
 export function ComingSoon({ active, onNext }: { active: boolean; onNext: () => void }) {

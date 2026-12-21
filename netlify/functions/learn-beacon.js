@@ -1,8 +1,8 @@
-// Learn with HAND time beacon: how long people spend on each part of a lesson,
+// HAND Academy time beacon: how long people spend on each part of a lesson,
 // so HAND can make the lessons better. Kohsi (kohsi.net) is HAND's one store
 // for these numbers; this function keeps nothing itself.
 //
-// The page (web/learn/learn.js) posts here with navigator.sendBeacon when it
+// The page (web/academy/learn.js) posts here with navigator.sendBeacon when it
 // is hidden or left, and with fetch when a learner changes their choice:
 //
 //   { events: [{ kind, page, section?, ms?, at, lang? }], token?, share?, optIn? }
@@ -45,7 +45,10 @@ const { isBot } = require('./_bots.js');
 const MAX_BODY_BYTES = 8 * 1024;
 const MAX_EVENTS = 50;
 const KINDS = new Set(['view', 'section_time', 'goal_done', 'stuck']);
-const PAGE_RE = /^\/learn\/[a-z0-9/-]{0,150}$/;
+// The pages moved from /learn/ to /academy/ in December 2026. Both are taken (a tab left open
+// still says /learn/), and Kohsi gets the first address, so a page's counts run on over the move.
+const PAGE_RE = /^\/(?:academy|learn)\/[a-z0-9/-]{0,150}$/;
+const storedPage = (page) => page.replace(/^\/academy\//, '/learn/');
 const SECTION_RE = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const LANG_RE = /^[a-z]{2,3}(?:-[A-Za-z]{2,4})?$/;
 // A section counts from one second; one batch never claims more than an hour.
@@ -82,7 +85,7 @@ function cleanEvent(e, now = Date.now()) {
   if (typeof e.at !== 'string' || e.at.length > 40) return null;
   const at = Date.parse(e.at);
   if (Number.isNaN(at) || at < now - AT_PAST_MS || at > now + AT_FUTURE_MS) return null;
-  const out = { kind: e.kind, page: e.page, at: new Date(at).toISOString() };
+  const out = { kind: e.kind, page: storedPage(e.page), at: new Date(at).toISOString() };
   if (e.kind === 'section_time') {
     if (typeof e.section !== 'string' || !SECTION_RE.test(e.section)) return null;
     if (!Number.isInteger(e.ms) || e.ms < MS_MIN || e.ms > MS_MAX) return null;

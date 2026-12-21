@@ -1,4 +1,4 @@
-// Learn with HAND's sign-in door for a learner's own AI app: the pure rules
+// HAND Academy's sign-in door for a learner's own AI app: the pure rules
 // (learn/lib/oauth.js), the consent page (learn/lib/oauth-page.js), the
 // routes that need no database (learn-oauth.js), migration 068 as text and
 // the rewrites that reach the door. The database paths run end to end in
@@ -44,7 +44,7 @@ describe('metadata documents', () => {
     const a = O.protectedResourceMetadata(BASE, '/api/learn-mcp');
     assert.equal(a.resource, RESOURCE);
     assert.deepEqual(a.authorization_servers, [BASE]);
-    assert.equal(a.resource_name, 'Learn with HAND');
+    assert.equal(a.resource_name, 'HAND Academy');
     assert.deepEqual(a.bearer_methods_supported, ['header']);
     const b = O.protectedResourceMetadata(BASE, '/.netlify/functions/learn-mcp');
     assert.equal(b.resource, `${BASE}/.netlify/functions/learn-mcp`);
@@ -306,8 +306,8 @@ describe('the consent page', () => {
     assert.ok(!html.includes('name="extra"'), 'only the request\'s own parameters are carried');
     assert.ok(html.includes('<style nonce="N0nce">'));
   });
-  test('it is a Learn with HAND page with labelled fields, both buttons, the honest note', () => {
-    assert.match(html, /<p class="brand">Learn with HAND<\/p>/);
+  test('it is a HAND Academy page with labelled fields, both buttons, the honest note', () => {
+    assert.match(html, /<p class="brand">HAND Academy<\/p>/);
     assert.match(html, /<label for="email">/);
     assert.match(html, /<label for="passcode">/);
     assert.match(html, /autocomplete="current-password"/);
@@ -457,10 +457,10 @@ describe('migration 068 and the addresses', () => {
       for (const r of list.filter(ours)) assert.ok(r.force && r.status === 200, key(r));
     }
   });
-  test('the /learn/* policy is untouched and the door is outside it', () => {
+  test('the /academy/* policy is untouched and the door is outside it', () => {
     const toml = fs.readFileSync(path.join(REPO, 'netlify.toml'), 'utf8');
-    assert.match(toml, /for = "\/learn\/\*"/);
-    assert.ok(!O.AUTHORIZE_PATH.startsWith('/learn/'), 'the consent page sets its own policy');
+    assert.match(toml, /for = "\/academy\/\*"/);
+    assert.ok(!O.AUTHORIZE_PATH.startsWith('/academy/'), 'the consent page sets its own policy');
   });
 });
 

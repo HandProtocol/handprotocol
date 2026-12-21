@@ -13,14 +13,14 @@ import { REVIEWS_FILE, chapterPrints, chapterReviews, textPrint, validateReviews
 import { recordReview } from '../scripts/record-review.mjs';
 
 const TODAY = '2026-12-14';
-const PAGE = 'web/learn/design/picture-to-page/index.html';
-const HOME = 'web/learn/design/index.html';
+const PAGE = 'web/academy/design/picture-to-page/index.html';
+const HOME = 'web/academy/design/index.html';
 const NOT_READ = 'Not yet read in full by one of us at HAND';
 
 function tempRoot(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'learn-reviews-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  for (const rel of ['learn/content', 'learn/lib/core.js', 'learn/courses.json', 'web/learn', 'netlify.toml']) {
+  for (const rel of ['learn/content', 'learn/lib/core.js', 'learn/courses.json', 'web/academy', 'netlify.toml']) {
     fs.cpSync(path.join(REPO, rel), path.join(dir, rel), { recursive: true });
   }
   for (const c of loadRegistry(REPO).courses) fs.rmSync(path.join(dir, 'learn/content', c.key, REVIEWS_FILE), { force: true });
@@ -40,7 +40,7 @@ describe('a reading on record', () => {
     recordReview(root, { courseKey: 'design', moduleKey: 'picture-to-page', by: 'Pat', date: TODAY });
     const out = build(root);
     const said = `Read in full by Pat on <time datetime="${TODAY}">14 December 2026</time>`;
-    for (const rel of [PAGE, HOME, 'web/learn/about/index.html']) assert.ok(out.get(rel).includes(said), rel);
+    for (const rel of [PAGE, HOME, 'web/academy/about/index.html']) assert.ok(out.get(rel).includes(said), rel);
     assert.ok(out.get(HOME).includes('<strong>1 of 1</strong>'));
   });
   test('a changed word takes the mark off; a new checked date alone does not', (t) => {
@@ -58,7 +58,7 @@ describe('a reading on record', () => {
   });
   test('a course with no versions says nothing until one of its chapters is read', (t) => {
     const root = tempRoot(t);
-    const rel = 'web/learn/claude-code/index.html';
+    const rel = 'web/academy/claude-code/index.html';
     assert.ok(!build(root).get(rel).includes('id="reviewed"'));
     recordReview(root, { courseKey: 'claude-code', moduleKey: 'setup', by: 'Pat', date: TODAY });
     assert.ok(build(root).get(rel).includes('<strong>1 of 10</strong> lessons read so far'));

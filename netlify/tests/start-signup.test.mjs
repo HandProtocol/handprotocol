@@ -308,7 +308,7 @@ test('business path: course + website build saved, receipt, People alert', async
   assert.equal(mail.length, 1);
   assert.equal(mail[0].body.to, 'start-test@handprotocol.org');
   assert.match(mail[0].body.text, /Friday, December 18/);
-  assert.match(mail[0].body.text, /handprotocol\.org\/learn\//);
+  assert.match(mail[0].body.text, /handprotocol\.org\/academy\//);
   assert.match(mail[0].body.text, /Date coming soon: we'll email you the time and link\./);
 
   const tg = telegramCalls();
@@ -341,7 +341,7 @@ test('existing Learn account with another passcode: no error, says so, carries o
   assert.equal(out.learn.token, undefined);
   assert.deepEqual(out.kinds, ['course', 'event']);
   assert.equal(world.learners.length, 1);
-  assert.match(emailCalls()[0].body.text, /You already have a Learn with HAND account\. Sign in at https:\/\/handprotocol\.org\/learn\//);
+  assert.match(emailCalls()[0].body.text, /You already have a HAND Academy account\. Sign in at https:\/\/handprotocol\.org\/academy\//);
 });
 
 // The Learn page's own limits hold at this door too: it must not be a way to guess passcodes.

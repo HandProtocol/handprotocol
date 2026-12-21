@@ -186,8 +186,8 @@ const dbProgress = (mail) => Object.fromEntries(sqlJson(
 ).map((r) => [r.k, r]));
 
 // ------------------------------------------------------------------ journeys --
-const PAGES = fs.readdirSync(path.join(ROOT, 'web/learn'), { recursive: true })
-  .filter((f) => f.endsWith('index.html')).map((f) => `/learn/${f.replace(/index\.html$/, '')}`).sort();
+const PAGES = fs.readdirSync(path.join(ROOT, 'web/academy'), { recursive: true })
+  .filter((f) => f.endsWith('index.html')).map((f) => `/academy/${f.replace(/index\.html$/, '')}`).sort();
 
 async function main() {
   const browser = await chromium.launch({ args: ['--no-sandbox'] });
@@ -201,29 +201,29 @@ async function main() {
       for (const url of PAGES) {
         const res = await go(page, url);
         expect(notes, res.status() === 200, `${url} @${width}: HTTP ${res.status()}`);
-        if (url === '/learn/review/') await shot(page, 'review-empty', width);
-        if (url === '/learn/coach/') await shot(page, 'coach-sign-in', width);
+        if (url === '/academy/review/') await shot(page, 'review-empty', width);
+        if (url === '/academy/coach/') await shot(page, 'coach-sign-in', width);
         for (const n of await finish(page, { checkLayout: true })) notes.push(`${url} @${width}: ${n}`);
       }
       await ctx.close();
     }
   });
 
-  // The /learn/* policy allows inline scripts by hash only (learn/lib/csp.mjs):
+  // The /academy/* policy allows inline scripts by hash only (learn/lib/csp.mjs):
   // every page signed in too, plus the scorecard's print view, without a
   // single CSP violation (finish() fails on any).
   await journey('every page loads clean signed in, and the scorecard print view', async (notes) => {
     for (const width of [1280, 390]) {
       const ctx = await newCtx(browser, width, ip());
       const page = await newPage(ctx, 'pages-signed-in');
-      await signUpVia(page, '/learn/claude-code/', 'Every Page', email(`browser-pages-${width}`));
+      await signUpVia(page, '/academy/claude-code/', 'Every Page', email(`browser-pages-${width}`));
       for (const url of PAGES) {
         const res = await go(page, url);
         expect(notes, res.status() === 200, `${url} @${width} signed in: HTTP ${res.status()}`);
         for (const n of await finish(page, { checkLayout: false })) notes.push(`${url} @${width} signed in: ${n}`);
       }
       if (width === 1280) {
-        await go(page, '/learn/local-audit/run-the-audit/');
+        await go(page, '/academy/local-audit/run-the-audit/');
         await page.click('[data-scorecard-print]');
         await page.emulateMedia({ media: 'print' });
         await page.waitForTimeout(300);
@@ -238,7 +238,7 @@ async function main() {
     const ctx = await newCtx(browser, 1280, ip());
     const page = await newPage(ctx, 'anon');
     // Baseline, claude-code.
-    await go(page, '/learn/claude-code/');
+    await go(page, '/academy/claude-code/');
     await shot(page, 'empty-course-home', 1280);
     await page.click('[data-baseline-start]');
     const names = await page.$$eval('[data-baseline-form] input[type=radio]', (els) => [...new Set(els.map((e) => e.name))]);
@@ -247,7 +247,7 @@ async function main() {
     await page.waitForSelector('[data-baseline-result]:not([hidden])', { timeout: 5000 });
     await shot(page, 'baseline-result', 1280);
     // Baseline, local-audit, after a door pick.
-    await go(page, '/learn/local-audit/');
+    await go(page, '/academy/local-audit/');
     await page.click('[data-door-choice="rep"]');
     if (await page.locator('[data-baseline-start]').count()) {
       await page.click('[data-baseline-start]');
@@ -257,7 +257,7 @@ async function main() {
       await page.waitForSelector('[data-baseline-result]:not([hidden])', { timeout: 5000 });
     } else notes.push('local-audit home has no baseline start button');
     // Door switch on a module page.
-    await go(page, '/learn/local-audit/google-business-profile/');
+    await go(page, '/academy/local-audit/google-business-profile/');
     const chip = page.locator('[data-door-chip]');
     if (await chip.isVisible()) {
       await chip.click();
@@ -266,13 +266,13 @@ async function main() {
     let s = await store(page);
     expect(notes, s.local['local-audit'] && s.local['local-audit'].door === 'owner', `door not switched to owner on device: ${JSON.stringify(s.local['local-audit'])}`);
     // I know this, on claude-code/setup.
-    await go(page, '/learn/claude-code/setup/');
+    await go(page, '/academy/claude-code/setup/');
     const firstKnow = page.locator('.section-tools button', { hasText: 'I know this' }).first();
     const knownId = await page.locator('.lesson section[data-pin]').first().getAttribute('id');
     await firstKnow.click();
     await shot(page, 'module-midway-section-list', 1280);
     // Pin a section signed out, with a note: kept on the device, on the review list.
-    await go(page, '/learn/claude-code/prompting/');
+    await go(page, '/academy/claude-code/prompting/');
     const anonPinId = await page.locator('.lesson section[data-pin]').nth(1).getAttribute('id');
     await page.locator(`#${anonPinId} > .pin-btn`).click();
     await page.locator(`#${anonPinId} .pin-note.is-visible input`).fill('fuzzy on this one');
@@ -280,21 +280,21 @@ async function main() {
     s = await store(page);
     const devPin = s.local['claude-code'] && s.local['claude-code'].pins && s.local['claude-code'].pins[`prompting#${anonPinId}`];
     expect(notes, devPin && devPin.note === 'fuzzy on this one', `signed-out pin not kept on the device: ${JSON.stringify(s.local['claude-code'])}`);
-    await go(page, '/learn/review/');
+    await go(page, '/academy/review/');
     expect(notes, await page.locator(`.pin-item a[href$="#${anonPinId}"]`).count() === 1, 'signed-out pin not on the review list');
     await shot(page, 'review-device-pins', 1280);
     // Skip prompting.
-    await go(page, '/learn/claude-code/prompting/');
+    await go(page, '/academy/claude-code/prompting/');
     await page.click('[data-skip-module]');
     await page.waitForFunction(() => /skipped/i.test(document.querySelector('[data-skip-status]').textContent));
     // Test out of context.
-    await go(page, '/learn/claude-code/context/');
+    await go(page, '/academy/claude-code/context/');
     await page.click('[data-jump-checkpoint]');
     await shot(page, 'test-out-offer', 1280);
     await answerCheckpoint(page, 'claude-code', 'context');
     await page.waitForSelector('.checkpoint__result.is-pass');
     // Scorecard on run-the-audit (owner door now).
-    await go(page, '/learn/local-audit/run-the-audit/');
+    await go(page, '/academy/local-audit/run-the-audit/');
     const sc = page.locator('[data-scorecard]');
     // Questions that do not apply (an answer above hides them) are skipped,
     // as a learner would; only the answered ones are expected back.
@@ -332,7 +332,7 @@ async function main() {
     s = await store(page);
     const localSnap = JSON.stringify(s.local);
     // Sign up on the claude-code home.
-    await signUpVia(page, '/learn/claude-code/', `${HOSTILE} ${'N'.repeat(70)}`, anonMail);
+    await signUpVia(page, '/academy/claude-code/', `${HOSTILE} ${'N'.repeat(70)}`, anonMail);
     await page.waitForTimeout(1500);
     await settle(page);
     s = await store(page);
@@ -355,7 +355,7 @@ async function main() {
     fs.writeFileSync(path.join(STATE, 'anon-local.json'), localSnap);
 
     // Pins (signed in): pin two sections, note one, unpin one.
-    await go(page, '/learn/claude-code/setup/');
+    await go(page, '/academy/claude-code/setup/');
     const pins = page.locator('section[data-pin]:not(.is-collapsed) > .pin-btn');
     await pins.nth(0).click();
     await page.waitForTimeout(400);
@@ -370,7 +370,7 @@ async function main() {
     expect(notes, pinRows.length === 2 && pinRows[0].note && !pinRows[0].resolved_at && pinRows[1].resolved_at, `pins wrong: ${JSON.stringify(pinRows).slice(0, 300)}`);
     // Stuck on in-progress setup and completed context.
     for (const mod of ['setup', 'context']) {
-      await go(page, `/learn/claude-code/${mod}/`);
+      await go(page, `/academy/claude-code/${mod}/`);
       await page.click('[data-stuck-fab]');
       await page.fill('[data-stuck-modal] textarea', `${HOSTILE} ${LONG}`);
       await page.click('[data-stuck-send]');
@@ -379,9 +379,9 @@ async function main() {
     const db2 = dbProgress(anonMail);
     expect(notes, db2['claude-code/context'].status === 'complete' && db2['claude-code/context'].checkpoint.quiz && db2['claude-code/context'].checkpoint.stuck_note, `stuck on complete lost data: ${JSON.stringify(db2['claude-code/context']).slice(0, 300)}`);
     expect(notes, db2['claude-code/setup'].status === 'stuck' && db2['claude-code/setup'].checkpoint.known, `stuck on in-progress lost data: ${JSON.stringify(db2['claude-code/setup']).slice(0, 300)}`);
-    await go(page, '/learn/review/');
+    await go(page, '/academy/review/');
     await shot(page, 'review-with-pins', 1280);
-    await go(page, '/learn/claude-code/');
+    await go(page, '/academy/claude-code/');
     await shot(page, 'course-home-signed-in', 1280);
     notes.push(...(await finish(page)).map((n) => `pins/stuck: ${n}`));
     await ctx.close();
@@ -391,7 +391,7 @@ async function main() {
     for (const width of [1280, 390]) {
       const ctx = await newCtx(browser, width, ip());
       const page = await newPage(ctx, 'signin');
-      await signInVia(page, '/learn/claude-code/', anonMail);
+      await signInVia(page, '/academy/claude-code/', anonMail);
       await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem('hand_learn_v2') || '{}'); return !!s.token; }, null, { timeout: 15000 });
       await settle(page);
       const s = await store(page);
@@ -406,13 +406,13 @@ async function main() {
       const cards = await page.$$eval('.module-card[data-lesson]', (els) => els.map((e) => `${e.getAttribute('data-lesson')}:${e.className}`));
       expect(notes, cards.some((c) => /context:.*(complete|done)/.test(c)), `@${width} map does not show context done: ${cards.join(' ')}`);
       await shot(page, 'course-home-signed-in', width);
-      await go(page, '/learn/claude-code/setup/');
+      await go(page, '/academy/claude-code/setup/');
       await shot(page, 'module-midway-section-list', width);
-      await go(page, '/learn/review/');
+      await go(page, '/academy/review/');
       await shot(page, 'review-with-pins', width);
       notes.push(...(await finish(page, { checkLayout: true })).map((n) => `@${width}: ${n}`));
       // Sign out.
-      await go(page, '/learn/claude-code/');
+      await go(page, '/academy/claude-code/');
       await settle(page);
       if (await page.locator('[data-signout]').isVisible()) {
         await page.locator('[data-signout]').click({ timeout: 5000 }).catch((e) => { throw new Error(e.message.split('\n').slice(0, 12).join(' / ')); });
@@ -427,7 +427,7 @@ async function main() {
     for (const width of [1280, 390]) {
       const ctx = await newCtx(browser, width, ip());
       const page = await newPage(ctx, 'auth-errors', [/401 POST .*learn-api/, /409 POST .*learn-api/, /status of 40[19]/]);
-      await signInVia(page, '/learn/claude-code/', anonMail, 'wrong-passcode');
+      await signInVia(page, '/academy/claude-code/', anonMail, 'wrong-passcode');
       await page.waitForTimeout(1200);
       const err1 = await page.locator('[data-login-form] .form-error, [data-login-form] [role=alert]').first().textContent().catch(() => '');
       expect(notes, /match/i.test(err1 || ''), `@${width} wrong passcode error not shown: "${err1}"`);
@@ -450,15 +450,15 @@ async function main() {
     const mail = email('browser-outbox');
     const ctx = await newCtx(browser, 1280, ip());
     const page = await newPage(ctx, 'outbox', [/50[03] POST .*learn-api/, /status of 50[03]/, /syncing saved progress failed/]);
-    await signUpVia(page, '/learn/claude-code/', 'Outbox Tester', mail);
-    await go(page, '/learn/claude-code/setup/');
+    await signUpVia(page, '/academy/claude-code/', 'Outbox Tester', mail);
+    await go(page, '/academy/claude-code/setup/');
     stack('rest-stop');
     try {
       await page.locator('.section-tools button', { hasText: 'I know this' }).first().click();
       await page.waitForTimeout(800);
       await answerCheckpoint(page, 'claude-code', 'setup');
       await page.waitForTimeout(1200);
-      await go(page, '/learn/claude-code/connectors/');
+      await go(page, '/academy/claude-code/connectors/');
       await page.click('[data-skip-module]');
       await page.waitForTimeout(1200);
       const s = await store(page);
@@ -486,7 +486,7 @@ async function main() {
       const ctx = await newCtx(browser, 1280, ip());
       await ctx.addInitScript((v1) => { if (!localStorage.getItem('hand_learn_v2')) localStorage.setItem('hand_learn_v1', JSON.stringify(v1)); }, c.v1);
       const page = await newPage(ctx, 'v1');
-      await go(page, '/learn/');
+      await go(page, '/academy/');
       const s = await store(page);
       for (const k of ['progress', 'pins', 'outbox', 'enrollments', 'local']) {
         expect(notes, JSON.stringify(s[k]) === JSON.stringify(c.v2[k]), `${c.name}: ${k} ${JSON.stringify(s[k]).slice(0, 200)} != ${JSON.stringify(c.v2[k]).slice(0, 200)}`);
@@ -503,7 +503,7 @@ async function main() {
     for (const width of [1280, 390]) {
       const ctx = await newCtx(browser, width, ip());
       const page = await newPage(ctx, 'coach', [/401 POST .*learn-api/, /status of 401/]);
-      await go(page, '/learn/coach/');
+      await go(page, '/academy/coach/');
       const pw = page.locator('[data-coach-form] input[type=password]');
       await pw.fill('wrong-password');
       await page.locator('[data-coach-form] button[type=submit]').click();
@@ -543,7 +543,7 @@ async function main() {
   await journey('connect a coding agent: token, MCP check-off shows on module, map and coach', async (notes) => {
     const ctx = await newCtx(browser, 1280, ip());
     const page = await newPage(ctx, 'agent');
-    await signInVia(page, '/learn/claude-code/', anonMail);
+    await signInVia(page, '/academy/claude-code/', anonMail);
     await page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem('hand_learn_v2') || '{}'); return !!s.token; }, null, { timeout: 15000 });
     await settle(page);
     // The stack has migration 068, so this is the card with sign-in first
@@ -557,10 +557,10 @@ async function main() {
     await shot(page, 'connect-agent-token', 1280);
     const r = await mcp(token, { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'learn_check_off', arguments: { course: 'claude-code', achievement: 'installed-claude-code', note: 'Ran claude --version in a terminal.' } } }, { headers: { 'MCP-Protocol-Version': '2025-06-18' } });
     expect(notes, r.status === 200 && r.json.result && !r.json.result.isError, `check-off: ${r.status} ${r.text.slice(0, 200)}`);
-    await go(page, '/learn/claude-code/setup/');
+    await go(page, '/academy/claude-code/setup/');
     const real = await page.locator('[data-do-real]').innerText().catch(() => '');
     expect(notes, /agent/i.test(real) || /done|✓/i.test(real), `module page does not show the check-off: "${real.slice(0, 200)}"`);
-    await go(page, '/learn/claude-code/');
+    await go(page, '/academy/claude-code/');
     const count = await page.locator('[data-real-count]').first().innerText().catch(() => '');
     expect(notes, /1/.test(count), `map count does not show 1: "${count}"`);
     // Revoke from the card.
@@ -576,7 +576,7 @@ async function main() {
   await journey('phone: anonymous flows at 390', async (notes) => {
     const ctx = await newCtx(browser, 390, ip());
     const page = await newPage(ctx, 'phone');
-    await go(page, '/learn/claude-code/');
+    await go(page, '/academy/claude-code/');
     await shot(page, 'empty-course-home', 390);
     await page.click('[data-baseline-start]');
     const names = await page.$$eval('[data-baseline-form] input[type=radio]', (els) => [...new Set(els.map((e) => e.name))]);
@@ -585,15 +585,15 @@ async function main() {
     await page.waitForSelector('[data-baseline-result]:not([hidden])', { timeout: 5000 });
     await shot(page, 'baseline-result', 390);
     notes.push(...(await finish(page, { checkLayout: true })).map((n) => `home: ${n}`));
-    await go(page, '/learn/claude-code/context/');
+    await go(page, '/academy/claude-code/context/');
     await page.click('[data-jump-checkpoint]');
     await shot(page, 'test-out-offer', 390);
     await answerCheckpoint(page, 'claude-code', 'context');
     await page.waitForSelector('.checkpoint__result.is-pass');
     notes.push(...(await finish(page, { checkLayout: true })).map((n) => `test-out: ${n}`));
-    await go(page, '/learn/local-audit/');
+    await go(page, '/academy/local-audit/');
     await page.click('[data-door-choice="owner"]');
-    await go(page, '/learn/local-audit/run-the-audit/');
+    await go(page, '/academy/local-audit/run-the-audit/');
     const sc = page.locator('[data-scorecard]');
     const radioNames = await sc.locator('input[type=radio]').evaluateAll((els) => [...new Set(els.map((e) => e.name))]);
     for (const n of radioNames) {
@@ -605,7 +605,7 @@ async function main() {
     await page.locator('[data-scorecard-biz]').blur();
     await shot(page, 'scorecard-scored', 390);
     notes.push(...(await finish(page, { checkLayout: true })).map((n) => `scorecard: ${n}`));
-    await go(page, '/learn/claude-code/prompting/');
+    await go(page, '/academy/claude-code/prompting/');
     await page.click('[data-skip-module]');
     await page.waitForTimeout(500);
     notes.push(...(await finish(page, { checkLayout: true })).map((n) => `skip: ${n}`));
@@ -615,7 +615,7 @@ async function main() {
   await journey('agent card and coach with several learners at 390', async (notes) => {
     const ctx = await newCtx(browser, 390, ip());
     const page = await newPage(ctx, 'phone-agent');
-    await signUpVia(page, '/learn/claude-code/', 'Phone Agent', email('phone-agent'));
+    await signUpVia(page, '/academy/claude-code/', 'Phone Agent', email('phone-agent'));
     const card = await page.evaluate(() => { const b = document.querySelector('[data-agent-connect]'); return b ? { hidden: b.hidden, text: b.innerText.slice(0, 300) } : null; });
     if (!(await page.locator('[data-agent-link]').count())) notes.push(`no connect button at 390: ${JSON.stringify(card)}`);
     await page.click('[data-agent-link]', { timeout: 5000 });
@@ -634,7 +634,7 @@ async function main() {
     for (const width of [1280, 390]) {
       const ctx = await newCtx(browser, width, ip());
       const page = await newPage(ctx, `kbd-${width}`);
-      for (const url of ['/learn/', '/learn/claude-code/', '/learn/local-audit/website-basics/', '/learn/review/', '/learn/coach/']) {
+      for (const url of ['/academy/', '/academy/claude-code/', '/academy/local-audit/website-basics/', '/academy/review/', '/academy/coach/']) {
         await go(page, url);
         const seen = [];
         for (let i = 0; i < 160; i++) {
@@ -648,7 +648,7 @@ async function main() {
         const tabStops = seen.filter((s) => /^auth-tab-/.test(s.id)).length;
         if (await page.locator('[data-auth-card]').count()) expect(notes, tabStops === 1, `${url} @${width}: the auth tabs take ${tabStops} Tab stops, not 1`);
       }
-      await go(page, '/learn/claude-code/');
+      await go(page, '/academy/claude-code/');
       await page.focus('#auth-tab-signup');
       await page.keyboard.press('ArrowRight');
       const sw = await page.evaluate(() => [document.activeElement.id, document.querySelector('#auth-panel-login').hidden, document.querySelector('#auth-tab-login').getAttribute('aria-selected')]);
@@ -656,7 +656,7 @@ async function main() {
       await page.keyboard.press('Tab');
       expect(notes, (await page.evaluate(() => document.activeElement.id)) === 'li-email', `@${width}: Tab from the Sign in tab did not reach its form`);
       // On a lesson, a section's pin comes straight after its heading.
-      await go(page, '/learn/local-audit/website-basics/');
+      await go(page, '/academy/local-audit/website-basics/');
       const order = await page.evaluate(() => { const s = document.querySelector('section[data-pin]'); return [...s.children].slice(0, 3).map((c) => c.className || c.tagName); });
       expect(notes, order[1] === 'pin-btn', `@${width}: pin is not next to its heading: ${order}`);
       await page.focus('[data-stuck-fab]');
@@ -679,8 +679,8 @@ async function main() {
     const mail = email('browser-offline-pins');
     const ctx = await newCtx(browser, 1280, ip());
     const page = await newPage(ctx, 'offline-pins', [/50[03] POST .*learn-api/, /status of 50[03]/, /syncing saved progress failed/]);
-    await signUpVia(page, '/learn/claude-code/', 'Offline Pins', mail);
-    await go(page, '/learn/claude-code/context/');
+    await signUpVia(page, '/academy/claude-code/', 'Offline Pins', mail);
+    await go(page, '/academy/claude-code/context/');
     stack('rest-stop');
     try {
       const btns = page.locator('section[id] > .pin-btn');
@@ -725,12 +725,12 @@ async function main() {
     const mail = email('browser-signout-all');
     const ctxA = await newCtx(browser, 1280, ip());
     const a = await newPage(ctxA, 'signout-a');
-    await signUpVia(a, '/learn/claude-code/', 'Two Devices', mail);
+    await signUpVia(a, '/academy/claude-code/', 'Two Devices', mail);
     const ctxB = await newCtx(browser, 390, ip());
     const b = await newPage(ctxB, 'signout-b', [/401 POST .*learn-api/, /status of 401/]);
-    await signInVia(b, '/learn/claude-code/', mail);
+    await signInVia(b, '/academy/claude-code/', mail);
     await b.waitForFunction(() => !!(JSON.parse(localStorage.getItem('hand_learn_v2') || '{}').token), null, { timeout: 10000 });
-    await go(a, '/learn/claude-code/');
+    await go(a, '/academy/claude-code/');
     await a.click('[data-signout-all]');
     await a.waitForFunction(() => !(JSON.parse(localStorage.getItem('hand_learn_v2') || '{}').token), null, { timeout: 10000 });
     const toastA = await a.locator('.toast').innerText().catch(() => '');
@@ -741,7 +741,7 @@ async function main() {
     const bStore = await store(b);
     expect(notes, !bStore.token, 'device B is signed out after its next load');
     expect(notes, !(await b.locator('[data-auth-card]').evaluate((n) => n.classList.contains('is-signed-in'))), 'device B shows the sign-in card');
-    await signInVia(b, '/learn/claude-code/', mail);
+    await signInVia(b, '/academy/claude-code/', mail);
     await b.waitForFunction(() => !!(JSON.parse(localStorage.getItem('hand_learn_v2') || '{}').token), null, { timeout: 10000 });
     notes.push(...(await finish(a)).map((n) => `A: ${n}`), ...(await finish(b, { checkLayout: true })).map((n) => `B: ${n}`));
     await ctxA.close();
@@ -771,9 +771,9 @@ async function main() {
       for (const width of [1280, 390]) {
         const ctx = await newCtx(browser, width, ip());
         const page = await newPage(ctx, `scorecard-${label}`);
-        await go(page, '/learn/local-audit/');
+        await go(page, '/academy/local-audit/');
         await page.click('[data-door-choice="rep"]');
-        await go(page, '/learn/local-audit/run-the-audit/');
+        await go(page, '/academy/local-audit/run-the-audit/');
         const answers = Object.fromEntries(allIds.map((id) => [id, 'y']));
         Object.assign(answers, override);
         // The gate first, then the rest (a gate hides the questions it skips).
@@ -826,12 +826,12 @@ async function main() {
     const mail = email('browser-old-scorecard');
     const ctx = await newCtx(browser, 1280, ip());
     const page = await newPage(ctx, 'old-scorecard');
-    await signUpVia(page, '/learn/local-audit/', 'Old Card', mail);
+    await signUpVia(page, '/academy/local-audit/', 'Old Card', mail);
     const a = Object.fromEntries(oldIds.map((id, i) => [id, i % 3 === 0 ? 'n' : 'y']));
     const cp = JSON.stringify({ scorecard: { a, biz: 'Before Change Diner', at: '2026-11-20T10:00:00.000Z' } }).replace(/'/g, "''");
     sql(`insert into command.course_enrollments (learner_id, course_key, door) select id, 'local-audit', 'rep' from command.course_learners where email='${mail}' on conflict (learner_id, course_key) do update set door='rep'`);
     sql(`insert into command.course_progress (learner_id, course_key, lesson_key, status, checkpoint) select id, 'local-audit', 'run-the-audit', 'in_progress', '${cp}'::jsonb from command.course_learners where email='${mail}' on conflict (learner_id, course_key, lesson_key) do update set checkpoint=excluded.checkpoint`);
-    await go(page, '/learn/local-audit/run-the-audit/');
+    await go(page, '/academy/local-audit/run-the-audit/');
     await page.waitForTimeout(800);
     const got = await page.evaluate((ids) => ids.map((id) => { const c = document.querySelector(`[data-scorecard] input[name="sc-${id}"]:checked`); return c ? c.value : null; }), oldIds);
     const want = oldIds.map((id) => a[id]);
@@ -854,11 +854,11 @@ async function main() {
     const ctx = await newCtx(browser, 1280, ip());
     const page = await newPage(ctx, 'vt');
     if (process.env.VT_DEBUG) page.on('pageerror', (e) => console.log('PE', page.url(), e.name, String(e.stack).slice(0, 300)));
-    await signUpVia(page, '/learn/claude-code/', 'View Transitions', mail);
-    await go(page, '/learn/claude-code/');
-    await page.click('a[href="/learn/claude-code/setup/"] >> nth=0');
+    await signUpVia(page, '/academy/claude-code/', 'View Transitions', mail);
+    await go(page, '/academy/claude-code/');
+    await page.click('a[href="/academy/claude-code/setup/"] >> nth=0');
     await page.waitForURL(/\/setup\/$/);
-    await page.click('a[href="/learn/claude-code/prompting/"] >> nth=0');
+    await page.click('a[href="/academy/claude-code/prompting/"] >> nth=0');
     await page.waitForURL(/\/prompting\/$/);
     await page.goBack({ waitUntil: 'networkidle' });
     expect(notes, /\/setup\/$/.test(page.url()), `back went to ${page.url()}`);
@@ -870,11 +870,11 @@ async function main() {
     const h1 = await page.locator('h1').first().isVisible();
     expect(notes, h1, 'the page after forward shows its title');
     // A pin, then the review list link lands on the section.
-    await go(page, '/learn/claude-code/context/');
+    await go(page, '/academy/claude-code/context/');
     await page.locator('section#claude-md > .pin-btn').click();
     await page.waitForTimeout(800);
     notes.push(...(await finish(page)).map((n) => `back/forward: ${n}`));
-    await go(page, '/learn/review/');
+    await go(page, '/academy/review/');
     const link = page.locator('a[href*="#claude-md"]').first();
     if (!(await link.count())) {
       notes.push(`no review link to #claude-md on the review page`);
@@ -902,7 +902,7 @@ async function main() {
     for (const w of [320, 390, 768, 1024, 1280, 1440]) {
       const ctx = await newCtx(browser, w, ip());
       const page = await newPage(ctx, `tour-${w}`);
-      await go(page, '/learn/local-audit/start-here/');
+      await go(page, '/academy/local-audit/start-here/');
       const r = await page.evaluate(() => {
         const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
         const texts = [];
@@ -941,7 +941,7 @@ async function main() {
     {
       const ctx = await newCtx(browser, 1440, ip());
       const page = await newPage(ctx, 'check-hover');
-      await go(page, '/learn/local-audit/reviews/');
+      await go(page, '/academy/local-audit/reviews/');
       const btn = page.locator('[data-checkpoint] [data-check]');
       await btn.evaluate((e) => e.scrollIntoView({ block: 'center' }));
       await page.waitForTimeout(300);
@@ -963,7 +963,7 @@ async function main() {
     for (const w of [1280, 390]) {
       const ctx = await newCtx(browser, w, ip());
       const page = await newPage(ctx, `empty-${w}`);
-      for (const url of ['/learn/review/', '/learn/coach/']) {
+      for (const url of ['/academy/review/', '/academy/coach/']) {
         await go(page, url);
         const r = await page.evaluate(() => {
           const card = document.querySelector('.empty-card, .coach-gate');
@@ -989,14 +989,14 @@ async function main() {
 
   await journey('an old tab (learn.js and pages from e71ce496b) against the new server', async (notes) => {
     const REV = 'e71ce496b';
-    const fromGit = (rel) => { try { return execFileSync('git', ['-C', ROOT, 'show', `${REV}:web/learn/${rel}`]); } catch (_) { return null; } };
+    const fromGit = (rel) => { try { return execFileSync('git', ['-C', ROOT, 'show', `${REV}:web/academy/${rel}`]); } catch (_) { return null; } };
     const types = { html: 'text/html; charset=utf-8', js: 'application/javascript; charset=utf-8', css: 'text/css; charset=utf-8', json: 'application/json', svg: 'image/svg+xml' };
     const mail = email('browser-old-tab');
     const ctx = await newCtx(browser, 1280, ip());
     // The old tab already holds its old pages and script; only its API calls reach the new server.
-    await ctx.route(`${BASE}/learn/**`, async (route) => {
+    await ctx.route(`${BASE}/academy/**`, async (route) => {
       const u = new URL(route.request().url());
-      let rel = u.pathname.replace(/^\/learn\/?/, '');
+      let rel = u.pathname.replace(/^\/academy\/?/, '');
       if (rel === '' || rel.endsWith('/')) rel += 'index.html';
       const body = fromGit(rel);
       if (!body) return route.continue();
@@ -1004,13 +1004,13 @@ async function main() {
       return route.fulfill({ status: 200, body, headers: { 'Content-Type': types[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' } });
     });
     const page = await newPage(ctx, 'old-tab');
-    await signUpVia(page, '/learn/claude-code/', 'Old Tab', mail);
+    await signUpVia(page, '/academy/claude-code/', 'Old Tab', mail);
     const s0 = await store(page);
     expect(notes, s0 && s0.v === 2 && s0.token, `old client store: ${JSON.stringify(s0).slice(0, 120)}`);
-    await go(page, '/learn/claude-code/setup/');
+    await go(page, '/academy/claude-code/setup/');
     await answerCheckpoint(page, 'claude-code', 'setup');
     await page.waitForTimeout(1200);
-    await go(page, '/learn/claude-code/context/');
+    await go(page, '/academy/claude-code/context/');
     await page.locator('section[id] > .pin-btn').first().click();
     await page.waitForTimeout(800);
     await page.click('[data-stuck-fab]');
@@ -1026,7 +1026,7 @@ async function main() {
     notes.push(...(await finish(page)).map((n) => `learner: ${n}`));
     // The old coach page: raw password.
     const coach = await newPage(ctx, 'old-coach');
-    await go(coach, '/learn/coach/');
+    await go(coach, '/academy/coach/');
     await coach.fill('input[type=password]', ENV.COACH_PASSWORD);
     await coach.locator('form button[type=submit], [data-coach-form] button').first().click();
     await coach.waitForTimeout(2000);
@@ -1034,9 +1034,9 @@ async function main() {
     expect(notes, seen, 'the old coach page lists the learner');
     notes.push(...(await finish(coach)).map((n) => `coach: ${n}`));
     // The same browser opens the new pages: the old store carries over.
-    await ctx.unroute(`${BASE}/learn/**`);
+    await ctx.unroute(`${BASE}/academy/**`);
     const fresh = await newPage(ctx, 'old-tab-new-code');
-    await go(fresh, '/learn/claude-code/');
+    await go(fresh, '/academy/claude-code/');
     await fresh.waitForTimeout(800);
     const s1 = await store(fresh);
     expect(notes, s1 && s1.token && s1.learner && s1.learner.email === mail, 'new code keeps the old tab\'s session');

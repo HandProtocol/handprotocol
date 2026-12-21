@@ -2,7 +2,7 @@
 // build: door attributes are checked against the course's doors, test-out
 // holds for each door, the scorecard is checked and rendered, the head
 // script picks the same door as core.doorOf, and the draft course builds
-// under /learn/local-audit/ without being listed.
+// under /academy/local-audit/ without being listed.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +30,7 @@ const AUDIT = REG.courses.find((c) => c.key === LA);
 const SCORECARD = JSON.parse(fs.readFileSync(path.join(REPO, 'learn/content/local-audit/scorecard.json'), 'utf8'));
 const registryOf = (outputs) => {
   const win = {};
-  new Function('window', outputs.get('web/learn/registry.js'))(win);
+  new Function('window', outputs.get('web/academy/registry.js'))(win);
   return win.HAND_LEARN;
 };
 const fxFile = (root, name) => path.join(root, `learn/content/${FX}/${name}`);
@@ -68,12 +68,12 @@ describe('the local-audit course', () => {
       assert.equal(mod.testOut, !NO_TEST_OUT.includes(mod.key), mod.key);
     }
   });
-  test('builds under /learn/local-audit/ and is not listed: /learn/ stays the first course\'s home', () => {
-    assert.ok(real.has('web/learn/local-audit/index.html'));
-    for (const m of AUDIT.modules) assert.ok(real.has(`web/learn/local-audit/${m.key}/index.html`), m.key);
+  test('builds under /academy/local-audit/ and is not listed: /academy/ stays the first course\'s home', () => {
+    assert.ok(real.has('web/academy/local-audit/index.html'));
+    for (const m of AUDIT.modules) assert.ok(real.has(`web/academy/local-audit/${m.key}/index.html`), m.key);
     assert.deepEqual(liveCourses(REG).map((c) => c.key), ['claude-code-101']);
     assert.equal(hasPicker(REG), false);
-    const home = real.get('web/learn/index.html');
+    const home = real.get('web/academy/index.html');
     assert.match(home, /data-course="claude-code-101"/);
     assert.doesNotMatch(home, /local-audit|data-door/);
   });
@@ -95,12 +95,12 @@ describe('the local-audit course', () => {
     assert.equal(registryOf(real).courses[0].scorecardDef, undefined);
   });
   test('module pages: door picker on Start here only, a door chip and switch on every page, door blocks tagged', () => {
-    const start = real.get('web/learn/local-audit/start-here/index.html');
+    const start = real.get('web/academy/local-audit/start-here/index.html');
     // In the page from the start (no layout shift); CSS hides it without JavaScript.
     assert.match(start, /<section class="door-picker container container--doc" data-door-picker aria-labelledby/);
     assert.match(start, /data-door-choice="rep" aria-pressed="false">I help businesses as a HAND rep</);
     assert.match(start, /data-door-choice="owner" aria-pressed="false">I own the business</);
-    const reviews = real.get('web/learn/local-audit/reviews/index.html');
+    const reviews = real.get('web/academy/local-audit/reviews/index.html');
     assert.doesNotMatch(reviews, /data-door-picker/);
     for (const page of [start, reviews]) {
       assert.match(page, /<button class="btn btn--small btn--ghost door-chip" type="button" data-door-chip/);
@@ -111,12 +111,12 @@ describe('the local-audit course', () => {
     assert.match(reviews, /<label data-door="rep"><input type="checkbox"> <span class="door-tag">Rep door<\/span>/);
   });
   test('the page that carries the picker is marked by the build, not by :has(); the chip is outlined until a door is set', () => {
-    const start = real.get('web/learn/local-audit/start-here/index.html');
-    const reviews = real.get('web/learn/local-audit/reviews/index.html');
+    const start = real.get('web/academy/local-audit/start-here/index.html');
+    const reviews = real.get('web/academy/local-audit/reviews/index.html');
     assert.match(start, /<body class="has-door-picker" data-lesson="start-here" data-course="local-audit">/);
     assert.doesNotMatch(reviews, /has-door-picker/);
-    for (const [rel, html] of real) if (!rel.startsWith('web/learn/local-audit/')) assert.doesNotMatch(html, /has-door-picker/, rel);
-    const css = fs.readFileSync(path.join(REPO, 'web/learn/style.css'), 'utf8');
+    for (const [rel, html] of real) if (!rel.startsWith('web/academy/local-audit/')) assert.doesNotMatch(html, /has-door-picker/, rel);
+    const css = fs.readFileSync(path.join(REPO, 'web/academy/style.css'), 'utf8');
     assert.doesNotMatch(css, /:has\(\.door-picker/);
     assert.match(css, /\.has-door-picker \.door-chip \{ display: none; \}/);
     // The chip is a quiet button, not a status chip: doors are labels, never teal.
@@ -124,25 +124,25 @@ describe('the local-audit course', () => {
     assert.doesNotMatch(css, /\.door-chip[^{]*\{[^}]*--color-teal/);
   });
   test('the door picker asks who you are, not how you take the course (the sign-up form asks that)', () => {
-    const home = real.get('web/learn/local-audit/index.html');
+    const home = real.get('web/academy/local-audit/index.html');
     assert.match(home, /<h2 id="door-picker-title">Which of these is you\?<\/h2>/);
     assert.match(home, /<label for="su-mode">How are you taking the course\?<\/label>/);
     assert.doesNotMatch(home, /How are you taking this course\?/);
   });
   test('the course home has the door picker and the Start here check', () => {
-    const home = real.get('web/learn/local-audit/index.html');
+    const home = real.get('web/academy/local-audit/index.html');
     assert.match(home, /<section class="door-picker container" data-door-picker aria-labelledby/);
     assert.match(home, /data-baseline/);
     assert.match(home, /data-course="local-audit"/);
   });
   test('the first course\'s pages carry no door script, chip or picker', () => {
     for (const [rel, html] of real) {
-      if (!rel.endsWith('.html') || rel.startsWith('web/learn/local-audit/')) continue;
+      if (!rel.endsWith('.html') || rel.startsWith('web/academy/local-audit/')) continue;
       assert.doesNotMatch(html, /data-door|door-chip|door-picker/, rel);
     }
   });
   test('run-the-audit carries the scorecard form in place of the slot', () => {
-    const page = real.get('web/learn/local-audit/run-the-audit/index.html');
+    const page = real.get('web/academy/local-audit/run-the-audit/index.html');
     assert.doesNotMatch(page, /<div data-scorecard><\/div>/);
     assert.match(page, /<div class="scorecard" id="scorecard" data-scorecard>/);
     const areas = page.match(/<fieldset class="scorecard__area"/g);
@@ -212,7 +212,7 @@ describe('doors in fragments', () => {
     const root = fixtureRoot(t);
     edit(fxFile(root, 'start.html'), (s) => s.replace('<section data-pin id="first-idea">', '<section data-pin id="first-idea" data-door="helper">'));
     const out = buildOutputs(root);
-    const page = out.get(`web/learn/${FX}/start/index.html`);
+    const page = out.get(`web/academy/${FX}/start/index.html`);
     assert.match(page, /<li data-door="helper"><a href="#first-idea" data-section-link="first-idea">The first idea<\/a><\/li>/);
     const fx = registryOf(out).courses.find((c) => c.key === FX);
     assert.deepEqual(fx.modules[0].sections[0], { id: 'first-idea', title: 'The first idea', door: 'helper' });
@@ -227,7 +227,7 @@ describe('doors in fragments', () => {
 });
 
 describe('the door script in the <head>', () => {
-  const page = real.get('web/learn/local-audit/reviews/index.html');
+  const page = real.get('web/academy/local-audit/reviews/index.html');
   const script = /<script>(\(function\(c,k\)[\s\S]*?)<\/script>/.exec(page)[1];
   function run(store) {
     const attrs = {};

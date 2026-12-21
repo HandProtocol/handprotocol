@@ -1,4 +1,4 @@
-// /start/ sign-ups: the Learn with HAND course, a free website build application,
+// /start/ sign-ups: the HAND Academy course, a free website build application,
 // and a seat at the free online event. Posted by web/start/app.js.
 //
 // Save before success: the person sees success only after Kohsi (HAND's
@@ -27,7 +27,7 @@
 
 const learn = require('./_learn-shared.js');
 const { notify, escapeHtml } = require('./_telegram.js');
-const { sendReceipt, safeFirstName } = require('./_email.js');
+const { sendReceipt, safeFirstName, handMail } = require('./_email.js');
 const { take, hashKey } = require('./_ratelimit.js');
 const EVENT = require('../../web/start/event.json');
 
@@ -266,51 +266,72 @@ function peopleAlertLines(form, learnStatus) {
     `Kinds: ${escapeHtml(form.kinds.map((k) => KIND_LABEL[k]).join(', '))}`,
   ];
   if (form.business) lines.push(`Business: ${escapeHtml(form.business.name)}`);
-  if (learnStatus === 'exists') lines.push('Learn: already had an account');
+  if (learnStatus === 'exists') lines.push('HAND Academy: already had an account');
   if (form.updatesOptIn) lines.push('Wants occasional updates');
   return lines;
 }
 
-// Nobody has proved they own this address, so the only thing in it the
-// visitor typed is a first name cut down to letters (_email.js).
-function receiptText(form, { learnStatus, signups }) {
-  const replyBy = formatDay((signups.find((s) => s.kind === 'website_build') || {}).replyBy);
-  const parts = [`Hi ${safeFirstName(form.name)},`, '', 'Here is what you signed up for with HAND, and what happens next. Everything HAND offers is free.', ''];
-
+// One entry per thing they signed up for, for both parts of the receipt.
+function receiptItems(form, { learnStatus, signups }) {
+  const items = [];
   if (form.kinds.includes('course')) {
-    parts.push(`Learn with HAND: "${COURSE.title}"`);
-    parts.push(
-      learnStatus === 'exists'
-        ? `You already have a Learn with HAND account. Sign in at ${COURSE_URL}`
-        : `Your account is ready. Sign in at ${COURSE_URL} with this email and the passcode you chose.`
-    );
-    parts.push('');
+    items.push({
+      label: `HAND Academy: "${COURSE.title}"`,
+      text: learnStatus === 'exists'
+        ? `You already have a HAND Academy account. Sign in at ${COURSE_URL}`
+        : `Your account is ready. Sign in at ${COURSE_URL} with this email and the passcode you chose.`,
+    });
   }
   if (form.kinds.includes('website_build')) {
-    parts.push('Free website build: your application');
-    parts.push(
-      replyBy
-        ? `A person at HAND reads it and writes back by ${replyBy}.`
-        : 'A person at HAND reads it and writes back.'
-    );
-    parts.push('');
+    const replyBy = formatDay((signups.find((s) => s.kind === 'website_build') || {}).replyBy);
+    items.push({
+      label: 'Free website build: your application',
+      text: replyBy ? `A person at HAND reads it and writes back by ${replyBy}.` : 'A person at HAND reads it and writes back.',
+    });
   }
   if (form.kinds.includes('event')) {
-    parts.push('Free online event: your seat is saved');
     const when = eventWhen();
-    parts.push(
-      when
+    items.push({
+      label: 'Free online event: your seat is saved',
+      text: when
         ? `${EVENT.title}, ${when}${EVENT.platform ? ` on ${EVENT.platform}` : ''}. The link comes by email before it starts.`
-        : "Date coming soon: we'll email you the time and link."
-    );
-    parts.push('');
+        : "Date coming soon: we'll email you the time and link.",
+    });
   }
-  if (form.updatesOptIn) {
-    parts.push('You asked for occasional updates from HAND. Write to us any time to stop them.');
-    parts.push('');
-  }
-  parts.push(`Questions? Write to ${HAND_EMAIL}. A person reads it.`, '', 'HAND Protocol', '');
+  return items;
+}
+
+const RECEIPT_SUBJECT = 'Your HAND sign-up';
+const RECEIPT_LEAD = 'Here is what you signed up for with HAND, and what happens next. Everything HAND offers is free.';
+const UPDATES_LINE = 'You asked for occasional updates from HAND. Write to us any time to stop them.';
+const QUESTIONS_LINE = `Questions? Write to ${HAND_EMAIL}. A person reads it.`;
+
+// Nobody has proved they own this address, so the only thing in it the
+// visitor typed is a first name cut down to letters (_email.js).
+function receiptText(form, saved) {
+  const parts = [`Hi ${safeFirstName(form.name)},`, '', RECEIPT_LEAD, ''];
+  for (const item of receiptItems(form, saved)) parts.push(item.label, item.text, '');
+  if (form.updatesOptIn) parts.push(UPDATES_LINE, '');
+  parts.push(QUESTIONS_LINE, '', 'HAND Protocol', '');
   return parts.join('\n');
+}
+
+// The same words in HAND's mail look.
+function receiptHtml(form, saved) {
+  const course = form.kinds.includes('course');
+  const one = form.kinds.length === 1 ? form.kinds[0] : '';
+  return handMail({
+    subject: RECEIPT_SUBJECT,
+    preheader: RECEIPT_LEAD,
+    status: 'Signed up',
+    over: `Hi ${safeFirstName(form.name)},`,
+    hero: one === 'event' ? 'Your seat is saved' : one === 'website_build' ? 'We have your application' : "You're in",
+    paras: [RECEIPT_LEAD],
+    items: receiptItems(form, saved),
+    button: course ? { label: 'Open the course', url: COURSE_URL } : null,
+    note: [form.updatesOptIn ? UPDATES_LINE : '', QUESTIONS_LINE],
+    why: 'HAND Protocol · Austin, Texas · handprotocol.org\nYou got this because this address was entered on handprotocol.org/start.',
+  }).html;
 }
 
 // ---------------------------------------------------------------- handler --
@@ -377,7 +398,7 @@ exports.handler = async (event) => {
       learnResult = await learn.openLearnerAccount({ fields: form.account, ip: net, course: COURSE, source: 'start' });
     } catch (err) {
       console.error('[start-signup] learn account failed:', err && err.message);
-      await alertNotSaved(form, 'Learn account could not be opened');
+      await alertNotSaved(form, 'HAND Academy account could not be opened');
       return notSaved();
     }
     if (learnResult.status === 'limited') {
@@ -425,8 +446,9 @@ exports.handler = async (event) => {
   let receiptSent = null;
   if (firstTime) {
     const receipt = await sendReceipt('start', form.email, {
-      subject: 'Your HAND sign-up',
+      subject: RECEIPT_SUBJECT,
       text: receiptText(form, { learnStatus, signups }),
+      html: receiptHtml(form, { learnStatus, signups }),
     });
     receiptSent = Boolean(receipt && receipt.ok);
     await notify('people', { title: '🌱 New sign-up from /start', lines: peopleAlertLines(form, learnStatus) });
@@ -448,4 +470,4 @@ exports.handler = async (event) => {
 };
 
 // For tests.
-exports._internal = { validate, kohsiBody, receiptText, peopleAlertLines, START_COURSE };
+exports._internal = { validate, kohsiBody, receiptText, receiptHtml, peopleAlertLines, START_COURSE };

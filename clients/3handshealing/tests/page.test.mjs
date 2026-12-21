@@ -193,6 +193,12 @@ test('the footer carries the maker credit but no owner sign-in link', () => {
   }
 });
 
+test('every page says what the visitor notice sends, in the footer', () => {
+  for (const route of ['/', '/body', '/mind', '/pets', '/services', '/faq']) {
+    assert.match(render(route), /<p class="foot__disc foot__privacy">Opening a page sends one short note[^<]+no note is sent\.<\/p>/, route);
+  }
+});
+
 test('hiding every practice page hides the section and its nav link', () => {
   const html = render('/', { page_body: { title: '' }, page_mind: { title: '' }, page_pets: { title: '' } });
   assert.equal(html.includes('id="practices"'), false);

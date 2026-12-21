@@ -42,8 +42,8 @@ function withBeacon(t, { env = CONFIGURED, kohsiStatus = 204 } = {}) {
 }
 
 const now = () => new Date().toISOString();
-const view = (page = '/learn/marketing-pro/seo/') => ({ kind: 'view', page, at: now(), lang: 'en' });
-const time = (section, ms) => ({ kind: 'section_time', page: '/learn/marketing-pro/seo/', section, ms, at: now() });
+const view = (page = '/academy/marketing-pro/seo/') => ({ kind: 'view', page, at: now(), lang: 'en' });
+const time = (section, ms) => ({ kind: 'section_time', page: '/academy/marketing-pro/seo/', section, ms, at: now() });
 const learnerEmail = () => `beacon-${Math.random().toString(36).slice(2, 8)}@handprotocol.org`;
 
 describe('learn-beacon: validation', () => {
@@ -55,20 +55,28 @@ describe('learn-beacon: validation', () => {
         time('seo-basics', 4200),
         time('seo-basics', 200),                 // under a second
         time('Bad Id!', 3000),                    // not a section id
-        { kind: 'section_time', page: '/learn/x/', ms: 3000, at: now() }, // no section
-        { kind: 'scroll', page: '/learn/x/', at: now() },                 // unknown kind
+        { kind: 'section_time', page: '/academy/x/', ms: 3000, at: now() }, // no section
+        { kind: 'scroll', page: '/academy/x/', at: now() },                 // unknown kind
         { kind: 'view', page: 'https://evil.example/learn/', at: now() }, // not a Learn path
-        { kind: 'view', page: '/learn/x/', at: '2001-01-01T00:00:00Z' },  // too old
-        { kind: 'goal_done', page: '/learn/marketing-pro/seo/', at: now() },
-        { kind: 'stuck', page: '/learn/marketing-pro/seo/', at: now(), lang: 'es' },
+        { kind: 'view', page: '/academy/x/', at: '2001-01-01T00:00:00Z' },  // too old
+        { kind: 'goal_done', page: '/academy/marketing-pro/seo/', at: now() },
+        { kind: 'stuck', page: '/academy/marketing-pro/seo/', at: now(), lang: 'es' },
       ],
     });
     assert.equal(res.status, 204);
     assert.equal(h.kohsi.length, 1);
     const sent = h.kohsi[0].body;
     assert.deepEqual(sent.events.map((e) => e.kind), ['view', 'section_time', 'goal_done', 'stuck']);
+    // Kohsi keeps a page under its first address, from before the move to /academy/ (December 2026).
+    assert.deepEqual([...new Set(sent.events.map((e) => e.page))], ['/learn/marketing-pro/seo/']);
     assert.deepEqual(sent.events[1], { kind: 'section_time', page: '/learn/marketing-pro/seo/', section: 'seo-basics', ms: 4200, at: sent.events[1].at });
     assert.equal(sent.events[3].lang, 'es');
+  });
+
+  test('a tab left open from before the move still counts, under the same page', async (t) => {
+    const h = withBeacon(t);
+    assert.equal((await h.send({ events: [view('/learn/marketing-pro/seo/'), view()] })).status, 204);
+    assert.deepEqual(h.kohsi[0].body.events.map((e) => e.page), ['/learn/marketing-pro/seo/', '/learn/marketing-pro/seo/']);
   });
 
   test('refuses a body that is too large, not JSON, too many events or the wrong types', async (t) => {
@@ -123,7 +131,7 @@ describe('learn-beacon: validation', () => {
 
   test('a beacon with nothing left to send reaches nobody', async (t) => {
     const h = withBeacon(t);
-    assert.equal((await h.send({ events: [{ kind: 'nope', page: '/learn/', at: now() }] })).status, 204);
+    assert.equal((await h.send({ events: [{ kind: 'nope', page: '/academy/', at: now() }] })).status, 204);
     assert.equal(h.kohsi.length, 0);
   });
 });
@@ -231,7 +239,7 @@ describe('learn-beacon: email only with the opt-in', () => {
     // A choice that cannot name its learner has nothing to store.
     assert.equal((await h.send({ events: [view()], optIn: false }, { headers: { 'user-agent': NAMED_LIKE_A_CRAWLER[0] } })).status, 204);
     // "optIn" as a word in a page path is not a change of choice.
-    assert.equal((await h.send({ events: [view('/learn/"optIn"/')] }, { headers: { 'user-agent': NAMED_LIKE_A_CRAWLER[0] } })).status, 204);
+    assert.equal((await h.send({ events: [view('/academy/"optIn"/')] }, { headers: { 'user-agent': NAMED_LIKE_A_CRAWLER[0] } })).status, 204);
     assert.equal(h.kohsi.length, 2);
   });
 

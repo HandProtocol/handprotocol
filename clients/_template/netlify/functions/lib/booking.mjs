@@ -110,8 +110,8 @@ export const ENGINE_DEFAULTS = {
   reminders: 'both',
   confirm_within: 'We confirm every request within a few hours.',
   confirm_within_es: 'Confirmamos cada solicitud en unas horas.',
-  expect: 'You will get a text or a call to confirm the details before we arrive.',
-  expect_es: 'Recibirás un mensaje o una llamada para confirmar los detalles antes de llegar.',
+  expect: 'You will get a text or a call to confirm the details before your visit.',
+  expect_es: 'Recibirás un mensaje o una llamada para confirmar los detalles antes de tu visita.',
 };
 
 // The settings section the engine appends to the pack's SECTIONS when

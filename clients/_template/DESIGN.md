@@ -223,8 +223,8 @@ Every place has all three, designed:
   Home tiles, Setup buttons, help text. Help that names a place carries the button that goes there
   (schema `go: { to, label }`). (Until 2026-12-02 "Photos" was also "Media" in help and setup.)
 - No infrastructure words in owner screens: Supabase, Netlify, webhook, database key, hash, token.
-  The Keys place (owner-only, on sites with payments) is HAND's tool; hide it behind "For HAND" in
-  Your sign-in, or show it only to HAND accounts.
+  The Keys place (owner-only) has to name Resend, Supabase and Netlify, because the owner gets the new
+  key there. So it is off unless a site asks (`config.keys`), and the database part asks by itself.
 - HAND-written help follows the grant voice: no em dashes. The template schema has three.
 
 ## Do and don't

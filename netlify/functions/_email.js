@@ -32,6 +32,7 @@
 
 const { take, count, hashKey } = require('./_ratelimit.js');
 const { notify } = require('./_telegram.js');
+const { lookOf, mailTo, renderMail } = require('./_mail-layout.js');
 
 const DEFAULT_DAILY_CAP = 50;
 const DAY_SECONDS = 24 * 60 * 60;
@@ -333,22 +334,29 @@ async function sendReceipt(bucket, email, { subject, text, html } = {}) {
   return sendReceiptMail(email, { subject, text, html }, tag);
 }
 
-// Plain, light HTML for receipts: paragraphs and links only.
-// `blocks` is a list of { text } or { text, href, label } items; every string
-// here is ours (never user-typed), but it is still escaped.
-function receiptHtml(blocks) {
-  const p = 'margin:0 0 16px;font:16px/1.6 -apple-system,Segoe UI,Inter,Helvetica,Arial,sans-serif;color:#111827;';
-  const small = 'margin:24px 0 0;font:13px/1.5 -apple-system,Segoe UI,Inter,Helvetica,Arial,sans-serif;color:#6B7280;';
-  const body = blocks
-    .map((b) => {
-      if (b.href) {
-        const lead = b.text ? `${escapeHtml(b.text)}<br>` : '';
-        return `<p style="${p}">${lead}<a href="${escapeHtml(b.href)}" style="color:#B45309;font-weight:600;">${escapeHtml(b.label || b.href)} &rarr;</a></p>`;
-      }
-      return `<p style="${b.small ? small : p}">${escapeHtml(b.text)}</p>`;
-    })
-    .join('\n');
-  return `<!doctype html><html><body style="margin:0;padding:24px;background:#FBF8F1;"><div style="max-width:560px;margin:0 auto;background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:28px;">${body}</div></body></html>`;
+// HAND's colors for the shared mail layout (_mail-layout.js): the site's night
+// blue, its amber for the button, its cream behind the card.
+const HAND_LOOK = lookOf({ page: '#fbf8f1', panel: '#0c1220', panelInk: '#ffffff', panelSoft: '#f3d9a6', button: '#f59e0b', buttonInk: '#0c1220', link: '#b45309' });
+const handMail = (m) => renderMail({ name: 'HAND Protocol', look: HAND_LOOK, ...m });
+
+// A receipt's HTML, in that layout. `blocks` is the list receiptText() reads, so
+// the two parts say the same: { text } paragraphs, one { text, href, label } that
+// becomes the button, and { sign } / { small } lines for the foot. `head` is the
+// panel: { subject, status, hero, under }. Every string here is ours, never
+// user-typed but safeFirstName(); it is still escaped.
+function receiptHtml(blocks, head) {
+  const at = blocks.findIndex((b) => b.href);
+  const body = blocks.filter((b) => !b.sign && !b.small);
+  const step = at < 0 ? null : blocks[at];
+  const before = step ? body.slice(0, body.indexOf(step) + 1) : body;
+  return handMail({
+    preheader: (blocks[1] || blocks[0]).text,
+    ...head,
+    paras: before.map((b) => b.text),
+    button: step ? { label: step.label || step.href, url: step.href } : null,
+    note: body.slice(before.length).map((b) => b.text),
+    why: blocks.filter((b) => b.sign || b.small).map((b) => b.text).join('\n'),
+  }).html;
 }
 
 // The same blocks as plain text.
@@ -366,6 +374,8 @@ module.exports = {
   safeFirstName,
   receiptHtml,
   receiptText,
+  handMail,
+  mailTo,
   escapeHtml,
   headerSafe,
   dailyCap,

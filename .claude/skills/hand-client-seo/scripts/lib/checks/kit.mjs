@@ -24,7 +24,14 @@ export function phonesIn(text) {
 }
 
 // Text that should never reach a live page.
-export const PLACEHOLDER_RE = /lorem ipsum|dolor sit amet|placeholder until you change it|\bstudio name\b|\byour (business|company) name\b|\b(todo|tbd|fixme)\b|\[(practitioner|owner|business|client|your|insert|add|phone|address|name)[^\]]{0,40}\]|example\.com|\b555[-.\s]01\d\d\b/i;
+// TODO/TBD/FIXME count only in capitals: "todo" is an ordinary Spanish word
+// ("dejamos todo limpio"), which failed the launch gate on bilingual sites.
+const PLACEHOLDER_ANYCASE = /lorem ipsum|dolor sit amet|placeholder until you change it|\bstudio name\b|\byour (business|company) name\b|\[(practitioner|owner|business|client|your|insert|add|phone|address|name)[^\]]{0,40}\]|example\.com|\b555[-.\s]01\d\d\b/i;
+const PLACEHOLDER_MARKERS = /\b(TODO|TBD|FIXME)\b/;
+export const PLACEHOLDER_RE = {
+  exec: (text) => PLACEHOLDER_ANYCASE.exec(text) || PLACEHOLDER_MARKERS.exec(text),
+  test: (text) => PLACEHOLDER_ANYCASE.test(text) || PLACEHOLDER_MARKERS.test(text),
+};
 // Copy that admits the page is not finished. Not broken, but a visitor (and
 // the owner) should know it is still there.
 export const UNFINISHED_RE = /\bcoming soon\b|\bwill be added\b|\bunder construction\b|\bto be announced\b|\bcheck back (soon|later)\b|\bmore (info|details|information) (coming|soon)\b/i;

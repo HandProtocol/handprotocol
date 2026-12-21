@@ -15,7 +15,7 @@ archive keeps one snapshot per day (the frames of a timelapse).
 A snapshot that carries its day paints with focus: the projects whose code changed that day are
 fresh (fuller glazes, a darker tide line at the rim, a soft bloom ring and new drops, stronger the
 more lines changed, on a log scale up to 3,000), the rest are dry (fewer, paler layers, fewer
-drops). A pencil note at the top left says the day's top three ("Today: Learn with HAND +1,877
+drops). A pencil note at the top left says the day's top three ("Today: HAND Academy +1,877
 −4,601 · ...", "On 3 March 2026: ...", or "A quiet day."), lifted out of the wash so it reads over
 a pool. The colour map lists named projects by size, then the demo sites, private work and
 earlier work, each row with that day's change; a private project's card shows its kind, never its
@@ -75,7 +75,7 @@ own clone); `prepend` adds map rules in front of the example's.
 The monorepo map (`sources.example.json`), in short: `web/demos/` is the demo-sites pool (a count
 of sites, never written, no business names); `biz/` is Develop (unwritten); named folders go to
 their projects (Mystic Hearts, Three Hands Healing in `3handshealing/`, `clients/3handshealing/` and
-`web/3handshealing/`, Learn in `learn/` and `web/learn/`, the clients under `clients/`, and so on);
+`web/3handshealing/`, HAND Academy in `learn/`, `web/academy/` and, before December 2026, `web/learn/`, the clients under `clients/`, and so on);
 `sweetspot/`, `web/landingpage/`, `web/legacy/` and `projects/spin/` are earlier work; the site's
 own pages under `web/` (listed by name) and the plumbing (`netlify/`, `scripts/`, `services/`,
 `docs/`, `plans/`, `.github/`, `.claude/`, root files) are HAND Protocol. Everything else, including

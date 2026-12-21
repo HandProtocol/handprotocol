@@ -17,7 +17,7 @@ const KEYS = reg.courses[0].modules.map((m) => m.key);
 // The API is learn-api.js and the module it shares with learn-mcp.js.
 const API_SRC = ['learn-api.js', '_learn-shared.js']
   .map((f) => fs.readFileSync(path.join(REPO, 'netlify/functions', f), 'utf8')).join('\n');
-const CLIENT_SRC = fs.readFileSync(path.join(REPO, 'web/learn/learn.js'), 'utf8');
+const CLIENT_SRC = fs.readFileSync(path.join(REPO, 'web/academy/learn.js'), 'utf8');
 const KEY_LITERAL = /['"`]\d\d-[a-z][a-z-]*['"`/]/;
 
 describe('no second lesson list', () => {
@@ -34,7 +34,7 @@ describe('no second lesson list', () => {
     assert.doesNotMatch(CLIENT_SRC, /var LESSONS\b/);
   });
   test('registry.js carries the same keys, in order, with numbers and URLs', () => {
-    const js = buildOutputs(REPO, PRE_SWITCH).get('web/learn/registry.js');
+    const js = buildOutputs(REPO, PRE_SWITCH).get('web/academy/registry.js');
     const win = {};
     new Function('window', js)(win);
     const mods = win.HAND_LEARN.courses[0].modules;
@@ -43,7 +43,7 @@ describe('no second lesson list', () => {
     // and the rest are Module 1 to 8, no leading zero.
     assert.deepEqual(mods.map((m) => m.num), KEYS.map((k) => (k.startsWith('00') ? null : Number(k.slice(0, 2)))));
     assert.deepEqual(mods.map((m) => m.label), KEYS.map((k) => (k.startsWith('00') ? 'Welcome' : `Module ${Number(k.slice(0, 2))}`)));
-    assert.deepEqual(mods.map((m) => m.url), KEYS.map((k) => `/learn/${k}/`));
+    assert.deepEqual(mods.map((m) => m.url), KEYS.map((k) => `/academy/${k}/`));
     assert.equal(win.HAND_LEARN.courses[0].final, reg.courses[0].final);
   });
 });

@@ -5,7 +5,7 @@ import { ArrowUpRight, CalendarDays, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { AlmanacSheet } from "./almanac-sheet";
-import { BuilderPlate, ComingSoon, StopRail, TheBook, useBeats } from "./book-stage";
+import { ComingSoon, StopRail, TheBook, useBeats } from "./book-stage";
 import type { Door } from "./contact-modal";
 import { HappeningSoon } from "./happening-soon";
 import { CHAPTERS, chapterInfo, type ChapterKey } from "./copy";
@@ -186,7 +186,6 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
         <div className="stage-shade" aria-hidden="true" />
         <div className="stage-dusk" aria-hidden="true" />
         <div className="stage-grain" aria-hidden="true" />
-        <BuilderPlate />
         <HeroFireflies />
 
         <header className="stage-head">

@@ -10,7 +10,7 @@ Sources read in full: `.claude/skills/hand-client-site/SKILL.md` (360 lines), it
 `keyring-secret.py` 63), its `reference/` (`brief-template.md`, `porting-a-design.md`,
 `verify-checklist.md`; booking docs skimmed for structure), `.claude/skills/hand-biz-pitch/SKILL.md`
 (478 lines), `clients/precisionfix/HANDOFF.md` (347), `clients/_template/HANDOFF.template.md` (48),
-`clients/_template/README.md` (227), `clients/three-hands-healing/HANDOFF.md` (127), the ten memory
+`clients/_template/README.md` (227), `clients/3handshealing/HANDOFF.md` (127), the ten memory
 notes named in the task, plus `~/.claude/skills/hand-biz-finalize/SKILL.md` (F5), the ZeroBlur
 handoff's token recipe, and `~/Documents/lhwt/netlify.toml` + `HANDOFF.md` (domain redirect).
 
@@ -34,10 +34,10 @@ handoff's token recipe, and `~/Documents/lhwt/netlify.toml` + `HANDOFF.md` (doma
 4. **Three Hands Healing is 28 engine items behind the template** (`sync-engine.mjs --check`, run
    2026-09-30): `page.mjs`, `render.mjs`, `review.mjs`, `sitemap.mjs`, `lib/render.mjs`, `lib/blocks.mjs`,
    `lib/config.mjs`, `lib/site.mjs`, etc. plus the `@anthropic-ai/sdk` dependency. Visible effect today:
-   `https://three-hands-healing.netlify.app/index.html` answers **200**, not the 301 the current engine
+   `https://3handshealing.netlify.app/index.html` answers **200**, not the 301 the current engine
    gives (`clients/_template/netlify/functions/lib/render.mjs:49`). Legacy Care and PrecisionFix show
    the same drift; only `~/Documents/lhwt` is up to date.
-5. **Three Hands Healing has no Setup tab and no Search Console field.** `clients/three-hands-healing/site/`
+5. **Three Hands Healing has no Setup tab and no Search Console field.** `clients/3handshealing/site/`
    holds only `brand.mjs`, `page.mjs`, `schema.mjs` (no `checklist.mjs`), `site.config.mjs` does not
    import a checklist, and its `seo` section has only `title` (max 90) and `description` (max 170)
    (`site/schema.mjs:144-151`). The engine's `seo.google_verification` → meta tag logic is present in its
@@ -362,7 +362,7 @@ NETLIFY_AUTH_TOKEN=<cryptokoh token> netlify deploy --prod --build --skip-functi
   deploy is always CLI. handprotocol.org itself auto-deploys from `main` (`publish = "web"`).
 - After deploying, confirm with `GET /sites/<id>/deploys` rather than assuming.
 
-Three Hands Healing: site id `5d0bc794-27d0-4af8-b1b1-1116b34e6350`, project `three-hands-healing`, account
+Three Hands Healing: site id `5d0bc794-27d0-4af8-b1b1-1116b34e6350`, project `3handshealing`, account
 cryptokoh, `assetVersion` currently `20260916a`.
 
 ### 3.5 Minting a login token for headless `/admin/` sign-in
@@ -451,7 +451,7 @@ const browser = await chromium.launch({ chromiumSandbox: false, args: ['--no-san
 - Raw alternative from `hand-biz-pitch/SKILL.md:288-290`:
   `~/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell --no-sandbox --headless --screenshot=/tmp/x.png --window-size=1280,3200 file://<abs>/index.html`.
 
-### 4.3 Minimal working snippet (from `REPO/threehandshealing/tools/shot.mjs`, lines 3, 14-30)
+### 4.3 Minimal working snippet (from `REPO/3handshealing/tools/shot.mjs`, lines 3, 14-30)
 
 ```js
 import { chromium } from '/home/koh/.claude/skills/gstack/node_modules/playwright/index.mjs'
@@ -490,7 +490,7 @@ CHROME_PATH=/usr/bin/google-chrome node ~/.npm/_npx/0f94ee7615faf582/node_module
   --chrome-flags="--headless=new --no-sandbox"
 ```
 
-Ran against `https://three-hands-healing.netlify.app/` on 2026-09-30: exit 0, `lighthouseVersion 12.8.2`,
+Ran against `https://3handshealing.netlify.app/` on 2026-09-30: exit 0, `lighthouseVersion 12.8.2`,
 SEO category score `1` (all ten automated audits pass: `is-crawlable`, `document-title`, `meta-description`,
 `http-status-code`, `link-text`, `crawlable-anchors`, `robots-txt`, `image-alt`, `hreflang`, `canonical`;
 `structured-data` is manual). Caveat: the npx cache directory name is a hash and npx may prune or replace it;
@@ -570,8 +570,8 @@ What a mature handoff adds (`clients/precisionfix/HANDOFF.md`):
   and applied dates, repo locations, exact redeploy command, registrar and domain plan.
 - Records explicitly when nothing is committed ("Nothing in the monorepo is committed", "koH said do not commit").
 
-THH has two handoffs: `clients/three-hands-healing/HANDOFF.md` (the engine build) and
-`threehandshealing/HANDOFF.md` (495 lines, the client workspace: Maria's answers, domain, funnel plan, photo
+THH has two handoffs: `clients/3handshealing/HANDOFF.md` (the engine build) and
+`3handshealing/HANDOFF.md` (495 lines, the client workspace: Maria's answers, domain, funnel plan, photo
 licensing). The engine one says to read both. An SEO run should append a dated section to the client-dir
 handoff (and note the workspace one), not create a third file. `clients/_template/HANDOFF.md` is the engine's
 own handoff and is never copied into a client.
@@ -660,8 +660,8 @@ served on a host that is not `*.netlify.app`).
   the demo and is removed from production (`hand-biz-pitch/SKILL.md:457-460`).
 - THH specifics (observed 2026-09-30): `https://3handshealing.com/` → 301 → `https://www.3handshealing.com/`,
   served by CloudFront (systeme.io); the apex is CNAME'd to a `cloudfront.net` host; registrar Namecheap per the
-  workspace handoff. The static copy `https://handprotocol.org/threehandshealing/` is indexable with
-  `canonical` = itself (`web/threehandshealing/index.html:9`), so after cutover it competes with the real
+  workspace handoff. The static copy `https://handprotocol.org/3handshealing/` is indexable with
+  `canonical` = itself (`web/3handshealing/index.html:9`), so after cutover it competes with the real
   domain unless its canonical is flipped the way demos are. Before repointing: **export Maria's email list from
   systeme.io** (both handoffs), and koH earlier said not to chase the DNS/systeme.io angle yet.
 
@@ -754,8 +754,8 @@ served on a host that is not `*.netlify.app`).
 - Demo pages: **0 of 223** `web/demos/*/index.html` carry a robots noindex meta; demos are public and indexable
   by design (the visit beacon and "free preview" footer mark them). On graduation the demo's canonical is flipped.
 - Client preview / portfolio paths are kept out of search with `X-Robots-Tag = "noindex, nofollow"` header rules
-  in the root `netlify.toml` (lines 439-461): `/threehandshealing/styles/*`, `/project/untouchable-freedom/*`,
-  `/project/unfuckwithable/*`, `/project/subculture-audio/*`. The THH main page `/threehandshealing/` is **not**
+  in the root `netlify.toml` (lines 439-461): `/3handshealing/styles/*`, `/project/untouchable-freedom/*`,
+  `/project/unfuckwithable/*`, `/project/subculture-audio/*`. The THH main page `/3handshealing/` is **not**
   in that list (indexable).
 - Engine: `/admin/*` header noindex; pack `NOINDEX` export removes routes from the sitemap; the review page is
   noindex and off the sitemap (LHWT).
@@ -807,10 +807,10 @@ served on a host that is not `*.netlify.app`).
 
 | Probe | Result |
 |---|---|
-| `GET https://three-hands-healing.netlify.app/` | 200, `text/html`, `netlify-vary: query=theme`, Durable cache hit |
+| `GET https://3handshealing.netlify.app/` | 200, `text/html`, `netlify-vary: query=theme`, Durable cache hit |
 | `<title>` | `Three Hands Healing — EFT, energy healing & bodywork with Maria · Texas` |
 | meta description | `Three Hands Healing — EFT, energy healing, bodywork, Qi Gong and Family Constellations with Maria. Online or in person in Texas.` |
-| canonical / `og:url` | `https://three-hands-healing.netlify.app/` |
+| canonical / `og:url` | `https://3handshealing.netlify.app/` |
 | `og:image` | `/.netlify/images?url=%2Fimg%2Fphotos%2Fmaria-arch-laughing.jpg&w=1066&q=78&fm=webp` (absolute), with `og:image:alt` |
 | robots meta | none; `google-site-verification` none |
 | JSON-LD | `HealthAndBeautyBusiness` with `name`, `description`, `url`, `image` only |
@@ -822,7 +822,7 @@ served on a host that is not `*.netlify.app`).
 | Lighthouse 12.8.2 SEO category | 1.0 |
 | `https://3handshealing.com/` | 301 → `https://www.3handshealing.com/`, `server: CloudFront` |
 
-Pack facts: `slug: 'three-hands-healing'`, `productionUrl: 'https://three-hands-healing.netlify.app'`,
+Pack facts: `slug: 'three-hands-healing'`, `productionUrl: 'https://3handshealing.netlify.app'`,
 `netlifySiteId: '5d0bc794-27d0-4af8-b1b1-1116b34e6350'`, `assetVersion: '20260916a'`, migration 044, 29 tests,
 owners `<Maria's own Gmail>`, `cryptokoh@gmail.com`, `hand@handprotocol.org`. Nothing committed.
 
@@ -837,5 +837,5 @@ owners `<Maria's own Gmail>`, `cryptokoh@gmail.com`, `hand@handprotocol.org`. No
   needed for Playwright) could not be determined; it was not needed here.
 - The `grants` skill's `references/hand-context.md` (the canonical voice list) was not read; the AI-tell word
   list above is the one quoted in `hand-biz-pitch`.
-- I did not read `clients/_template/HANDOFF.md` past line 80 or the `threehandshealing/HANDOFF.md` workspace
+- I did not read `clients/_template/HANDOFF.md` past line 80 or the `3handshealing/HANDOFF.md` workspace
   file in full (grep only).

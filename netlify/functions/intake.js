@@ -15,9 +15,12 @@
 //   EMAIL_DAILY_CAP                — shared site-wide daily send cap (see _email.js);
 //                                   this function sends through Resend directly
 //                                   but still counts against it.
+//   HAND_SIGNUP_KEY, KOHSI_HAND_URL — the door to HAND's list in Kohsi, shared with start-signup.js.
 
+const crypto = require('crypto');
+const { notify } = require('./_telegram.js');
 const { take, count, hashKey } = require('./_ratelimit.js');
-const { headerSafe, takeSendBudget, maskEmails, sendReceipt, isPlainEmail, safeFirstName, mailboxKey, receiptHtml, receiptText } = require('./_email.js');
+const { headerSafe, takeSendBudget, maskEmails, sendReceipt, isPlainEmail, safeFirstName, mailboxKey, receiptHtml, receiptText, handMail, mailTo } = require('./_email.js');
 
 // Per-IP intakes per hour. Fails open if the counter is unreachable.
 const IP_LIMIT = 5;
@@ -62,6 +65,70 @@ const SIGNAL_LABELS = {
   not_sure: 'Not sure yet'
 };
 
+// The one extra question each path asks (web/reciprocates/index.html).
+const FIELD_LABELS = { llc_status: 'LLC', reach_now: 'Found through', org_status: 'Organization' };
+
+// The application goes on HAND's list in Kohsi too (Kohsi record 0313), once the mail to hand@ is out.
+// The form names its fields per path (biz-name, local-business-name, org-name); Kohsi knows one set.
+const KOHSI_DEFAULT_URL = 'https://kohsi.net';
+const KOHSI_TIMEOUT_MS = 6000;
+const KNOWN_FIELDS = {
+  project: ['biz-name', 'local-business-name', 'org-name'],
+  line: ['biz-what', 'local-business-what', 'org-what'],
+  online: ['biz-online'],
+};
+
+function kohsiBody(payload) {
+  const fields = payload.variant_fields || {};
+  const known = Object.values(KNOWN_FIELDS).flat();
+  const pick = (names) => names.map((n) => fields[n]).find(Boolean) || null;
+  return {
+    source: 'reciprocates',
+    // The same note sent again is the same application.
+    requestId: `apply-${crypto.createHash('sha256').update(`${payload.email}\n${payload.story}`).digest('hex').slice(0, 32)}`,
+    email: payload.email,
+    name: payload.name.slice(0, 80),
+    kinds: ['application'],
+    updatesOptIn: false, // the form has no box for it
+    application: {
+      path: payload.variant,
+      project: pick(KNOWN_FIELDS.project)?.slice(0, 120) ?? null,
+      line: pick(KNOWN_FIELDS.line)?.slice(0, 200) ?? null,
+      online: pick(KNOWN_FIELDS.online),
+      story: payload.story,
+      location: payload.location,
+      role: payload.role,
+      couldUse: payload.signals,
+      answers: Object.entries(fields).filter(([k, v]) => v && !known.includes(k))
+        .map(([k, v]) => ({ label: FIELD_LABELS[k] || k.replace(/^(biz|local-business|org)-/, '').replace(/[-_]/g, ' '), text: FIELD_LABELS[k] ? v.replace(/_/g, ' ') : v })),
+    },
+  };
+}
+
+// Best effort: the mail already holds the application. A miss is told to the team, naming no one.
+async function saveToKohsi(payload) {
+  const key = process.env.HAND_SIGNUP_KEY;
+  let why = key ? null : 'HAND_SIGNUP_KEY is not set';
+  if (key) {
+    try {
+      const res = await fetch(`${(process.env.KOHSI_HAND_URL || KOHSI_DEFAULT_URL).replace(/\/$/, '')}/v1/hand/signup`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(kohsiBody(payload)),
+        signal: AbortSignal.timeout(KOHSI_TIMEOUT_MS),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || data.ok !== true) why = `Kohsi answered ${res.status}${data && data.field ? ` (${String(data.field).slice(0, 60)})` : ''}`;
+    } catch (err) {
+      console.error('[intake] kohsi unreachable:', err && err.message);
+      why = 'Kohsi unreachable';
+    }
+  }
+  if (!why) return true;
+  await notify('alerts', { title: '⚠️ An application is not on the list in Kohsi', lines: [`Reason: ${why}`, 'The mail to hand@ has it. The applicant saw that it arrived.'] }).catch(() => {});
+  return false;
+}
+
 function json(statusCode, body) {
   return {
     statusCode,
@@ -79,48 +146,27 @@ function splitName(full) {
   return { firstName, lastName };
 }
 
-function escapeHtml(s) {
-  return String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function buildNotificationHtml(payload) {
-  const variantLabel = VARIANT_LABELS[payload.variant] || payload.variant || 'unknown';
-  const signalLabels = (payload.signals || [])
-    .map((s) => SIGNAL_LABELS[s] || s)
-    .join(', ') || '—';
-
-  const variantRows = Object.entries(payload.variant_fields || {})
-    .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">${escapeHtml(k)}</td><td style="padding:4px 0;color:#111827;font-size:14px;">${escapeHtml(v)}</td></tr>`)
-    .join('');
-
-  return `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif; max-width: 640px; margin: 0 auto; padding: 24px; color: #111827;">
-      <p style="font-family: 'JetBrains Mono', monospace; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:#D97706; margin: 0 0 12px;">New Reciprocate intake</p>
-      <h1 style="font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 20px;">${escapeHtml(payload.name)} &middot; ${escapeHtml(variantLabel)}</h1>
-
-      <table cellpadding="0" cellspacing="0" style="width:100%; border-collapse: collapse; margin-bottom: 24px;">
-        <tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">Email</td><td style="padding:4px 0;font-size:14px;"><a href="mailto:${escapeHtml(payload.email)}" style="color:#D97706;">${escapeHtml(payload.email)}</a></td></tr>
-        ${payload.location ? `<tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">Location</td><td style="padding:4px 0;font-size:14px;">${escapeHtml(payload.location)}</td></tr>` : ''}
-        ${payload.role ? `<tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">Self-described</td><td style="padding:4px 0;font-size:14px;">${escapeHtml(payload.role)}</td></tr>` : ''}
-        ${variantRows}
-        <tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">Signals</td><td style="padding:4px 0;font-size:14px;">${escapeHtml(signalLabels)}</td></tr>
-      </table>
-
-      <div style="background:#FBF8F1; border:1px solid #FEF3C7; border-radius:12px; padding: 16px 20px;">
-        <p style="font-size: 13px; font-weight: 600; color:#6B7280; margin: 0 0 8px; letter-spacing: 0.02em; text-transform: uppercase;">Where they are, what would help</p>
-        <p style="font-size: 15px; line-height: 1.65; color: #111827; margin: 0; white-space: pre-wrap;">${escapeHtml(payload.story)}</p>
-      </div>
-
-      <p style="font-size: 13px; color: #6B7280; margin-top: 24px;">
-        Reply within 5 business days. Even if it's a not-yet, send a real reply.
-      </p>
-    </div>
-  `;
+// The mail that carries the only copy of an intake, for the person at HAND who answers it.
+function intakeNotice(payload, { followUp = false } = {}) {
+  const first = safeFirstName(payload.name);
+  return handMail({
+    subject: `Reciprocate intake: ${payload.name}`,
+    status: followUp ? 'Follow-up' : 'New intake',
+    over: VARIANT_LABELS[payload.variant] || payload.variant || 'Reciprocate',
+    hero: payload.name,
+    preheader: payload.story.replace(/\s+/g, ' ').slice(0, 120),
+    quote: { text: payload.story, who: `${first}, on the form` },
+    button: { label: `Reply to ${first === 'there' ? 'them' : first}`, url: mailTo(payload.email) },
+    facts: [
+      ['Email', payload.email, mailTo(payload.email)],
+      ['Where', payload.location],
+      ['Who they are', payload.role],
+      ...Object.entries(payload.variant_fields || {}).map(([k, v]) => (FIELD_LABELS[k] ? [FIELD_LABELS[k], v.replace(/_/g, ' ')] : [k.replace(/_/g, ' '), v])),
+      ['Could use', (payload.signals || []).map((s) => SIGNAL_LABELS[s] || s).join(', ')],
+    ],
+    note: ["Reply within 5 business days. Even if it's a not-yet, send a real reply."],
+    why: 'You get this because you answer the intake form on handprotocol.org/reciprocates.',
+  });
 }
 
 async function sendNotification(apiKey, payload, { followUp = false } = {}) {
@@ -149,7 +195,7 @@ async function sendNotification(apiKey, payload, { followUp = false } = {}) {
       to: [to],
       reply_to: payload.email,
       subject: headerSafe(`[Reciprocate intake${followUp ? ', follow-up' : ''}] ${payload.name} · ${variantLabel}`),
-      html: buildNotificationHtml(payload)
+      ...intakeNotice(payload, { followUp })
     })
   });
 
@@ -206,12 +252,14 @@ function intakeReceipt(name, { followUp = false } = {}) {
       ? "Thanks for the update on your work. We've added it to what you sent before. This note is automatic; the reply won't be."
       : "Thanks for telling us about your work. This note is automatic; the reply won't be. A real person at HAND reads every one." },
     { text: "What happens next: we read it and write back within five business days. If there's something to build on, we set up a 30-minute call within about two weeks. It's a conversation, not a sales meeting. If we're not a fit right now, you'll still get a reply that says so and points you somewhere useful." },
-    { text: "While you wait, our free course on building with AI is open to everyone.", label: 'Start the free course', href: 'https://handprotocol.org/learn/' },
+    { text: "While you wait, our free course on building with AI is open to everyone.", label: 'Start the free course', href: 'https://handprotocol.org/academy/' },
     { text: 'Want to add something? Just reply to this email.' },
-    { text: 'HAND Protocol · Austin, Texas · handprotocol.org' },
+    { sign: true, text: 'HAND Protocol · Austin, Texas · handprotocol.org' },
     { small: true, text: "You got this because this address was entered on handprotocol.org/reciprocates. If that wasn't you, reply and we'll delete it." }
   ];
-  return { subject: 'Your note about your work is in · HAND Protocol', text: receiptText(blocks), html: receiptHtml(blocks) };
+  const subject = 'Your note about your work is in · HAND Protocol';
+  const head = { subject, status: followUp ? 'Added' : 'Received', over: 'Your note about your work', hero: 'We have it', under: 'A person writes back within five business days' };
+  return { subject, text: receiptText(blocks), html: receiptHtml(blocks, head) };
 }
 
 exports.handler = async (event) => {
@@ -281,7 +329,7 @@ exports.handler = async (event) => {
   const seen = await count('intake:delivered', seenKey, INTAKE_MEMORY_SECONDS);
   const followUp = seen.ok && seen.n >= 1;
 
-  // The story lives only in this email. If it didn't reach a human, the
+  // The mail comes first. If it didn't reach a human, the
   // intake is lost: say so (the page shows the "email hand@" fallback) and
   // send no receipt promising a reply. Nothing else is recorded either.
   const notified = await sendNotification(apiKey, normalized, { followUp }).catch((err) => {
@@ -292,6 +340,7 @@ exports.handler = async (event) => {
     return json(502, { error: 'Could not record your intake. Please email hand@handprotocol.org.' });
   }
   await take('intake:delivered', seenKey, INTAKE_MEMORY_SECONDS, 1000);
+  await saveToKohsi(normalized);
 
   // Audience add after delivery, best-effort; skipped when the audience env
   // var isn't set yet.

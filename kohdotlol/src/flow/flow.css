@@ -1227,6 +1227,7 @@
 }
 
 .flow .flow-controls__btn,
+.flow .flow-controls__video,
 .flow .flow-controls__skip {
   position: relative;
   height: 44px;
@@ -1253,6 +1254,24 @@
   animation: flow-arrive 500ms ease 300ms both;
 }
 
+/* the way to turn the film off (and on): a word, not only a picture of one */
+.flow .flow-controls__video {
+  gap: 2px;
+  min-width: 44px;
+  padding: 0 8px;
+  color: #f4efe3;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  /* pale stone can pass right behind it */
+  text-shadow:
+    0 0 3px rgb(5 9 8 / 0.95),
+    0 0 10px rgb(5 9 8 / 0.95),
+    0 0 18px rgb(5 9 8 / 0.8);
+}
+
 /* the awakening has its own Skip, bottom centre */
 .flow[data-state='AWAKENING'] .flow-controls__skip,
 .flow[data-state='LOADING'] .flow-controls__skip {
@@ -1277,6 +1296,8 @@
 
 .flow .flow-controls__btn:hover,
 .flow .flow-controls__btn:focus-visible,
+.flow .flow-controls__video:hover,
+.flow .flow-controls__video:focus-visible,
 .flow .flow-controls__skip:hover,
 .flow .flow-controls__skip:focus-visible {
   color: #f4efe3;
@@ -1414,6 +1435,69 @@
 .flow .flow-loading__skip:hover,
 .flow .flow-loading__skip:focus-visible {
   color: #f4efe3;
+}
+
+/* the Enter screen: the same words, with two ways in of equal weight where the channel was */
+.flow .flow-loading__words.flow-enter {
+  top: auto;
+  bottom: max(34px, calc(env(safe-area-inset-bottom) + 22px));
+}
+
+.flow .flow-enter .flow-loading__line {
+  color: var(--flow-text);
+  text-shadow: 0 0 12px rgb(5 9 8 / 0.9);
+}
+
+.flow .flow-enter__ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+  pointer-events: auto;
+}
+
+.flow .flow-enter__way {
+  min-height: 52px;
+  padding: 0 22px;
+  background: rgb(8 20 22 / 0.78);
+  border: 1px solid var(--flow-hair-strong);
+  color: var(--flow-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+}
+
+.flow .flow-enter__way:hover,
+.flow .flow-enter__way:focus-visible {
+  background: var(--flow-accent-pale);
+  color: var(--flow-ink);
+}
+
+@media (max-width: 560px) {
+  .flow .flow-loading__words.flow-enter {
+    bottom: max(16px, calc(env(safe-area-inset-bottom) + 8px));
+  }
+
+  .flow .flow-enter__ways {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .flow .flow-enter__way {
+    min-height: 48px;
+  }
+}
+
+/* short screens: the words stand over the stone, so the stone goes dark under them */
+@media (max-height: 700px) {
+  .flow .flow-loading[data-phase='enter'] {
+    background: linear-gradient(to top, rgb(5 9 8 / 0.94) 0, rgb(5 9 8 / 0.86) 200px, transparent 330px);
+  }
 }
 
 /* ---------- phones: the slab docks to the bottom, the top of the screen is a portal ---------- */

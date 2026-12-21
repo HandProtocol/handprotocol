@@ -165,7 +165,7 @@ describe('kohsi_invite: statuses and the sentence Kohsi says', () => {
     await h.signup({ email: to, v: 2 });
     const plain = await door(h, { email: to, course: A });
     assert.equal(plain.json.status, 'already_learner');
-    assert.match(plain.json.message, /already has a Learn with HAND account, so they can sign in/);
+    assert.match(plain.json.message, /already has a HAND Academy account, so they can sign in/);
     const cleared = await door(h, { email: to, course: A, clear: B });
     assert.equal(cleared.json.status, 'already_learner');
     assert.match(cleared.json.message, new RegExp(`"${titleOf(B)}" is open for them now`));
@@ -189,7 +189,7 @@ describe('kohsi_invite: statuses and the sentence Kohsi says', () => {
     const h2 = api(t, { RESEND_API_KEY: undefined });
     const off = await door(h2, { email: addr() });
     assert.equal(off.json.status, 'not_sent');
-    assert.equal(off.json.message, 'Not sent. Email from Learn with HAND is not set up yet.');
+    assert.equal(off.json.message, 'Not sent. Email from HAND Academy is not set up yet.');
   });
 
   test('a blocked address reads as plain "not sent", never a block', async (t) => {
@@ -200,7 +200,7 @@ describe('kohsi_invite: statuses and the sentence Kohsi says', () => {
     await h.call({ action: 'invite_block', invite: token });
     const res = await door(h, { email: to });
     assert.equal(res.json.status, 'not_sent');
-    assert.equal(res.json.message, `Not sent. Learn with HAND did not send an invite to ${to}.`);
+    assert.equal(res.json.message, `Not sent. HAND Academy did not send an invite to ${to}.`);
     assert.doesNotMatch(res.json.message, /block|asked|stop|do not email/i);
   });
 

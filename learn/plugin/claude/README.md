@@ -1,8 +1,8 @@
-# Learn with HAND for Claude Code
+# HAND Academy for Claude Code
 
-Take your Learn with HAND course inside Claude Code. The plugin reads your progress, teaches the next lesson one part at a time, has you do each step for real, checks off what you really did and runs your checkpoints. Your progress shows on the course site too.
+Take your HAND Academy course inside Claude Code. The plugin reads your progress, teaches the next lesson one part at a time, has you do each step for real, checks off what you really did and runs your checkpoints. Your progress shows on the course site too.
 
-You need Claude Code and a Learn with HAND account. Your code comes from the course site: open your course home, press **Connect your coding agent**, and copy the code it shows (it shows only once).
+You need Claude Code and a HAND Academy account. Your code comes from the course site: open your course home, press **Connect your coding agent**, and copy the code it shows (it shows only once).
 
 ## Install in three steps
 
@@ -20,13 +20,13 @@ You need Claude Code and a Learn with HAND account. Your code comes from the cou
    claude plugin install hand-learn@hand-protocol
    ```
 
-3. Start Claude Code in your project folder with `claude`. If it does not ask for your Learn with HAND code on its own, paste this to open the box, then paste your code and save:
+3. Start Claude Code in your project folder with `claude`. If it does not ask for your HAND Academy code on its own, paste this to open the box, then paste your code and save:
 
    ```
    /plugin configure hand-learn@hand-protocol
    ```
 
-   Quit Claude Code and start it again, then say **Start my Learn with HAND course**. You can also type `/hand-learn:next` any time to pick up where you left off.
+   Quit Claude Code and start it again, then say **Start my HAND Academy course**. You can also type `/hand-learn:next` any time to pick up where you left off.
 
 ## Your code
 
@@ -45,7 +45,7 @@ The second line also removes HAND's plugin list. Revoke the code on the course s
 
 ## If it does not work
 
-- Type `/mcp` in Claude Code. The Learn with HAND server shows as failed when the code is missing, wrong or revoked. Make a new code on your course home and set it as above.
+- Type `/mcp` in Claude Code. The HAND Academy server shows as failed when the code is missing, wrong or revoked. Make a new code on your course home and set it as above.
 - If Claude Code says a command or option is unknown, update Claude Code and try again.
 - If the plugin list will not download, try step 1 without `--sparse` and the folders after it.
 

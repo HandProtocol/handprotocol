@@ -1,4 +1,4 @@
-// The /learn/* Content-Security-Policy and the pages' inline scripts.
+// The /academy/* Content-Security-Policy and the pages' inline scripts.
 //
 // The pages carry small inline scripts in their head (learn/lib/templates.mjs:
 // the boot script that sets the js and signed-in classes before first paint,
@@ -55,19 +55,19 @@ export function directives(policy) {
 }
 
 export function learnPolicy(toml) {
-  const block = headerBlocks(toml).find((b) => b.for === '/learn/*');
+  const block = headerBlocks(toml).find((b) => b.for === '/academy/*');
   return block ? block.values['Content-Security-Policy'] || '' : '';
 }
 
-// What is wrong between the built pages ({ rel: html }) and the /learn/*
+// What is wrong between the built pages ({ rel: html }) and the /academy/*
 // policy: a page's inline script whose hash is missing, a hash no page uses,
 // or 'unsafe-inline' back in script-src. [] when they agree.
 export function cspProblems(toml, pages) {
   const policy = learnPolicy(toml);
-  if (!policy) return ['netlify.toml: no Content-Security-Policy for /learn/*'];
+  if (!policy) return ['netlify.toml: no Content-Security-Policy for /academy/*'];
   const script = directives(policy)['script-src'] || [];
   const problems = [];
-  if (script.includes("'unsafe-inline'")) problems.push("netlify.toml: /learn/* script-src must not allow 'unsafe-inline' (inline scripts go by hash)");
+  if (script.includes("'unsafe-inline'")) problems.push("netlify.toml: /academy/* script-src must not allow 'unsafe-inline' (inline scripts go by hash)");
   const used = new Map();
   for (const [rel, html] of pages) {
     for (const text of inlineScripts(html)) {
@@ -76,10 +76,10 @@ export function cspProblems(toml, pages) {
     }
   }
   for (const [h, rel] of used) {
-    if (!script.includes(h)) problems.push(`netlify.toml: /learn/* script-src lacks ${h}, the hash of an inline script in ${rel} (a template's script changed: put the new hash in, take the old one out)`);
+    if (!script.includes(h)) problems.push(`netlify.toml: /academy/* script-src lacks ${h}, the hash of an inline script in ${rel} (a template's script changed: put the new hash in, take the old one out)`);
   }
   for (const s of script) {
-    if (/^'sha256-/.test(s) && !used.has(s)) problems.push(`netlify.toml: /learn/* script-src has ${s}, which no page uses any more; take it out`);
+    if (/^'sha256-/.test(s) && !used.has(s)) problems.push(`netlify.toml: /academy/* script-src has ${s}, which no page uses any more; take it out`);
   }
   return problems;
 }

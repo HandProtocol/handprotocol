@@ -22,9 +22,9 @@ const WEB_FILE = /\.(html|css|js|mjs|png|jpe?g|webp|avif|gif|svg|ico|mp4|webm|mp
 const SERVED_ON_PURPOSE = [
   [/^\/_redirects$/, 'read by Netlify, never served'],
   [/^\/(robots\.txt|sitemap\.xml)$/, 'for search engines'],
-  [/^\/learn\/fonts\/[^/]+\/OFL\.txt$/, 'font licence, must travel with the font'],
-  [/^\/learn\/review\/[^/]+\.json$/, 'read by the Learn review page'],
-  [/^\/learn\/[^/]+\/nuggets\.json$/, 'read by the Learn app and Kohsi'],
+  [/^\/academy\/fonts\/[^/]+\/OFL\.txt$/, 'font licence, must travel with the font'],
+  [/^\/academy\/review\/[^/]+\.json$/, 'read by the Learn review page'],
+  [/^\/academy\/[^/]+\/nuggets\.json$/, 'read by the Learn app and Kohsi'],
   [/^\/start\/event\.json$/, 'the one event file, read by the /start/ page and start-signup.js'],
   [/^\/demos\/portfolio\.json$/, 'behind the demos login'],
   [/^\/demos\/[^/]+\/pitch\/img\/manifest\.json$/, 'behind the demos login'],
@@ -77,7 +77,7 @@ test('a new note, source or dotfile would be caught', () => {
 test('both files hold the same forced 404 rules, and none hides a page', () => {
   assert.deepEqual([...toml].sort(), [...CANNOT_MOVE].sort());
   assert.deepEqual([...redirects].sort(), [...CANNOT_MOVE].sort());
-  for (const page of ['/deck/', '/deck/index.html', '/deck/main.js', '/3d-test/', '/3d-test/index.html', '/reciprocates/', '/sprint/', '/sprint/index.html', '/learn/']) {
+  for (const page of ['/deck/', '/deck/index.html', '/deck/main.js', '/3d-test/', '/3d-test/index.html', '/reciprocates/', '/sprint/', '/sprint/index.html', '/academy/']) {
     assert.ok(!toml.some((rule) => covers(rule, page)), page);
   }
 });

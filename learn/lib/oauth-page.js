@@ -1,5 +1,5 @@
-// The Learn with HAND page a learner sees when their own AI app asks to connect
-// (OAuth's authorization step): sign in with the Learn email and passcode,
+// The HAND Academy page a learner sees when their own AI app asks to connect
+// (OAuth's authorization step): sign in with the Academy email and passcode,
 // then Allow or Not now. Pure: it turns facts into HTML and a
 // Content-Security-Policy. No script at all; one inline style block by
 // nonce; the form posts only here and to the one place the app gets the
@@ -67,7 +67,7 @@ function shell({ nonce, title, body }) {
 </head>
 <body>
 <main>
-<p class="brand">Learn with HAND</p>
+<p class="brand">HAND Academy</p>
 ${body}
 </main>
 </body>
@@ -83,13 +83,13 @@ function renderConsent({ nonce, action, facts, params, error = null, email = '' 
   const hidden = CARRIED.filter((k) => typeof params[k] === 'string')
     .map((k) => `<input type="hidden" name="${k}" value="${esc(params[k])}">`).join('\n');
   const whoLine = facts.kind === 'cimd'
-    ? `<p><strong>${name}</strong> (checked with ${esc(facts.documentHost)}) wants to connect to your Learn with HAND account.</p>`
-    : `<p>An app calling itself <strong>${name}</strong> wants to connect to your Learn with HAND account. The name is the app's own words; where it sends you back is the part to check.</p>`;
+    ? `<p><strong>${name}</strong> (checked with ${esc(facts.documentHost)}) wants to connect to your HAND Academy account.</p>`
+    : `<p>An app calling itself <strong>${name}</strong> wants to connect to your HAND Academy account. The name is the app's own words; where it sends you back is the part to check.</p>`;
   const returns = facts.loopback
     ? 'an app on this computer'
     : facts.returnsTo;
   const body = `<div class="card">
-<h1>Connect ${name} to Learn with HAND</h1>
+<h1>Connect ${name} to HAND Academy</h1>
 ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ''}
 ${whoLine}
 <p>Once you allow it, it can:</p>
@@ -104,7 +104,7 @@ ${whoLine}
 <p><strong>Only go on if you just started this from your own app.</strong> If someone sent you here, choose Not now.</p>
 <form method="post" action="${esc(action)}">
 ${hidden}
-<label for="email">Your Learn with HAND email</label>
+<label for="email">Your HAND Academy email</label>
 <input id="email" name="email" type="email" autocomplete="email" required maxlength="254" value="${esc(email)}">
 <label for="passcode">Your passcode</label>
 <input id="passcode" name="passcode" type="password" autocomplete="current-password" required maxlength="1024">
@@ -115,7 +115,7 @@ ${hidden}
 </form>
 <p class="note">What your app checks off is reported by your app, on your word. HAND does not watch your computer.</p>
 </div>`;
-  return shell({ nonce, title: `Connect ${facts.name} to Learn with HAND`, body });
+  return shell({ nonce, title: `Connect ${facts.name} to HAND Academy`, body });
 }
 
 // Sign-in is built but not switched on (migration 068): said plainly, with
@@ -123,9 +123,9 @@ ${hidden}
 function renderNotOpen({ nonce }) {
   const body = `<div class="card done">
 <h1>Signing in from an app is not open yet</h1>
-<p>You can still take every course at <a href="/learn/">Learn with HAND</a>, and connect an app with a code from your course home.</p>
+<p>You can still take every course at <a href="/academy/">HAND Academy</a>, and connect an app with a code from your course home.</p>
 </div>`;
-  return shell({ nonce, title: 'Learn with HAND: not open yet', body });
+  return shell({ nonce, title: 'HAND Academy: not open yet', body });
 }
 
 // A request that cannot go back to the app (unknown app, wrong return
@@ -136,7 +136,7 @@ function renderProblem({ nonce, message }) {
 <p class="error" role="alert">${esc(message)}</p>
 <p>Go back to your app and start connecting again. If it keeps happening, use "I'm stuck" on your course page and a person at HAND will help.</p>
 </div>`;
-  return shell({ nonce, title: 'Learn with HAND: connection problem', body });
+  return shell({ nonce, title: 'HAND Academy: connection problem', body });
 }
 
 module.exports = { CARRIED, consentCsp, renderConsent, renderProblem, renderNotOpen, esc };
