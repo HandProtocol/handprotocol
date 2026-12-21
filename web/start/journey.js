@@ -112,7 +112,7 @@ window.HAND_JOURNEY = {
   // Shown under the main choices on the start screen. Each sets intent and opens a sign-up path.
   freeStarts: [
     { value: "learn", label: "Take the free HAND Academy course", description: "Build your first app with Claude Code, at your own pace." },
-    { value: "business", label: "Apply for a free website for your small business", description: "Comes with the course." },
+    { value: "business", label: "Apply for a free website for your small business", description: "A person at HAND reads every application." },
     { value: "event", label: "Save a seat at the free online event", description: "{event}" },
   ],
 
@@ -711,6 +711,15 @@ window.HAND_JOURNEY = {
       ],
     },
     {
+      id: "biz_contact",
+      type: "short_text",
+      title: "Who should we write back to?",
+      fields: [
+        { key: "name", label: "Your name", input: "text", required: true, maxLength: 80, autocomplete: "name", requiredMessage: "Add your name so we know what to call you." },
+        { key: "email", label: "Email", input: "email", required: true, maxLength: 160, autocomplete: "email", requiredMessage: "Enter an email address, like name@example.com." },
+      ],
+    },
+    {
       id: "learn_as",
       type: "single_choice",
       title: "Are you here as yourself, or for a small business?",
@@ -806,8 +815,10 @@ window.HAND_JOURNEY = {
     {
       id: "biz_more",
       type: "short_text",
-      title: "Two optional things.",
+      title: "A few optional things.",
       fields: [
+        { key: "biz_need", label: "What do you need, in your own words?", input: "textarea", rows: 4, maxLength: 1000 },
+        { key: "give_back", label: "What could you give back in kind, someday?", input: "textarea", rows: 3, maxLength: 300, hint: "A skill, some time, or helping the next person. Leaving it empty is fine." },
         { key: "biz_phone", label: "Phone", input: "tel", maxLength: 40, autocomplete: "tel", hint: "Never shown publicly without your permission." },
         { key: "how_heard", label: "How did you hear about HAND?", input: "text", maxLength: 200 },
       ],
@@ -816,11 +827,21 @@ window.HAND_JOURNEY = {
       id: "signup_extras",
       type: "multiple_choice",
       title: "Anything else while you're here?",
-      body: "Both are free. Leave a box empty if it's not for you.",
+      body: "All of it is free. Leave a box empty if it's not for you.",
       fields: [
         { key: "website_chosen", label: "Free website build", input: "fixed", description: "Chosen, because you picked this path.", when: { field: "intent", operator: "equals", value: "business" } },
         { key: "wants_website", label: "Apply for a free website build", input: "check", description: "A few more questions about your business come next.", when: [{ field: "intent", operator: "equals", value: "learn" }, { field: "learn_as", operator: "equals", value: "business" }] },
+        { key: "wants_course", label: "Open a free HAND Academy account for me too", input: "check", description: "Build your first app with Claude Code, at your own pace. You pick a passcode next.", when: { field: "intent", operator: "equals", value: "business" } },
         { key: "wants_event", label: "Save me a seat at the free online event", input: "check", description: "{event}" },
+      ],
+    },
+    {
+      id: "course_passcode",
+      type: "short_text",
+      title: "Pick a passcode for HAND Academy.",
+      body: "You sign in with your email and this passcode.",
+      fields: [
+        { key: "passcode", label: "Passcode", input: "password", required: true, minLength: 6, maxLength: 128, autocomplete: "new-password", hint: "At least 6 characters. You use it to sign in at handprotocol.org/academy.", requiredMessage: "Pick a passcode of at least 6 characters." },
       ],
     },
     {
@@ -896,7 +917,7 @@ window.HAND_JOURNEY = {
     { from: "intent", to: "funding_mode", when: { field: "intent", operator: "equals", value: "fund" } },
     { from: "intent", to: "partner_type", when: { field: "intent", operator: "equals", value: "partner" } },
     { from: "intent", to: "learn_account", when: { field: "intent", operator: "equals", value: "learn" } },
-    { from: "intent", to: "learn_account", when: { field: "intent", operator: "equals", value: "business" } },
+    { from: "intent", to: "biz_contact", when: { field: "intent", operator: "equals", value: "business" } },
     { from: "intent", to: "event_details", when: { field: "intent", operator: "equals", value: "event" } },
     { from: "intent", to: "sorter" },
 
@@ -940,7 +961,7 @@ window.HAND_JOURNEY = {
     { from: "triage_need", to: "triage_timing" },
     { from: "triage_timing", to: "contact" },
 
-    { from: "learn_account", to: "biz_basics", when: { field: "intent", operator: "equals", value: "business" } },
+    { from: "biz_contact", to: "biz_basics" },
     { from: "learn_account", to: "learn_as" },
     { from: "learn_as", to: "biz_basics", when: { field: "learn_as", operator: "equals", value: "business" } },
     { from: "learn_as", to: "signup_extras" },
@@ -952,7 +973,10 @@ window.HAND_JOURNEY = {
     { from: "biz_photos", to: "biz_more" },
     { from: "biz_more", to: "signup_extras", when: { field: "intent", operator: "equals", value: "business" } },
     { from: "biz_more", to: "signup_review" },
+    // Asking for a website opens no course account unless this box is ticked.
+    { from: "signup_extras", to: "course_passcode", when: [{ field: "intent", operator: "equals", value: "business" }, { field: "wants_course", operator: "equals", value: true }] },
     { from: "signup_extras", to: "signup_review", when: { field: "intent", operator: "equals", value: "business" } },
+    { from: "course_passcode", to: "signup_review" },
     // wants_website is cleared whenever learn_as is not "business" (app.js), so one predicate is enough here.
     { from: "signup_extras", to: "biz_line", when: { field: "wants_website", operator: "equals", value: true } },
     { from: "signup_extras", to: "signup_review" },

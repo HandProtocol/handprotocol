@@ -27,7 +27,7 @@
   const NOT_SAVED_FALLBACK = `We couldn't save your sign-up just now, so nothing went through. Your answers are still on this page. Try again in a few minutes, or email ${HAND_EMAIL} and a person will sign you up.`;
   // Kohsi field names (from start-signup's 400s) to the field on this page.
   const SERVER_FIELDS = {
-    name: "name", email: "email", passcode: "passcode", timezone: "timezone", question: "event_question", howHeard: "how_heard",
+    name: "name", email: "email", passcode: "passcode", timezone: "timezone", question: "event_question", howHeard: "how_heard", giveBack: "give_back",
     "business.name": "biz_name", "business.city": "biz_city", "business.website": "biz_website", "business.line": "biz_line",
     "business.helpsWith": "biz_helps", "business.ownsDomain": "biz_domain", "business.hasPhotos": "biz_photos", "business.phone": "biz_phone",
   };
@@ -392,7 +392,7 @@
   function signupKinds(answers) {
     const path = answers.intent;
     const kinds = [];
-    if (path === "learn" || path === "business") kinds.push("course");
+    if (path === "learn" || (path === "business" && answers.wants_course === true)) kinds.push("course");
     if (path === "business" || (path === "learn" && answers.learn_as === "business" && answers.wants_website === true)) kinds.push("website_build");
     if (path === "event" || answers.wants_event === true) kinds.push("event");
     return kinds;
@@ -411,7 +411,8 @@
       wantsEvent: kinds.includes("event"),
       website: honeypot,
     };
-    if (path !== "event") payload.passcode = answers.passcode || "";
+    if (kinds.includes("course")) payload.passcode = answers.passcode || "";
+    if (path === "business") payload.wantsCourse = kinds.includes("course");
     if (path === "learn") {
       payload.asBusiness = asBusiness;
       payload.wantsWebsite = kinds.includes("website_build");
@@ -427,6 +428,8 @@
           phone: answers.biz_phone || "",
         });
         if (answers.how_heard) payload.howHeard = answers.how_heard;
+        if (answers.biz_need) payload.question = answers.biz_need;
+        if (answers.give_back) payload.giveBack = answers.give_back;
       }
     }
     if (path === "event") {
@@ -494,8 +497,9 @@
     if (status === 503 && data && data.error === "preview") {
       setState({ errors: { send: "Preview: this sign-up was not saved. Sign-ups are saved only when the preview flag is on." } });
     } else if (status === 400 && data && SERVER_FIELDS[data.field]) {
-      const key = SERVER_FIELDS[data.field];
-      const owner = journey.nodes.find((candidate) => candidate.id !== "signup_review" && (candidate.fields || []).some((field) => field.key === key));
+      // Several screens ask a name, an email or a passcode: the one on this person's own route.
+      const key = data.field === "question" && answers.intent !== "event" ? "biz_need" : SERVER_FIELDS[data.field];
+      const owner = walk(answers, false).find((candidate) => candidate.id !== "signup_review" && (candidate.fields || []).some((field) => field.key === key));
       if (owner) {
         go(owner.id, { patch: { returnToReview: true, errors: { [key]: data.message || "Check this answer." } } });
         return;
@@ -721,7 +725,7 @@
     </div>`;
   }
 
-  const KIND_LABELS = { course: "HAND Academy course", website_build: "Free website build application", event: "A seat at the free online event" };
+  const KIND_LABELS = { course: "HAND Academy course", website_build: "Free website build application", event: "A seat at the free online event", offer: "What you offered" };
 
   function optionLabel(key, value) {
     const field = fieldsByKey.get(key);
@@ -743,6 +747,8 @@
     const rows = [];
     if (path === "event") {
       rows.push({ title: "You", node: "event_details", lines: [`${answers.name || ""} · ${answers.email || ""}`, answers.timezone ? `Time zone: ${answers.timezone}` : "", answers.event_question ? `Your question: ${answers.event_question}` : ""] });
+    } else if (path === "business") {
+      rows.push({ title: "You", node: "biz_contact", lines: [`${answers.name || ""} · ${answers.email || ""}`] });
     } else {
       rows.push({ title: "HAND Academy course", node: "learn_account", lines: ["Build your first app with Claude Code", `${answers.name || ""} · ${answers.email || ""}`, "Passcode set"] });
     }
@@ -759,9 +765,14 @@
           answers.biz_domain ? `Own a domain: ${optionLabel("biz_domain", answers.biz_domain).toLowerCase()}` : "",
           answers.biz_photos ? `Photos or a logo to share: ${optionLabel("biz_photos", answers.biz_photos).toLowerCase()}` : "",
           answers.biz_phone ? `Phone: ${answers.biz_phone} (never shown publicly without your permission)` : "",
+          answers.biz_need ? `What you need: ${answers.biz_need}` : "",
+          answers.give_back ? `Could give back, someday: ${answers.give_back}` : "",
           answers.how_heard ? `Heard about HAND: ${answers.how_heard}` : "",
         ],
       });
+    }
+    if (path === "business" && kinds.includes("course")) {
+      rows.push({ title: "HAND Academy course", node: "signup_extras", lines: ["Build your first app with Claude Code"] });
     }
     if (kinds.includes("event")) {
       rows.push({ title: "Free online event", node: path === "event" ? "event_details" : "signup_extras", lines: [eventLine()] });

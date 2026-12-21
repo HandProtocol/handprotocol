@@ -1,5 +1,7 @@
 // /start/ sign-ups: the HAND Academy course, a free website build application,
-// and a seat at the free online event. Posted by web/start/app.js.
+// a seat at the free online event, and an offer of a skill (path 'offer', from the chat).
+// Posted by web/start/app.js. Asking for a website opens no course account: that takes the
+// person's own tick (wantsCourse).
 //
 // Save before success: the person sees success only after Kohsi (HAND's
 // people system) answers ok. Then a receipt email and one team alert.
@@ -39,10 +41,10 @@ const HAND_EMAIL = 'hand@handprotocol.org';
 const KOHSI_DEFAULT_URL = 'https://kohsi.net';
 const KOHSI_TIMEOUT_MS = 10000;
 
-const PATHS = ['learn', 'business', 'event'];
+const PATHS = ['learn', 'business', 'event', 'offer'];
 const HELPS_WITH = ['get_found', 'take_bookings', 'sell', 'show_work', 'not_sure'];
 const OWNS_DOMAIN = ['yes', 'no', 'not_sure'];
-const KIND_LABEL = { course: 'course', website_build: 'website build', event: 'event' };
+const KIND_LABEL = { course: 'course', website_build: 'website build', event: 'event', offer: 'offer of a skill' };
 
 const LIMITS = {
   name: 80,
@@ -52,7 +54,8 @@ const LIMITS = {
   city: 80,
   website: 200,
   phone: 40,
-  question: 500,
+  question: 2000, // Kohsi's own limit: a need in the person's words, and the questions with it
+  giveBack: 300,
   timezone: 64,
   howHeard: 200,
 };
@@ -80,6 +83,8 @@ function json(statusCode, body) {
 }
 
 const text = (value) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '');
+// Their own words keep their line breaks.
+const words = (value) => (typeof value === 'string' ? value.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '').trim() : '');
 const firstName = (name) => text(name).split(' ')[0] || 'someone';
 
 function mailtoFallback() {
@@ -148,18 +153,20 @@ function validate(body) {
   const requestId = typeof body.requestId === 'string' ? body.requestId : '';
   if (!REQUEST_ID_RE.test(requestId)) return { error: invalid('requestId', 'Reload the page and try again.') };
 
-  const course = path === 'learn' || path === 'business';
+  const course = path === 'learn' || body.wantsCourse === true;
   const account = course ? learn.signupFields({ name, email, passcode: body.passcode }) : null;
   if (account && account.error) return { error: invalid(account.field, account.error) };
 
   const asBusiness = path === 'business' || (path === 'learn' && body.asBusiness === true);
   const websiteBuild = path === 'business' || (asBusiness && body.wantsWebsite === true);
   const eventSeat = path === 'event' || body.wantsEvent === true;
+  const offer = path === 'offer' || body.wantsOffer === true;
 
   const kinds = [];
   if (course) kinds.push('course');
   if (websiteBuild) kinds.push('website_build');
   if (eventSeat) kinds.push('event');
+  if (offer) kinds.push('offer');
 
   let business = null;
   if (asBusiness) {
@@ -201,8 +208,13 @@ function validate(body) {
     }
   }
 
-  const question = text(body.question);
-  if (question.length > LIMITS.question) return { error: invalid('question', `Keep your question under ${LIMITS.question} characters.`) };
+  // What they need, what they offer, or what they ask: kept for every kind.
+  const question = words(body.question);
+  if (question.length > LIMITS.question) return { error: invalid('question', `Keep this under ${LIMITS.question} characters.`) };
+  if (offer && !question) return { error: invalid('question', 'Tell us what you would like to offer.') };
+
+  const giveBack = words(body.giveBack);
+  if (giveBack.length > LIMITS.giveBack) return { error: invalid('giveBack', `Keep this under ${LIMITS.giveBack} characters.`) };
 
   const timezone = typeof body.timezone === 'string' ? body.timezone.trim() : '';
   if (timezone && !TIMEZONE_RE.test(timezone)) return { error: invalid('timezone', 'Pick a time zone like America/Chicago.') };
@@ -219,7 +231,8 @@ function validate(body) {
       requestId,
       kinds,
       business,
-      question: eventSeat ? question : '',
+      question,
+      giveBack,
       timezone,
       howHeard,
       updatesOptIn: body.updatesOptIn === true,
@@ -241,6 +254,7 @@ function kohsiBody(form, now = new Date()) {
   if (form.kinds.includes('event') && EVENT && EVENT.key) out.eventKey = EVENT.key;
   if (form.business) out.business = form.business;
   if (form.question) out.question = form.question;
+  if (form.giveBack) out.giveBack = form.giveBack;
   if (form.timezone) out.timezone = form.timezone;
   if (form.howHeard) out.howHeard = form.howHeard;
   return out;
@@ -298,6 +312,9 @@ function receiptItems(form, { learnStatus, signups }) {
         : "Date coming soon: we'll email you the time and link.",
     });
   }
+  if (form.kinds.includes('offer')) {
+    items.push({ label: 'What you offered', text: "A person at HAND reads it. You'll hear back by email." });
+  }
   return items;
 }
 
@@ -325,7 +342,7 @@ function receiptHtml(form, saved) {
     preheader: RECEIPT_LEAD,
     status: 'Signed up',
     over: `Hi ${safeFirstName(form.name)},`,
-    hero: one === 'event' ? 'Your seat is saved' : one === 'website_build' ? 'We have your application' : "You're in",
+    hero: one === 'event' ? 'Your seat is saved' : one === 'website_build' ? 'We have your application' : one === 'offer' ? 'We have your offer' : "You're in",
     paras: [RECEIPT_LEAD],
     items: receiptItems(form, saved),
     button: course ? { label: 'Open the course', url: COURSE_URL } : null,

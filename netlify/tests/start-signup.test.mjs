@@ -200,7 +200,7 @@ test('validation: missing or bad fields name the field and call nothing', async 
     [{ path: 'business', business: { ...BUSINESS, ownsDomain: 'maybe' } }, 'business.ownsDomain'],
     [{ path: 'business', business: { ...BUSINESS, hasPhotos: 'yes' } }, 'business.hasPhotos'],
     [{ path: 'business', business: { ...BUSINESS, phone: 'call me' } }, 'business.phone'],
-    [{ path: 'event', question: 'q'.repeat(501) }, 'question'],
+    [{ path: 'event', question: 'q'.repeat(2001) }, 'question'],
     [{ path: 'event', timezone: 'Mars/Olympus Mons; drop' }, 'timezone'],
   ];
   for (const [overrides, field] of cases) {
@@ -223,6 +223,57 @@ test('event path needs no passcode and opens no Learn account', async () => {
   assert.equal(sent.timezone, 'America/Chicago');
   assert.equal(sent.question, 'Can I join late?');
   assert.equal(sent.passcode, undefined);
+});
+
+test('asking for a website opens no course account and needs no passcode; the need and the give-back are kept', async () => {
+  const need = 'People cannot find us.\nWe sell on Sundays.';
+  const res = await post(form({ path: 'business', passcode: undefined, business: BUSINESS, question: need, giveBack: 'Tacos for a meeting' }));
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(parse(res).kinds, ['website_build']);
+  assert.equal(parse(res).learn, null);
+  assert.equal(world.learners.length, 0);
+  const sent = kohsiCalls()[0].body;
+  assert.equal(sent.question, need);
+  assert.equal(sent.giveBack, 'Tacos for a meeting');
+  assert.doesNotMatch(emailCalls()[0].body.text, /Academy|Sundays|Tacos/);
+  assert.doesNotMatch(telegramCalls()[0].body.text, /Sundays|for a meeting/);
+});
+
+test('the course box counts only as true, never as a truthy string', async () => {
+  const res = await post(form({ path: 'business', business: BUSINESS, wantsCourse: 'true' }));
+  assert.deepEqual(parse(res).kinds, ['website_build']);
+  assert.equal(world.learners.length, 0);
+});
+
+test('an offer is a kind of its own: no account, no passcode, its words kept', async () => {
+  const res = await post(form({ path: 'offer', passcode: undefined, question: 'Carpentry on weekends' }));
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(parse(res).kinds, ['offer']);
+  assert.equal(world.learners.length, 0);
+  assert.equal(kohsiCalls()[0].body.question, 'Carpentry on weekends');
+  assert.match(emailCalls()[0].body.text, /You'll hear back by email/);
+  assert.match(telegramCalls()[0].body.text, /offer of a skill/);
+  assert.equal(telegramCalls()[0].body.message_thread_id, 53718);
+  assert.equal(parse(await post(form({ path: 'offer', question: '' }))).field, 'question');
+  assert.equal(parse(await post(form({ path: 'business', business: BUSINESS, giveBack: 'x'.repeat(301) }))).field, 'giveBack');
+});
+
+test('journey data: the website path asks no passcode unless the course box is ticked', () => {
+  const sandbox = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'web/start/journey.js'), 'utf8'), sandbox);
+  const { nodes, edges } = sandbox.window.HAND_JOURNEY;
+  const matches = (when, a) => [when].flat().every((one) => !one || a[one.field] === one.value);
+  const route = (a) => {
+    const ids = [];
+    for (let id = 'intent'; id && ids.length < 60; id = edges.find((e) => e.from === id && matches(e.when, a))?.to) ids.push(id);
+    return ids;
+  };
+  const asksPasscode = (ids) => ids.some((id) => (nodes.find((node) => node.id === id).fields || []).some((field) => field.key === 'passcode'));
+  const plain = route({ intent: 'business' });
+  assert.ok(plain.includes('biz_contact') && plain.includes('biz_more') && plain.includes('signup_review'));
+  assert.equal(asksPasscode(plain), false);
+  assert.equal(asksPasscode(route({ intent: 'business', wants_course: true })), true);
+  assert.equal(asksPasscode(route({ intent: 'learn', learn_as: 'self' })), true);
 });
 
 // ---------------------------------------------------------------- honeypot --
@@ -270,15 +321,15 @@ test('journey data: every consent or opt-in box starts unticked', () => {
   for (const f of checks) {
     assert.ok(!f.default && !f.checked, `${f.key} must start unticked`);
   }
-  for (const key of ['wants_website', 'wants_event', 'updates_opt_in', 'privacy_ack']) {
+  for (const key of ['wants_course', 'wants_website', 'wants_event', 'updates_opt_in', 'privacy_ack']) {
     assert.ok(checks.some((f) => f.key === key), `missing box ${key}`);
   }
 });
 
 // ------------------------------------------------------------ happy paths --
 
-test('business path: course + website build saved, receipt, People alert', async () => {
-  const res = await post(form({ path: 'business', business: BUSINESS, wantsEvent: true, howHeard: 'A friend' }));
+test('business path with the course ticked: course + website build saved, receipt, People alert', async () => {
+  const res = await post(form({ path: 'business', business: BUSINESS, wantsCourse: true, wantsEvent: true, howHeard: 'A friend' }));
   assert.equal(res.statusCode, 200);
   const out = parse(res);
   assert.equal(out.ok, true);
@@ -435,7 +486,7 @@ test('Kohsi 400 names the field and is not a success', async () => {
 });
 
 test('retry after Kohsi was down: same requestId succeeds, account signs in', async () => {
-  const body = form({ path: 'business', business: BUSINESS });
+  const body = form({ path: 'business', business: BUSINESS, wantsCourse: true });
   world.kohsi.mode = 'down';
   assert.equal((await post(body)).statusCode, 502);
   world.kohsi.mode = 'ok';
@@ -450,7 +501,7 @@ test('retry after Kohsi was down: same requestId succeeds, account signs in', as
 // ------------------------------------------------------------- idempotency --
 
 test('same requestId twice: same result, one receipt, one alert', async () => {
-  const body = form({ path: 'business', business: BUSINESS });
+  const body = form({ path: 'business', business: BUSINESS, wantsCourse: true });
   const first = parse(await post(body));
   const second = parse(await post(body));
   assert.deepEqual(second.signups, first.signups);
