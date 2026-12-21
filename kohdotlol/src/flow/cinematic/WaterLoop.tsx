@@ -5,7 +5,9 @@
  * and only the water plays (scripts/water-loop), looped over the stage while
  * the film rests. It takes the stage's crop, fades in once it is playing and
  * the crop has settled, and is gone the moment the film moves on. If it cannot
- * play, nothing shows and the held frame stays as it was.
+ * play, nothing shows and the held frame stays as it was. It copies the stage's
+ * crop whenever it changes: a copy taken once could leave it off the picture
+ * under it while the crop was still moving, and it then showed shifted.
  */
 import { useEffect, useRef } from 'react'
 
@@ -44,9 +46,12 @@ export function WaterLoop({ src, poster, active }: WaterLoopProps) {
       video.playbackRate = RATE
       video.dataset.on = ''
     })
+    const follow = stage ? new MutationObserver(crop) : null
+    if (stage) follow?.observe(stage, { attributes: true, attributeFilter: ['style'] })
     window.addEventListener('resize', crop, { passive: true })
     return () => {
       cancelled = true
+      follow?.disconnect()
       window.removeEventListener('resize', crop)
       delete video.dataset.on // off at once: the film is about to move under it
       video.pause()

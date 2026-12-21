@@ -40,11 +40,15 @@ frame with a still camera.
 
 ## Crop and stops
 
-The crop glides from one place's focal point to the next in `CinematicStage` (`useCropGlide`), frame by
-frame for stills and film alike: WebKit does not animate `object-position` on a video, so a CSS
-transition left the film snapping sideways on iPhones. The camera eases into a held frame over its last film second
-and is stopped one frame early; if a stalled phone still carries it more than six frames past, it settles
-back onto the frame the way Back does.
+Each step frames the picture on its own focal point (`mobileFocal` on phones). `useCrop` in `CinematicStage`
+moves the crop for stills and film alike. During a travel it moves with the film: its share of the way is the
+film's share of the way to the step, so it is done the moment the camera lands. Gliding after the stop read
+as a jerk on the first step (koH, 2026-12-21): the camera settled, then the picture slid sideways on its own.
+Outside a travel, or with no film playing, it glides for 1.6 s. Never a CSS transition: WebKit does not animate
+`object-position` on a video, so on iPhones the film snapped while the stills glided. `WaterLoop` copies the
+stage's crop whenever it changes. The camera eases into a held frame over its last film second and is stopped
+one frame early; if a stalled phone still carries it more than six frames past, it settles back onto the frame
+the way Back does.
 
 ## Going back
 
