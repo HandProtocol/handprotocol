@@ -47,7 +47,7 @@ describe('no typed module numbers in the course content', () => {
     fs.writeFileSync(file, before.replace('</section>', '<p>See {{module:nope}}.</p></section>'));
     assert.throws(() => buildOutputs(root), /wrap-up\.html: \{\{module:nope\}\}: "nope" is not a module of/);
     fs.writeFileSync(file, before.replace('</section>', '<p>See {{module:start}} and {{module:wrap-up}}.</p></section>'));
-    const page = buildOutputs(root).get(`web/learn/${FIXTURE_COURSE.key}/wrap-up/index.html`);
+    const page = buildOutputs(root).get(`web/academy/${FIXTURE_COURSE.key}/wrap-up/index.html`);
     assert.match(page, /See the welcome and Module 1\./);
   });
   test('a typed number in a content JSON fails the build', (t) => {
@@ -151,16 +151,16 @@ describe('the Sovereign module in the claude-code course', () => {
     const idx = def.questions.map((q) => order.indexOf(q.module));
     assert.deepEqual(idx, [...idx].sort((a, b) => a - b), 'questions follow the module order');
     assert.ok(def.questions.some((q) => q.module === 'sovereign'));
-    // Its home is /learn/claude-code/ now and /learn/ once the switch makes it the one live course.
+    // Its home is /academy/claude-code/ now and /academy/ once the switch makes it the one live course.
     assert.match(outputs.get(courseHomePath(reg, cc)), /class="baseline__intro">Ten quick questions/);
   });
   test('the page: Module 5 of 9, its own checkpoint button, no watch link, and the next module renumbered', () => {
-    const page = outputs.get('web/learn/claude-code/sovereign/index.html');
+    const page = outputs.get('web/academy/claude-code/sovereign/index.html');
     assert.ok(page.includes('<span>Module 5 of 9</span>'));
     assert.match(page, /data-check type="button">Complete Module 5</);
     assert.doesNotMatch(page, /youtube\.com/);
-    assert.ok(outputs.get('web/learn/claude-code/skills/index.html').includes('<span>Module 6 of 9</span>'));
-    assert.ok(outputs.get('web/learn/claude-code/loop-engineering/index.html').includes('<span>Module 9 of 9 · Final module</span>'));
+    assert.ok(outputs.get('web/academy/claude-code/skills/index.html').includes('<span>Module 6 of 9</span>'));
+    assert.ok(outputs.get('web/academy/claude-code/loop-engineering/index.html').includes('<span>Module 9 of 9 · Final module</span>'));
   });
 });
 

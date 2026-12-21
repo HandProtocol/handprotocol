@@ -7,6 +7,15 @@ https://book.mysticheartshealing.com/ and the collective's admin at
 https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
 board is built in Kohsi but not landed.
 
+## 2026-12-18: visitor notices to HAND
+
+koH asked for the visitor notices the other sites have. `public/assets/visit.js` (loaded by
+`app/layout.tsx`) posts once per page per browser session to HAND's visit function
+(`../netlify/functions/visit.js`, `SITES`), which posts "Visit · Mystic Hearts · <page>" to HAND's
+Activity topic and keeps a row in `command.public_visits` (page, city, country, outside referrer; no
+IP, no browser line). `/todo` never pings, and a browser that asks not to be tracked sends nothing.
+`/privacy` says so ("When you open a page"). The security header already allowed `handprotocol.org`.
+
 ## 2026-12-13: the calendar and visit pages, the sky over the land, more ways to write (LIVE 2026-12-14)
 
 On `feat/mh-book-landing`, after the landing work below. koH asked to make "come out to the land" and
@@ -58,10 +67,9 @@ twice and the almanac opens.
   screen, and its cue reads "Top" at the last stop. Closing still lands on the closed book, on purpose (koH
   likes that screen); throwing the visitor back to the top was the other option. (2) More to see while
   scrolling: the film pushes in a little with each stop, the headlines rise in word by word, the contents
-  come in row by row, and the coming-soon stop has the mark stamped on, koH's words "Land under
-  development. Come see us soon!", and a builder's drawing in gold line (`BuilderPlate`) drafted from the
-  left as the stop arrives. The drawing is a picture of the idea, not a plan: it does not say where
-  anything stands. (3) The almanac's own bottom nav, also wrong on the live site: from 960px to about
+  come in row by row, and the coming-soon stop has the mark stamped on and koH's words "Land under
+  development. Come see us soon!" (the builder's drawing in gold line that sat under them was taken out
+  on 2026-12-18 at koH's word). (3) The almanac's own bottom nav, also wrong on the live site: from 960px to about
   1170px wide the four ribbons did not fit the right half and the first was cut off at the spine. Fixed
   in `components/almanac/almanac.css` (ribbons, gaps and the door band give way; unchanged from about
   1300px up).
@@ -74,6 +82,23 @@ twice and the almanac opens.
   and without reduced motion: no console errors; lint, typecheck and `next build` pass. **Not checked:** a
   real phone (touch snapping, the address bar collapsing), Safari, Firefox, and a real newsletter sign-up
   from the new field (local dev has no Kohsi key).
+
+## 2026-12-18: a private page at /3dland/
+
+- https://mysticheartshealing.com/3dland/ is private: the same sign-in as /todo (emailed one-time link,
+  the `mh_todo` cookie, the allow-list in env `MH_TODO_PEOPLE`). Anyone else sees only a sign-in page.
+  To let someone else in, add `Name:email` to `MH_TODO_PEOPLE` and republish; that also lets them into /todo.
+- `netlify/functions/land3d.mjs` serves it. The page's files are **not in git and not in the public site
+  folder**: `scripts/publish-mhh.sh` copies them from `LAND3D_DIR` (default
+  `~/Documents/handprotocol/mystichearts/barndo/viewer`, a git-ignored folder) into the deploy as
+  `land3d-files/`, bundled with that one function. Nothing under `/land3d-files/` is reachable.
+- **Every publish must carry the files**, or the page goes down. The script stops when the folder is
+  missing; `LAND3D_SKIP=1` publishes without the page on purpose. Publishing from a scratch worktree works
+  because the default path is absolute.
+- Not in the sitemap, `Disallow` in robots.txt, `X-Robots-Tag: noindex` on every answer, no link to it
+  from any page. The sign-in mail for it says "private page" (`next: '3dland'` on `/api/todo/auth/request`).
+- `DRAFT=name ./scripts/publish-mhh.sh` makes a test deploy at `name--mysticheartshealing.netlify.app`
+  and leaves the live site alone.
 
 ## 2026-12-09: a Content-Security-Policy header; publishes now name their commit (LIVE)
 

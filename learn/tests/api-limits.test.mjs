@@ -154,7 +154,7 @@ describe('coach (per IP, fail closed; own password only)', () => {
     assert.equal(blank.status, 503);
   });
   test('the public coach page carries no password hint', () => {
-    const html = fs.readFileSync(path.join(REPO, 'web/learn/coach/index.html'), 'utf8');
+    const html = fs.readFileSync(path.join(REPO, 'web/academy/coach/index.html'), 'utf8');
     assert.doesNotMatch(html, /DEMOS_PITCH_PASSWORD|LEARN_COACH_PASSWORD|demos portfolio|operator credentials/i);
   });
 });

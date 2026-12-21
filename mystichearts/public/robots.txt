@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /todo/
+Disallow: /3dland/
 
 Sitemap: https://mysticheartshealing.com/sitemap.xml

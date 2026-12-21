@@ -32,7 +32,7 @@ const TYPES = {
 };
 
 // → { origin, port, close() }. `mount` serves the folder under a sub-path
-// (web/threehandshealing is published at /threehandshealing/).
+// (web/3handshealing is published at /3handshealing/).
 export function serveDir(dir, { mount = '/' } = {}) {
   const root = resolve(dir);
   const base = `/${mount.replace(/^\/+|\/+$/g, '')}`.replace(/^\/$/, '');

@@ -1,11 +1,11 @@
-# Learn with HAND: local stack for end-to-end tests
+# HAND Academy: local stack for end-to-end tests
 
 A throwaway backend on 127.0.0.1 only: Postgres (the Supabase image, every
 migration through 061, then 064 to 069), PostgREST in front of it the way
 Supabase runs it (the `command` schema exposed, a 1000-row cap on reads), and a
-small node server that serves `web/`, applies the `/learn/*` headers from
+small node server that serves `web/`, applies the `/academy/*` headers from
 `netlify.toml` (so the real Content-Security-Policy is enforced) and the
-`/learn` redirects, and runs `learn-api`, `learn-mcp` and `learn-oauth` at
+`/academy` and `/learn` redirects, and runs `learn-api`, `learn-mcp` and `learn-oauth` at
 `/.netlify/functions/<name>`. It proxies `/rest/v1/*` to PostgREST, so the
 functions' `SUPABASE_URL` is the server itself.
 

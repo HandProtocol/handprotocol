@@ -1,4 +1,4 @@
-// What the "How these lessons are made" page (/learn/about/) is built from,
+// What the "How these lessons are made" page (/academy/about/) is built from,
 // and the copy rule it and the terms page keep: no AI model is named (koH
 // 2026-12-11; HAND's stance is "bleeding edge and sovereign", using leading
 // and experimental models). One exception, koH the same day: the about page

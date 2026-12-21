@@ -50,7 +50,7 @@ describe('agent-setup.json', () => {
   });
   test('registry.js carries the endpoint path and the setup', () => {
     const win = {};
-    new Function('window', buildOutputs(REPO).get('web/learn/registry.js'))(win);
+    new Function('window', buildOutputs(REPO).get('web/academy/registry.js'))(win);
     assert.deepEqual(win.HAND_LEARN.agent, { endpointPath: AGENT_ENDPOINT_PATH, setup: SETUP, signin: { endpointPath: AGENT_SIGNIN_PATH, apps: SIGNIN } });
     assert.equal(AGENT_ENDPOINT_PATH, '/.netlify/functions/learn-mcp');
     assert.equal(AGENT_SIGNIN_PATH, '/api/learn-mcp');

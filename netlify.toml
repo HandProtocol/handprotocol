@@ -554,123 +554,139 @@ status = 301
   to = "/kitties/game/"
   status = 301
 
-# HAND Learn — the Claude Code course for technical newbies (web/learn/).
+# HAND Academy (web/academy/). It was "Learn with HAND" at /learn/ until December 2026.
+# Every old /learn/... address keeps working: see "/learn/*" further down.
 [[redirects]]
-  from = "/learn"
-  to = "/learn/"
+  from = "/academy"
+  to = "/academy/"
   status = 301
 
 [[redirects]]
+  from = "/learn"
+  to = "/academy/"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/course"
-  to = "/learn/"
+  to = "/academy/"
   status = 301
 
 [[redirects]]
   from = "/claude-code"
-  to = "/learn/claude-code/"
+  to = "/academy/claude-code/"
   status = 301
 
 # learn:retired BEGIN (written by learn/scripts/switch-to-rebuilt-course.mjs from learn/courses.json; do not edit by hand)
 [[redirects]]
   from = "/learn/00-welcome"
-  to = "/learn/claude-code/start-here/"
+  to = "/academy/claude-code/start-here/"
   status = 301
 
 [[redirects]]
   from = "/learn/00-welcome/"
-  to = "/learn/claude-code/start-here/"
+  to = "/academy/claude-code/start-here/"
   status = 301
 
 [[redirects]]
   from = "/learn/01-what-is-claude-code"
-  to = "/learn/claude-code/start-here/"
+  to = "/academy/claude-code/start-here/"
   status = 301
 
 [[redirects]]
   from = "/learn/01-what-is-claude-code/"
-  to = "/learn/claude-code/start-here/"
+  to = "/academy/claude-code/start-here/"
   status = 301
 
 [[redirects]]
   from = "/learn/02-set-up"
-  to = "/learn/claude-code/setup/"
+  to = "/academy/claude-code/setup/"
   status = 301
 
 [[redirects]]
   from = "/learn/02-set-up/"
-  to = "/learn/claude-code/setup/"
+  to = "/academy/claude-code/setup/"
   status = 301
 
 [[redirects]]
   from = "/learn/03-first-conversation"
-  to = "/learn/claude-code/prompting/"
+  to = "/academy/claude-code/prompting/"
   status = 301
 
 [[redirects]]
   from = "/learn/03-first-conversation/"
-  to = "/learn/claude-code/prompting/"
+  to = "/academy/claude-code/prompting/"
   status = 301
 
 [[redirects]]
   from = "/learn/04-core-skills"
-  to = "/learn/claude-code/prompting/"
+  to = "/academy/claude-code/prompting/"
   status = 301
 
 [[redirects]]
   from = "/learn/04-core-skills/"
-  to = "/learn/claude-code/prompting/"
+  to = "/academy/claude-code/prompting/"
   status = 301
 
 [[redirects]]
   from = "/learn/05-plan-your-app"
-  to = "/learn/claude-code/build-the-app/"
+  to = "/academy/claude-code/build-the-app/"
   status = 301
 
 [[redirects]]
   from = "/learn/05-plan-your-app/"
-  to = "/learn/claude-code/build-the-app/"
+  to = "/academy/claude-code/build-the-app/"
   status = 301
 
 [[redirects]]
   from = "/learn/06-build-and-iterate"
-  to = "/learn/claude-code/build-the-app/"
+  to = "/academy/claude-code/build-the-app/"
   status = 301
 
 [[redirects]]
   from = "/learn/06-build-and-iterate/"
-  to = "/learn/claude-code/build-the-app/"
+  to = "/academy/claude-code/build-the-app/"
   status = 301
 
 [[redirects]]
   from = "/learn/07-put-it-online"
-  to = "/learn/claude-code/build-the-app/"
+  to = "/academy/claude-code/build-the-app/"
   status = 301
 
 [[redirects]]
   from = "/learn/07-put-it-online/"
-  to = "/learn/claude-code/build-the-app/"
+  to = "/academy/claude-code/build-the-app/"
   status = 301
 
 [[redirects]]
   from = "/learn/08-level-up"
-  to = "/learn/claude-code/loop-engineering/"
+  to = "/academy/claude-code/loop-engineering/"
   status = 301
 
 [[redirects]]
   from = "/learn/08-level-up/"
-  to = "/learn/claude-code/loop-engineering/"
+  to = "/academy/claude-code/loop-engineering/"
   status = 301
 # learn:retired END
 
-# A missing page under /learn/ gets Learn's own not-found page (learn/build.mjs
-# writes it). The site-wide /404.html loads Google Fonts and an inline script,
-# which Learn's Content-Security-Policy (below) blocks. Above the catch-all.
+# Every other old /learn/... address goes to the same place under /academy/, query kept.
+# For good: learners hold invite, stop and lesson links in their mail. Below the retired
+# lessons above (they name a new place), and forced, so no file can ever hide it.
 [[redirects]]
   from = "/learn/*"
-  to = "/learn/404.html"
+  to = "/academy/:splat"
+  status = 301
+  force = true
+
+# A missing page under /academy/ gets the Academy's own not-found page (learn/build.mjs
+# writes it). The site-wide /404.html loads Google Fonts and an inline script,
+# which the Academy's Content-Security-Policy (below) blocks. Above the catch-all.
+[[redirects]]
+  from = "/academy/*"
+  to = "/academy/404.html"
   status = 404
 
-# Learn with HAND: sign-in for a learner's own AI app (OAuth 2.1, netlify/functions/learn-oauth.js)
+# HAND Academy: sign-in for a learner's own AI app (OAuth 2.1, netlify/functions/learn-oauth.js)
 # and the agent endpoint's own address. Same rules as web/_redirects (which Netlify reads first).
 [[redirects]]
   from = "/.well-known/oauth-protected-resource"
@@ -785,10 +801,10 @@ status = 301
   [headers.values]
     Content-Security-Policy = "default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; connect-src 'self' https://cdnjs.cloudflare.com; worker-src blob:;"
 
-# HAND Learn: an override replaces the global CSP, so this restates it and
+# HAND Academy: an override replaces the global CSP, so this restates it and
 # tightens it. Module videos (and their posters) come from the public
-# learn-media bucket (Supabase storage); captions stay same-origin. Learn
-# serves its own fonts from /learn/fonts/, so styles and fonts are
+# learn-media bucket (Supabase storage); captions stay same-origin. It
+# serves its own fonts from /academy/fonts/, so styles and fonts are
 # same-origin only. Scripts: our own files plus the pages' two inline head
 # scripts by their hashes (learn/lib/csp.mjs; the build fails when a
 # template's script changes and its hash here is stale). No plugins, no
@@ -796,7 +812,7 @@ status = 301
 # come from the "/*" block.
 # learn/tests/csp.test.mjs keeps the two in step.
 [[headers]]
-  for = "/learn/*"
+  for = "/academy/*"
   [headers.values]
     Content-Security-Policy = "default-src 'self'; img-src 'self' https://vconmgerblqbworcqkvr.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'sha256-MqTkUHJXJdeSMAwU4tXh+cLtOQvG3oUVkV8El1Iqcl8=' 'sha256-zix4Yto/38Cb4/FQKFViDT9AwuzCYzF4RVY9BgP9AN4='; connect-src 'self'; media-src 'self' https://vconmgerblqbworcqkvr.supabase.co; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self';"
 

@@ -91,6 +91,13 @@ export default {
     placeholderPalette: ['#8b3dff', '#5a1fd6', '#b48cff', '#c04dff', '#3d1a8f', '#7a2cf0', '#e0b8ff'],
   },
 
+  // How this site's mails look (lib/mail-layout.mjs): a panel in the site's colors with
+  // the time as the big fact, then one button, then the details. Colors come from the
+  // theme. Add `address` and `phone` once the owner shows them on the site; every key
+  // is listed at normalizeMailLook() in lib/config.mjs. Without `look` a site keeps
+  // the older plain card.
+  email: { look: 'panel' },
+
   // Footer credit. Set label to '' for a fully white-label site.
   madeBy: { label: 'Made by HAND', href: 'https://handprotocol.org' },
 
@@ -118,6 +125,15 @@ export default {
   // `gen-migration.mjs --secrets`, applied BEFORE the deploy. Set HAS_PAYMENTS
   // in site/checklist.mjs too.
   // payments: { webhookPath: '/api/booking/stripe', events: ['checkout.session.completed'], purpose: 'the booking deposit' },
+
+  // Optional /admin/ → Keys (owner only): the owner replaces the email key the site
+  // sends with. Only for a site on its owner's OWN Resend account; `database: true`
+  // adds the database key, only on the owner's own Supabase and Netlify. Needs the
+  // secrets table, like Payments. See normalizeKeys() in lib/config.mjs.
+  // keys: true,
+
+  // Optional extra buttons in the editor's top bar (https only).
+  // adminLinks: [{ label: 'Bookings', href: 'https://admin.example.com/console' }],
 };
 
 function placeholders(dims) {

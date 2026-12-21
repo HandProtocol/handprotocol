@@ -11,8 +11,8 @@ import { learnPolicy, directives } from '../lib/csp.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
-const pages = execFileSync('git', ['ls-files', 'web/learn/*.html'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
-const css = read('web/learn/style.css');
+const pages = execFileSync('git', ['ls-files', 'web/academy/*.html'], { cwd: ROOT, encoding: 'utf8' }).split('\n').filter(Boolean);
+const css = read('web/academy/style.css');
 
 test('every lesson page loads it once; no other Learn page does', () => {
   let lessons = 0;
@@ -33,7 +33,7 @@ test('it opens on Feedback, and asks for the same file as the rest of the site',
   assert.deepEqual([...new Set(site.split('\n').filter(Boolean))], [ours]);
 });
 
-test('the /learn/ policy allows it as it is: our own script, its style, our own endpoint', () => {
+test('the /academy/ policy allows it as it is: our own script, its style, our own endpoint', () => {
   const d = directives(learnPolicy(read('netlify.toml')));
   assert.ok(d['script-src'].includes("'self'"));
   assert.ok(d['style-src'].includes("'unsafe-inline'"));
@@ -51,5 +51,5 @@ test('signed in it is gone, on paper too; below 1080px it docks instead of float
 });
 
 test('the terms say what is kept', () => {
-  assert.match(read('web/learn/terms/index.html').replace(/\s+/g, ' '), /If you write to us with the Ask HAND button, we keep your note, the page you sent it from and what kind of browser it was, and your name or email only if you type them\./);
+  assert.match(read('web/academy/terms/index.html').replace(/\s+/g, ' '), /If you write to us with the Ask HAND button, we keep your note, the page you sent it from and what kind of browser it was, and your name or email only if you type them\./);
 });

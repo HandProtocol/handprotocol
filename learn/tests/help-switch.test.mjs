@@ -276,23 +276,23 @@ describe('the build guard', () => {
 
 // Both versions of the promise on every page type that makes one.
 const ALL_PAGE_TYPES = [
-  ['a lesson page (the stuck form)', 'web/learn/02-set-up/index.html', /will get back to you/, /saved and a person\s+at HAND reads it when help reopens/],
-  ['a course home (chips, self-serve)', 'web/learn/claude-code/index.html', /A real human has your back/, /Human help paused for now/],
-  ['the live course home', 'web/learn/index.html', /A real human has your back/, /Human help paused for now/],
-  ['a welcome page', 'web/learn/00-welcome/index.html', /They read it and get back to/, /they read it when help reopens/],
-  ['a start-here page', 'web/learn/claude-code/start-here/index.html', /help is one button away/, /the button below saves your note/],
-  ['a local-audit start-here page', 'web/learn/local-audit/start-here/index.html', /someone at HAND gets a ping/, /Help is paused right now, so a person at HAND reads it/],
-  ['the join page (guided runs only while open)', 'web/learn/join/index.html', /while help is open, as it is now/, /Guided help runs only while HAND/],
-  ['the course home sign-up (guided choice)', 'web/learn/claude-code/index.html', /while help is open, as it is now/, /Guided help runs only while HAND/],
+  ['a lesson page (the stuck form)', 'web/academy/02-set-up/index.html', /will get back to you/, /saved and a person\s+at HAND reads it when help reopens/],
+  ['a course home (chips, self-serve)', 'web/academy/claude-code/index.html', /A real human has your back/, /Human help paused for now/],
+  ['the live course home', 'web/academy/index.html', /A real human has your back/, /Human help paused for now/],
+  ['a welcome page', 'web/academy/00-welcome/index.html', /They read it and get back to/, /they read it when help reopens/],
+  ['a start-here page', 'web/academy/claude-code/start-here/index.html', /help is one button away/, /the button below saves your note/],
+  ['a local-audit start-here page', 'web/academy/local-audit/start-here/index.html', /someone at HAND gets a ping/, /Help is paused right now, so a person at HAND reads it/],
+  ['the join page (guided runs only while open)', 'web/academy/join/index.html', /while help is open, as it is now/, /Guided help runs only while HAND/],
+  ['the course home sign-up (guided choice)', 'web/academy/claude-code/index.html', /while help is open, as it is now/, /Guided help runs only while HAND/],
 ];
 // After the switch (claude-code replaces claude-code-101) the legacy pages are gone:
 // the lesson stuck form is checked on a rebuilt lesson, the course home on its own
-// address (/learn/ is the course list since Design opened, 2026-12-14), and the
+// address (/academy/ is the course list since Design opened, 2026-12-14), and the
 // legacy welcome has no successor page.
 const SWITCHED = {
-  'web/learn/02-set-up/index.html': 'web/learn/claude-code/setup/index.html',
-  'web/learn/index.html': null,
-  'web/learn/00-welcome/index.html': null,
+  'web/academy/02-set-up/index.html': 'web/academy/claude-code/setup/index.html',
+  'web/academy/index.html': null,
+  'web/academy/00-welcome/index.html': null,
 };
 const PAGE_TYPES = LEGACY_RETIRED
   ? ALL_PAGE_TYPES.map(([l, rel, o, p]) => [l, rel in SWITCHED ? SWITCHED[rel] : rel, o, p]).filter(([, rel]) => rel)
@@ -313,7 +313,7 @@ describe('both versions on every page type that promises help', () => {
     });
   }
   test('the legacy course keeps its pages, anchors and pins', { skip: LEGACY_RETIRED && 'the legacy course is retired' }, () => {
-    for (const rel of ['web/learn/00-welcome/index.html', 'web/learn/index.html']) {
+    for (const rel of ['web/academy/00-welcome/index.html', 'web/academy/index.html']) {
       const html = outputs.get(rel);
       for (const id of ['guided-or-solo', 'how-the-course-works']) {
         if (rel.includes('welcome')) assert.match(html, new RegExp(`<section data-pin id="${id}"`));
@@ -324,9 +324,9 @@ describe('both versions on every page type that promises help', () => {
 
 // ------------------------------------------------------------- the client --
 
-const LEARN_JS = fs.readFileSync(path.join(REPO, 'web/learn/learn.js'), 'utf8');
-const CORE_JS = fs.readFileSync(path.join(REPO, 'web/learn/learn-core.js'), 'utf8');
-const REGISTRY_JS = fs.readFileSync(path.join(REPO, 'web/learn/registry.js'), 'utf8');
+const LEARN_JS = fs.readFileSync(path.join(REPO, 'web/academy/learn.js'), 'utf8');
+const CORE_JS = fs.readFileSync(path.join(REPO, 'web/academy/learn-core.js'), 'utf8');
+const REGISTRY_JS = fs.readFileSync(path.join(REPO, 'web/academy/registry.js'), 'utf8');
 
 function node(attrs = {}) {
   return {

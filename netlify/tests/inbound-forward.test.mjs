@@ -38,13 +38,34 @@ test('a good signature is accepted and the mail is forwarded with the original a
   assert.deepEqual(res, { status: 200, body: { status: 'forwarded', id: 'em-1' } });
   const [fwd] = forwards();
   assert.deepEqual(fwd.to, ['inbox@example.com']);
-  assert.equal(fwd.reply_to, 'sam@example.org');
+  assert.deepEqual(fwd.reply_to, ['sam@example.org'], 'no Reply-To on the original: the sender');
   assert.equal(fwd.subject, 'Fwd: Hello there');
   assert.equal(fwd.from, 'HAND Protocol <reachout@handprotocol.org>');
   assert.equal(fwd.attachments[0].filename, 'forwarded_message.eml');
   assert.equal(Buffer.from(fwd.attachments[0].content, 'base64').toString(), net.raw.toString());
   assert.equal(net.buckets('email:forward'), 1);
   assert.equal(net.buckets('email:hand-account'), 1);
+});
+
+test('a form mail from hand@ with the applicant in Reply-To: Reply answers the applicant, and the mail says so', async () => {
+  net.raw = Buffer.from('From: HAND Intake <hand@handprotocol.org>\r\nReply-To: "Pat Doe"\r\n <Pat@Example.org>\r\nSubject: [Reciprocate intake] Pat\r\n\r\nReply-To: wrong@example.org\r\nHello');
+  assert.equal((await deliver(webhook({ from: 'HAND Intake <hand@handprotocol.org>' }))).body.status, 'forwarded');
+  const [fwd] = forwards();
+  assert.deepEqual(fwd.reply_to, ['pat@example.org']);
+  assert.match(fwd.text, /Reply to this email to answer pat@example\.org\./);
+});
+
+test('replyAddresses: the header only, several at most five, never ours or a forward target, junk ignored', () => {
+  const { replyAddresses } = load('resend-inbound-forward')._test;
+  const of = (header, targets) => replyAddresses(Buffer.from(`Subject: x\r\n${header}\r\n\r\nbody`), targets);
+  assert.deepEqual(of('From: a@example.org'), []);
+  assert.deepEqual(of('reply-to: a@example.org, B <b@example.org>'), ['a@example.org', 'b@example.org']);
+  assert.deepEqual(of('Reply-To: a@example.org, b@example.org'), ['a@example.org', 'b@example.org']);
+  assert.deepEqual(of('Reply-To: "fake@example.net" <real@example.org>'), ['real@example.org']);
+  assert.deepEqual(of('Reply-To: hand@handprotocol.org, <inbox@example.com>', ['inbox@example.com']), []);
+  assert.deepEqual(of('Reply-To: undisclosed'), []);
+  assert.equal(of(`Reply-To: ${Array.from({ length: 9 }, (_, i) => `p${i}@example.org`).join(', ')}`).length, 5);
+  assert.deepEqual(replyAddresses(Buffer.from('Subject: x\nReply-To: lf@example.org\n\nbody')), ['lf@example.org']);
 });
 
 test('signature header case and a list of signatures (key rotation) are accepted', async () => {

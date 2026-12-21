@@ -1,6 +1,6 @@
 // Chapter versions and the open numbers (phase M8). A versioned course keeps
 // a checked date on every chapter and a change list beside it; the build
-// refuses a chapter last checked more than six months ago; /learn/numbers/
+// refuses a chapter last checked more than six months ago; /academy/numbers/
 // shows plain counts (no names) and each chapter's freshness. Offline: a
 // temporary repo copy for the builds, fake PostgREST for the API.
 import { test, describe } from 'node:test';
@@ -25,7 +25,7 @@ const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
 function tempRoot(t, edit = null) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'learn-versions-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  for (const rel of ['learn/content', 'learn/lib/core.js', 'learn/courses.json', 'web/learn', 'netlify.toml']) {
+  for (const rel of ['learn/content', 'learn/lib/core.js', 'learn/courses.json', 'web/academy', 'netlify.toml']) {
     fs.cpSync(path.join(REPO, rel), path.join(dir, rel), { recursive: true });
   }
   if (edit) {
@@ -166,7 +166,7 @@ describe('the freshness guard in the build', () => {
 
 describe('the open numbers page', () => {
   test('lists live courses with count slots, and no names', () => {
-    const html = buildOutputs(REPO).get('web/learn/numbers/index.html');
+    const html = buildOutputs(REPO).get('web/academy/numbers/index.html');
     assert.ok(html.includes('<body data-page="numbers">'));
     assert.ok(html.includes('data-count="learners"'));
     for (const c of REG.courses.filter((x) => x.status === 'live')) {
@@ -178,7 +178,7 @@ describe('the open numbers page', () => {
   });
   test('a live versioned course gets a freshness table linking each chapter\'s changes', (t) => {
     const root = tempRoot(t, (reg) => { reg.courses.find((c) => c.key === 'marketing-pro').status = 'live'; });
-    const html = buildOutputs(root, null, { today: '2026-12-14' }).get('web/learn/numbers/index.html');
+    const html = buildOutputs(root, null, { today: '2026-12-14' }).get('web/academy/numbers/index.html');
     for (const m of PRO.modules) {
       const date = checkedDate(read(`learn/content/marketing-pro/${m.key}.html`));
       assert.ok(html.includes(`<a href="${moduleUrl(PRO, m)}#chapter-changes">`), m.key);
@@ -187,14 +187,14 @@ describe('the open numbers page', () => {
   });
   test('the page does not change with the day it is built', (t) => {
     const root = tempRoot(t);
-    const a = buildOutputs(root, null, { today: '2026-12-14' }).get('web/learn/numbers/index.html');
-    const b = buildOutputs(root, null, { today: '2027-01-15' }).get('web/learn/numbers/index.html');
+    const a = buildOutputs(root, null, { today: '2026-12-14' }).get('web/academy/numbers/index.html');
+    const b = buildOutputs(root, null, { today: '2027-01-15' }).get('web/academy/numbers/index.html');
     assert.equal(a, b);
   });
   test('the course homes link it', () => {
     const out = buildOutputs(REPO);
-    const home = out.get('web/learn/index.html');
-    assert.ok(home.includes('<a href="/learn/numbers/">Open numbers</a>'));
+    const home = out.get('web/academy/index.html');
+    assert.ok(home.includes('<a href="/academy/numbers/">Open numbers</a>'));
   });
 });
 

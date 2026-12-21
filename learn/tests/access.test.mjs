@@ -252,8 +252,8 @@ describe('build: the access note', () => {
     assert.ok(bLesson.indexOf('data-access-note') < bLesson.indexOf('<article'), 'above the lesson, which stays whole');
     assert.match(page(`/${B}/index.html`), /data-access-note/);
     assert.doesNotMatch(page('/00-welcome/index.html'), /data-access-note/);
-    const picker = out.get('web/learn/index.html');
+    const picker = out.get('web/academy/index.html');
     if (picker) assert.match(picker, new RegExp(`data-access-note="${B}">Free account to read`));
-    assert.match(out.get('web/learn/registry.js'), /"requires": "claude-code-101"/);
+    assert.match(out.get('web/academy/registry.js'), /"requires": "claude-code-101"/);
   });
 });

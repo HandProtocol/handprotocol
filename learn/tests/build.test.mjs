@@ -20,7 +20,10 @@ const reg = LEGACY_RETIRED ? preSwitchRegistry() : loadRegistry(REPO);
 const outputs = buildOutputs(REPO, LEGACY_RETIRED ? reg : null);
 const course = defaultCourse(reg);
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
-const legacy = (rel) => gitShow(REPO, LEGACY_REF, rel);
+// The hand-written pages lived in web/learn and named the site HAND Learn. The
+// move to /academy/ and the new name (koH 2026-12-16) are undone here, in one place.
+const MOVED = (s) => s.replace(/(["'(])\/learn\//g, '$1/academy/').replace(/HAND Learn/g, 'HAND Academy');
+const legacy = (rel) => MOVED(gitShow(REPO, LEGACY_REF, rel.replace(/^web\/academy\//, 'web/learn/')));
 
 const CHECKPOINT_ID = / id="checkpoint"(?= class="checkpoint" data-checkpoint>)/g;
 
@@ -61,11 +64,11 @@ export const RENUMBER = (s) => s
 // Each entry: what it is, and how the comparison neutralises it.
 export const DECLARED_DIFFERENCES = [
   { what: 'asset tags: stylesheet and scripts carry ?v=<sha256 prefix>; registry.js and learn-core.js load before learn.js',
-    mask: /<link rel="stylesheet" href="\/learn\/style\.css(\?v=[0-9a-f]{8})?">|<script src="\/learn\/[a-z-]+\.js(\?v=[0-9a-f]{8})?" defer><\/script>/g },
+    mask: /<link rel="stylesheet" href="\/academy\/style\.css(\?v=[0-9a-f]{8})?">|<script src="\/academy\/[a-z-]+\.js(\?v=[0-9a-f]{8})?" defer><\/script>/g },
   { what: 'lesson nav is generated: same links and labels, titles are the full module titles',
     mask: /<nav class="lesson-nav"[^>]*>[\s\S]*?<\/nav>/g },
   { what: 'page titles use " · " (or ": " on the home page) instead of an em dash',
-    fix: [[' — HAND Learn</title>', ' · Learn with HAND</title>'], ['<title>HAND Learn — ', '<title>Learn with HAND: ']] },
+    fix: [[' — HAND Academy</title>', ' · HAND Academy</title>'], ['<title>HAND Academy — ', '<title>HAND Academy: ']] },
   { what: 'chrome and home copy: em dashes rewritten (registry strings, stuck modal, home prose)',
     fix: COPY_FIXES },
   { what: 'auth card, review intro and coach footer copy: em dashes rewritten',
@@ -74,14 +77,14 @@ export const DECLARED_DIFFERENCES = [
       ['Start learning — it\'s free', 'Start learning, it\'s free'],
       ['team@handprotocol.org</a> — a human will', 'team@handprotocol.org</a>. A human will'],
       ['pinned while learning — the "I sort of get it" list', 'pinned while learning: the "I sort of get it" list'],
-      ['Internal — do not share this page', '<a href="/learn/review/">My review list</a>'],
+      ['Internal — do not share this page', '<a href="/academy/review/">My review list</a>'],
     ] },
   { what: 'footer polish (2026-12-12): the dots between footer links are spans that step aside on a phone, and the first group\'s words are spans of their own',
     strip: / class="footer__group"|<span class="footer__sep" aria-hidden="true">(?= · <\/span>)|(?<=<span class="footer__sep" aria-hidden="true"> · )<\/span>|<span>(?=(?:HAND Protocol|Austin, TX)<\/span>)|(?<=<span>(?:HAND Protocol|Austin, TX))<\/span>/g },
   { what: 'M8: the course home footer links the open numbers page',
-    strip: / · <a href="\/learn\/numbers\/">Open numbers<\/a>/g },
+    strip: / · <a href="\/academy\/numbers\/">Open numbers<\/a>/g },
   { what: '2026-12-11: every footer links How these lessons are made and Terms and privacy',
-    strip: /\n {6}<span><a href="\/learn\/about\/">How these lessons are made<\/a> · <a href="\/learn\/terms\/">Terms and privacy<\/a><\/span>/g },
+    strip: /\n {6}<span><a href="\/academy\/about\/">How these lessons are made<\/a> · <a href="\/academy\/terms\/">Terms and privacy<\/a><\/span>/g },
   { what: '2026-12-11: the unticked "share how long I spend on each part" box at sign-up and on the learner\'s own pages',
     strip: /\n[ \t]*<div class="share-choice" data-share-choice>[\s\S]*?\n {6}<\/div>(?=\n)|\n[ \t]*<div class="field field--check">[\s\S]*?<\/p>\n[ \t]*<\/div>/g },
   { what: 'coach password hint removed (Phase 0, already on this branch)',
@@ -99,15 +102,15 @@ export const DECLARED_DIFFERENCES = [
     transform: RENUMBER },
   { what: 'round 4: each quiz item is a fieldset with a legend (undone by UNSHAPE) and has an "I\'m not sure" choice (stripped with the in-article controls)' },
   { what: 'second design round: fonts are self-hosted (the Google preconnects and stylesheet give way to one preload of Inter) and the logo loads at low priority',
-    strip: /\n {2}<link rel="preconnect" href="https:\/\/fonts\.g[^\n]*|\n {2}<link href="https:\/\/fonts\.googleapis\.com[^\n]*|\n {2}<link rel="preload" href="\/learn\/fonts\/[^\n]*| fetchpriority="low"/g },
+    strip: /\n {2}<link rel="preconnect" href="https:\/\/fonts\.g[^\n]*|\n {2}<link href="https:\/\/fonts\.googleapis\.com[^\n]*|\n {2}<link rel="preload" href="\/academy\/fonts\/[^\n]*| fetchpriority="low"/g },
   { what: 'third design round: the skip bar, rail and lesson sit in one .lesson-body box, so the rail starts level with the first content under the title',
     strip: /\n {4}<div class="lesson-body">|\n {4}<\/div>(?=\n {2}<\/main>)/g },
   { what: 'third design round: the nav logo is the same mark resized to the sizes it is drawn at (60 and 90px WebP) instead of the 512px PNG',
-    fix: [['<img src="/assets/logo.png" alt=""', '<img src="/learn/img/logo-60.webp" srcset="/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x" alt=""']] },
-  { what: 'the name (koH 2026-12-12): the nav mark reads "Learn with HAND"',
-    fix: [['<span>HAND<span class="nav__logo-suffix">·learn</span></span>', '<span>Learn with HAND</span>']] },
+    fix: [['<img src="/assets/logo.png" alt=""', '<img src="/academy/img/logo-60.webp" srcset="/academy/img/logo-60.webp 2x, /academy/img/logo-90.webp 3x" alt=""']] },
+  { what: 'the name (koH 2026-12-12): the nav mark reads "HAND Academy"',
+    fix: [['<span>HAND<span class="nav__logo-suffix">·learn</span></span>', '<span>HAND Academy</span>']] },
   { what: 'visit alerts (koH 2026-12-12): every Learn page loads the anonymous visit beacon',
-    strip: /\n {2}<script defer src="\/assets\/visit-beacon\.js"><\/script>/g },
+    strip: /\n {2}<script defer src="\/assets\/visit-beacon\.js(?:\?v=2)?"><\/script>/g },
   { what: 'Ask HAND (2026-12-15): every lesson loads the site\'s Ask HAND bubble, for readers with no account',
     strip: /\n {2}<script defer src="\/assets\/feedback-widget\.js[^>]*><\/script>/g },
   { what: 'home conversion (koH 2026-12-12): every footer links back to HAND\'s support for builders',
@@ -160,7 +163,7 @@ function firstDiff(a, b) {
 
 describe('round trip against the hand-written pages', () => {
   test(`legacy commit ${LEGACY_REF.slice(0, 9)} is reachable`, () => {
-    assert.match(legacy('web/learn/index.html'), /<title>HAND Learn/);
+    assert.match(legacy('web/academy/index.html'), /<title>HAND Academy/);
   });
 
   course.modules.forEach((mod, i) => {
@@ -192,7 +195,7 @@ describe('round trip against the hand-written pages', () => {
     });
   });
 
-  for (const rel of ['web/learn/index.html', 'web/learn/review/index.html', 'web/learn/coach/index.html']) {
+  for (const rel of ['web/academy/index.html', 'web/academy/review/index.html', 'web/academy/coach/index.html']) {
     test(`${rel}: differs only as declared`, () => {
       const a = comparable(legacy(rel), true);
       const b = comparable(outputs.get(rel), false);
@@ -203,7 +206,7 @@ describe('round trip against the hand-written pages', () => {
   test('every declared text fix is used by some page', () => {
     // Pages that existed at the legacy commit: today's course, its home, review and coach.
     const pages = [...course.modules.map((m) => modulePagePath(course, m)),
-      'web/learn/index.html', 'web/learn/review/index.html', 'web/learn/coach/index.html'];
+      'web/academy/index.html', 'web/academy/review/index.html', 'web/academy/coach/index.html'];
     const all = pages.map((rel) => norm(legacy(rel))).join('\n');
     for (const d of DECLARED_DIFFERENCES) {
       for (const [before] of d.fix || []) assert.ok(all.includes(norm(before)), `unused fix: ${before}`);
@@ -218,7 +221,7 @@ describe('generated chrome', () => {
       const final = mod.key === course.final ? ' · Final module' : '';
       const place = i === 0 ? 'Welcome' : `Module ${moduleNumber(i)} of ${numberedCount(course)}`;
       assert.ok(html.includes(`<span>${place}${final}</span>`), mod.key);
-      assert.ok(html.includes(`<a href="/learn/">${course.short}</a>`), mod.key);
+      assert.ok(html.includes(`<a href="/academy/">${course.short}</a>`), mod.key);
       // Every lesson after the welcome carries the account wall (koH 2026-12-12).
       const gated = i > 0 ? ' data-gated' : '';
       assert.ok(html.includes(`<body data-lesson="${mod.key}" data-course="${course.key}"${gated}>`), mod.key);
@@ -228,32 +231,32 @@ describe('generated chrome', () => {
   });
   test('every page stamps its assets with the hash of their content', () => {
     const want = {
-      'style.css': stamp(fs.readFileSync(path.join(REPO, 'web/learn/style.css'), 'utf8')),
-      'learn.js': stamp(fs.readFileSync(path.join(REPO, 'web/learn/learn.js'), 'utf8')),
+      'style.css': stamp(fs.readFileSync(path.join(REPO, 'web/academy/style.css'), 'utf8')),
+      'learn.js': stamp(fs.readFileSync(path.join(REPO, 'web/academy/learn.js'), 'utf8')),
       'learn-core.js': stamp(fs.readFileSync(path.join(REPO, 'learn/lib/core.js'), 'utf8')),
-      'registry.js': stamp(outputs.get('web/learn/registry.js')),
+      'registry.js': stamp(outputs.get('web/academy/registry.js')),
     };
-    const NOT_FOUND = 'web/learn/404.html';
+    const NOT_FOUND = 'web/academy/404.html';
     const pages = [...outputs.keys()].filter((k) => k.endsWith('.html') && k !== NOT_FOUND);
     // Each course's modules and home, plus review, coach, the two invite pages (join, join/stop), numbers, terms and about.
     assert.equal(pages.length, reg.courses.reduce((n, c) => n + c.modules.length + 1, 0) + 7);
     // The not-found page loads the stylesheet only: no script, so a mistyped
     // address counts no visit and loads no course.
     const notFound = outputs.get(NOT_FOUND);
-    assert.ok(notFound.includes(`/learn/style.css?v=${want['style.css']}"`));
+    assert.ok(notFound.includes(`/academy/style.css?v=${want['style.css']}"`));
     assert.doesNotMatch(notFound, /<script[^>]*\ssrc=/);
     for (const rel of pages) {
       const html = outputs.get(rel);
       for (const [name, hash] of Object.entries(want)) {
-        assert.ok(html.includes(`/learn/${name}?v=${hash}"`), `${rel} stamps ${name}`);
+        assert.ok(html.includes(`/academy/${name}?v=${hash}"`), `${rel} stamps ${name}`);
       }
-      assert.ok(!/(src|href)="\/learn\/[a-z-]+\.(js|css)"/.test(html), `${rel} has an unstamped asset`);
-      const order = ['registry.js', 'learn-core.js', 'learn.js'].map((n) => html.indexOf(`src="/learn/${n}?`));
+      assert.ok(!/(src|href)="\/academy\/[a-z-]+\.(js|css)"/.test(html), `${rel} has an unstamped asset`);
+      const order = ['registry.js', 'learn-core.js', 'learn.js'].map((n) => html.indexOf(`src="/academy/${n}?`));
       assert.deepEqual([...order].sort((a, b) => a - b), order, `${rel} script order`);
     }
   });
   test('learn-core.js is copied from learn/lib/core.js', () => {
-    assert.equal(outputs.get('web/learn/learn-core.js'), fs.readFileSync(path.join(REPO, 'learn/lib/core.js'), 'utf8'));
+    assert.equal(outputs.get('web/academy/learn-core.js'), fs.readFileSync(path.join(REPO, 'learn/lib/core.js'), 'utf8'));
   });
   test('every built course home says how many modules it has, true for one and for a single-lesson course', () => {
     const now = buildOutputs(REPO);
@@ -267,14 +270,14 @@ describe('generated chrome', () => {
       assert.doesNotMatch(html, /\b0 modules|zero modules|0 of 0|\bone modules|1 modules/, c.key);
     }
     // ai-basics is the single-lesson course today.
-    const ai = now.get('web/learn/ai-basics/index.html');
+    const ai = now.get('web/academy/ai-basics/index.html');
     if (ai) {
       assert.ok(ai.includes('<li>One lesson</li>'));
       assert.ok(ai.includes('<span data-progress-label>0 of 1 lesson complete</span>'));
     }
   });
   test('home page counts and module map come from the registry', () => {
-    const html = outputs.get('web/learn/index.html');
+    const html = outputs.get('web/academy/index.html');
     // Counts name the numbered modules; the welcome comes before them.
     assert.ok(html.includes('<li>A welcome and 8 modules</li>'));
     assert.ok(html.includes('<span data-progress-label>0 of 8 modules complete</span>'));
@@ -285,7 +288,7 @@ describe('generated chrome', () => {
     // The welcome's card has no number; the rest are 1 to 8, no leading zero.
     const nums = [...html.matchAll(/<span class="module-card__num"( aria-hidden="true")?>([^<]*)<\/span>/g)].map((m) => m[2]);
     assert.deepEqual(nums, ['Hi', '1', '2', '3', '4', '5', '6', '7', '8']);
-    assert.ok(html.includes(`data-resume-link href="/learn/00-welcome/"`));
+    assert.ok(html.includes(`data-resume-link href="/academy/00-welcome/"`));
   });
   test('home.html needs both slots', () => {
     assert.throws(() => parseHome('<!-- slot:hero -->\n<p>x</p>\n'), /slot:about/);
@@ -301,12 +304,12 @@ describe('legacy pin anchors', () => {
     assert.equal(new Set(ids).size, 49);
   });
   test('every anchor is still a pinnable section on its module page and in registry.js', () => {
-    const js = outputs.get('web/learn/registry.js');
+    const js = outputs.get('web/academy/registry.js');
     const sandbox = { window: {} };
     new Function('window', js)(sandbox.window);
     const mods = sandbox.window.HAND_LEARN.courses[0].modules;
     for (const [key, anchors] of Object.entries(fixture.modules)) {
-      const html = outputs.get(`web/learn/${key}/index.html`);
+      const html = outputs.get(`web/academy/${key}/index.html`);
       for (const id of anchors) assert.ok(html.includes(`<section data-pin id="${id}">`), `${key}#${id}`);
       assert.deepEqual(mods.find((m) => m.key === key).sections.map((s) => s.id), anchors);
     }
@@ -316,7 +319,7 @@ describe('legacy pin anchors', () => {
 describe('build --check', () => {
   const tmpRoot = () => {
     const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'learn-build-'));
-    for (const rel of ['learn/courses.json', 'learn/content', 'learn/lib/core.js', 'web/learn', 'netlify/functions/_learn-lessons.json']) {
+    for (const rel of ['learn/courses.json', 'learn/content', 'learn/lib/core.js', 'web/academy', 'netlify/functions/_learn-lessons.json']) {
       fs.cpSync(path.join(REPO, rel), path.join(dir, rel), { recursive: true });
     }
     // After the switch: the first course's tree as it was, built in place.
@@ -338,7 +341,7 @@ describe('build --check', () => {
     const f = path.join(root, 'learn/content/claude-code-101/03-first-conversation.html');
     fs.appendFileSync(f, '<p>One more line.</p>\n');
     // The coding agent's lesson text is built from the same fragment.
-    assert.deepEqual(problems(root), ['stale    netlify/functions/_learn-lessons.json', 'stale    web/learn/03-first-conversation/index.html']);
+    assert.deepEqual(problems(root), ['stale    netlify/functions/_learn-lessons.json', 'stale    web/academy/03-first-conversation/index.html']);
   });
   test('a registry edit without a rebuild is stale, and the CLI exits 1 listing files', (t) => {
     const root = tmpRoot();
@@ -348,21 +351,21 @@ describe('build --check', () => {
     r.courses[0].modules[5].title = 'Plan the app';
     fs.writeFileSync(file, JSON.stringify(r, null, 2));
     const list = problems(root);
-    for (const rel of ['web/learn/registry.js', 'web/learn/index.html', 'web/learn/04-core-skills/index.html',
-      'web/learn/05-plan-your-app/index.html', 'web/learn/06-build-and-iterate/index.html']) {
+    for (const rel of ['web/academy/registry.js', 'web/academy/index.html', 'web/academy/04-core-skills/index.html',
+      'web/academy/05-plan-your-app/index.html', 'web/academy/06-build-and-iterate/index.html']) {
       assert.ok(list.some((p) => p.endsWith(rel)), rel);
     }
     const run = spawnSync(process.execPath, [path.join(REPO, 'learn/build.mjs'), '--check', '--root', root], { encoding: 'utf8' });
     assert.equal(run.status, 1);
-    assert.match(run.stderr, /out of date[\s\S]*stale +web\/learn\/05-plan-your-app\/index\.html/);
+    assert.match(run.stderr, /out of date[\s\S]*stale +web\/academy\/05-plan-your-app\/index\.html/);
   });
-  test('an extra page in web/learn is an orphan; a deleted output is missing', (t) => {
+  test('an extra page in web/academy is an orphan; a deleted output is missing', (t) => {
     const root = tmpRoot();
     t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-    fs.mkdirSync(path.join(root, 'web/learn/old-module'));
-    fs.writeFileSync(path.join(root, 'web/learn/old-module/index.html'), '<p>old</p>');
-    fs.rmSync(path.join(root, 'web/learn/registry.js'));
-    assert.deepEqual(problems(root).sort(), ['missing  web/learn/registry.js', 'orphan   web/learn/old-module/index.html']);
+    fs.mkdirSync(path.join(root, 'web/academy/old-module'));
+    fs.writeFileSync(path.join(root, 'web/academy/old-module/index.html'), '<p>old</p>');
+    fs.rmSync(path.join(root, 'web/academy/registry.js'));
+    assert.deepEqual(problems(root).sort(), ['missing  web/academy/registry.js', 'orphan   web/academy/old-module/index.html']);
   });
   test('a broken fragment or a stray content file fails the build with a clear message', (t) => {
     const root = tmpRoot();
@@ -387,10 +390,10 @@ describe('build --check', () => {
 });
 
 test('every page quiets a skipped view transition before first paint, and only that error', () => {
-  const pages = fs.readdirSync(path.join(REPO, 'web/learn'), { recursive: true }).filter((f) => f.endsWith('index.html'));
+  const pages = fs.readdirSync(path.join(REPO, 'web/academy'), { recursive: true }).filter((f) => f.endsWith('index.html'));
   assert.ok(pages.length > 20);
   for (const rel of pages) {
-    const html = fs.readFileSync(path.join(REPO, 'web/learn', rel), 'utf8');
+    const html = fs.readFileSync(path.join(REPO, 'web/academy', rel), 'utf8');
     const head = html.slice(0, html.indexOf('</head>'));
     const boot = /<script>(\(function\(d,w\)[^<]*)<\/script>/.exec(head);
     assert.ok(boot, `${rel}: boot script in the head`);

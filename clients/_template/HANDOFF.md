@@ -6,6 +6,31 @@ and the booking-calendar plan).** Per-client state lives in each
 scaffold never copies it into a client (`HANDOFF.md` is in its skip list).
 
 
+## 2026-12-15: the Keys place is in the engine, off unless a site asks
+
+- `config.keys` (`normalizeKeys()`): `true` = the owner replaces the email key;
+  `{ database: true }` adds the database key. Written 2026-11-09, landed now on top
+  of the newer editor, the daily mail caps and the contrast fixes. README "Keys"
+  says how it works and when each level is right.
+- What changed on the way in: the opt-in (before, any site with the secrets table
+  got it), the database part as its own opt-in, no `scopes` when a Netlify variable
+  is created (Netlify refuses them below Pro), "Try again" when the keys do not
+  load, the test email in the site's mail look, and the polling no longer redraws
+  under a half-typed form.
+- Also in: `config.adminLinks` (extra top-bar buttons, https only), already on
+  Three Hands Healing; `gen-netlify-toml.mjs` names the site's folder and Netlify
+  project in its comment instead of the slug.
+- Booking mails: compared with PrecisionFix's. The panel look (`email.look`) already
+  carries its layout (preview line, details under the button, map, call and email
+  links, footer). Not carried: a "Text" link beside the owner's phone link, because
+  `lib/mail-layout.mjs` is copied into other projects and allows no `sms:` links.
+- Off = today: the admin page and the migration come out byte for byte the same,
+  and a mail reads nothing extra from the database (`tests/keys.test.mjs`).
+- State: no site synced, no site has it on. Never tried against a real Resend,
+  Supabase or Netlify account: every call in the tests is scripted.
+- Turn it on for one site: `keys: true` in its `site.config.mjs`, then
+  `gen-migration.mjs --secrets` applied, then the deploy.
+
 ## 2026-10-15: the admin is one portal, and owners connect their own Stripe (template + PrecisionFix; LIVE on PrecisionFix the same day, migration 054 applied, commit `bc9581e`)
 
 koH's goal: "a much cleaner path for clients with booking to manage their booking system, including being able to add a stripe key with instructions in our setup, the admin portal should have a better flow, right now it just shows the themes at the first, but should be a portal into their whole admin with a small menu allowing them to find everything extremely conveniently on mobile".
@@ -367,7 +392,7 @@ host). Mirrored to the private repo `HandProtocol/precisionfix-site`
 | PrecisionFix | precisionfix-austin.netlify.app | `20260917a` | 2026-09-17 by CLI (git pushes do not build: Free plan + private org repo) | 14 items, Looks picker, **booking calendar live**, no-photo hero, phase 2 part 1 (migration 048); verified live, not signed in this time |
 | Legacy Care LLC | legacy-care-llc.netlify.app | `20260916a` | 2026-09-16 by CLI | none yet (no `site/checklist.mjs`) |
 | Three Hands Healing | three-hands-healing.netlify.app | `20260916a` | 2026-09-16 by CLI | none yet |
-| ZeroBlur | zeroblur.netlify.app | n/a | untouched | not on the template |
+| ZeroBlur | (deleted 2026-12-21) | n/a | n/a | deleted |
 
 Deploy recipe (all three): `cd clients/<slug> && NETLIFY_AUTH_TOKEN=<cryptokoh token from ~/.config/netlify/config.json, user id starting 65ff678f> netlify deploy --prod --build --skip-functions-cache --site <netlifySiteId>`.
 Bump `assetVersion` first whenever `public/admin/*` or `public/assets/*`

@@ -24,7 +24,7 @@ export function fixtureRegistry({ live = false } = {}) {
 export function fixtureRoot(t, opts) {
   const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || '/tmp', 'learn-fixture-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  for (const rel of ['learn/content', 'learn/lib/core.js', 'web/learn']) {
+  for (const rel of ['learn/content', 'learn/lib/core.js', 'web/academy']) {
     fs.cpSync(path.join(REPO, rel), path.join(dir, rel), { recursive: true });
   }
   fs.writeFileSync(path.join(dir, 'learn/courses.json'), JSON.stringify(fixtureRegistry(opts), null, 2));

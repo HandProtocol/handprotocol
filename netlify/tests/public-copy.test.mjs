@@ -1,6 +1,6 @@
 // HAND's public pages never name a specific AI model or its maker: say what it is
 // (an open model, a hosted model) instead. Checked over every page a visitor can
-// read without a login, except Learn, whose courses are about those tools, and the
+// read without a login, except HAND Academy, whose courses are about those tools, and the
 // sites made for other people (demos, client projects), which carry their own words.
 // Run: node --test netlify/tests/public-copy.test.mjs
 import { test } from 'node:test';
@@ -15,7 +15,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const NAMES = /\b(claude|anthropic|openai|chatgpt|gpt(?:[- ]?\d[\w.]*)?|gemini|llama|mistral|mixtral|deepseek|qwen|grok|copilot|gemma|cohere|perplexity)\b/i;
 
 const NOT_CHECKED = [
-  'learn/', 'landingpage/', 'demos/', 'project/', '3handshealing/', 'kc-collective/', 'cafenenai/',
+  'academy/', 'landingpage/', 'demos/', 'project/', '3handshealing/', 'kc-collective/', 'cafenenai/',
   'grants/', 'fiscal/decision/', 'mystichearts/brief/', 'mystichearts/airstreamstudio/', // behind a login
   'start/', 'onboarding-wireframe/', 'kitties/', // behind a login
 ];
@@ -45,7 +45,7 @@ test('the check reads text, descriptions and alt, not addresses or comments', ()
   assert.ok(named('<p>Built on GPT-4o</p>'));
   assert.ok(named('<meta name="description" content="Runs on Claude">'));
   assert.ok(named('<img src="/a.png" alt="The Llama logo">'));
-  assert.ok(!named('<a href="/learn/claude-code/">Start the course</a><!-- Claude -->'));
+  assert.ok(!named('<a href="/academy/claude-code/">Start the course</a><!-- Claude -->'));
 });
 
 // Claims that went out of date or could not be shown to be true, taken down 2026-12-15.

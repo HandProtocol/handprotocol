@@ -1,6 +1,6 @@
 // The sign-in door end to end against the real local stack: a scripted MCP
 // client (no model anywhere) does discovery, registration, PKCE authorize
-// through the real Learn with HAND consent page in Chromium, the token exchange,
+// through the real HAND Academy consent page in Chromium, the token exchange,
 // tools/list and learn_status, refresh, revoke, then the next call refused;
 // then the ways it must fail. Needs learn/dev/stack.sh up (with migration 068)
 // and Playwright (PLAYWRIGHT_DIR, default ~/.cache/design-kit/node_modules/playwright).
@@ -105,7 +105,7 @@ async function allowInBrowser(url, who, { shots = null } = {}) {
   assert.match(csp, /default-src 'none'/);
   assert.match(csp, /frame-ancestors 'none'/);
   assert.match(csp, new RegExp(`form-action 'self' ${cb.redirect.replace(/\/callback$/, '').replace(/[.:/]/g, '\\$&')}`));
-  assert.match(await page.textContent('h1'), /^Connect E2E Script Client to Learn with HAND$/);
+  assert.match(await page.textContent('h1'), /^Connect E2E Script Client to HAND Academy$/);
   assert.equal(await page.locator('script').count(), 0);
   if (shots) {
     for (const width of [1280, 390]) {
@@ -113,7 +113,7 @@ async function allowInBrowser(url, who, { shots = null } = {}) {
       await page.screenshot({ path: path.join(shots, `consent-${width}.png`), fullPage: true });
     }
   }
-  await page.getByLabel('Your Learn with HAND email').fill(who.email);
+  await page.getByLabel('Your HAND Academy email').fill(who.email);
   await page.getByLabel('Your passcode').fill(PASS);
   await page.getByRole('button', { name: 'Sign in and allow' }).click();
   const timeout = new Promise((_, no) => setTimeout(() => no(new Error('no callback within 20 s')), 20000));
@@ -192,7 +192,7 @@ test('discovery: the 401 names the resource metadata, which names HAND as the se
   const prm = await getJson(prmUrl);
   assert.equal(prm.status, 200);
   assert.equal(prm.json.resource, MCP_URL);
-  assert.equal(prm.json.resource_name, 'Learn with HAND');
+  assert.equal(prm.json.resource_name, 'HAND Academy');
   const asUrl = `${prm.json.authorization_servers[0]}/.well-known/oauth-authorization-server`;
   const as = await getJson(asUrl);
   assert.equal(as.status, 200);
@@ -229,10 +229,10 @@ test('register, authorize in the real consent page, exchange the code', async ()
   assert.equal(row, `oauth\tE2E Script Client\tt\t${MCP_URL}`);
 });
 
-test('tools/list and learn_status with the access token; server says Learn with HAND', async () => {
+test('tools/list and learn_status with the access token; server says HAND Academy', async () => {
   const init = await mcpCall(main.access, 'initialize', { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'e2e', version: '1' } });
   assert.equal(init.status, 200, init.text);
-  assert.equal(init.json.result.serverInfo.title, 'Learn with HAND');
+  assert.equal(init.json.result.serverInfo.title, 'HAND Academy');
   const list = await mcpCall(main.access, 'tools/list', {});
   assert.equal(list.status, 200, list.text);
   const names = list.json.result.tools.map((t) => t.name);
@@ -260,7 +260,7 @@ test('the course home card: a tab per app, the address in each, and Disconnect e
   page.on('pageerror', (e) => errors.push(e.message));
   // The visit counter is not part of this stack, so its 404 is expected.
   page.on('console', (m) => { if (m.type() === 'error' && !/\/functions\/visit$/.test(m.location().url)) errors.push(`${m.text()} ${m.location().url}`); });
-  await page.goto(`${BASE}/learn/claude-code/`);
+  await page.goto(`${BASE}/academy/claude-code/`);
   await page.evaluate((s) => localStorage.setItem('hand_learn_v2', JSON.stringify({ v: 2, token: s.token, learner: s.learner })), B);
   await page.reload();
   const card = page.locator('[data-agent-connect]');

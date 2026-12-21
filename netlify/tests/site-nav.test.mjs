@@ -14,7 +14,7 @@ const PAGES = [
   'sovereign-reciprocates/index.html', 'grants/index.html', 'fiscal/decision/index.html',
   'mystichearts/airstreamstudio/index.html', 'faq/index.html',
 ];
-const LINKS = ['/#about', '/learn/', '/#problem', '/discovery/', '/reciprocates/', '/sovereign-reciprocates/', '/governance/', '/fiscal/'];
+const LINKS = ['/#about', '/academy/', '/#problem', '/discovery/', '/reciprocates/', '/sovereign-reciprocates/', '/governance/', '/fiscal/'];
 
 for (const page of PAGES) {
   test(`${page}: the shared menu`, () => {

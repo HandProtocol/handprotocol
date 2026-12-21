@@ -26,7 +26,7 @@ const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const registryOf = (outputs) => {
   const win = {};
-  new Function('window', outputs.get('web/learn/registry.js'))(win);
+  new Function('window', outputs.get('web/academy/registry.js'))(win);
   return win.HAND_LEARN;
 };
 const ORDER = ['start-here', 'setup', 'prompting', 'context', 'connectors', 'sovereign', 'skills', 'build-the-app', 'subagents', 'loop-engineering'];
@@ -49,16 +49,16 @@ describe('the claude-code course in the registry', () => {
       assert.equal(m.testOut, parsed[m.key].checkpoint.quizzes.length >= 2, m.key);
     }
   });
-  test('nothing changes for today\'s learners: the old course stays live and the default, /learn/ is its home', () => {
+  test('nothing changes for today\'s learners: the old course stays live and the default, /academy/ is its home', () => {
     const old = reg.courses.find((c) => c.key === OLD);
     assert.equal(old.status, 'live');
     assert.equal(old.legacyFlatUrls, true);
     assert.equal(reg.defaultCourse, OLD);
     assert.equal(reg.legacyDefaultCourse, OLD);
-    const home = real.get('web/learn/index.html');
+    const home = real.get('web/academy/index.html');
     assert.match(home, /data-page="home" data-course="claude-code-101"/);
     assert.doesNotMatch(home, /data-page="picker"/);
-    assert.doesNotMatch(home, /\/learn\/claude-code\//);
+    assert.doesNotMatch(home, /\/academy\/claude-code\//);
   });
 });
 
@@ -226,11 +226,11 @@ describe('the checkpoint button names the module by its place', () => {
 
 describe('the new course pages', () => {
   test('home, context and build-the-app carry the section list, skip bar, test-out link and watch link', () => {
-    const home = real.get('web/learn/claude-code/index.html');
+    const home = real.get('web/academy/claude-code/index.html');
     assert.match(home, /data-page="home" data-course="claude-code"/);
     assert.match(home, /<section class="baseline container" id="start-here" data-baseline>/);
     for (const key of ['context', 'build-the-app']) {
-      const page = real.get(`web/learn/claude-code/${key}/index.html`);
+      const page = real.get(`web/academy/claude-code/${key}/index.html`);
       assert.match(page, /<nav class="section-list"/, key);
       assert.match(page, /data-skip-bar/, key);
       assert.match(page, /href="#checkpoint" data-jump-checkpoint>Jump to the checkpoint</, key);
@@ -239,7 +239,7 @@ describe('the new course pages', () => {
   });
   test('no door script, chip or picker (the course has no doors)', () => {
     for (const [rel, html] of real) {
-      if (rel.startsWith('web/learn/claude-code/') && rel.endsWith('.html')) {
+      if (rel.startsWith('web/academy/claude-code/') && rel.endsWith('.html')) {
         assert.doesNotMatch(html, /data-door|door-chip|door-picker/, rel);
       }
     }

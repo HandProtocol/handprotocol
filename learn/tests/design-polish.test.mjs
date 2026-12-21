@@ -9,14 +9,14 @@ import { REPO } from './helpers/fake-backend.mjs';
 import { loadRegistry, builtCourses, courseHomePath, modulePagePath } from '../lib/registry.mjs';
 
 const read = (p) => fs.readFileSync(path.join(REPO, p), 'utf8');
-const LEARN_JS = read('web/learn/learn.js');
-const CSS = read('web/learn/style.css');
+const LEARN_JS = read('web/academy/learn.js');
+const CSS = read('web/academy/style.css');
 // The pages come from the registry, so the tests hold before and after the
-// switch to the rebuilt course (which removes /learn/claude-code/index.html
-// and the flat /learn/00-welcome/ pages).
+// switch to the rebuilt course (which removes /academy/claude-code/index.html
+// and the flat /academy/00-welcome/ pages).
 const REG = loadRegistry(REPO);
 const BUILT = builtCourses(REG);
-const homes = [...new Set(['web/learn/index.html', ...BUILT.map((c) => courseHomePath(REG, c))])];
+const homes = [...new Set(['web/academy/index.html', ...BUILT.map((c) => courseHomePath(REG, c))])];
 const firstModules = BUILT.map((c) => modulePagePath(c, c.modules[0]));
 
 test('the auth tabs follow the tabs pattern: one Tab stop, arrow keys, labelled panels', () => {
@@ -71,14 +71,14 @@ test('nothing moves on hover when less motion is asked for', () => {
   assert.match(CSS, /@media \(prefers-reduced-motion: reduce\)[\s\S]*transition: none !important; animation: none !important;/);
 });
 
-test('fonts are served from /learn/fonts/ with their licences, small, and only Inter is preloaded', () => {
+test('fonts are served from /academy/fonts/ with their licences, small, and only Inter is preloaded', () => {
   const faces = [...CSS.matchAll(/@font-face \{ font-family: '(Inter|JetBrains Mono|Source Serif 4)';([^}]*)\}/g)];
   assert.deepEqual(faces.map((f) => f[1]).sort(), ['Inter', 'JetBrains Mono', 'Source Serif 4']);
   let bytes = 0;
   for (const [, family, body] of faces) {
     const url = /url\('([^']+)'\) format\('woff2'\)/.exec(body);
     assert.ok(url, `${family} is woff2`);
-    const file = path.join(REPO, 'web/learn', url[1]);
+    const file = path.join(REPO, 'web/academy', url[1]);
     assert.ok(fs.existsSync(file), `${file} exists`);
     assert.equal(fs.readFileSync(file).subarray(0, 4).toString('latin1'), 'wOF2', `${file} is a woff2 file`);
     bytes += fs.statSync(file).size;
@@ -90,10 +90,10 @@ test('fonts are served from /learn/fonts/ with their licences, small, and only I
   // Weights the stylesheet asks for sit inside the declared ranges.
   const used = new Set([...CSS.matchAll(/font-weight: (\d{3})/g)].map((m) => +m[1]));
   for (const w of used) assert.ok(w >= 400 && w <= 800, `weight ${w} is in Inter's 400 to 800`);
-  for (const f of homes.concat(firstModules, ['web/learn/review/index.html'])) {
+  for (const f of homes.concat(firstModules, ['web/academy/review/index.html'])) {
     const html = read(f);
     const preloads = html.match(/<link rel="preload"[^>]*>/g) || [];
-    assert.deepEqual(preloads, ['<link rel="preload" href="/learn/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>'], f);
+    assert.deepEqual(preloads, ['<link rel="preload" href="/academy/fonts/inter/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>'], f);
     assert.ok(html.indexOf('rel="preload"') < html.indexOf('rel="stylesheet"'), `${f}: the preload comes before the stylesheet`);
   }
 });
@@ -155,7 +155,7 @@ test('the signature: the home picture numbers arrive in order once, and the firs
 });
 
 test('the coach sign-in is a card with one plain line on who it is for, gone once the dashboard opens', () => {
-  const html = read('web/learn/coach/index.html');
+  const html = read('web/academy/coach/index.html');
   assert.match(html, /<div class="coach-gate">[\s\S]*<form class="coach-form" data-coach-form>[\s\S]*This page is for the HAND guides who support learners\./);
   assert.match(html, /<button class="btn btn--primary btn--block" type="submit">Open dashboard<\/button>/);
   const card = rules(CSS).find(([s]) => s === '.coach-form')[1];

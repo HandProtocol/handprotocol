@@ -1,10 +1,10 @@
-// Learn with HAND local server for end-to-end tests (learn/dev/stack.sh starts it).
+// HAND Academy local server for end-to-end tests (learn/dev/stack.sh starts it).
 // No dependencies. On 127.0.0.1 only, it:
 //   - serves web/ the way Netlify does: a file wins over a plain 301, a folder
 //     answers with its index.html, a missing page is /404.html with a 404;
 //   - applies the netlify.toml [[headers]] blocks that match (so the real
-//     /learn/* Content-Security-Policy reaches the browser);
-//   - applies the /learn redirect rules of web/_redirects, then netlify.toml;
+//     /academy/* Content-Security-Policy reaches the browser);
+//   - applies the /academy and /learn redirect rules of web/_redirects, then netlify.toml;
 //   - runs netlify/functions/learn-api.js, learn-mcp.js and learn-oauth.js at
 //     /.netlify/functions/<name>[/<more>], loaded as CommonJS the way the
 //     tests do, and the forced 200 rewrites to them (the sign-in door's
@@ -207,6 +207,12 @@ export function createServer({ env, port }) {
         for (const r of rules) {
           const to = matchRule(r, p);
           if (to && (!found || r.force)) {
+            // A 404 rule serves its page with that status, as Netlify does.
+            if (r.status === 404) {
+              res.writeHead(404, { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-store', ...headersFor(blocks, p) });
+              res.end(fs.readFileSync(path.join(WEB, to)));
+              return;
+            }
             res.writeHead(r.status, { Location: `${to}${urlObj.search}`, ...headersFor(blocks, p) });
             res.end();
             return;

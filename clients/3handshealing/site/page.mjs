@@ -305,6 +305,11 @@ function madeBy() {
   return m.label ? `<p class="foot__links"><a href="${e(m.href)}" rel="noopener">${e(m.label)}</a></p>` : '';
 }
 
+// What the visitor notice sends (public/assets/site.js, 2026-12-18). Fixed words, not the owner's
+// to edit: they have to stay true to the script.
+const PRIVACY_LINE =
+  'Opening a page sends one short note to the people who keep this site running: which page it was, the city and country the visit seems to come from, and the site that linked you here. It carries no name and no cookie. If your browser asks sites not to track you, no note is sent.';
+
 function footer(c, route) {
   return `<footer class="foot">
     <a class="brand brand--foot" href="${route === '/' ? '#top' : '/'}" aria-label="${e(c.brand.name)} — ${route === '/' ? 'back to top' : 'home'}">
@@ -312,6 +317,7 @@ function footer(c, route) {
     </a>
     ${c.footer.tagline ? `<p class="tagline foot__tag">${e(c.footer.tagline)}</p>` : ''}
     ${c.footer.disclaimer ? `<p class="foot__disc">${e(c.footer.disclaimer)}</p>` : ''}
+    <p class="foot__disc foot__privacy">${e(PRIVACY_LINE)}</p>
     ${signedOff(c) ? '<p class="foot__links foot__pages"><a href="/services">All services</a><a href="/faq">FAQ</a></p>' : ''}
     <p class="foot__links foot__family"><a href="${COLLECTIVE.url}">Part of ${COLLECTIVE.name}</a></p>
     <p class="foot__meta">${e(c.footer.note.replace('{year}', B.year()))}</p>

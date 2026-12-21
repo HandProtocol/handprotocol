@@ -3,7 +3,7 @@
  "version": 1,
  "projects": {
   "hand": { "name": "HAND Protocol", "kind": "core", "visibility": "public", "pigment": ["#c47f22", "raw sienna"], "domains": ["handprotocol.org"] },
-  "learn": { "name": "Learn with HAND", "kind": "core", "visibility": "public", "pigment": ["#2c3d6e", "indanthrone blue"] },
+  "learn": { "name": "HAND Academy", "kind": "core", "visibility": "public", "pigment": ["#2c3d6e", "indanthrone blue"] },
   "governance": { "name": "Governance", "kind": "core", "visibility": "public", "pigment": ["#6b4a33", "sepia"] },
   "develop": { "name": "Develop", "kind": "core", "visibility": "public", "pigment": ["#b04a26", "burnt sienna"], "written": false },
   "demo-sites": { "name": "{n} demo sites", "kind": "core", "visibility": "public", "pigment": ["#9a4d3a", "light red"], "countDirs": "web/demos/", "written": false },
@@ -47,6 +47,7 @@
     ["clients/3handshealing/", "three-hands-healing"],
     ["web/governance/", "governance"],
     ["governance/", "governance"],
+    ["web/academy/", "learn"],
     ["web/learn/", "learn"],
     ["learn/", "learn"],
     ["web/project/legacycare/", "legacy-care"],

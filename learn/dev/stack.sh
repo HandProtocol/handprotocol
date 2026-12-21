@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Learn with HAND: a throwaway local backend for end-to-end tests, on 127.0.0.1 only.
+# HAND Academy: a throwaway local backend for end-to-end tests, on 127.0.0.1 only.
 #
 #   learn/dev/stack.sh up      Postgres (every migration through 061, then 064,
 #                              065, 066, 067, 068, 069) + PostgREST in one podman pod, then the
@@ -101,7 +101,7 @@ SQL
   start_server
   echo "postgres  127.0.0.1:$pg_port   ($PG)"
   echo "postgrest 127.0.0.1:$rest_port   ($REST)"
-  echo "site      http://127.0.0.1:$web_port/learn/   (log: $STATE/server.log)"
+  echo "site      http://127.0.0.1:$web_port/academy/   (log: $STATE/server.log)"
   echo "state     $STATE/stack.env"
 }
 
@@ -116,7 +116,7 @@ start_server() {
         LEARN_E2E_DIR="$STATE" nohup node "$HERE/server.mjs" >> "$STATE/server.log" 2>&1 &
     echo $! > "$STATE/server.pid"
   )
-  for _ in $(seq 1 30); do curl -sf "http://127.0.0.1:$WEB_PORT/learn/" >/dev/null 2>&1 && break; sleep 0.5; done
+  for _ in $(seq 1 30); do curl -sf "http://127.0.0.1:$WEB_PORT/academy/" >/dev/null 2>&1 && break; sleep 0.5; done
 }
 
 down() {
@@ -137,6 +137,6 @@ case "${1:-}" in
     # psql waits forever (that was the two-hour hang).
     if [[ -t 0 ]]; then podman exec -it "$PG" psql -U postgres -h localhost -d postgres "$@"
     else podman exec -i "$PG" psql -U postgres -h localhost -d postgres "$@"; fi ;;
-  server) start_server && echo "server restarted on http://127.0.0.1:$WEB_PORT/learn/" ;;
+  server) start_server && echo "server restarted on http://127.0.0.1:$WEB_PORT/academy/" ;;
   *) echo "usage: $0 up|down|rest-stop|rest-start|server|psql"; exit 2 ;;
 esac

@@ -24,6 +24,13 @@ export function servicesFor(content, booking = BOOKING) {
     .map((s) => (s && typeof s === 'object' ? { key: String(s.key || ''), label: String(s.label || ''), label_es: String(s.label_es || '') } : null))
     .filter((s) => s && KEY_RE.test(s.key) && s.label && !seen.has(s.key) && seen.add(s.key));
 }
+// "What to expect" for one booking, in its language: the service's own `expect` /
+// `expect_es` (config.booking.services) when it has one, else the site's setting.
+export function expectFor(b, content, settings, booking = BOOKING) {
+  const own = booking ? resolveList(booking.services, content).find((s) => s && s.key === b.service_key) : null;
+  const pick = (en, es) => String((b.lang === 'es' && es) || en || '').trim();
+  return pick(own && own.expect, own && own.expect_es) || pick(settings.expect.en, settings.expect.es);
+}
 export function citiesFor(content, booking = BOOKING) {
   return booking ? [...new Set(resolveList(booking.location.cities, content).map((c) => String(c || '').trim()).filter(Boolean))] : [];
 }

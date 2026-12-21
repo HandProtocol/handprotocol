@@ -1,4 +1,4 @@
-// Learn with HAND's open numbers (phase M8): the counts behind /learn/numbers/.
+// HAND Academy's open numbers (phase M8): the counts behind /academy/numbers/.
 // Public, no sign-in, and never a name: how many accounts there are, and for
 // each live course how many people started and finished it. Page views are
 // not counted (koH, 2026-12-06: they prove nothing, and lessons stay open).

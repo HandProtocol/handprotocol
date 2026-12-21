@@ -6,7 +6,7 @@ Paths below are relative to `clients/_template/` unless they start with a client
 
 ## 0. Three things to know before touching anything
 
-1. **Three of the four sites run an OLDER engine than the template.** `sync-engine.mjs --check` (run 2026-09-30) reports `legacy-care-llc`, `precisionfix` and `three-hands-healing` each "28 engine item(s) differ"; only LHWT is byte-identical to the template (plus its own `price.mjs` / `lib/lhwt-price.mjs`). The older engine has no `lib/render.mjs`, no `page.mjs`, a single-URL `sitemap.mjs` without `preferStatic`, and a `render.mjs` that serves `/index.html` as a 200. So an SEO engine upgrade reaches THH only through a sync that ALSO brings the 2026-09-21/22 changes (review page, multi-page routes, `@anthropic-ai/sdk` dependency, `npm install`). Verified live: `https://three-hands-healing.netlify.app/index.html` answers **200** with the full page (duplicate of `/`); the template answers 301.
+1. **Three of the four sites run an OLDER engine than the template.** `sync-engine.mjs --check` (run 2026-09-30) reports `legacy-care-llc`, `precisionfix` and `three-hands-healing` each "28 engine item(s) differ"; only LHWT is byte-identical to the template (plus its own `price.mjs` / `lib/lhwt-price.mjs`). The older engine has no `lib/render.mjs`, no `page.mjs`, a single-URL `sitemap.mjs` without `preferStatic`, and a `render.mjs` that serves `/index.html` as a 200. So an SEO engine upgrade reaches THH only through a sync that ALSO brings the 2026-09-21/22 changes (review page, multi-page routes, `@anthropic-ai/sdk` dependency, `npm install`). Verified live: `https://3handshealing.netlify.app/index.html` answers **200** with the full page (duplicate of `/`); the template answers 301.
 2. **Engine tests run inside every client with that client's own config, schema and page.** `tests/*.test.mjs` are engine files (all except `tests/page.test.mjs`), synced to each client and run there (`sync-engine.mjs <slug> --test`). A new engine test must be config-agnostic: assert against `config.*`, use fixtures, or skip on a feature flag (pattern: `{ skip: !BOOKING && 'no calendar on this site' }`).
 3. **`headTags()` / `jsonLd()` are used by three packs and not at all by LHWT.** LHWT has its own `head()` (`~/Documents/lhwt/site/layout.mjs:82-120`) and its own JSON-LD graph (`site/jsonld.mjs`). It is the reference for what a finished SEO head looks like, and it is unaffected by changes to `headTags()`/`jsonLd()` output. It IS affected by changes to `lib/render.mjs`, `sitemap.mjs`, `lib/site.mjs`, `lib/config.mjs`, and engine tests.
 
@@ -110,7 +110,7 @@ export const config = { path: '/sitemap.xml', preferStatic: true };
 - `ROUTES` / `NOINDEX` come from `lib/site.mjs:37-48`: `ROUTES = normalizeRoutes(PACK.ROUTES)` always starts with `'/'`, each route must match `^\/(?:[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)*)?$` or the module throws at import; `NOINDEX` = the pack's list filtered to known routes. `NOINDEX` affects ONLY the sitemap; the pack must emit its own `<meta name="robots" content="noindex">` (LHWT does, `layout.mjs:87-88`).
 - `preferStatic: true`: a `sitemap.xml` file in the publish dir wins over the function (LHWT ships `site/sitemap.xml` with `lastmod`, 7 URLs, 26 `image:image` entries).
 - No `lastmod`. Emits `changefreq` and `priority`, which Google ignores ("Google ignores `<priority>` and `<changefreq>` values", https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap).
-- Older engine (THH/PF/LC today): one hardcoded `<url>` for `${origin}/`, `config = { path: '/sitemap.xml' }` (no `preferStatic`). Live THH output confirmed: `<loc>https://three-hands-healing.netlify.app/</loc>`.
+- Older engine (THH/PF/LC today): one hardcoded `<url>` for `${origin}/`, `config = { path: '/sitemap.xml' }` (no `preferStatic`). Live THH output confirmed: `<loc>https://3handshealing.netlify.app/</loc>`.
 
 ### 1.6 Page render pipeline and response headers — `netlify/functions/lib/render.mjs`
 
@@ -212,7 +212,7 @@ Its comment records "Netlify does NOT do this automatically" and "FORCED host ru
 ### 1.11 Other observations from the live THH response
 
 - Netlify injects an HTML comment after `<meta charset>` ("This site is hosted on Netlify… utm_id=<site id>"). It is not in the engine source. Harmless for SEO; an auditor diffing source vs. output will see it.
-- `https://handprotocol.org/threehandshealing/` (static copy, `web/threehandshealing/index.html:9`) has `<link rel="canonical" href="https://handprotocol.org/threehandshealing/">` and the same title and copy. It is a second self-canonical copy of the client's page on a stronger domain.
+- `https://handprotocol.org/3handshealing/` (static copy, `web/3handshealing/index.html:9`) has `<link rel="canonical" href="https://handprotocol.org/3handshealing/">` and the same title and copy. It is a second self-canonical copy of the client's page on a stronger domain.
 
 ## 2. The config contract
 
@@ -483,10 +483,10 @@ There is no Bing Webmaster Tools, Apple Business Connect, Yelp, or NAP-consisten
 
 ## 4. Per pack
 
-### 4.1 Three Hands Healing — `clients/three-hands-healing/`
+### 4.1 Three Hands Healing — `clients/3handshealing/`
 
 - **Engine:** pre-2026-09-21. `sync --check`: 28 items behind.
-- **Config:** `productionUrl: 'https://three-hands-healing.netlify.app'` (`site.config.mjs:11`), `netlifySiteId: '5d0bc794-27d0-4af8-b1b1-1116b34e6350'`, `assetVersion: '20260916a'`, Google Fonts URL with `&display=swap`, no `checklist`, no `booking`, no `reviews`, no `netlify`/`favicon`/`render` keys.
+- **Config:** `productionUrl: 'https://3handshealing.netlify.app'` (`site.config.mjs:11`), `netlifySiteId: '5d0bc794-27d0-4af8-b1b1-1116b34e6350'`, `assetVersion: '20260916a'`, Google Fonts URL with `&display=swap`, no `checklist`, no `booking`, no `reviews`, no `netlify`/`favicon`/`render` keys.
 - **Head call** (`site/page.mjs:83, 88-89`):
 
 ```js
@@ -501,7 +501,7 @@ ${B.jsonLd(c, origin, featured, { '@type': 'HealthAndBeautyBusiness' })}
 - **Bilingual:** none. `<html lang="en">`.
 - **Images:** hero arch `B.img(view, { sizes: '(max-width: 860px) min(240px, 62vw), 340px', eager: true })` (`:13, :35, :114`); about + book arches lazy; footer badge is a hand-written `<img … loading="lazy" decoding="async">` with `alt=""`.
 - **Headings:** one `<h1 id="hero-title">`; sections use `<h2>` with `aria-labelledby`.
-- **Pack test** (`tests/page.test.mjs:19-21`): asserts `/HealthAndBeautyBusiness/`, `/og:site_name" content="Three Hands Healing"/` and `html.includes('handprotocol.org/threehandshealing') === false`.
+- **Pack test** (`tests/page.test.mjs:19-21`): asserts `/HealthAndBeautyBusiness/`, `/og:site_name" content="Three Hands Healing"/` and `html.includes('handprotocol.org/3handshealing') === false`.
 - **Break/duplicate risks:**
   - If `headTags()` starts emitting `og:site_name` or `og:image:alt`, THH emits each **twice** (its `extra` is appended after). The pack test still passes (it is a `match`), so nothing would flag it.
   - If `jsonLd()` gains a default `@type` richer than `LocalBusiness`, THH's override still wins.

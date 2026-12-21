@@ -84,7 +84,7 @@ window.HAND_JOURNEY = {
       ],
     },
     learn: {
-      label: "Learn with HAND",
+      label: "HAND Academy",
       kicker: "Free course",
       reference: "L",
       signup: true,
@@ -111,7 +111,7 @@ window.HAND_JOURNEY = {
 
   // Shown under the main choices on the start screen. Each sets intent and opens a sign-up path.
   freeStarts: [
-    { value: "learn", label: "Take the free Learn with HAND course", description: "Build your first app with Claude Code, at your own pace." },
+    { value: "learn", label: "Take the free HAND Academy course", description: "Build your first app with Claude Code, at your own pace." },
     { value: "business", label: "Apply for a free website for your small business", description: "Comes with the course." },
     { value: "event", label: "Save a seat at the free online event", description: "{event}" },
   ],
@@ -702,12 +702,12 @@ window.HAND_JOURNEY = {
     {
       id: "learn_account",
       type: "short_text",
-      title: "Make your Learn with HAND account.",
+      title: "Make your HAND Academy account.",
       body: "This opens the free course “Build your first app with Claude Code”. You sign in with your email and a passcode.",
       fields: [
         { key: "name", label: "Your name", input: "text", required: true, maxLength: 80, autocomplete: "name", requiredMessage: "Add your name so we know what to call you." },
         { key: "email", label: "Email", input: "email", required: true, maxLength: 160, autocomplete: "email", requiredMessage: "Enter an email address, like name@example.com." },
-        { key: "passcode", label: "Passcode", input: "password", required: true, minLength: 6, maxLength: 128, autocomplete: "new-password", hint: "At least 6 characters. You use it to sign in at handprotocol.org/learn.", requiredMessage: "Pick a passcode of at least 6 characters." },
+        { key: "passcode", label: "Passcode", input: "password", required: true, minLength: 6, maxLength: 128, autocomplete: "new-password", hint: "At least 6 characters. You use it to sign in at handprotocol.org/academy.", requiredMessage: "Pick a passcode of at least 6 characters." },
       ],
     },
     {

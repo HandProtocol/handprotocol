@@ -65,7 +65,7 @@
   // #media, #look, #payments, #setup, #editors, #history). go() shows it and
   // pushes history, so the phone's back gesture steps back through places.
   var PHONE = window.matchMedia ? window.matchMedia('(max-width: 900px)') : { matches: false };
-  var TITLES = { home: 'Home', bookings: 'Bookings', content: 'Words and info', media: 'Photos', look: 'Look', payments: 'Payments', setup: 'Setup', account: 'Your sign-in', editors: 'Who can edit', history: 'Publish history' };
+  var TITLES = { home: 'Home', bookings: 'Bookings', content: 'Words and info', media: 'Photos', look: 'Look', payments: 'Payments', keys: 'Keys', setup: 'Setup', account: 'Your sign-in', editors: 'Who can edit', history: 'Publish history' };
   function showLogin() {
     $('#app').dataset.state = 'login';
     $('#login').hidden = false; $('#shell').hidden = true;
@@ -81,7 +81,7 @@
     var r = String(hash || '').replace(/^#\/?/, '');
     var name = r.split('/')[0], sec = r.split('/')[1] || '';
     if (!name || !$('#panel-' + name)) return { name: 'home', sec: '' };
-    if (name === 'editors' && state.editor && state.editor.role !== 'owner') return { name: 'home', sec: '' };
+    if ((name === 'editors' || name === 'keys') && state.editor && state.editor.role !== 'owner') return { name: 'home', sec: '' };
     return { name: name, sec: name === 'content' ? sec : '' };
   }
   function routeOf(r) { return r.name + (r.sec ? '/' + r.sec : ''); }
@@ -113,6 +113,7 @@
     if (name === 'history') loadHistory();
     if (name === 'bookings') loadBookings();
     if (name === 'payments') loadPayments();
+    if (name === 'keys' && window.HandKeys) window.HandKeys.load();
     if (name === 'look') mountLooks();
     if (name === 'home') renderHome();
     if (name === 'setup') { var nxt = $('#setuplist .task:not(.is-done):not([data-later])'); if (nxt && !(opts && opts.keepScroll)) setTimeout(function () { nxt.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(nxt); }, 60); }

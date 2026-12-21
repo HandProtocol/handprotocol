@@ -36,12 +36,23 @@ const MEDIA_PATIENCE_MS = 6000
 /** First visit only: long enough to read the wordmark. */
 const FIRST_VISIT_HOLD_MS = 1400
 
+/** The Enter screen is shown at most once per browser session. */
+const ENTERED_KEY = 'kohlol.flow.entered'
+
+function enteredThisSession(): boolean {
+  try {
+    return window.sessionStorage.getItem(ENTERED_KEY) !== null
+  } catch {
+    return false
+  }
+}
+
 export default function FlowPage() {
   const manifest = useMemo(loadManifest, [])
   const adapter = useMemo(resolveAdapter, [])
   const booking = useBooking(adapter)
   const prefsApi = usePreferences()
-  const { prefs, reducedMotion } = prefsApi
+  const { prefs, reducedMotion, askFirst } = prefsApi
 
   // Decided once per visit: has this browser seen the cube open before?
   const [returning] = useState(prefs.seenIntro)
@@ -49,10 +60,12 @@ export default function FlowPage() {
   const [awake, setAwake] = useState(false)
   const [patienceOver, setPatienceOver] = useState(false)
   const [heldLongEnough, setHeldLongEnough] = useState(returning)
+  const [enterScreen] = useState(() => !enteredThisSession())
+  const [entered, setEntered] = useState(false)
 
   // A returning visitor gets the awakening at the fast pace; after that, their own setting.
   const pace = !awake && returning ? 'fast' : prefs.pace
-  const { engine, snapshot } = useCinematicEngine(manifest, { pace, reducedMotion })
+  const { engine, snapshot } = useCinematicEngine(manifest, { pace, reducedMotion, enterScreen })
 
   const { state } = booking
   // Skip the film: one panel, the picture parks on the still pool, no journeys.
@@ -60,23 +73,50 @@ export default function FlowPage() {
 
   /* ---------- the door: open when booking is ready and the film is, or we stop waiting ---------- */
 
+  // The video plays by itself wherever it may. The door waits for a click only when the browser
+  // refuses to play without one, or the system asks for less motion and the visitor has not chosen.
+  const asking = !started && !entered && (askFirst || (enterScreen && snapshot.media === 'blocked'))
+
   useEffect(() => {
+    if (asking) return
     const patience = window.setTimeout(() => setPatienceOver(true), MEDIA_PATIENCE_MS)
     const hold = window.setTimeout(() => setHeldLongEnough(true), FIRST_VISIT_HOLD_MS)
     return () => {
       window.clearTimeout(patience)
       window.clearTimeout(hold)
     }
-  }, [])
+  }, [asking])
 
   const bookingSettled = state.boot !== 'loading'
   const mediaSettled = snapshot.media !== 'pending' || patienceOver
 
   useEffect(() => {
-    if (!started && bookingSettled && mediaSettled && heldLongEnough) setStarted(true)
-  }, [started, bookingSettled, mediaSettled, heldLongEnough])
+    if (!started && !asking && bookingSettled && mediaSettled && heldLongEnough) setStarted(true)
+  }, [started, asking, bookingSettled, mediaSettled, heldLongEnough])
 
   const loadProgress = Math.min(1, snapshot.loadProgress * 0.75 + (bookingSettled ? 0.25 : 0))
+
+  const setVideo = useCallback(
+    (on: boolean) => {
+      if (on) engine.start() // inside the click that asked for it
+      prefsApi.set({ motion: on ? 'full' : 'reduced', motionChosen: true })
+    },
+    [engine, prefsApi],
+  )
+
+  const enter = useCallback(
+    (withVideo: boolean) => {
+      try {
+        window.sessionStorage.setItem(ENTERED_KEY, '1')
+      } catch {
+        // No storage: the choice still holds for this page.
+      }
+      setVideo(withVideo)
+      setEntered(true)
+      setHeldLongEnough(true) // the wordmark has been read
+    },
+    [setVideo],
+  )
 
   /* ---------- booking decides where the film should rest ---------- */
 
@@ -164,7 +204,7 @@ export default function FlowPage() {
   // The container shows only once the film has reached (or nearly reached) the place this step lives in.
   const uiVisible = started && snapshot.uiVisible && snapshot.target === target
   const uiPosition = manifest.states[target].ui.position
-  const loadingPhase = !started ? 'loading' : !awake ? 'awakening' : 'done'
+  const loadingPhase = asking ? 'enter' : !started ? 'loading' : !awake ? 'awakening' : 'done'
 
   return (
     <div
@@ -198,14 +238,18 @@ export default function FlowPage() {
         />
       </main>
 
-      <ExperienceControls
-        prefs={prefsApi}
-        onSound={setSound}
-        canSkip={started && snapshot.phase === 'transition'}
-        onSkip={skip}
-      />
+      {asking ? null : (
+        <ExperienceControls
+          prefs={prefsApi}
+          onSound={setSound}
+          videoOn={snapshot.media === 'pending' || snapshot.media === 'ready'}
+          onVideo={setVideo}
+          canSkip={started && snapshot.phase === 'transition'}
+          onSkip={skip}
+        />
+      )}
 
-      <LoadingExperience phase={loadingPhase} progress={loadProgress} onSkip={skip} />
+      <LoadingExperience phase={loadingPhase} progress={loadProgress} onSkip={skip} onEnter={enter} />
     </div>
   )
 }

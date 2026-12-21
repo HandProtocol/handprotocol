@@ -5,11 +5,11 @@
 //   node learn/scripts/switch-to-rebuilt-course.mjs                 print the plan (same as --dry-run)
 //   node learn/scripts/switch-to-rebuilt-course.mjs --apply         make the change in this checkout
 //   node learn/scripts/switch-to-rebuilt-course.mjs --apply --with-audit-live
-//                                                                   also set local-audit live (/learn/ becomes the picker)
+//                                                                   also set local-audit live (/academy/ becomes the picker)
 //
 // --apply sets claude-code-101 to retired and claude-code to live, points
 // defaultCourse and legacyDefaultCourse at claude-code, writes the redirect
-// rules into web/_redirects and netlify.toml, rebuilds web/learn and deletes
+// rules into web/_redirects and netlify.toml, rebuilds web/academy and deletes
 // the pages the build no longer makes. It does not touch the database,
 // commit or deploy: the runbook it prints says when to do those.
 
@@ -47,7 +47,7 @@ export const RUNBOOK = [
   "Verify counts: enrollments under claude-code = enrollments under claude-code-101; every learner with claude-code-101 progress has claude-code rows; pins under claude-code = pins under claude-code-101.",
   'Run this script with --apply (add --with-audit-live only if local-audit should go live too).',
   'Run the tests: node --test learn/tests/*.test.mjs, then node learn/build.mjs --check.',
-  'Commit the registry, the two redirect files and web/learn in one commit (stage by path).',
+  'Commit the registry, the two redirect files and web/academy in one commit (stage by path).',
   'Deploy (merge to main; Netlify builds nothing, the committed pages go out).',
   'Re-run migration 065 once after the deploy, to copy rows that open old tabs wrote in between.',
 ];
@@ -99,7 +99,7 @@ export function formatPlan(plan, { withAudit = false } = {}) {
   out.push('', `Redirect rules to add, in both ${REDIRECTS_FILE} (above the 404 catch-all) and ${TOML_FILE} (${plan.rules.length}):`);
   for (const r of plan.rules) out.push(`  ${r.from} -> ${r.to} 301`);
   const f = plan.files;
-  out.push('', `Generated files in web/learn: ${f.add.length} to add, ${f.change.length} to change, ${f.remove.length} to remove.`);
+  out.push('', `Generated files in web/academy: ${f.add.length} to add, ${f.change.length} to change, ${f.remove.length} to remove.`);
   if (f.add.length) out.push('  add:', ...f.add.map((p) => `    ${p}`));
   if (f.remove.length) out.push('  remove:', ...f.remove.map((p) => `    ${p}`));
   out.push('  change: every other page (stamps, links and the course in registry.js).');
@@ -128,9 +128,9 @@ export function applySwitch(root = ROOT, opts = {}) {
   const outputs = buildOutputs(root);
   writeOutputs(root, outputs);
   for (const rel of plan.files.remove) fs.rmSync(path.join(root, rel), { force: true });
-  removeEmptyDirs(path.join(root, 'web/learn'));
+  removeEmptyDirs(path.join(root, 'web/academy'));
   const problems = checkOutputs(root, outputs);
-  if (problems.length) throw new Error(`web/learn is not in step after the switch:\n  ${problems.join('\n  ')}`);
+  if (problems.length) throw new Error(`web/academy is not in step after the switch:\n  ${problems.join('\n  ')}`);
   return plan;
 }
 

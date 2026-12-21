@@ -1,4 +1,4 @@
-// /learn/terms/ and /learn/about/ (2026-12-11): both are built and linked
+// /academy/terms/ and /academy/about/ (2026-12-11): both are built and linked
 // from every footer; the about page lists every chapter's sources, version
 // and last-checked date from the chapters themselves; no built Learn page
 // outside the courses about a named coding tool names an AI model; the
@@ -36,24 +36,24 @@ const live = buildOutputs(REPO, liveReg, { today: TODAY });
 const TOOL_COURSES = ['claude-code-101', 'claude-code', 'local-audit'];
 
 describe('the two pages are built', () => {
-  test('terms and about are in the build, as written to web/learn', () => {
+  test('terms and about are in the build, as written to web/academy', () => {
     for (const out of [asBuilt, live]) {
-      assert.ok(out.has('web/learn/terms/index.html'));
-      assert.ok(out.has('web/learn/about/index.html'));
+      assert.ok(out.has('web/academy/terms/index.html'));
+      assert.ok(out.has('web/academy/about/index.html'));
     }
-    assert.equal(read('web/learn/terms/index.html'), asBuilt.get('web/learn/terms/index.html'));
-    assert.equal(read('web/learn/about/index.html'), asBuilt.get('web/learn/about/index.html'));
+    assert.equal(read('web/academy/terms/index.html'), asBuilt.get('web/academy/terms/index.html'));
+    assert.equal(read('web/academy/about/index.html'), asBuilt.get('web/academy/about/index.html'));
   });
 
   test('the terms carry the draft note as an HTML comment only', () => {
-    const html = asBuilt.get('web/learn/terms/index.html');
+    const html = asBuilt.get('web/academy/terms/index.html');
     assert.ok(html.includes(TERMS_DRAFT_NOTE));
     const visible = html.replace(/<!--[\s\S]*?-->/g, '');
     assert.ok(!/lawyer|not legal advice/i.test(visible.replace(/<[^>]+>/g, ' ').replace(/legal, or financial|legal or financial/g, '')));
   });
 
   test('the terms say who, what is free, what is collected, and how to see or delete it', () => {
-    const html = asBuilt.get('web/learn/terms/index.html');
+    const html = asBuilt.get('web/academy/terms/index.html');
     for (const want of [
       '501(c)(3)', 'Austin, Texas', 'mailto:hand@handprotocol.org', 'no fee', 'no ads',
       'not professional, legal or financial advice', 'at your own risk', 'never sell', 'State of Texas',
@@ -68,7 +68,7 @@ describe('the two pages are built', () => {
 
 describe('how these lessons are made', () => {
   test('lists every chapter of a live versioned course with all its sources, version and checked date', () => {
-    const html = live.get('web/learn/about/index.html');
+    const html = live.get('web/academy/about/index.html');
     let chapters = 0;
     let links = 0;
     for (const course of liveReg.courses.filter((c) => c.status === 'live' && c.versioned)) {
@@ -98,7 +98,7 @@ describe('how these lessons are made', () => {
   });
 
   test('the change log lists every change, newest first, and links the open numbers', () => {
-    const html = live.get('web/learn/about/index.html');
+    const html = live.get('web/academy/about/index.html');
     const log = /<ol class="about__log" reversed>([\s\S]*?)<\/ol>/.exec(html)[1];
     const total = ['marketing-basics', 'marketing-pro', 'design']
       .map((k) => Object.values(JSON.parse(read(`learn/content/${k}/changes.json`))).flat().length)
@@ -106,30 +106,30 @@ describe('how these lessons are made', () => {
     assert.equal((log.match(/<li>/g) || []).length, total);
     const dates = [...log.matchAll(/<time datetime="([^"]+)">/g)].map((m) => m[1]);
     assert.deepEqual(dates, [...dates].sort().reverse());
-    assert.ok(html.includes('href="/learn/numbers/"'));
+    assert.ok(html.includes('href="/academy/numbers/"'));
   });
 
   test('says how a chapter is made, links a way to suggest a fix and the terms', () => {
-    const html = asBuilt.get('web/learn/about/index.html');
+    const html = asBuilt.get('web/academy/about/index.html');
     for (const want of ['Built with Claude', 'leading and experimental', 'bleeding edge and sovereign', 'Fact-checked against sources',
-      'Read by a person', 'id="fix"', 'mailto:hand@handprotocol.org', 'href="/learn/terms/"', 'Contributors', 'Reciprocates']) {
+      'Read by a person', 'id="fix"', 'mailto:hand@handprotocol.org', 'href="/academy/terms/"', 'Contributors', 'Reciprocates']) {
       assert.ok(html.includes(want), want);
     }
   });
 
   test('draft courses stay off it, as on the open numbers page', () => {
-    const html = asBuilt.get('web/learn/about/index.html');
+    const html = asBuilt.get('web/academy/about/index.html');
     assert.ok(!html.includes('sources-of-marketing'));
     assert.ok(html.includes('sources-of-design-picture-to-page'), 'a live versioned course is on it');
     const none = loadRegistry(REPO);
     none.courses.find((c) => c.key === 'design').status = 'draft';
-    assert.ok(buildOutputs(REPO, none, { today: TODAY }).get('web/learn/about/index.html')
+    assert.ok(buildOutputs(REPO, none, { today: TODAY }).get('web/academy/about/index.html')
       .includes('No course on this list keeps chapter sources and versions yet.'));
   });
 
   test('the page does not change with the day it is built', () => {
-    const a = buildOutputs(REPO, marketingLive(), { today: '2026-12-14' }).get('web/learn/about/index.html');
-    const b = buildOutputs(REPO, marketingLive(), { today: '2027-01-20' }).get('web/learn/about/index.html');
+    const a = buildOutputs(REPO, marketingLive(), { today: '2026-12-14' }).get('web/academy/about/index.html');
+    const b = buildOutputs(REPO, marketingLive(), { today: '2027-01-20' }).get('web/academy/about/index.html');
     assert.equal(a, b);
   });
 });
@@ -139,15 +139,15 @@ describe('no AI model is named', () => {
     assert.deepEqual(modelNamesIn('<p>We tried GPT-4o and gemini 2.5, then Llama.</p>'), ['GPT-4o', 'gemini 2.5', 'Llama']);
     assert.deepEqual(modelNamesIn('<img alt="Claude logo">'), ['Claude']);
     assert.deepEqual(modelNamesIn('<!-- Claude --><p>leading and experimental models</p>'), []);
-    assert.deepEqual(modelNamesIn('<a href="/learn/claude-code-101/">Course home</a>'), [], 'a link target is not a word on the page');
+    assert.deepEqual(modelNamesIn('<a href="/academy/claude-code-101/">Course home</a>'), [], 'a link target is not a word on the page');
     assert.ok(MODEL_NAMES.includes('Claude') && MODEL_NAMES.includes('GPT') && MODEL_NAMES.includes('Gemini') && MODEL_NAMES.includes('Llama'));
   });
 
   test('terms names none; about names only Claude (koH: built with Claude)', () => {
     assert.deepEqual(ABOUT_PAGE_NAMES, ['Claude']);
     for (const out of [asBuilt, live]) {
-      assert.deepEqual(modelNamesIn(out.get('web/learn/terms/index.html')), [], 'terms');
-      assert.deepEqual(modelNamesIn(out.get('web/learn/about/index.html')), ['Claude'], 'about');
+      assert.deepEqual(modelNamesIn(out.get('web/academy/terms/index.html')), [], 'terms');
+      assert.deepEqual(modelNamesIn(out.get('web/academy/about/index.html')), ['Claude'], 'about');
     }
   });
 
@@ -155,15 +155,15 @@ describe('no AI model is named', () => {
     for (const [out, reg] of [[asBuilt, loadRegistry(REPO)], [live, liveReg]]) {
       const tool = reg.courses.filter((c) => TOOL_COURSES.includes(c.key));
       const toolTitles = tool.flatMap((c) => [c.title, c.short]).filter(Boolean);
-      const toolPage = (rel) => tool.some((c) => rel.startsWith(`web/learn/${c.slug}/`)) ||
-        // The legacy course's flat pages and its home at /learn/.
-        (/^web\/learn\/\d\d-[a-z-]+\/index\.html$/.test(rel)) ||
-        (rel === 'web/learn/index.html' && !out.get(rel).includes('class="picker'));
+      const toolPage = (rel) => tool.some((c) => rel.startsWith(`web/academy/${c.slug}/`)) ||
+        // The legacy course's flat pages and its home at /academy/.
+        (/^web\/academy\/\d\d-[a-z-]+\/index\.html$/.test(rel)) ||
+        (rel === 'web/academy/index.html' && !out.get(rel).includes('class="picker'));
       for (const [rel, html] of pagesOf(out)) {
         if (toolPage(rel)) continue;
         let s = html;
         for (const t of toolTitles) s = s.split(t).join(' ');
-        const allowed = rel === 'web/learn/about/index.html' ? ABOUT_PAGE_NAMES : [];
+        const allowed = rel === 'web/academy/about/index.html' ? ABOUT_PAGE_NAMES : [];
         assert.deepEqual(modelNamesIn(s).filter((n) => !allowed.includes(n)), [], rel);
       }
     }
@@ -183,11 +183,11 @@ describe('the share-time box', () => {
       }
     }
     assert.ok(boxes > 0);
-    const home = asBuilt.get('web/learn/marketing-basics/index.html');
+    const home = asBuilt.get('web/academy/marketing-basics/index.html');
     assert.ok(home.includes('id="su-share"'), 'sign-up form');
     assert.ok(home.includes('id="signed-share"') && home.includes('data-share-toggle'), 'signed-in card');
-    assert.ok(asBuilt.get('web/learn/join/index.html').includes('id="join-share"'), 'invite sign-up');
-    assert.ok(asBuilt.get('web/learn/review/index.html').includes('id="review-share"'), 'review list');
+    assert.ok(asBuilt.get('web/academy/join/index.html').includes('id="join-share"'), 'invite sign-up');
+    assert.ok(asBuilt.get('web/academy/review/index.html').includes('id="review-share"'), 'review list');
     assert.ok(home.includes(SHARE_TIME_TEXT));
   });
 });

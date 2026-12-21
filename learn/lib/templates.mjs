@@ -1,4 +1,4 @@
-// Shared chrome for the Learn with HAND pages, as template-literal functions.
+// Shared chrome for the HAND Academy pages, as template-literal functions.
 // The build passes in registry entries, parsed fragments and asset stamps;
 // nothing here reads files. Registry strings are plain text and escaped here.
 
@@ -43,17 +43,17 @@ function wrap(text, indent) {
   return lines.join('\n');
 }
 
-const asset = (stamps, name) => `/learn/${name}?v=${stamps[name]}`;
+const asset = (stamps, name) => `/academy/${name}?v=${stamps[name]}`;
 
 const SITE = 'https://handprotocol.org';
 // The one face the first screen's largest text is set in (every weight of
 // it: the file is variable). The others load when the page asks for them.
-export const INTER_WOFF2 = '/learn/fonts/inter/inter-latin-var.woff2';
+export const INTER_WOFF2 = '/academy/fonts/inter/inter-latin-var.woff2';
 const OG_IMAGE = `${SITE}/assets/og.png`;
 
 // Search and share text: a description of 50 to 160 characters (whole
 // sentences when they fit, else cut at a word), a title under 60.
-export function fitDescription(text, fallback = 'A free Learn with HAND course from HAND Protocol. Your progress saves as you go.') {
+export function fitDescription(text, fallback = 'A free HAND Academy course from HAND Protocol. Your progress saves as you go.') {
   let t = String(text || '').replace(/\s+/g, ' ').trim();
   if (t.length > 160) {
     const sentences = t.match(/[^.!?]+[.!?]+/g) || [];
@@ -101,7 +101,7 @@ const BOOT_SCRIPT = '(function(d,w){d.className=d.className.replace(/\\bno-js\\b
   '})(document.documentElement,window);';
 
 // path: the page's URL path (canonical and og:url).
-function head({ title, description, stamps, path = '/learn/', extra = '' }) {
+function head({ title, description, stamps, path = '/academy/', extra = '' }) {
   const desc = fitDescription(description);
   const url = `${SITE}${path}`;
   return `<!DOCTYPE html>
@@ -116,7 +116,7 @@ function head({ title, description, stamps, path = '/learn/', extra = '' }) {
   <meta name="color-scheme" content="only light">
   <link rel="canonical" href="${esc(url)}">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="Learn with HAND">
+  <meta property="og:site_name" content="HAND Academy">
   <meta property="og:title" content="${esc(title)}">
   <meta property="og:description" content="${esc(desc)}">
   <meta property="og:url" content="${esc(url)}">
@@ -185,15 +185,15 @@ ${doorOptions(course, 6)}
 `;
 }
 
-// HOME is replaced by the page's course home (/learn/ while only one course is live).
+// HOME is replaced by the page's course home (/academy/ while only one course is live).
 const NAV_LINKS = {
   lesson: [
     '<a class="nav__link" href="HOME">Course home</a>',
-    '<a class="nav__link" href="/learn/review/">My review list</a>',
+    '<a class="nav__link" href="/academy/review/">My review list</a>',
     '<span class="nav__account" data-account-chip></span>',
   ],
   home: [
-    '<a class="nav__link" href="/learn/review/">My review list</a>',
+    '<a class="nav__link" href="/academy/review/">My review list</a>',
     '<a class="nav__link" href="/" title="HAND Protocol main site">handprotocol.org</a>',
     '<span class="nav__account" data-account-chip></span>',
   ],
@@ -207,17 +207,17 @@ const NAV_LINKS = {
 // The mark is drawn at 30px: copies of /assets/logo.png (512px, 221 KB)
 // resized to 60 and 90px (2x and 3x screens), a few KB each, so it never
 // competes with the stylesheet for a slow phone's first bytes.
-export const LOGO_SRC = '/learn/img/logo-60.webp';
-const LOGO_SRCSET = '/learn/img/logo-60.webp 2x, /learn/img/logo-90.webp 3x';
+export const LOGO_SRC = '/academy/img/logo-60.webp';
+const LOGO_SRCSET = '/academy/img/logo-60.webp 2x, /academy/img/logo-90.webp 3x';
 
-function nav(kind, homeUrl = '/learn/') {
+function nav(kind, homeUrl = '/academy/') {
   return `  <a class="skip-link" href="#main">Skip to content</a>
 
   <nav class="nav" aria-label="Site">
     <div class="nav__inner container">
-      <a href="/learn/" class="nav__logo">
+      <a href="/academy/" class="nav__logo">
         <img src="${LOGO_SRC}" srcset="${LOGO_SRCSET}" alt="" width="30" height="30" decoding="async" fetchpriority="low">
-        <span>Learn with HAND</span>
+        <span>HAND Academy</span>
       </a>
       <div class="nav__right">
 ${NAV_LINKS[kind].map((l) => `        ${l.replace('href="HOME"', `href="${homeUrl}"`)}`).join('\n')}
@@ -230,14 +230,14 @@ ${NAV_LINKS[kind].map((l) => `        ${l.replace('href="HOME"', `href="${homeUr
 // any of them, they step aside and the links sit apart in rows instead.
 const SEP = '<span class="footer__sep" aria-hidden="true"> · </span>';
 const FOOTER_RIGHT = {
-  lesson: '<a href="/learn/review/">My review list</a>',
-  home: `<a href="/learn/review/">My review list</a>${SEP}<a href="/learn/numbers/">Open numbers</a>${SEP}<a href="/learn/coach/">Coach view</a>`,
-  review: '<a href="/learn/">Course home</a>',
-  coach: '<a href="/learn/review/">My review list</a>',
+  lesson: '<a href="/academy/review/">My review list</a>',
+  home: `<a href="/academy/review/">My review list</a>${SEP}<a href="/academy/numbers/">Open numbers</a>${SEP}<a href="/academy/coach/">Coach view</a>`,
+  review: '<a href="/academy/">Course home</a>',
+  coach: '<a href="/academy/review/">My review list</a>',
 };
 
-// On every Learn page: how the lessons are made, and the terms.
-export const FOOTER_ABOUT = `<span class="footer__group"><a href="/learn/about/">How these lessons are made</a>${SEP}<a href="/learn/terms/">Terms and privacy</a></span>`;
+// On every Academy page: how the lessons are made, and the terms.
+export const FOOTER_ABOUT = `<span class="footer__group"><a href="/academy/about/">How these lessons are made</a>${SEP}<a href="/academy/terms/">Terms and privacy</a></span>`;
 
 // scripts: false for the not-found page, which runs no script (it is served
 // at any mistyped address, so it counts no visit and loads no course).
@@ -246,7 +246,7 @@ export const FOOTER_ABOUT = `<span class="footer__group"><a href="/learn/about/"
 // 1080px, so it never sits over the lesson or the account card. It opens on
 // Feedback (anonymous); "Ask us" is the tab beside it. The file is cached for
 // a year, so the number moves with every page of the site that loads it.
-export const ASK_HAND = '<script defer src="/assets/feedback-widget.js?v=4" data-source="Learn with HAND" data-mode="feedback"></script>';
+export const ASK_HAND = '<script defer src="/assets/feedback-widget.js?v=4" data-source="HAND Academy" data-mode="feedback"></script>';
 
 function footer(kind, stamps, { scripts = true } = {}) {
   return `  <footer class="footer">
@@ -261,7 +261,7 @@ ${scripts ? `
   <script src="${asset(stamps, 'registry.js')}" defer></script>
   <script src="${asset(stamps, 'learn-core.js')}" defer></script>
   <script src="${asset(stamps, 'learn.js')}" defer></script>
-  <script defer src="/assets/visit-beacon.js"></script>
+  <script defer src="/assets/visit-beacon.js?v=2"></script>
 ${kind === 'lesson' ? `  ${ASK_HAND}
 ` : ''}` : ''}</body>
 </html>
@@ -277,20 +277,20 @@ export function shareTimeBox(id, { toggle = false, indent = '            ' } = {
   const hook = toggle ? ' data-share-toggle' : '';
   return `${indent}<div class="field field--check">
 ${indent}  <label for="${id}"><input id="${id}" name="share_time" type="checkbox"${hook}> <span>${SHARE_TIME_TEXT}</span></label>
-${indent}  <p class="field__hint">Off unless you tick it. You can change it any time. <a href="/learn/terms/#what-we-collect">What HAND collects</a></p>
+${indent}  <p class="field__hint">Off unless you tick it. You can change it any time. <a href="/academy/terms/#what-we-collect">What HAND collects</a></p>
 ${indent}</div>`;
 }
 
 // course: { short, home } or null. The first crumb goes to the course home
-// too, while /learn/ may be another course.
+// too, while /academy/ may be another course.
 // Each slash rides with the crumb after it (one wrapped item), so a narrow
 // screen breaks the line before a slash, never leaving one at a line's end.
 const crumbStep = (inner) => `<span class="lesson-header__crumb"><span aria-hidden="true">/</span> ${inner}</span>`;
 function crumbs(label, course = null) {
-  const home = course ? course.home : '/learn/';
+  const home = course ? course.home : '/academy/';
   const mid = course ? ` ${crumbStep(`<a href="${home}">${esc(course.short)}</a>`)}` : '';
   return `      <nav class="lesson-header__crumbs" aria-label="Breadcrumb">
-        <a href="${home}">Learn with HAND</a>${mid} ${crumbStep(`<span>${label}</span>`)}
+        <a href="${home}">HAND Academy</a>${mid} ${crumbStep(`<span>${label}</span>`)}
       </nav>`;
 }
 
@@ -332,7 +332,7 @@ function reviewSection(course, reviews) {
       <ul class="review-list">
 ${rows}
       </ul>
-      <p class="reviewed__more"><a href="/learn/about/#process">How a chapter is made</a></p>
+      <p class="reviewed__more"><a href="/academy/about/#process">How a chapter is made</a></p>
     </section>`;
 }
 
@@ -521,10 +521,10 @@ function accessNote(course, gate, indent = '    ') {
 // sections: the fragment's pinnable sections; video: see videoSlot.
 // version: the chapter's { version, checked, changes, history } (versioned courses), or null.
 // review: who has read it, { state, by, date }, or null to say nothing.
-export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/learn/', sections = [], video = null, gate = null, version = null, review = null }) {
+export function renderModulePage({ course, index, fragment, stamps, homeUrl = '/academy/', sections = [], video = null, gate = null, version = null, review = null }) {
   const mod = course.modules[index];
   return `${head({
-    title: fitTitle([moduleName(course, index), course.short, 'Learn with HAND']),
+    title: fitTitle([moduleName(course, index), course.short, 'HAND Academy']),
     description: mod.summary,
     stamps,
     path: moduleUrl(course, mod),
@@ -625,7 +625,7 @@ ${shareTimeBox('su-share')}
             <button class="btn btn--primary btn--block" type="submit">Sign in</button>
             <p class="field__hint">
               Forgot your passcode? Write to
-              <a href="mailto:hand@handprotocol.org?subject=Learn%20with%20HAND%3A%20forgot%20my%20passcode">hand@handprotocol.org</a>
+              <a href="mailto:hand@handprotocol.org?subject=HAND%20Academy%3A%20forgot%20my%20passcode">hand@handprotocol.org</a>
               from the address you signed up with, and a person at HAND will help you back in.
             </p>
           </form>
@@ -745,12 +745,12 @@ function lessonFigure(sample) {
       </figure>`;
 }
 
-export function renderHomePage({ course, home, stamps, baseline = null, homeUrl = '/learn/', sample = null, gate = null, reviews = null }) {
+export function renderHomePage({ course, home, stamps, baseline = null, homeUrl = '/academy/', sample = null, gate = null, reviews = null }) {
   // A chip is plain text, or { open, paused } when it promises human help.
   const chip = (c) => (c && typeof c === 'object' ? helpSpans(esc(stripEmoji(c.open)), esc(stripEmoji(c.paused))) : esc(stripEmoji(c)));
   const chips = [esc(courseSize(course)), ...(course.homeChips || []).map(chip)];
   return `${head({
-    title: fitTitle([course.title, 'Learn with HAND']),
+    title: fitTitle([course.title, 'HAND Academy']),
     description: course.summary,
     stamps,
     path: homeUrl,
@@ -788,7 +788,7 @@ ${moduleMap(course)}${reviewSection(course, reviews)}
 ${footer('home', stamps)}`;
 }
 
-// /learn/ once two or more courses are live: one card per live course.
+// /academy/ once two or more courses are live: one card per live course.
 // courses: [{ course, homeUrl }]
 export function renderPickerPage({ courses, stamps }) {
   const cards = courses.map(({ course, homeUrl, gate = null }, i) => `        <a class="module-card" data-course-card="${esc(course.key)}" href="${homeUrl}">
@@ -801,10 +801,10 @@ export function renderPickerPage({ courses, stamps }) {
           <span class="module-card__state">${esc(courseSize(course))}</span>
         </a>`).join('\n');
   return `${head({
-    title: 'Learn with HAND: free courses from HAND Protocol',
+    title: 'HAND Academy: free courses from HAND Protocol',
     description: 'Free HAND Protocol courses. Pick one to start: your progress saves, and a person at HAND helps while help is open.',
     stamps,
-    path: '/learn/',
+    path: '/academy/',
   })}
 <body data-page="picker">
 ${nav('home')}
@@ -830,12 +830,12 @@ ${cards}
 ${footer('home', stamps)}`;
 }
 
-export function renderReviewPage({ stamps, homeUrl = '/learn/' }) {
+export function renderReviewPage({ stamps, homeUrl = '/academy/' }) {
   return `${head({
-    title: 'My review list · Learn with HAND',
+    title: 'My review list · HAND Academy',
     description: "Everything you've pinned for review across the course, in one place: come back to it alone or with your HAND guide.",
     stamps,
-    path: '/learn/review/',
+    path: '/academy/review/',
   })}
 <body data-page="review">
 ${nav('review', homeUrl)}
@@ -869,12 +869,12 @@ ${shareTimeBox('review-share', { toggle: true, indent: '        ' })}
 ${footer('review', stamps)}`;
 }
 
-export function renderCoachPage({ stamps, homeUrl = '/learn/' }) {
+export function renderCoachPage({ stamps, homeUrl = '/academy/' }) {
   return `${head({
-    title: 'Coach view · Learn with HAND',
+    title: 'Coach view · HAND Academy',
     description: "HAND-side view of course learners: where they are, who's stuck, and what they've pinned.",
     stamps,
-    path: '/learn/coach/',
+    path: '/academy/coach/',
   })}
 <body data-page="coach">
 ${nav('coach', homeUrl)}
@@ -960,16 +960,16 @@ ${crumbs('Coach view')}
 ${footer('coach', stamps)}`;
 }
 
-// /learn/join/?i=<token>: the page an invite email links to. learn.js asks
+// /academy/join/?i=<token>: the page an invite email links to. learn.js asks
 // invite_info, says who invited them, and shows the sign-up form with the
 // invited address fixed. Same fields, labels and honeypot as the course
 // home's sign-up form; no inline script or style.
-export function renderJoinPage({ stamps, homeUrl = '/learn/' }) {
+export function renderJoinPage({ stamps, homeUrl = '/academy/' }) {
   return `${head({
-    title: 'Join a course · Learn with HAND',
-    description: 'You were invited to a free Learn with HAND course. Make your account here.',
+    title: 'Join a course · HAND Academy',
+    description: 'You were invited to a free HAND Academy course. Make your account here.',
     stamps,
-    path: '/learn/join/',
+    path: '/academy/join/',
   })}
 <body data-page="join">
 ${nav('review', homeUrl)}
@@ -1031,16 +1031,16 @@ ${shareTimeBox('join-share', { indent: '          ' })}
 ${footer('review', stamps)}`;
 }
 
-// /learn/404.html: what a mistyped or moved Learn address shows (netlify.toml
-// and web/_redirects serve it with a 404 for /learn/*). It is served under
-// Learn's Content-Security-Policy, so it carries only the head script the
-// policy allows by hash, Learn's own stylesheet and fonts, and no other script.
-export function renderNotFoundPage({ stamps, homeUrl = '/learn/' }) {
+// /academy/404.html: what a mistyped or moved Academy address shows (netlify.toml
+// and web/_redirects serve it with a 404 for /academy/*). It is served under
+// the Academy's Content-Security-Policy, so it carries only the head script the
+// policy allows by hash, its own stylesheet and fonts, and no other script.
+export function renderNotFoundPage({ stamps, homeUrl = '/academy/' }) {
   return `${head({
-    title: 'Page not found · Learn with HAND',
-    description: 'This Learn with HAND address has no page. The course home has every lesson.',
+    title: 'Page not found · HAND Academy',
+    description: 'This HAND Academy address has no page. The course home has every lesson.',
     stamps,
-    path: '/learn/404.html',
+    path: '/academy/404.html',
   })}
 <body data-page="not-found">
 ${nav('coach', homeUrl)}
@@ -1063,14 +1063,14 @@ ${crumbs('Page not found')}
 ${footer('review', stamps, { scripts: false })}`;
 }
 
-// /learn/join/stop/?i=<token>: "do not email me again". A button confirms;
+// /academy/join/stop/?i=<token>: "do not email me again". A button confirms;
 // a bare visit changes nothing (mail scanners follow links).
-export function renderJoinStopPage({ stamps, homeUrl = '/learn/' }) {
+export function renderJoinStopPage({ stamps, homeUrl = '/academy/' }) {
   return `${head({
-    title: 'Stop invite emails · Learn with HAND',
+    title: 'Stop invite emails · HAND Academy',
     description: 'Ask HAND not to send invites to your address again.',
     stamps,
-    path: '/learn/join/stop/',
+    path: '/academy/join/stop/',
   })}
 <body data-page="join-stop">
 ${nav('review', homeUrl)}
@@ -1095,11 +1095,11 @@ ${crumbs('Stop invite emails')}
 ${footer('review', stamps)}`;
 }
 
-// The open numbers (M8): what shows whether Learn with HAND works, as plain
+// The open numbers (M8): what shows whether HAND Academy works, as plain
 // counts with no names. The chapter dates are in the page; the counts come
 // from the API (action numbers) and learn.js fills them in.
 // courses: [{ course, homeUrl, versions }] of the live courses.
-export function renderNumbersPage({ stamps, homeUrl = '/learn/', courses = [] }) {
+export function renderNumbersPage({ stamps, homeUrl = '/academy/', courses = [] }) {
   const count = (name, key = null) => `<span class="numbers__count" data-count="${name}"${key ? ` data-course="${esc(key)}"` : ''}>…</span>`;
   const people = courses.map(({ course, homeUrl: home }) => `          <tr>
             <th scope="row"><a href="${esc(home)}">${esc(course.title)}</a></th>
@@ -1121,10 +1121,10 @@ ${course.modules.map((m) => {
         </tbody>
       </table>`).join('\n');
   return `${head({
-    title: 'Open numbers · Learn with HAND',
-    description: 'How many people start and finish each Learn with HAND course, and how fresh each chapter is. Plain counts, no names.',
+    title: 'Open numbers · HAND Academy',
+    description: 'How many people start and finish each HAND Academy course, and how fresh each chapter is. Plain counts, no names.',
     stamps,
-    path: '/learn/numbers/',
+    path: '/academy/numbers/',
   })}
 <body data-page="numbers">
 ${nav('review', homeUrl)}
@@ -1140,7 +1140,7 @@ ${crumbs('Open numbers')}
 
     <div class="container container--doc" data-numbers>
       <p class="page-lede">
-        Learn with HAND is free and open. These numbers show whether it works: how many
+        HAND Academy is free and open. These numbers show whether it works: how many
         people start and finish each course, and how fresh each chapter is. A page view
         proves nothing, so none are counted here.
       </p>
@@ -1169,19 +1169,19 @@ ${fresh || '      <p>No course on this list keeps chapter versions yet.</p>'}
 ${footer('review', stamps)}`;
 }
 
-// Terms and privacy (/learn/terms/). A draft until a lawyer has read it:
+// Terms and privacy (/academy/terms/). A draft until a lawyer has read it:
 // the HTML comment under <body> says so, and the page itself does not.
-export const TERMS_UPDATED = '2026-12-15';
+export const TERMS_UPDATED = '2026-12-16';
 export const TERMS_DRAFT_NOTE = '<!-- Draft, not legal advice. A lawyer should read it before it is final. -->';
 export const HAND_EMAIL = 'hand@handprotocol.org';
 
-export function renderTermsPage({ stamps, homeUrl = '/learn/' }) {
+export function renderTermsPage({ stamps, homeUrl = '/academy/' }) {
   const mail = `<a href="mailto:${HAND_EMAIL}">${HAND_EMAIL}</a>`;
   return `${head({
-    title: 'Terms and privacy · Learn with HAND',
-    description: 'The terms for Learn with HAND and what it collects: free lessons, no ads, anonymous counts for visitors, and per-person time only if you opt in. Data is never sold.',
+    title: 'Terms and privacy · HAND Academy',
+    description: 'The terms for HAND Academy and what it collects: free lessons, no ads, anonymous counts for visitors, and per-person time only if you opt in. Data is never sold.',
     stamps,
-    path: '/learn/terms/',
+    path: '/academy/terms/',
   })}
 <body data-page="terms">
   ${TERMS_DRAFT_NOTE}
@@ -1198,14 +1198,15 @@ ${crumbs('Terms and privacy')}
 
     <div class="container container--doc doc-page" data-doc-page>
       <p class="page-lede">
-        These are the rules for using Learn with HAND, and what HAND does with what you tell it.
+        These are the rules for using HAND Academy, and what HAND does with what you tell it.
         We kept them short and plain. If anything is unclear, email ${mail}.
       </p>
 
       <h2 id="who">Who we are</h2>
       <p>
-        Learn with HAND is run by HAND Protocol, a nonprofit in Austin, Texas. HAND Protocol is
-        filing for 501(c)(3) status. You can reach us at ${mail}.
+        HAND Academy is run by HAND Protocol, a nonprofit in Austin, Texas. HAND Protocol is
+        filing for 501(c)(3) status. Until December 2026 HAND Academy was called Learn with HAND:
+        it is the same site, with the same accounts. You can reach us at ${mail}.
       </p>
 
       <h2 id="lessons">What the lessons are</h2>
@@ -1223,7 +1224,7 @@ ${crumbs('Terms and privacy')}
           one of us at HAND has read it in full, it says who and when.</li>
         <li>Changes are made in the open. Each chapter keeps a list of what changed and when,
           and the full history is public.</li>
-        <li>Anyone can report an error. <a href="/learn/about/#fix">How to suggest a fix</a>.</li>
+        <li>Anyone can report an error. <a href="/academy/about/#fix">How to suggest a fix</a>.</li>
       </ul>
 
       <h2 id="what-we-collect">What HAND collects</h2>
@@ -1268,20 +1269,21 @@ ${crumbs('Terms and privacy')}
         your data, or your account and its data deleted. We act on each request within 45 days.
       </p>
 
-      <h2 id="use">Using Learn with HAND fairly</h2>
+      <h2 id="use">Using HAND Academy fairly</h2>
       <ul>
         <li>Do not try to break the site, overload it, or get into an account that is not yours.</li>
         <li>Do not use it to send spam or to harm anyone.</li>
         <li>Notes you send us should be your own words and not break anyone's rights.</li>
         <li>HAND may close an account that breaks these rules.</li>
-        <li>Learn with HAND is for people 13 and older.</li>
+        <li>HAND Academy is for people 13 and older.</li>
       </ul>
 
       <h2 id="changes">Changes to these terms</h2>
       <p>
         When we change these terms, we change the date at the top of this page. Every change
-        is public: <a href="${HISTORY_BASE}web/learn/terms/index.html">the history of this page on GitHub</a>.
-        If you keep using Learn with HAND after a change, the new terms apply.
+        is public: <a href="${HISTORY_BASE}web/academy/terms/index.html">the history of this page on GitHub</a>,
+        and <a href="${HISTORY_BASE}web/learn/terms/index.html">its history before the new name</a>.
+        If you keep using HAND Academy after a change, the new terms apply.
       </p>
 
       <h2 id="law">Governing law</h2>
@@ -1290,7 +1292,7 @@ ${crumbs('Terms and privacy')}
       </p>
 
       <p class="doc-page__also">
-        <a href="/learn/about/">How these lessons are made</a> · <a href="/learn/numbers/">Open numbers</a>
+        <a href="/academy/about/">How these lessons are made</a> · <a href="/academy/numbers/">Open numbers</a>
       </p>
     </div>
   </main>
@@ -1298,12 +1300,12 @@ ${crumbs('Terms and privacy')}
 ${footer('review', stamps)}`;
 }
 
-// How these lessons are made (/learn/about/). The sources, versions and
+// How these lessons are made (/academy/about/). The sources, versions and
 // change log come from the chapters and changes.json at build time, so the
 // page cannot drift from them.
 // courses: [{ course, homeUrl, versions, sources: { <module key>: [<li> inner HTML] } }]
 // of the live courses that keep chapter versions.
-export function renderAboutPage({ stamps, homeUrl = '/learn/', courses = [] }) {
+export function renderAboutPage({ stamps, homeUrl = '/academy/', courses = [] }) {
   const mail = `<a href="mailto:${HAND_EMAIL}">${HAND_EMAIL}</a>`;
   const sourceLists = courses.map(({ course, versions, sources, reviews = {} }) => `      <h3>${esc(course.title)}</h3>
 ${course.modules.map((m) => {
@@ -1326,10 +1328,10 @@ ${body}
     .sort((a, b) => (a.c.date < b.c.date ? 1 : a.c.date > b.c.date ? -1 : 0));
   const logItems = log.map(({ course, m, c }) => `          <li><time datetime="${esc(c.date)}">${longDate(c.date)}</time>: <a href="${esc(moduleUrl(course, m))}#chapter-changes">${esc(m.title)}</a> (${esc(course.short)}), version ${c.version}. ${esc(c.what)}</li>`).join('\n');
   return `${head({
-    title: 'How these lessons are made · Learn with HAND',
-    description: 'Why Learn with HAND is free, where its facts come from, how each chapter is checked, every change in the open, and how to suggest a fix.',
+    title: 'How these lessons are made · HAND Academy',
+    description: 'Why HAND Academy is free, where its facts come from, how each chapter is checked, every change in the open, and how to suggest a fix.',
     stamps,
-    path: '/learn/about/',
+    path: '/academy/about/',
   })}
 <body data-page="about">
 ${nav('review', homeUrl)}
@@ -1345,7 +1347,7 @@ ${crumbs('How these lessons are made')}
 
     <div class="container container--doc doc-page" data-doc-page>
       <p class="page-lede">
-        Learn with HAND is free. This page says why, where the facts come from, how each chapter
+        HAND Academy is free. This page says why, where the facts come from, how each chapter
         is checked, and how to tell us when something is wrong.
       </p>
 
@@ -1379,7 +1381,7 @@ ${sourceLists}` : '      <p>No course on this list keeps chapter sources and ver
       <h2 id="changes">Changes, in the open</h2>
       <p>
         Every change to a chapter gets a new version number and a line saying what changed.
-        The <a href="/learn/numbers/">open numbers page</a> shows each chapter's version and the
+        The <a href="/academy/numbers/">open numbers page</a> shows each chapter's version and the
         day it was last checked.
       </p>
 ${log.length ? `      <ol class="about__log" reversed>
@@ -1401,8 +1403,8 @@ ${logItems}
 
       <h2 id="terms">Terms and privacy</h2>
       <p>
-        <a href="/learn/terms/">Terms and privacy</a>: the rules, and
-        <a href="/learn/terms/#what-we-collect">what HAND collects</a>. In short: anonymous counts
+        <a href="/academy/terms/">Terms and privacy</a>: the rules, and
+        <a href="/academy/terms/#what-we-collect">what HAND collects</a>. In short: anonymous counts
         for visitors, the basics for learners, and time per part only if you say yes. Data is
         never sold.
       </p>

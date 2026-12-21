@@ -453,7 +453,7 @@ describe('item 5: the smaller items', () => {
   });
 
   test('the coach page has a sign-out handler that tells the server and forgets the token', () => {
-    const src = fs.readFileSync(path.join(REPO, 'web/learn/learn.js'), 'utf8');
+    const src = fs.readFileSync(path.join(REPO, 'web/academy/learn.js'), 'utf8');
     assert.match(src, /closest\('\[data-coach-signout\]'\)/);
     assert.match(src, /api\('coach_signout', \{ coach_token: token \}\)/);
     assert.match(src, /sessionStorage\.removeItem\(TOKEN_KEY\);\n\s+if \(token\) api\('coach_signout'/);

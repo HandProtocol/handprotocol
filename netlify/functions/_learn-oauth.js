@@ -1,4 +1,4 @@
-// Learn with HAND's sign-in door, the part that touches the database: apps
+// HAND Academy's sign-in door, the part that touches the database: apps
 // (registered or read from their client document), authorization codes,
 // connections and their tokens. The rules are learn/lib/oauth.js; the HTTP
 // side is learn-oauth.js; learn-mcp.js asks checkBearer() on every call.
@@ -97,7 +97,7 @@ async function clientRow(clientId) {
 async function fetchClientDocument(clientId, fetchImpl = fetch) {
   const address = rules.checkClientIdUrl(clientId);
   if (!address.ok) return address;
-  const no = (why) => ({ ok: false, error: 'invalid_client', error_description: `Learn with HAND could not read the app document at ${address.host} (${why}).` });
+  const no = (why) => ({ ok: false, error: 'invalid_client', error_description: `HAND Academy could not read the app document at ${address.host} (${why}).` });
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), CIMD_TIMEOUT_MS);
   try {
@@ -140,7 +140,7 @@ async function resolveClient(clientId, { now = new Date(), fetchImpl } = {}) {
   }
   const row = rules.isRegisteredClientId(clientId) ? await clientRow(clientId) : null;
   if (!row || row.kind !== 'dcr') {
-    return { ok: false, error: 'invalid_client', error_description: 'Learn with HAND does not know that client_id. The app registers first.' };
+    return { ok: false, error: 'invalid_client', error_description: 'HAND Academy does not know that client_id. The app registers first.' };
   }
   return ok({ client: rowToClient(row) });
 }

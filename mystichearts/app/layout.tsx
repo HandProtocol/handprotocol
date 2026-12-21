@@ -92,6 +92,8 @@ export default function RootLayout({
       <body className={`${sans.variable} ${display.variable} ${smallCaps.variable}`}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA).replace(/</g, "\\u003c") }} />
         {children}
+        {/* the visitor notice to HAND (public/assets/visit.js); /privacy says what it sends */}
+        <script defer src="/assets/visit.js" />
       </body>
     </html>
   );

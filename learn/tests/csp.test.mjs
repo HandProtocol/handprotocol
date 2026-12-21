@@ -1,9 +1,9 @@
-// The /learn/* Content-Security-Policy in netlify.toml: the site-wide policy,
+// The /academy/* Content-Security-Policy in netlify.toml: the site-wide policy,
 // narrowed. script-src allows our own files and the pages' inline head
 // scripts by hash only (never 'unsafe-inline'); img-src our own origin and the
 // learn-media bucket; media-src that bucket; and object-src, base-uri,
 // frame-ancestors and form-action are set. style-src and font-src drop the
-// Google font hosts (Learn serves its own fonts from /learn/fonts/). Every
+// Google font hosts (Learn serves its own fonts from /academy/fonts/). Every
 // other directive is the site-wide one.
 
 import { test, describe } from 'node:test';
@@ -28,18 +28,18 @@ function pages() {
       else if (ent.name.endsWith('.html')) out.push([path.relative(REPO, abs), fs.readFileSync(abs, 'utf8')]);
     }
   };
-  walk(path.join(REPO, 'web/learn'));
+  walk(path.join(REPO, 'web/academy'));
   return out;
 }
 
-describe('/learn/* CSP', () => {
+describe('/academy/* CSP', () => {
   const blocks = headerBlocks(TOML);
   const global = blocks.find((b) => b.for === '/*');
-  const learn = blocks.filter((b) => b.for === '/learn/*');
+  const learn = blocks.filter((b) => b.for === '/academy/*');
   const g = directives(global.values['Content-Security-Policy']);
   const l = directives(learn[0].values['Content-Security-Policy']);
 
-  test('there is one /learn/* block and it sets only the policy', () => {
+  test('there is one /academy/* block and it sets only the policy', () => {
     assert.equal(learn.length, 1);
     assert.deepEqual(Object.keys(learn[0].values), ['Content-Security-Policy']);
     // So X-Frame-Options, nosniff, Referrer-Policy and Permissions-Policy
@@ -78,7 +78,7 @@ describe('/learn/* CSP', () => {
   });
 
   test('a changed inline script is caught with the hash to put in', () => {
-    const changed = [['web/learn/x/index.html', '<script>window.x=1</script>']];
+    const changed = [['web/academy/x/index.html', '<script>window.x=1</script>']];
     const problems = cspProblems(TOML, changed);
     assert.ok(problems.some((p) => p.includes(scriptHash('window.x=1')) && p.includes('lacks')), problems.join('\n'));
     assert.ok(problems.some((p) => /no page uses any more/.test(p)));
@@ -86,7 +86,7 @@ describe('/learn/* CSP', () => {
   });
 
   test('styles and fonts are same-origin: no Google font host on Learn pages', () => {
-    assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(TOML.slice(TOML.indexOf('for = "/learn/*"'))), 'no third-party font host in the /learn/* policy');
+    assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(TOML.slice(TOML.indexOf('for = "/academy/*"'))), 'no third-party font host in the /academy/* policy');
     assert.deepEqual(l['font-src'], ["'self'"]);
     assert.equal(l['style-src'][0], "'self'");
     assert.ok(l['style-src'].every((s) => !/^https?:/.test(s)), l['style-src'].join(' '));
@@ -108,19 +108,19 @@ describe('/learn/* CSP', () => {
     }
   });
 
-  test('a missing page under /learn/ is served Learn\'s own not-found page, which works under this policy', () => {
+  test('a missing page under /academy/ is served Learn\'s own not-found page, which works under this policy', () => {
     // The site-wide /404.html loads Google Fonts and runs an inline script:
-    // both blocked here, so /learn/* has a not-found page of its own.
-    const rule = /\[\[redirects\]\]\s*from = "\/learn\/\*"\s*to = "\/learn\/404\.html"\s*status = 404/;
+    // both blocked here, so /academy/* has a not-found page of its own.
+    const rule = /\[\[redirects\]\]\s*from = "\/academy\/\*"\s*to = "\/academy\/404\.html"\s*status = 404/;
     assert.match(TOML, rule);
     assert.ok(TOML.search(rule) < TOML.search(/\[\[redirects\]\]\s*from = "\/\*"\s*to = "\/404\.html"/), 'above the site-wide catch-all');
     const file = fs.readFileSync(path.join(REPO, 'web/_redirects'), 'utf8');
-    assert.match(file, /^\/learn\/\*\s+\/learn\/404\.html\s+404$/m);
-    const html = fs.readFileSync(path.join(REPO, 'web/learn/404.html'), 'utf8');
-    assert.deepEqual(cspProblems(TOML, [['web/learn/404.html', html]]).filter((p) => !/no page uses any more/.test(p)), []);
+    assert.match(file, /^\/academy\/\*\s+\/academy\/404\.html\s+404$/m);
+    const html = fs.readFileSync(path.join(REPO, 'web/academy/404.html'), 'utf8');
+    assert.deepEqual(cspProblems(TOML, [['web/academy/404.html', html]]).filter((p) => !/no page uses any more/.test(p)), []);
     assert.doesNotMatch(html, /https?:\/\/fonts\./);
     assert.doesNotMatch(html, /<script[^>]*\ssrc=/, 'no script but the head one: a mistyped address counts no visit');
-    assert.match(html, /<link rel="stylesheet" href="\/learn\/style\.css\?v=[0-9a-f]{8}">/);
+    assert.match(html, /<link rel="stylesheet" href="\/academy\/style\.css\?v=[0-9a-f]{8}">/);
     assert.match(html, /<h1>This page is not here<\/h1>/);
   });
 
@@ -137,7 +137,7 @@ describe('/learn/* CSP', () => {
   test('no Learn page or the stylesheet asks a third-party font host for anything', () => {
     const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
       e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]);
-    for (const f of walk(path.join(REPO, 'web/learn')).filter((x) => /\.(html|css|js)$/.test(x))) {
+    for (const f of walk(path.join(REPO, 'web/academy')).filter((x) => /\.(html|css|js)$/.test(x))) {
       assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /fonts\.(googleapis|gstatic)\.com/, f);
     }
   });

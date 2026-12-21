@@ -3,9 +3,9 @@ import type { CinematicStateId, MediaManifest, RestStateId } from '../config/tim
 /**
  * pending  the film is still loading; posters stand in
  * ready    the film plays
- * static   posters only, by choice (the visitor's reduced motion setting)
+ * static   posters only, by choice (the visitor turned the video off, or has yet to be asked)
  * blocked  the browser would not start the film by itself (autoplay refused, or the load never began
- *          before any tap); posters stand in and the first tap anywhere starts the film
+ *          before any tap); posters stand in until start() or, past the Enter screen, the first tap anywhere
  * failed   the film could not load or play; posters only, booking carries on
  */
 export type MediaStatus = 'pending' | 'ready' | 'static' | 'blocked' | 'failed'
@@ -51,6 +51,12 @@ export interface CinematicEngine {
   /** Cut the current transition short: dissolve to its settled state now. */
   skip(): void
   setPace(pace: Pace): void
+  /**
+   * The visitor asked for the film. Call it inside their click: that is what lets a browser
+   * that refuses to play by itself (Low Power Mode, an autoplay setting) play it. Also tries
+   * again after a failure. No effect when the film is already loading or playing.
+   */
+  start(): void
   /** True swaps film for posters and gentle fades. */
   setReducedMotion(reduced: boolean): void
   /** Swap the manifest live (the playground does this on every edit). */

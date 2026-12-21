@@ -23,7 +23,7 @@ const course = defaultCourse(reg);
 const FX = FIXTURE_COURSE.key;
 const registryOf = (outputs) => {
   const win = {};
-  new Function('window', outputs.get('web/learn/registry.js'))(win);
+  new Function('window', outputs.get('web/academy/registry.js'))(win);
   return win.HAND_LEARN;
 };
 const editRegistry = (root, fn) => {
@@ -131,7 +131,7 @@ describe('baseline.json', () => {
     const out = buildOutputs(fixtureRoot(t));
     const fx = registryOf(out).courses.find((c) => c.key === FX);
     assert.deepEqual(fx.baselineDef.questions.map((q) => [q.id, q.module, q.knows]), [['b1', 'start', 'a'], ['b2', 'wrap-up', 'yes']]);
-    const home = out.get(`web/learn/${FX}/index.html`);
+    const home = out.get(`web/academy/${FX}/index.html`);
     assert.match(home, /<section class="baseline container" id="start-here" data-baseline>/);
     assert.equal((home.match(/<fieldset class="baseline__q">/g) || []).length, 2);
     assert.ok(home.includes('<input type="radio" name="b1" value="unsure"> Not sure yet'));
@@ -139,33 +139,33 @@ describe('baseline.json', () => {
     assert.ok(home.indexOf('data-baseline') < home.indexOf('id="modules"'));
   });
   test('the live course (baseline: false) has no card and no baselineDef', () => {
-    assert.doesNotMatch(real.get('web/learn/index.html'), /data-baseline/);
+    assert.doesNotMatch(real.get('web/academy/index.html'), /data-baseline/);
     assert.equal(registryOf(real).courses[0].baselineDef, null);
   });
 });
 
 describe('video slot', () => {
-  const START = `web/learn/${FX}/start/index.html`;
+  const START = `web/academy/${FX}/start/index.html`;
   test('a module with a video and captions gets the player, captions and a transcript', (t) => {
     const out = buildOutputs(fixtureRoot(t));
     const html = out.get(START);
     const base = reg.media.base;
     assert.ok(html.includes(`<video controls preload="none" playsinline poster="${base}${FX}/fixture-intro.jpg" src="${base}${FX}/fixture-intro.mp4" data-video-player>`));
-    assert.ok(html.includes(`<track kind="captions" src="/learn/media/${FX}/start.vtt" srclang="en" label="English" default>`));
+    assert.ok(html.includes(`<track kind="captions" src="/academy/media/${FX}/start.vtt" srclang="en" label="English" default>`));
     assert.match(html, /<details class="lesson-video__transcript">\s*<summary>Read the transcript<\/summary>\s*<p>Welcome to the fixture course\. Captions &amp; a transcript come from this file\.<\/p>/);
     assert.ok(html.indexOf('data-video') < html.indexOf('<article class="lesson'));
-    assert.equal(out.get(`web/learn/media/${FX}/start.vtt`),
+    assert.equal(out.get(`web/academy/media/${FX}/start.vtt`),
       fs.readFileSync(path.join(REPO, 'learn/tests/fixtures/second-course/content/start.vtt'), 'utf8'));
   });
   test('video: null emits nothing, byte for byte the same as no video key', (t) => {
     const out = buildOutputs(fixtureRoot(t));
-    assert.doesNotMatch(out.get(`web/learn/${FX}/wrap-up/index.html`), /<video|lesson-video/);
+    assert.doesNotMatch(out.get(`web/academy/${FX}/wrap-up/index.html`), /<video|lesson-video/);
     const root = fixtureRoot(t);
     editRegistry(root, (r, fx) => { delete fx.modules[1].video; });
-    const page = buildOutputs(root).get(`web/learn/${FX}/wrap-up/index.html`);
-    assert.equal(page.replace(/registry\.js\?v=[0-9a-f]{8}/, ''), out.get(`web/learn/${FX}/wrap-up/index.html`).replace(/registry\.js\?v=[0-9a-f]{8}/, ''));
+    const page = buildOutputs(root).get(`web/academy/${FX}/wrap-up/index.html`);
+    assert.equal(page.replace(/registry\.js\?v=[0-9a-f]{8}/, ''), out.get(`web/academy/${FX}/wrap-up/index.html`).replace(/registry\.js\?v=[0-9a-f]{8}/, ''));
     for (const [rel, html] of real) if (rel.endsWith('.html')) assert.doesNotMatch(html, /<video|lesson-video/, rel);
-    assert.ok(![...real.keys()].some((k) => k.startsWith('web/learn/media/')));
+    assert.ok(![...real.keys()].some((k) => k.startsWith('web/academy/media/')));
   });
   test('a video without a captions file fails the build', (t) => {
     const root = fixtureRoot(t);

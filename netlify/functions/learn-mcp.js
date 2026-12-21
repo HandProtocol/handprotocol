@@ -1,4 +1,4 @@
-// Learn with HAND for coding agents: one MCP endpoint (Model Context Protocol,
+// HAND Academy for coding agents: one MCP endpoint (Model Context Protocol,
 // Streamable HTTP) that a learner's Claude Code, Codex or Gemini CLI connects
 // to with a per-learner token made on the course home (learn-api agent_link),
 // or, once migration 068 is applied, by signing in from the app
@@ -57,7 +57,7 @@ const TOOLS_TTL_MS = 3600000;
 const SITE = 'https://handprotocol.org';
 
 const INSTRUCTIONS =
-  'Learn with HAND is a course the learner is taking. Start with learn_status to see where they are and the one next ' +
+  'HAND Academy is a course the learner is taking. Start with learn_status to see where they are and the one next ' +
   'thing to do. Teach one module at a time from learn_lesson, in your own words, and have the learner do each ' +
   'step themselves on their own computer. Call learn_check_off only after you have seen the work done for real. ' +
   'Finish a module with learn_checkpoint: ask the learner the questions and send their own answers, never your ' +
@@ -723,12 +723,12 @@ async function unauthorized(event, { tokenSent = false, expired = false } = {}) 
     : 'Bearer realm="hand-learn"';
   return httpJson(401, { error: words }, { 'WWW-Authenticate': challenge });
 }
-const NEEDED = 'A valid Learn with HAND token is needed. Make one on your course home: Connect your coding agent.';
-const NEEDED_OPEN = 'Sign in to Learn with HAND from your app to connect it, or paste a code made on your course home.';
+const NEEDED = 'A valid HAND Academy token is needed. Make one on your course home: Connect your coding agent.';
+const NEEDED_OPEN = 'Sign in to HAND Academy from your app to connect it, or paste a code made on your course home.';
 // A code left unused for 90 days (AGENT_TOKEN_IDLE_DAYS) stops working.
-const EXPIRED = 'This Learn with HAND code has ended: it was not used for 90 days. Ask the learner for a new code: ' +
+const EXPIRED = 'This HAND Academy code has ended: it was not used for 90 days. Ask the learner for a new code: ' +
   'they make one on their course home with Connect your coding agent, then save it as they did the first time.';
-const EXPIRED_OPEN = 'This Learn with HAND connection has ended: it was not used for 90 days. The learner connects again: ' +
+const EXPIRED_OPEN = 'This HAND Academy connection has ended: it was not used for 90 days. The learner connects again: ' +
   'signing in from the app again, or with a new code from their course home.';
 
 // Which revision a request speaks. Returns { version, modern } or an HTTP answer.
@@ -796,7 +796,7 @@ async function handle(msg, headers, learner) {
       return rpcResult(id, {
         protocolVersion: LEGACY.includes(asked) ? asked : LEGACY[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: SERVER_NAME, title: 'Learn with HAND', version: SERVER_VERSION },
+        serverInfo: { name: SERVER_NAME, title: 'HAND Academy', version: SERVER_VERSION },
         instructions: INSTRUCTIONS,
       });
     }
@@ -807,7 +807,7 @@ async function handle(msg, headers, learner) {
         resultType: 'complete',
         supportedVersions: [MODERN],
         capabilities: { tools: {} },
-        _meta: { 'io.modelcontextprotocol/serverInfo': { name: SERVER_NAME, title: 'Learn with HAND', version: SERVER_VERSION } },
+        _meta: { 'io.modelcontextprotocol/serverInfo': { name: SERVER_NAME, title: 'HAND Academy', version: SERVER_VERSION } },
         instructions: INSTRUCTIONS,
         ttlMs: TOOLS_TTL_MS,
         cacheScope: 'public',

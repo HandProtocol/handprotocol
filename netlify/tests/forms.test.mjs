@@ -21,7 +21,7 @@ Module._extensions['.js'] = (module, filename) => {
 const require = createRequire(import.meta.url);
 
 // The fake: rate_take / rate_count over an in-memory table, and Resend.
-let hits, sent, contacts, resendDown, clock;
+let hits, sent, contacts, resendDown, clock, applied, kohsi, alerts;
 function fakeFetch(url, init) {
   const body = init && init.body ? JSON.parse(init.body) : {};
   const answer = (status, data) => Promise.resolve({ ok: status < 300, status, json: async () => data, text: async () => JSON.stringify(data) });
@@ -30,6 +30,13 @@ function fakeFetch(url, init) {
     if (inWindow(body).length >= body.p_limit) return answer(200, false);
     hits.push({ bucket: body.p_bucket, key: body.p_key, at: clock });
     return answer(200, true);
+  }
+  if (url.startsWith('https://api.telegram.org/')) { alerts.push(body.text); return answer(200, { ok: true }); }
+  if (url === 'https://kohsi.test/v1/hand/signup') {
+    if (kohsi === 'down') return Promise.reject(new TypeError('fetch failed'));
+    if (kohsi === 'refuses') return answer(400, { ok: false, error: 'invalid', field: 'application.story' });
+    applied.push({ key: init.headers.Authorization, mailsBefore: sent.length, body });
+    return answer(200, { ok: true, signups: [] });
   }
   if (url.endsWith('/rpc/rate_count')) return answer(200, inWindow(body).length);
   if (url === 'https://api.resend.com/emails') {
@@ -46,11 +53,12 @@ function fakeFetch(url, init) {
 }
 
 beforeEach(() => {
-  hits = []; sent = []; contacts = new Set(); resendDown = false; clock = 1_800_000_000_000;
+  hits = []; sent = []; contacts = new Set(); resendDown = false; applied = []; kohsi = 'up'; alerts = []; clock = 1_800_000_000_000;
   globalThis.fetch = fakeFetch;
   Object.assign(process.env, {
     SUPABASE_URL: 'https://db.test', SUPABASE_SERVICE_ROLE_KEY: 'k', RESEND_API_KEY: 'r',
     RESEND_AUDIENCE_ID: 'aud', EMAIL_FROM: 'HAND Protocol <hand@handprotocol.org>', EMAIL_TO_OPS: 'hand@handprotocol.org',
+    KOHSI_HAND_URL: 'https://kohsi.test', HAND_SIGNUP_KEY: 'test-signup-key', TELEGRAM_BOT_TOKEN: 't', FORUM_GROUP_ID: '-1', ALERTS_TOPIC_ID: '2',
   });
   delete process.env.EMAIL_DAILY_CAP; delete process.env.EMAIL_RECEIPT_DAILY_CAP; delete process.env.RESEND_RECIPROCATE_AUDIENCE_ID;
 });
@@ -164,4 +172,48 @@ test('intake: a display-name address is refused; a failed notification is a 502 
   resendDown = true;
   assert.equal((await post('intake', { ...base, email: 'ana@example.com' })).statusCode, 502);
   assert.equal(sent.length, 0);
+});
+
+const APPLICATION = {
+  variant: 'local_business', name: 'Ana Lopez', email: 'Ana@Example.com', location: 'Austin, TX', role: 'Baker', signals: ['website', 'not_sure'],
+  story: 'We run a bakery co-op on the east side and want a site.',
+  variant_fields: { 'local-business-name': 'East Side Bread', 'local-business-what': 'A bakery co-op', 'local-business-sales': 'In person', reach_now: 'word_of_mouth' },
+};
+
+test('intake: after the mail to hand@, the application goes on the list in Kohsi, the same one under the same id', async () => {
+  assert.equal((await post('intake', APPLICATION)).statusCode, 200);
+  assert.equal(applied.length, 1);
+  assert.equal(applied[0].key, 'Bearer test-signup-key');
+  assert.equal(applied[0].mailsBefore, 1, 'the mail to hand@ is out first');
+  const { requestId, ...body } = applied[0].body;
+  assert.match(requestId, /^apply-[0-9a-f]{32}$/);
+  assert.deepEqual(body, {
+    source: 'reciprocates', email: 'ana@example.com', name: 'Ana Lopez', kinds: ['application'], updatesOptIn: false,
+    application: {
+      path: 'local_business', project: 'East Side Bread', line: 'A bakery co-op', online: null, story: APPLICATION.story, location: 'Austin, TX', role: 'Baker',
+      couldUse: ['website', 'not_sure'], answers: [{ label: 'sales', text: 'In person' }, { label: 'Found through', text: 'word of mouth' }],
+    },
+  });
+  await post('intake', APPLICATION);
+  assert.equal(applied.at(-1).body.requestId, requestId);
+  assert.equal(alerts.length, 0);
+});
+
+test('intake: Kohsi down, refusing or without a key: the applicant still hears it arrived, and the team hears why, naming no one', async () => {
+  for (const [state, why] of [['down', /Kohsi unreachable/], ['refuses', /Kohsi answered 400 \(application\.story\)/], ['no key', /HAND_SIGNUP_KEY is not set/]]) {
+    hits = []; sent = []; alerts = []; kohsi = state;
+    if (state === 'no key') delete process.env.HAND_SIGNUP_KEY;
+    const answered = await post('intake', APPLICATION);
+    assert.deepEqual([answered.statusCode, JSON.parse(answered.body).status], [200, 'received']);
+    assert.equal(sent.length, 2, 'hand@ and the receipt');
+    assert.equal(alerts.length, 1);
+    assert.match(alerts[0], why);
+    assert.doesNotMatch(alerts[0], /Ana|Bread|bakery|example\.com/i);
+  }
+});
+
+test('intake: a mail that did not go out saves nothing in Kohsi', async () => {
+  resendDown = true;
+  assert.equal((await post('intake', APPLICATION)).statusCode, 502);
+  assert.equal(applied.length, 0);
 });
