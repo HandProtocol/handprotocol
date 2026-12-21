@@ -257,6 +257,9 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
   let hidden = typeof document !== 'undefined' ? document.hidden : false
   let raf = 0
   let lastStep = 0
+  /** Film seconds the next painted frame will be ahead of now: a held frame is stopped this early, not one frame late. */
+  let frameAhead = 0
+  let frameAvg = 1 / 60
   let lastLoadChange = 0
   let lastBuffered = -1
   let lastAdvanceAt = 0
@@ -750,7 +753,7 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       const spare = layers[active === 0 ? 1 : 0]
       const timing = loopTiming(rest)
       const slack = frameSlack(manifest)
-      if (rest.idle.mode === 'hold') layer.wantPlay = layer.el.currentTime < rest.idle.at - slack
+      if (rest.idle.mode === 'hold') layer.wantPlay = layer.el.currentTime < rest.idle.at - slack - frameAhead
       else layer.wantPlay = timing.loops
       setRate(layer, rateFor(rest, pace), true)
       if (!dissolve) {
@@ -937,6 +940,8 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
   function step(stamp: number): void {
     const dt = Math.min(0.1, Math.max(0, (stamp - lastStep) / 1000))
     lastStep = stamp
+    if (dt > 0) frameAvg += (dt - frameAvg) * 0.25
+    frameAhead = layers ? Math.min(0.2, layers[active].el.playbackRate * frameAvg) : 0
     if (!els || !layers || hidden) return
 
     if (draft.media === 'pending') {
@@ -1008,7 +1013,11 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       activeState = status.state
       current.wantPlay = true
       setRate(current, travelRate(manifest, path, time, pace), true)
-      if (status.arrived || current.el.ended || time >= manifest.duration - slack) {
+      // A held frame is stopped a frame early: pausing on the frame after it showed the camera moved on,
+      // and the still of the held frame (under the water) then jumped back to it.
+      const rest = restOf(target)
+      const holdAt = rest && rest.idle.mode === 'hold' ? rest.idle.at : Number.POSITIVE_INFINITY
+      if (status.arrived || time + frameAhead >= holdAt - slack || current.el.ended || time >= manifest.duration - slack) {
         enterRest(target)
       } else {
         commit({ state: status.state, phase: 'transition', progress: status.progress, uiVisible: status.uiVisible, time })
@@ -1027,7 +1036,8 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
         const timing = loopTiming(rest)
         if (rest.idle.mode === 'hold' || !timing.loops) {
           const stopAt = rest.idle.mode === 'hold' ? rest.idle.at : rest.start
-          if (current.wantPlay && (time >= stopAt - slack || current.el.ended)) current.wantPlay = false
+          const early = rest.idle.mode === 'hold' ? frameAhead : 0
+          if (current.wantPlay && (time >= stopAt - slack - early || current.el.ended)) current.wantPlay = false
         } else {
           if (!dissolve && time >= timing.fadeAt - slack) {
             const incoming: 0 | 1 = active === 0 ? 1 : 0

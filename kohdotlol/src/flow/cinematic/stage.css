@@ -27,15 +27,12 @@
   object-position: 50% 50%;
   opacity: 0;
   border: 0;
-  /* the crop glides to each state's focal point instead of snapping */
-  transition: object-position 1600ms cubic-bezier(0.4, 0, 0.2, 1);
+  /* the crop glides in CinematicStage (useCropGlide), not here: WebKit does not animate it on a video */
 }
 
 /* Posters cross-dissolve with CSS; keep 700ms in step with POSTER_FADE_MS in engine.ts. */
 .flow .flow-stage__poster {
-  transition:
-    opacity 700ms ease,
-    object-position 1600ms cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 700ms ease;
 }
 
 .flow .flow-stage__poster:not([src]) {

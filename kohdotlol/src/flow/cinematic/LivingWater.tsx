@@ -30,7 +30,7 @@ export interface WaterScene {
 }
 
 interface LivingWaterProps {
-  /** The held frame (the state's poster, cut from the same frame). */
+  /** The held frame's still (the state's poster), used when the film has no frame to give. */
   src: string
   active: boolean
   scene: WaterScene
@@ -183,13 +183,37 @@ export function LivingWater({ src, active, scene }: LivingWaterProps) {
     const gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
     if (!gl) return
 
+    // The picture to keep alive: the film's own held frame where it has one, so the water lines up with
+    // whatever frame it stopped on; otherwise the state's still (cut from the same frame).
     const image = new Image()
     image.decoding = 'async'
     image.src = src
-    const ready = image.decode().catch(() => undefined)
+    const heldFilm = (): HTMLVideoElement | null => {
+      const films = (canvas.closest('.flow') ?? document).querySelectorAll<HTMLVideoElement>('.flow-stage__video') ?? []
+      for (const film of films) {
+        if (film.paused && !film.seeking && film.readyState >= 2 && film.videoWidth && getComputedStyle(film).opacity === '1') return film
+      }
+      return null
+    }
+    const settle = new Promise<HTMLVideoElement | null>((resolve) => {
+      // The film may still be pausing for a frame or two when the rest begins.
+      const begun = performance.now()
+      const look = () => {
+        if (cancelled) return resolve(null)
+        const film = heldFilm()
+        if (film || performance.now() - begun > 600) return resolve(film)
+        raf = requestAnimationFrame(look)
+      }
+      look()
+    })
+    const ready = Promise.all([settle, image.decode().catch(() => undefined)]).then(([film]) => film)
 
-    void ready.then(() => {
-      if (cancelled || !image.naturalWidth || gl.isContextLost()) return
+    void ready.then((film) => {
+      if (cancelled || gl.isContextLost()) return
+      const source: HTMLVideoElement | HTMLImageElement | null = film ?? (image.naturalWidth ? image : null)
+      if (!source) return
+      const sourceW = film ? film.videoWidth : image.naturalWidth
+      const sourceH = film ? film.videoHeight : image.naturalHeight
       const vs = compile(gl, gl.VERTEX_SHADER, VERTEX)
       const fs = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT)
       const program = gl.createProgram()
@@ -213,7 +237,12 @@ export function LivingWater({ src, active, scene }: LivingWaterProps) {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image)
+      try {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, source)
+      } catch {
+        if (source === image || !image.naturalWidth) return
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image)
+      }
 
       const u = (name: string) => gl.getUniformLocation(program, name)
       const uScale = u('uvScale')
@@ -246,9 +275,9 @@ export function LivingWater({ src, active, scene }: LivingWaterProps) {
         if (!w || !h) return
         const shown = canvas.parentElement?.querySelector<HTMLElement>('.flow-stage__video, .flow-stage__poster')
         const [px, py] = parsePosition(shown ? getComputedStyle(shown).objectPosition : '50% 50%')
-        const cover = Math.max(w / image.naturalWidth, h / image.naturalHeight)
-        const dw = image.naturalWidth * cover
-        const dh = image.naturalHeight * cover
+        const cover = Math.max(w / sourceW, h / sourceH)
+        const dw = sourceW * cover
+        const dh = sourceH * cover
         gl.uniform2f(uScale, w / dw, h / dh)
         gl.uniform2f(uOffset, -((w - dw) * px) / dw, -((h - dh) * py) / dh)
       }

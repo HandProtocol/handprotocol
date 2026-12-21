@@ -35,9 +35,17 @@ and booking carries on.
 Every booking step holds one frame and its water keeps moving; the camera never loops.
 The first step plays a steadied clip (`WaterLoop`). The others are drawn by `LivingWater`:
 pool ripples, the falls in the picture running, and pool light on the stone.
-Where each one is in the picture is in `cinematic/waterScenes.ts`. On a phone the panel covers the
+It draws from the film's own held frame (the still only if the film has none), so it lines up with
+wherever the film stopped. Where each one is in the picture is in `cinematic/waterScenes.ts`. On a phone the panel covers the
 pool, so on steps with no falling water the pool light is what moves. Move only water that is in the
 picture: water drawn into its dark parts caught the stair shadows and looked pasted on.
+
+## Crop and stops
+
+The crop glides from one place's focal point to the next in `CinematicStage` (`useCropGlide`), frame by
+frame for stills and film alike: WebKit does not animate `object-position` on a video, so a CSS
+transition left the film snapping sideways on iPhones. A held frame is stopped one frame early, so the
+film does not pause on the frame after it.
 
 ## Going back
 
