@@ -44,8 +44,9 @@ picture: water drawn into its dark parts caught the stair shadows and looked pas
 
 The crop glides from one place's focal point to the next in `CinematicStage` (`useCropGlide`), frame by
 frame for stills and film alike: WebKit does not animate `object-position` on a video, so a CSS
-transition left the film snapping sideways on iPhones. A held frame is stopped one frame early, so the
-film does not pause on the frame after it.
+transition left the film snapping sideways on iPhones. The camera eases into a held frame over its last film second
+and is stopped one frame early; if a stalled phone still carries it more than six frames past, it settles
+back onto the frame the way Back does.
 
 ## Going back
 

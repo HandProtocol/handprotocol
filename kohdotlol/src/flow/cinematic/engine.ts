@@ -65,6 +65,12 @@ export type StageEngine = CinematicEngine & {
 
 /** Seconds over which playbackRate eases between a rest and a transition. */
 const RATE_RAMP = 0.3
+/** Film seconds before a held frame over which the camera slows, and the slowest it goes. */
+const HOLD_APPROACH = 1
+const HOLD_SLOWEST = 0.75
+/** Frames past a held frame the film may stop on before it is settled back onto it (the water layer
+ * draws from the frame the film is on, so a small overrun shows nothing; a large one may show the next move). */
+const HOLD_OVERRUN_FRAMES = 6
 /** Seconds to undo a loop dissolve when the visitor moves on in the middle of one. */
 const LOOP_UNDO = 0.3
 /** Seconds a loop dissolve is hurried to when a jump is waiting behind it. */
@@ -260,6 +266,9 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
   /** Film seconds the next painted frame will be ahead of now: a held frame is stopped this early, not one frame late. */
   let frameAhead = 0
   let frameAvg = 1 / 60
+  /** A held frame just arrived at: checked once the film has paused, and put right if it ran past. */
+  let holdCheck: RestStateId | null = null
+  let reseating = false
   let lastLoadChange = 0
   let lastBuffered = -1
   let lastAdvanceAt = 0
@@ -748,6 +757,8 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
   function enterRest(target: RestStateId): void {
     motion = { kind: 'rest' }
     const rest = restOf(target)
+    holdCheck = !reseating && rest?.idle.mode === 'hold' ? target : null
+    reseating = false
     if (layers && rest && draft.media === 'ready') {
       const layer = layers[active]
       const spare = layers[active === 0 ? 1 : 0]
@@ -796,7 +807,9 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     // One that is already dissolving finishes first (well under a second); the latest request waits.
     if (dissolve && dissolve.purpose === 'jump') {
       queued = { target, instant }
-      commit({ target, uiVisible: false })
+      // Back again while going back: the card stays (it already shows the step asked for). Anything else waits unseen.
+      const earlier = (manifest.states[target]?.start ?? 0) < (manifest.states[activeState]?.start ?? 0)
+      commit({ target, uiVisible: earlier && draft.uiVisible && !!restOf(target)?.ui.visible })
       return
     }
 
@@ -1012,11 +1025,18 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       const status = travelStatus(manifest, path, time)
       activeState = status.state
       current.wantPlay = true
-      setRate(current, travelRate(manifest, path, time, pace), true)
-      // A held frame is stopped a frame early: pausing on the frame after it showed the camera moved on,
-      // and the still of the held frame (under the water) then jumped back to it.
+      // A held frame is stopped a frame early: pausing on the frame after it showed the camera moved on.
       const rest = restOf(target)
       const holdAt = rest && rest.idle.mode === 'hold' ? rest.idle.at : Number.POSITIVE_INFINITY
+      // The camera eases into a held frame over its last film second instead of halting at full speed:
+      // gentler, and a stalled frame then carries it much less far past the mark. Quarter steps keep
+      // playbackRate changes few (each one can cost a phone a frame).
+      let rate = travelRate(manifest, path, time, pace)
+      const remaining = holdAt - time
+      const approaching = remaining < HOLD_APPROACH
+      if (approaching) rate = Math.min(rate, Math.max(HOLD_SLOWEST, Math.ceil((remaining / HOLD_APPROACH) * rate * 4) / 4))
+      // set at once on the approach: the usual 0.3 s ramp is longer than the whole approach at full speed
+      setRate(current, rate, !approaching)
       if (status.arrived || time + frameAhead >= holdAt - slack || current.el.ended || time >= manifest.duration - slack) {
         enterRest(target)
       } else {
@@ -1027,8 +1047,10 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       if (time >= motion.bound - slack || current.el.ended) current.wantPlay = false
       const mix = dissolve ? dissolve.mix : 0
       const rest = restOf(motion.target)
-      // the card stays through the dissolve; with a newer request waiting behind it, the interface stays away
-      const uiVisible = !queued && !!rest && rest.ui.visible
+      // the card stays through the dissolve; with a newer request waiting behind it, only if that is Back again
+      const waiting = queued ? restOf(queued.target) : null
+      const backAgain = !!waiting && waiting.start < (rest?.start ?? 0) && waiting.ui.visible
+      const uiVisible = queued ? backAgain : !!rest && rest.ui.visible
       commit({ progress: Math.min(1, Math.max(0, mix)), uiVisible, time })
     } else {
       const rest = restOf(activeState)
@@ -1038,6 +1060,16 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
           const stopAt = rest.idle.mode === 'hold' ? rest.idle.at : rest.start
           const early = rest.idle.mode === 'hold' ? frameAhead : 0
           if (current.wantPlay && (time >= stopAt - slack - early || current.el.ended)) current.wantPlay = false
+          // Ran well past the held frame (a stalled phone): settle back onto it the way Back does, fading
+          // off the still of that frame while the film is put there out of sight. Once per arrival.
+          if (holdCheck === activeState && current.el.paused && !current.el.seeking && !dissolve && !queued) {
+            const id = holdCheck
+            holdCheck = null
+            if (rest.idle.mode === 'hold' && time > rest.idle.at + HOLD_OVERRUN_FRAMES / (manifest.fps > 0 ? manifest.fps : 24)) {
+              reseating = true
+              beginJump(id)
+            }
+          }
         } else {
           if (!dissolve && time >= timing.fadeAt - slack) {
             const incoming: 0 | 1 = active === 0 ? 1 : 0
