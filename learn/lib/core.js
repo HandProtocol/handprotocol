@@ -319,9 +319,25 @@
     return false;
   }
 
+  // A typed item in the built lesson content carries its accepted answers in
+  // `correct` too ("typed:" + JSON list), so a caller that passes only
+  // { correct } (the agent endpoint) grades it by the same rule.
+  var TYPED_PREFIX = 'typed:';
+  function typedCorrect(accept) {
+    return TYPED_PREFIX + JSON.stringify(parseAccept(accept));
+  }
+  function typedAcceptOf(correct) {
+    if (typeof correct !== 'string' || correct.indexOf(TYPED_PREFIX) !== 0) return null;
+    try {
+      var list = JSON.parse(correct.slice(TYPED_PREFIX.length));
+      return Array.isArray(list) ? list : null;
+    } catch (e) { return null; }
+  }
+
   function gradeAnswer(q, given) {
     if (!q || given == null || given === '' || given === UNSURE) return false;
-    if (q.type === 'text') return acceptMatches(q.accept, given);
+    if (q.type === 'text') return acceptMatches(q.accept != null ? q.accept : typedAcceptOf(q.correct), given);
+    if (typeof q.correct === 'string' && q.correct.indexOf(TYPED_PREFIX) === 0) return acceptMatches(typedAcceptOf(q.correct), given);
     return q.correct != null && String(given) === String(q.correct);
   }
 
@@ -489,6 +505,8 @@
   // ----------------------------------------------------- stuck and follow-up --
 
   var STUCK_REASONS = ['setup', 'account', 'lesson', 'agent', 'other'];
+  // The response window line, unless LEARN_STUCK_RESPONSE_TEXT says otherwise.
+  var STUCK_RESPONSE_DEFAULT = 'A person from HAND usually answers within one working day';
   var STUCK_TRIED_NOTHING = 'nothing';
   var INTENTS = ['finish', 'looking', 'one_part'];
   var PLAN_MAX = 80;
@@ -1354,6 +1372,7 @@
     acceptPattern: acceptPattern,
     acceptMatches: acceptMatches,
     gradeAnswer: gradeAnswer,
+    typedCorrect: typedCorrect,
     shuffled: shuffled,
     checkMeOutcome: checkMeOutcome,
     REVIEW_DAYS: REVIEW_DAYS,
@@ -1366,6 +1385,7 @@
     pickSpread: pickSpread,
     pinItems: pinItems,
     STUCK_REASONS: STUCK_REASONS,
+    STUCK_RESPONSE_DEFAULT: STUCK_RESPONSE_DEFAULT,
     STUCK_TRIED_NOTHING: STUCK_TRIED_NOTHING,
     INTENTS: INTENTS,
     PLAN_MAX: PLAN_MAX,

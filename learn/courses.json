@@ -196,6 +196,7 @@
         {
           "key": "reviews",
           "title": "Reviews",
+          "canNow": "You can now find a business's real review link and explain why every customer gets the same one.",
           "desc": "The real review link, asking everyone, replying well, and never faking or filtering.",
           "summary": "Why reviews matter, where the real review link comes from, how to ask and reply, and why reviews are never faked or filtered.",
           "minutes": 10,
@@ -328,6 +329,7 @@
         {
           "key": "context",
           "title": "Context: keeping Claude sharp",
+          "canNow": "You can now keep a session sharp: clear between tasks, compact a long thread, and keep CLAUDE.md lean.",
           "desc": "Understand Claude's short-term memory, and use clear, compact, resume and a lean CLAUDE.md to keep it clean.",
           "summary": "What the context window is, why long sessions get worse, and how clearing, compacting, resuming and a short CLAUDE.md keep sessions sharp.",
           "minutes": 25,

@@ -3,10 +3,11 @@
 // nothing here reads files. Registry strings are plain text and escaped here.
 
 import { moduleNumber, moduleLabel, moduleName, numberedCount, numberWord, moduleUrl } from './registry.mjs';
+import { INTENT_OPTIONS } from './baseline.mjs';
+import core from './core-esm.mjs';
 
 export const DEFAULT_STUCK_INTRO =
-  "Tell us what's happening in your own words: what you tried, what you expected, " +
-  'what you saw instead. A real person at HAND gets this immediately and will reach out.';
+  'Two quick answers and a real person at HAND gets it straight away. Plain words are perfect.';
 export const DEFAULT_STUCK_DONE =
   'Got it. A real person has been pinged with your note and where you are in the ' +
   "course. They'll reach out soon.";
@@ -293,23 +294,58 @@ ${next
       </nav>`;
 }
 
+const STUCK_REASON_OPTIONS = [
+  ['', 'Pick the closest (optional)'], ['setup', 'Setting up or installing'], ['account', 'My account or signing in'],
+  ['lesson', 'The lesson is unclear'], ['agent', 'My agent did something odd'], ['other', 'Something else'],
+];
+
+// "I'm stuck": the same button in the same spot on every learner page (a
+// lesson, the course home with its map, the review page). Two answers are
+// needed; the page attaches the course, the module, the section in view and
+// the last answer. The response line is core.STUCK_RESPONSE_DEFAULT until the
+// server sends LEARN_STUCK_RESPONSE_TEXT.
 function stuckModal(mod) {
   return `  <button class="stuck-fab" data-stuck-fab type="button">
     <span class="stuck-fab__dot" aria-hidden="true"></span> I'm stuck
   </button>
 
-  <dialog class="modal" data-stuck-modal aria-labelledby="stuck-title">
+  <dialog class="modal modal--stuck" data-stuck-modal aria-labelledby="stuck-title">
       <h3 id="stuck-title">Stuck? That's normal. Let's fix it.</h3>
+      <div class="stuck-open" data-stuck-open hidden></div>
       <p data-stuck-intro>
 ${wrap(mod.stuckIntro || DEFAULT_STUCK_INTRO, 8)}
       </p>
-      <div class="field">
-        <label class="sr-only" for="stuck-note">What's going on?</label>
-        <textarea id="stuck-note" aria-label="What's going on?" maxlength="2000" placeholder="What's going on? Plain words are perfect."></textarea>
-      </div>
-      <p data-stuck-done hidden>
+      <form class="stuck-form" data-stuck-form novalidate>
+        <div class="field">
+          <label for="stuck-doing">What were you trying to do?</label>
+          <textarea id="stuck-doing" name="doing" rows="2" maxlength="1000" required aria-required="true"></textarea>
+        </div>
+        <div class="field">
+          <label for="stuck-happened">What happened?</label>
+          <textarea id="stuck-happened" name="happened" rows="3" maxlength="2000" required aria-required="true"></textarea>
+        </div>
+        <div class="field">
+          <label for="stuck-tried">What I tried</label>
+          <textarea id="stuck-tried" name="tried" rows="2" maxlength="1000"></textarea>
+          <label class="check-inline"><input type="checkbox" name="tried_nothing" data-stuck-nothing> Nothing yet</label>
+        </div>
+        <div class="field">
+          <label for="stuck-reason">What is it about?</label>
+          <select id="stuck-reason" name="reason">
+${STUCK_REASON_OPTIONS.map(([v, t]) => `            <option value="${v}">${t}</option>`).join('\n')}
+          </select>
+        </div>
+        <p class="stuck-form__attach">Sent with it: the course, this page and the section on screen, and your last answer.</p>
+        <p class="stuck-form__window" data-stuck-window>${core.STUCK_RESPONSE_DEFAULT}.</p>
+        <p class="stuck-form__error" data-stuck-error role="alert" hidden></p>
+      </form>
+      <div data-stuck-done hidden>
+        <p data-stuck-done-text>
 ${wrap(mod.stuckDone || DEFAULT_STUCK_DONE, 8)}
-      </p>
+        </p>
+        <p class="stuck-form__window" data-stuck-window>${core.STUCK_RESPONSE_DEFAULT}.</p>
+        <button class="btn btn--ghost btn--small" data-stuck-figured type="button">I figured it out</button>
+      </div>
       <div class="modal__actions">
         <button class="btn btn--quiet" data-stuck-cancel type="button">Close</button>
         <button class="btn btn--primary" data-stuck-send type="button">Send to a human</button>
@@ -528,6 +564,16 @@ function baselineCard(def) {
 ${opts}
           </fieldset>`;
   }).join('\n');
+  // Round 4: asked after the questions, never graded.
+  const extra = (q, name) => `          <fieldset class="baseline__q baseline__q--about" data-baseline-${name}>
+            <legend>${escText(q.text)}</legend>
+${q.options.map((o) => `            <label><input type="radio" name="${esc(q.id)}" value="${esc(o.value)}"${o.door ? ` data-suggest-door="${esc(o.door)}"` : ''}> ${escText(o.label)}</label>`).join('\n')}
+          </fieldset>`;
+  const about = [
+    ...(def.readiness || []).map((q) => extra(q, 'readiness')),
+    ...(def.intent ? [extra({ id: 'intent', text: 'How do you plan to use this course?', options: INTENT_OPTIONS }, 'intent')] : []),
+  ];
+  const aboutBlock = about.length ? `\n          <p class="baseline__about">About you and your computer (not graded):</p>\n${about.join('\n')}` : '';
   return `
     <section class="baseline container" id="start-here" data-baseline>
       <div class="baseline__card">
@@ -537,7 +583,7 @@ ${wrap(def.intro, 8).replace(/^ {8}/, '        <p class="baseline__intro">')}</p
         <p class="baseline__privacy">Your answers are visible to the HAND coach who supports you.</p>
         <button class="btn btn--primary" type="button" data-baseline-start aria-expanded="false" aria-controls="baseline-form">Take the Start here check</button>
         <form class="baseline__form" id="baseline-form" data-baseline-form hidden novalidate>
-${qs}
+${qs}${aboutBlock}
           <button class="btn btn--primary" type="submit">See where to start</button>
         </form>
         <div class="baseline__result" data-baseline-result tabindex="-1" hidden></div>
@@ -613,8 +659,10 @@ ${home.about}      </div>
 ${authCard(course)}
     </section>
 ${baseline ? baselineCard(baseline) : ''}
+<section class="review-due container" data-review-due aria-labelledby="review-due-title" hidden></section>
 ${moduleMap(course)}
   </main>
+${stuckModal({})}
 
 ${footer('home', stamps)}`;
 }
@@ -685,11 +733,13 @@ ${crumbs('My review list')}
         it together. Click any title to jump straight back to that section. When one
         finally clicks, hit <strong>Reviewed it ✓</strong> and enjoy the tiny victory.
       </p>
+      <div class="pin-quiz" data-pin-quiz hidden></div>
       <div class="pin-list" data-pin-list>
         <div class="empty-note"><p>Loading your pins.</p></div>
       </div>
     </div>
   </main>
+${stuckModal({})}
 
 ${footer('review', stamps)}`;
 }

@@ -61,8 +61,39 @@ export function validateBaseline(def, course) {
     });
     if (!values.has(q.knows)) errors.push(`${where}: knows "${q.knows}" is not one of its option values`);
   });
+  // Round 4: machine readiness (asked, never graded; an option may suggest a
+  // door) and intent (the fixed "plan to finish / looking around / one part").
+  if (def.intent !== undefined && typeof def.intent !== 'boolean') errors.push('intent must be true or false');
+  if (def.readiness !== undefined) {
+    if (!Array.isArray(def.readiness)) errors.push('readiness must be a list');
+    else {
+      if (def.questions.length + def.readiness.length + (def.intent ? 1 : 0) > BASELINE_MAX_QUESTIONS + 4) errors.push('too many questions with readiness');
+      const doorKeys = (course.doors || []).map((d) => d.key);
+      def.readiness.forEach((q, i) => {
+        const where = `readiness ${q && isText(q.id) ? q.id : '#' + (i + 1)}`;
+        if (!q || typeof q !== 'object') { errors.push(`${where}: must be an object`); return; }
+        if (!isText(q.id) || !QUESTION_ID_RE.test(q.id)) errors.push(`${where}: id must be letters, digits, "_" or "-" (41 at most)`);
+        else if (ids.has(q.id) || q.id === 'intent') errors.push(`${where}: id is used twice (or is "intent", kept)`);
+        if (isText(q.id)) ids.add(q.id);
+        if (!isText(q.text)) errors.push(`${where}: text is required`);
+        if (q.module !== undefined || q.knows !== undefined) errors.push(`${where}: readiness is never graded; no module or knows`);
+        if (!Array.isArray(q.options) || q.options.length < 2) { errors.push(`${where}: needs at least two options`); return; }
+        q.options.forEach((o, oi) => {
+          if (!o || !isText(o.value) || !isText(o.label)) errors.push(`${where}: option ${oi + 1} needs a value and a label`);
+          else if (o.door !== undefined && !doorKeys.includes(o.door)) errors.push(`${where}: option ${o.value} suggests door "${o.door}", not one of ${course.key}'s doors`);
+        });
+      });
+    }
+  }
   return errors;
 }
+
+// The intent question's fixed choices (core.INTENTS order).
+export const INTENT_OPTIONS = [
+  { value: 'finish', label: 'I plan to finish' },
+  { value: 'looking', label: 'I’m looking around' },
+  { value: 'one_part', label: 'I need one part' },
+];
 
 const COUNT_WORDS = 'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty';
 const COUNTED_QUESTIONS_RE = new RegExp(`\\b(?:\\d+|${COUNT_WORDS})\\s+(?:\\w+\\s+)?questions\\b`, 'i');
@@ -93,5 +124,7 @@ export function baselineForBrowser(def) {
       if (q.door !== undefined) out.door = q.door;
       return out;
     }),
+    ...(def.readiness ? { readiness: def.readiness.map((q) => ({ id: q.id, text: q.text, options: q.options.map((o) => ({ value: o.value, label: o.label, ...(o.door ? { door: o.door } : {}) })) })) } : {}),
+    ...(def.intent ? { intent: true } : {}),
   };
 }

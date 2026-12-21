@@ -394,9 +394,11 @@ describe('the tools', () => {
         if (mod.scorecard || !mod.checkpoint.quiz.length) continue;
         const parsed = parseFragment(fs.readFileSync(path.join(REPO, `learn/content/${courseKey}/${mod.key}.html`), 'utf8'));
         // A wrong first answer and the rest right, as a learner might send.
-        const answers = Object.fromEntries(parsed.checkpoint.quizzes.map((q, i) => [q.name, i === 0 ? q.options.find((o) => o !== q.correct) : q.correct]));
+        // A typed answer (round 4) is answered with its first accepted words.
+        const rightOf = (q) => (q.type === 'text' ? q.accept.find((a) => !/^\/.*\/$/.test(a)) : q.correct);
+        const answers = Object.fromEntries(parsed.checkpoint.quizzes.map((q, i) => [q.name, i === 0 ? (q.type === 'text' ? 'not it' : q.options.find((o) => o !== q.correct)) : rightOf(q)]));
         const site = core.gradeCheckpoint({
-          questions: parsed.checkpoint.quizzes.map((q) => ({ name: q.name, correct: q.correct, chosen: answers[q.name], door: q.door || null })),
+          questions: parsed.checkpoint.quizzes.map((q) => ({ name: q.name, correct: q.correct, type: q.type, accept: q.accept, chosen: answers[q.name], door: q.door || null })),
           checks: parsed.checkpoint.checkDoors.map((d) => ({ checked: true, door: d })),
           door: null,
         });

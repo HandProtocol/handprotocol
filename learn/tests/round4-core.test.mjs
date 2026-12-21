@@ -225,3 +225,14 @@ describe('the grammar (learn/content/GRAMMAR.md)', () => {
     assert.equal(items[1].prompt, 'Your answer');
   });
 });
+
+describe('typed answers in the built lesson content', () => {
+  test('a caller that passes only { correct } (the agent endpoint) grades a typed item by the same rule', () => {
+    const correct = core.typedCorrect('/clear; clear');
+    assert.equal(core.gradeAnswer({ correct }, ' /Clear '), true);
+    assert.equal(core.gradeAnswer({ correct }, 'compact'), false);
+    assert.equal(core.gradeAnswer({ correct: 'typed:not json' }, 'typed:not json'), false);
+    const g = core.gradeCheckpoint({ questions: [{ name: 'q5', correct, chosen: 'clear' }] });
+    assert.equal(g.outcome, 'pass');
+  });
+});

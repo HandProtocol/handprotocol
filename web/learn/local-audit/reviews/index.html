@@ -293,19 +293,19 @@
           <h2>Reviews check</h2>
         </div>
         <div class="checkpoint__body">
-          <fieldset class="quiz-q" data-correct="b">
+          <fieldset class="quiz-q" data-correct="b" data-section="reviews-asking" data-review>
             <legend class="quiz-q__text">1 · An owner wants to send review requests only to customers who seemed happy. What is the right advice?</legend>
-            <label><input type="radio" name="q1" value="a"> Fine, as long as the link is correct</label>
-            <label><input type="radio" name="q1" value="b"> Send every customer the same link; picking by mood is review gating, which Google bans</label>
-            <label><input type="radio" name="q1" value="c"> Send unhappy customers to a private form instead</label>
+            <label data-why="The link is not the problem. Choosing who gets it by mood is."><input type="radio" name="q1" value="a"> Fine, as long as the link is correct</label>
+            <label data-why="Right: everyone gets the same link. Picking by mood is review gating."><input type="radio" name="q1" value="b"> Send every customer the same link; picking by mood is review gating, which Google bans</label>
+            <label data-why="A private form for unhappy customers is still gating."><input type="radio" name="q1" value="c"> Send unhappy customers to a private form instead</label>
             <label class="quiz-q__unsure"><input type="radio" name="q1" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Ask everyone with the same link. Filtering by how someone felt is exactly what gating means.</p>
           </fieldset>
-          <fieldset class="quiz-q" data-correct="a">
+          <fieldset class="quiz-q" data-correct="a" data-section="reviews-replying">
             <legend class="quiz-q__text">2 · A one-star review says the owner was rude, and it is partly true. Best reply?</legend>
-            <label><input type="radio" name="q2" value="a"> Apologize once, say what you are doing about it, offer a phone call</label>
-            <label><input type="radio" name="q2" value="b"> Explain politely, point by point, why the customer has it wrong</label>
-            <label><input type="radio" name="q2" value="c"> Offer a discount if they delete it</label>
+            <label data-why="Right: calm and accountable, written for the next customer who reads it."><input type="radio" name="q2" value="a"> Apologize once, say what you are doing about it, offer a phone call</label>
+            <label data-why="Arguing point by point reads badly to every later customer."><input type="radio" name="q2" value="b"> Explain politely, point by point, why the customer has it wrong</label>
+            <label data-why="Paying to remove a review is an incentive Google bans."><input type="radio" name="q2" value="c"> Offer a discount if they delete it</label>
             <label class="quiz-q__unsure"><input type="radio" name="q2" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">The reply is written for the next customer reading it. Calm and accountable earns trust. Paying to delete a review is an incentive Google bans.</p>
           </fieldset>
@@ -317,7 +317,7 @@
             <label class="quiz-q__unsure"><input type="radio" name="q3" value="unsure"> I’m not sure</label>
             <p class="quiz-q__why">Google does not show stars for reviews a business shows about itself. Plain quotes and a link are honest and useful.</p>
           </fieldset>
-          <fieldset class="quiz-q" data-correct="b">
+          <fieldset class="quiz-q" data-correct="b" data-section="reviews-link" data-review>
             <legend class="quiz-q__text">4 · Where does the "real review link" come from?</legend>
             <label><input type="radio" name="q4" value="a"> Search the business name on Google and copy the address bar</label>
             <label><input type="radio" name="q4" value="b"> The Business Profile: open the reviews and use <strong>Get more reviews</strong></label>
@@ -327,11 +327,16 @@
           </fieldset>
           <div class="check-list">
             <label><input type="checkbox"> I know how many reviews my chosen business has and the date of the newest one</label>
-            <label><input type="checkbox"> I found or can get its real review link</label>
+            <label data-verify="copied-review-link"><input type="checkbox"> I found or can get its real review link</label>
             <label><input type="checkbox"> I read the last few replies, or noticed there were none</label>
             <label data-door="owner"><input type="checkbox"> <span class="door-tag">Owner door</span> I saved my review link in my phone and wrote the message I will send with it</label>
             <label data-door="rep"><input type="checkbox"> <span class="door-tag">Rep door</span> I know where the review link goes on the owner's website</label>
           </div>
+          <fieldset class="quiz-q" data-type="text" data-accept="review gating; gating; /review[- ]?gating/" data-section="reviews-asking">
+            <legend class="quiz-q__text">5 · What is it called when a business asks only its happy customers for reviews?</legend>
+            <label>Two words <input type="text" name="q5" autocomplete="off" spellcheck="false"></label>
+            <p class="quiz-q__why">Review gating. Google bans it: every customer gets the same link.</p>
+          </fieldset>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete Module 3</button>
             <span class="checkpoint__result"></span>
@@ -385,8 +390,8 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
+  <script src="/learn/registry.js?v=8e0c4cae" defer></script>
+  <script src="/learn/learn-core.js?v=2d4de59e" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

@@ -145,9 +145,9 @@
           </div>
           <div class="quiz-q" data-correct="c">
             <p class="quiz-q__text">In a diff, what do the green and red lines mean?</p>
-            <label><input type="radio" name="q1" value="a"> Green is code that works, red is code with errors</label>
-            <label><input type="radio" name="q1" value="b"> Green is Claude's code, red is my code</label>
-            <label><input type="radio" name="q1" value="c"> Green is being added, red is being removed</label>
+            <label data-why="Red and green say nothing about whether code works."><input type="radio" name="q1" value="a"> Green is code that works, red is code with errors</label>
+            <label data-why="Who wrote it does not change the colours."><input type="radio" name="q1" value="b"> Green is Claude's code, red is my code</label>
+            <label data-why="Right: green is going in, red is coming out."><input type="radio" name="q1" value="c"> Green is being added, red is being removed</label>
             <p class="quiz-q__why">A diff is a before/after: red = taken out, green = put in. Reading the shape of diffs gets comfortable fast.</p>
           </div>
           <div class="checkpoint__actions">

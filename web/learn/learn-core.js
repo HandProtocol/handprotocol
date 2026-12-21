@@ -319,9 +319,25 @@
     return false;
   }
 
+  // A typed item in the built lesson content carries its accepted answers in
+  // `correct` too ("typed:" + JSON list), so a caller that passes only
+  // { correct } (the agent endpoint) grades it by the same rule.
+  var TYPED_PREFIX = 'typed:';
+  function typedCorrect(accept) {
+    return TYPED_PREFIX + JSON.stringify(parseAccept(accept));
+  }
+  function typedAcceptOf(correct) {
+    if (typeof correct !== 'string' || correct.indexOf(TYPED_PREFIX) !== 0) return null;
+    try {
+      var list = JSON.parse(correct.slice(TYPED_PREFIX.length));
+      return Array.isArray(list) ? list : null;
+    } catch (e) { return null; }
+  }
+
   function gradeAnswer(q, given) {
     if (!q || given == null || given === '' || given === UNSURE) return false;
-    if (q.type === 'text') return acceptMatches(q.accept, given);
+    if (q.type === 'text') return acceptMatches(q.accept != null ? q.accept : typedAcceptOf(q.correct), given);
+    if (typeof q.correct === 'string' && q.correct.indexOf(TYPED_PREFIX) === 0) return acceptMatches(typedAcceptOf(q.correct), given);
     return q.correct != null && String(given) === String(q.correct);
   }
 
@@ -1354,6 +1370,7 @@
     acceptPattern: acceptPattern,
     acceptMatches: acceptMatches,
     gradeAnswer: gradeAnswer,
+    typedCorrect: typedCorrect,
     shuffled: shuffled,
     checkMeOutcome: checkMeOutcome,
     REVIEW_DAYS: REVIEW_DAYS,

@@ -14,6 +14,7 @@ import { buildOutputs, LESSONS_FILE } from '../build.mjs';
 import { validateAchievements, achievementsForBrowser } from '../lib/achievements.mjs';
 import { scorecardForBrowser } from '../lib/scorecard.mjs';
 import { resolveTokensDeep } from '../lib/registry.mjs';
+import core from '../lib/core-esm.mjs';
 
 const core = loadCjs(path.join(REPO, 'learn/lib/core.js'));
 const read = (rel) => fs.readFileSync(path.join(REPO, rel), 'utf8');
@@ -126,7 +127,8 @@ describe('the build and _learn-lessons.json', () => {
         const ids = m.sections.map((s) => s.id).filter((id) => id !== INTRO_ID);
         assert.deepEqual(ids, parsed.sections.map((s) => s.id), `${course.key}/${mod.key}`);
         assert.deepEqual(m.checkpoint.quiz.map((q) => [q.id, q.correct, q.door]),
-          parsed.checkpoint.quizzes.map((q) => [q.name, q.correct, q.door || null]));
+          // A typed answer's accepted list rides in correct (core.typedCorrect).
+          parsed.checkpoint.quizzes.map((q) => [q.name, q.type === 'text' ? core.typedCorrect(q.accept) : q.correct, q.door || null]));
         assert.equal(m.checkpoint.checklist.length, parsed.checkpoint.checks);
         assert.deepEqual(m.achievements.map((a) => a.key), (ach[mod.key] || []).map((a) => a.key));
         for (const s of m.sections) assert.ok(s.text.length > 0, `${mod.key}#${s.id} has words`);

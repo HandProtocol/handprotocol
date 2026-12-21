@@ -325,7 +325,10 @@ function quizOf(node, n) {
     door: attrOf(node.attrs, 'data-door'),
   };
   // Typed answers (graded by core.gradeAnswer with type and accept).
-  if (typed) Object.assign(out, { type: 'text', accept: core.parseAccept(attrOf(node.attrs, 'data-accept') || ''), prompt });
+  if (typed) {
+    const accept = core.parseAccept(attrOf(node.attrs, 'data-accept') || '');
+    Object.assign(out, { correct: core.typedCorrect(accept), type: 'text', accept, prompt });
+  }
   const section = attrOf(node.attrs, 'data-section');
   if (section !== null) out.section = section;
   return out;

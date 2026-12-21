@@ -21,5 +21,14 @@
       "options": [ {"value":"a","label":"It double-checks Claude's work, so its answers are more accurate"}, {"value":"b","label":"The reading stays on its own desk and only a summary comes back"}, {"value":"c","label":"Not sure"} ], "knows": "b" },
     { "id": "b10", "module": "loop-engineering", "text": "Which /goal finish line works best for a long job?",
       "options": [ {"value":"a","label":"Make the site as good as you can, and stop when it feels finished"}, {"value":"b","label":"Every check in ACCEPTANCE.md passes, with evidence, or stop after 20 turns"}, {"value":"c","label":"Not sure"} ], "knows": "b" }
+  ],
+  "intent": true,
+  "readiness": [
+    { "id": "r_computer", "text": "Which computer will you use for this course?",
+      "options": [ {"value":"mac","label":"A Mac"}, {"value":"windows","label":"A Windows PC"}, {"value":"linux","label":"A Linux computer"}, {"value":"none","label":"Only a phone or tablet for now"} ] },
+    { "id": "r_install", "text": "Can you install apps on that computer?",
+      "options": [ {"value":"yes","label":"Yes"}, {"value":"ask","label":"I would need to ask someone"}, {"value":"unsure","label":"Not sure"} ] },
+    { "id": "r_terminal", "text": "Have you used a terminal (the window where you type commands)?",
+      "options": [ {"value":"often","label":"Yes, often"}, {"value":"once","label":"Once or twice"}, {"value":"never","label":"Never"} ] }
   ]
 }

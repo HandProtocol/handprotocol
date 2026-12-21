@@ -136,7 +136,7 @@
         <p>
           Every future session now starts with Claude already knowing your rules.
         </p>
-        <h3>The catch: every line costs attention</h3>
+        <h3 id="claude-md-test">The catch: every line costs attention</h3>
         <p>
           <code>CLAUDE.md</code> loads into <em>every</em> session, so every line takes a
           little of Claude's attention on every task, relevant or not. Keep it short. The
@@ -212,37 +212,42 @@
         <div class="checkpoint__body">
           <div class="check-list">
             <label><input type="checkbox"> I ran <code>/context</code> and named the biggest category</label>
-            <label><input type="checkbox"> I cleared a session and started a task fresh</label>
+            <label data-verify="cleared-a-session"><input type="checkbox"> I cleared a session and started a task fresh</label>
             <label><input type="checkbox"> I ran <code>/init</code> in a project and read the CLAUDE.md it wrote</label>
             <label><input type="checkbox"> I trimmed or added at least one line in CLAUDE.md using the "could Claude find this itself?" test</label>
           </div>
-          <div class="quiz-q" data-correct="a">
+          <div class="quiz-q" data-correct="a" data-section="fresh-sessions" data-review>
             <p class="quiz-q__text">1 · You finished fixing the menu and now want to add a gallery. Best move?</p>
-            <label><input type="radio" name="q1" value="a"> <code>/clear</code>, then ask for the gallery in a fresh session</label>
-            <label><input type="radio" name="q1" value="b"> Keep the same session going, so Claude remembers everything about the menu fix</label>
-            <label><input type="radio" name="q1" value="c"> <code>/compact</code>, then ask for the gallery in the same session</label>
+            <label data-why="Right: a new task gets a fresh session, and your files stay on disk."><input type="radio" name="q1" value="a"> <code>/clear</code>, then ask for the gallery in a fresh session</label>
+            <label data-why="A finished thread is clutter now. Claude reads the files again in seconds when it needs them."><input type="radio" name="q1" value="b"> Keep the same session going, so Claude remembers everything about the menu fix</label>
+            <label data-why="Compact is for a thread you still need. The menu work is done."><input type="radio" name="q1" value="c"> <code>/compact</code>, then ask for the gallery in the same session</label>
             <p class="quiz-q__why">New task, new session. Compact is for a thread you still need, and the menu thread is finished. Files stay on disk; only the chat memory resets, which keeps Claude sharp and your usage low.</p>
           </div>
-          <div class="quiz-q" data-correct="c">
+          <div class="quiz-q" data-correct="c" data-section="claude-md" data-step="claude-md-test">
             <p class="quiz-q__text">2 · A friend's CLAUDE.md is 600 lines, including a description of the folder layout Claude sees the moment it opens the project. What is the best advice?</p>
-            <label><input type="radio" name="q2" value="a"> Keep all of it: more instructions always means better, more careful results</label>
-            <label><input type="radio" name="q2" value="b"> Move it all into your first message of every session instead</label>
-            <label><input type="radio" name="q2" value="c"> Cut what Claude can find by reading the project, and keep what it cannot see</label>
+            <label data-why="Every line loads into every session, so a long file costs attention on every task."><input type="radio" name="q2" value="a"> Keep all of it: more instructions always means better, more careful results</label>
+            <label data-why="Typing it every time is the same cost, plus more typing."><input type="radio" name="q2" value="b"> Move it all into your first message of every session instead</label>
+            <label data-why="Right: keep what Claude cannot see for itself, cut what it finds by reading the project."><input type="radio" name="q2" value="c"> Cut what Claude can find by reading the project, and keep what it cannot see</label>
             <p class="quiz-q__why">CLAUDE.md loads into every session, so every line costs attention on every task. Keep preferences, decisions and how to check the work; drop what Claude would find itself.</p>
           </div>
-          <div class="quiz-q" data-correct="b">
+          <div class="quiz-q" data-correct="b" data-section="compact-and-resume" data-review>
             <p class="quiz-q__text">3 · You are mid-task, the chat is getting long, and you still need the thread. Which fits best?</p>
-            <label><input type="radio" name="q3" value="a"> <code>/clear</code>, because it keeps a summary of the chat</label>
-            <label><input type="radio" name="q3" value="b"> <code>/compact</code>, which summarizes the chat and keeps going</label>
-            <label><input type="radio" name="q3" value="c"> Start a new session and hope it remembers</label>
+            <label data-why="Clear wipes the chat completely. It keeps no summary."><input type="radio" name="q3" value="a"> <code>/clear</code>, because it keeps a summary of the chat</label>
+            <label data-why="Right: compact keeps the thread in short form so you can carry on."><input type="radio" name="q3" value="b"> <code>/compact</code>, which summarizes the chat and keeps going</label>
+            <label data-why="A new session starts with no memory of the chat."><input type="radio" name="q3" value="c"> Start a new session and hope it remembers</label>
             <p class="quiz-q__why">Compact keeps the thread in short form. Clear wipes the conversation completely, so it is for when the task is done.</p>
           </div>
-          <div class="quiz-q" data-correct="a">
+          <div class="quiz-q" data-correct="a" data-section="research-files">
             <p class="quiz-q__text">4 · You ask Claude to research how a feature could work, and the reading is filling your session. What keeps your desk clean?</p>
-            <label><input type="radio" name="q4" value="a"> Have it write the findings to a short file, then clear and read only that file</label>
-            <label><input type="radio" name="q4" value="b"> Ask it to keep all the research in the chat so nothing at all is lost</label>
-            <label><input type="radio" name="q4" value="c"> Ask it to read the files again, more slowly and carefully this time</label>
+            <label data-why="Right: keep the findings in a short file and drop the reading."><input type="radio" name="q4" value="a"> Have it write the findings to a short file, then clear and read only that file</label>
+            <label data-why="Keeping all of it in the chat is what fills the session."><input type="radio" name="q4" value="b"> Ask it to keep all the research in the chat so nothing at all is lost</label>
+            <label data-why="Reading again adds more to the session, not less."><input type="radio" name="q4" value="c"> Ask it to read the files again, more slowly and carefully this time</label>
             <p class="quiz-q__why">The findings are worth keeping; the reading is the clutter. A short RESEARCH.md keeps the first and drops the second.</p>
+          </div>
+          <div class="quiz-q" data-type="text" data-accept="/clear; clear; /\/?clear( command)?/" data-section="fresh-sessions">
+            <p class="quiz-q__text">5 · Which command wipes the chat so the next task starts fresh, while your files stay as they are?</p>
+            <label>Type the command <input type="text" name="q5" autocomplete="off" spellcheck="false"></label>
+            <p class="quiz-q__why"><code>/clear</code> empties the conversation. Nothing on disk changes.</p>
           </div>
           <div class="checkpoint__actions">
             <button class="btn btn--primary" data-check type="button">Complete this module</button>

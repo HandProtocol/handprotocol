@@ -32,6 +32,7 @@ export const IN_ARTICLE = [
   / data-label="[^"]*"/g,
   / class="term-table__head"/g,
   /\s*<label class="quiz-q__unsure">[\s\S]*?<\/label>/g,
+  / data-why="[^"]*"/g,
 ];
 const DESIGN_ROUND = [
   { what: 'head: boot script (no-js, signed-in), color-scheme, canonical, share tags',

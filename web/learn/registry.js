@@ -563,7 +563,8 @@ window.HAND_LEARN = {
             ],
             "knows": "b"
           }
-        ]
+        ],
+        "intent": true
       },
       "scorecardDef": {
         "urgentCap": 79,
@@ -1251,6 +1252,7 @@ window.HAND_LEARN = {
           "title": "Reviews",
           "url": "/learn/local-audit/reviews/",
           "testOut": true,
+          "canNow": "You can now find a business's real review link and explain why every customer gets the same one.",
           "video": null,
           "achievements": [
             {
@@ -1712,7 +1714,68 @@ window.HAND_LEARN = {
             ],
             "knows": "b"
           }
-        ]
+        ],
+        "readiness": [
+          {
+            "id": "r_computer",
+            "text": "Which computer will you use for this course?",
+            "options": [
+              {
+                "value": "mac",
+                "label": "A Mac"
+              },
+              {
+                "value": "windows",
+                "label": "A Windows PC"
+              },
+              {
+                "value": "linux",
+                "label": "A Linux computer"
+              },
+              {
+                "value": "none",
+                "label": "Only a phone or tablet for now"
+              }
+            ]
+          },
+          {
+            "id": "r_install",
+            "text": "Can you install apps on that computer?",
+            "options": [
+              {
+                "value": "yes",
+                "label": "Yes"
+              },
+              {
+                "value": "ask",
+                "label": "I would need to ask someone"
+              },
+              {
+                "value": "unsure",
+                "label": "Not sure"
+              }
+            ]
+          },
+          {
+            "id": "r_terminal",
+            "text": "Have you used a terminal (the window where you type commands)?",
+            "options": [
+              {
+                "value": "often",
+                "label": "Yes, often"
+              },
+              {
+                "value": "once",
+                "label": "Once or twice"
+              },
+              {
+                "value": "never",
+                "label": "Never"
+              }
+            ]
+          }
+        ],
+        "intent": true
       },
       "final": "loop-engineering",
       "modules": [
@@ -1909,6 +1972,7 @@ window.HAND_LEARN = {
           "title": "Context: keeping Claude sharp",
           "url": "/learn/claude-code/context/",
           "testOut": true,
+          "canNow": "You can now keep a session sharp: clear between tasks, compact a long thread, and keep CLAUDE.md lean.",
           "video": null,
           "achievements": [
             {

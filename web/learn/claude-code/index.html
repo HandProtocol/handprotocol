@@ -249,6 +249,32 @@
             <label><input type="radio" name="b10" value="b"> Every check in ACCEPTANCE.md passes, with evidence, or stop after 20 turns</label>
             <label><input type="radio" name="b10" value="c"> Not sure</label>
           </fieldset>
+          <p class="baseline__about">About you and your computer (not graded):</p>
+          <fieldset class="baseline__q baseline__q--about" data-baseline-readiness>
+            <legend>Which computer will you use for this course?</legend>
+            <label><input type="radio" name="r_computer" value="mac"> A Mac</label>
+            <label><input type="radio" name="r_computer" value="windows"> A Windows PC</label>
+            <label><input type="radio" name="r_computer" value="linux"> A Linux computer</label>
+            <label><input type="radio" name="r_computer" value="none"> Only a phone or tablet for now</label>
+          </fieldset>
+          <fieldset class="baseline__q baseline__q--about" data-baseline-readiness>
+            <legend>Can you install apps on that computer?</legend>
+            <label><input type="radio" name="r_install" value="yes"> Yes</label>
+            <label><input type="radio" name="r_install" value="ask"> I would need to ask someone</label>
+            <label><input type="radio" name="r_install" value="unsure"> Not sure</label>
+          </fieldset>
+          <fieldset class="baseline__q baseline__q--about" data-baseline-readiness>
+            <legend>Have you used a terminal (the window where you type commands)?</legend>
+            <label><input type="radio" name="r_terminal" value="often"> Yes, often</label>
+            <label><input type="radio" name="r_terminal" value="once"> Once or twice</label>
+            <label><input type="radio" name="r_terminal" value="never"> Never</label>
+          </fieldset>
+          <fieldset class="baseline__q baseline__q--about" data-baseline-intent>
+            <legend>How do you plan to use this course?</legend>
+            <label><input type="radio" name="intent" value="finish"> I plan to finish</label>
+            <label><input type="radio" name="intent" value="looking"> I’m looking around</label>
+            <label><input type="radio" name="intent" value="one_part"> I need one part</label>
+          </fieldset>
           <button class="btn btn--primary" type="submit">See where to start</button>
         </form>
         <div class="baseline__result" data-baseline-result tabindex="-1" hidden></div>
@@ -356,8 +382,8 @@
     </div>
   </footer>
 
-  <script src="/learn/registry.js?v=c46add63" defer></script>
-  <script src="/learn/learn-core.js?v=5e35a781" defer></script>
+  <script src="/learn/registry.js?v=8e0c4cae" defer></script>
+  <script src="/learn/learn-core.js?v=2d4de59e" defer></script>
   <script src="/learn/learn.js?v=049436af" defer></script>
 </body>
 </html>

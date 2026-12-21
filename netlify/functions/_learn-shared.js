@@ -870,7 +870,7 @@ async function loadState(learnerId, ctx) {
 
 const ENROLL_FIELDS = 'course_key,door,baseline,baseline_at,started_at,graduated_at';
 const ENROLL_FIELDS_067 = 'intent,plan,review';
-const STUCK_RESPONSE_DEFAULT = 'A person from HAND usually answers within one working day';
+const STUCK_RESPONSE_DEFAULT = core.STUCK_RESPONSE_DEFAULT;
 
 // The one line every "I'm stuck" form shows about when a person answers.
 function stuckResponseText() {
