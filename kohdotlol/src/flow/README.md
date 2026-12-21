@@ -39,6 +39,13 @@ Where each one is in the picture is in `cinematic/waterScenes.ts`. On a phone th
 pool, so on steps with no falling water the pool light is what moves. Move only water that is in the
 picture: water drawn into its dark parts caught the stair shadows and looked pasted on.
 
+## Going back
+
+Back dissolves to the earlier place rather than playing the film backwards. The card stays up and only
+its contents change (on a phone; on a wider screen it changes sides, so it leaves and comes back). The
+outgoing picture fades off the still of the earlier place, and the film takes over on that same frame
+once it has landed there, so a frame shown mid-seek is never seen.
+
 ## Run
 
 ```bash

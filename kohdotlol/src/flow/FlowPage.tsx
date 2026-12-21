@@ -253,7 +253,13 @@ export default function FlowPage() {
 
   // The container shows only once the film has reached (or nearly reached) the place this step lives in.
   // After Skip it does not wait for the picture at all.
-  const uiVisible = started && snapshot.target === target && (snapshot.uiVisible || (skipped && !awake))
+  // Going back, the film is told a moment after the step changes: the slab stays up through that gap.
+  const filmStep = STEP_ORDER.find((step) => REST_FOR_STEP[step] === snapshot.target)
+  const backPending =
+    filmStep !== undefined && filmStep !== 'done' && STEP_ORDER.indexOf(state.step) < STEP_ORDER.indexOf(filmStep)
+  const uiVisible =
+    started &&
+    (snapshot.target === target ? snapshot.uiVisible || (skipped && !awake) : backPending && snapshot.uiVisible && !express)
   const uiPosition = manifest.states[target].ui.position
   const loadingPhase = skipped ? 'done' : offering ? 'enter' : !started ? 'loading' : !awake ? 'awakening' : 'done'
 

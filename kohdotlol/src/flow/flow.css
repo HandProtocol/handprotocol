@@ -319,6 +319,12 @@
   animation: flow-channel 1500ms cubic-bezier(0.45, 0, 0.3, 1) infinite;
 }
 
+@keyframes flow-body-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes flow-channel {
   to {
     transform: translateX(101%);
@@ -340,6 +346,8 @@
 }
 
 .flow .flow-booking__body {
+  /* a new step's contents arrive softly; on Back that is the only change, since the slab stays */
+  animation: flow-body-in 260ms ease both;
   flex: 0 1 auto;
   min-height: 0;
   overflow-x: hidden;
@@ -1516,7 +1524,8 @@
   .flow {
     --flow-pad: 22px;
     /* glass, not a wall: on a phone the slab covers most of the film, so the film shows through it */
-    --flow-slab-bg: rgb(8 20 22 / 0.58);
+    /* clearest at the top, where the big title is, and a little deeper behind the fields and small text */
+    --flow-slab-bg: linear-gradient(to bottom, rgb(8 20 22 / 0.3), rgb(8 20 22 / 0.48) 38%, rgb(8 20 22 / 0.6));
     /* the strip the wordmark and the corner controls stand in (the controls are the taller: 6 + 44),
        plus a breath. The slab never rises into it. */
     --flow-header: calc(max(50px, env(safe-area-inset-top) + 44px) + 8px);
@@ -1525,8 +1534,9 @@
   }
 
   .flow .flow-booking {
-    -webkit-backdrop-filter: blur(14px) saturate(1.15);
-    backdrop-filter: blur(14px) saturate(1.15);
+    /* a light frost: the scene reads through it */
+    -webkit-backdrop-filter: blur(5px) saturate(1.1);
+    backdrop-filter: blur(5px) saturate(1.1);
   }
 
   .flow .flow-main {
@@ -1820,6 +1830,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .flow .flow-booking__body {
+    animation: none;
+  }
+
   .flow .flow-booking,
   .flow .flow-booking[data-open='true'] {
     scale: 1;

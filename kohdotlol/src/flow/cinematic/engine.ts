@@ -452,7 +452,18 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       const layer = layers[index]
       let opacity: number
       let z: number
-      if (dissolve) {
+      if (dissolve && dissolve.purpose === 'jump') {
+        // Going back: the outgoing picture fades off the still of the place ahead (already under it),
+        // and the incoming film stays hidden until it takes over on that same frame. A film just seeked
+        // can show a stray frame for a moment; it is never seen.
+        if (index === dissolve.incoming) {
+          opacity = 0
+          z = 0
+        } else {
+          opacity = 1 - ease(dissolve.mix)
+          z = 1
+        }
+      } else if (dissolve) {
         if (index === dissolve.incoming) {
           opacity = ease(dissolve.mix)
           z = 2
@@ -843,7 +854,8 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
 
   function beginJump(target: RestStateId): void {
     if (!layers) return
-    commit({ target, state: target, phase: 'transition', progress: 0, uiVisible: false })
+    // Going back: the card stays and only its contents change, so the two pictures dissolving behind it never stand alone.
+    commit({ target, state: target, phase: 'transition', progress: 0, uiVisible: !!restOf(target)?.ui.visible })
     if (dissolve) {
       // A loop dissolve owns the spare layer: hurry it, then jump.
       if (dissolve.speed > 0) dissolve.speed = Math.max(dissolve.speed, dissolve.duration / LOOP_HURRY)
@@ -1006,8 +1018,8 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       if (time >= motion.bound - slack || current.el.ended) current.wantPlay = false
       const mix = dissolve ? dissolve.mix : 0
       const rest = restOf(motion.target)
-      // with a newer request waiting behind this dissolve, the interface stays away
-      const uiVisible = !queued && !!rest && rest.ui.visible && mix >= 0.5
+      // the card stays through the dissolve; with a newer request waiting behind it, the interface stays away
+      const uiVisible = !queued && !!rest && rest.ui.visible
       commit({ progress: Math.min(1, Math.max(0, mix)), uiVisible, time })
     } else {
       const rest = restOf(activeState)
