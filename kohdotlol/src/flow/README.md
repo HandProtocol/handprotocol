@@ -32,13 +32,11 @@ and booking carries on.
 
 ## What moves while a step waits
 
-Every booking step holds one frame and its water keeps moving; the camera never loops.
-The first step plays a steadied clip (`WaterLoop`). The others are drawn by `LivingWater`:
-pool ripples, the falls in the picture running, and pool light on the stone.
-It draws from the film's own held frame (the still only if the film has none), so it lines up with
-wherever the film stopped. Where each one is in the picture is in `cinematic/waterScenes.ts`. On a phone the panel covers the
-pool, so on steps with no falling water the pool light is what moves. Move only water that is in the
-picture: water drawn into its dark parts caught the stair shadows and looked pasted on.
+Every booking step holds one frame; the camera never loops. Only the first step moves while it waits:
+a steadied clip of its real water (`WaterLoop`). The other steps stay still. Nothing is drawn over a
+held frame: drawn water (tried through 2026-12-20, `LivingWater`) looked pasted on and koH took it out
+on 2026-12-21. Moving water on the other steps, if it comes back, should be real footage of each held
+frame with a still camera.
 
 ## Crop and stops
 

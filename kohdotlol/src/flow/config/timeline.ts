@@ -231,8 +231,7 @@ export const defaultManifest: MediaManifest = {
       kind: 'rest',
       label: 'The courtyard',
       // Held, not looped: from 16.0 the wall on the left starts folding into
-      // the pool, and a loop replayed that fall every second. The water is
-      // kept moving by SpatialEffects (LivingWater) over the held frame.
+      // the pool, and a loop replayed that fall every second.
       start: 16.0,
       end: 16.04,
       rate: 0.35,

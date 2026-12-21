@@ -53,7 +53,7 @@
   will-change: transform;
 }
 
-/* ---- living water: the held frame redrawn with its pool moving (LivingWater.tsx) ---- */
+/* ---- running water: the first step's real water clip over its held frame (WaterLoop.tsx) ---- */
 
 .flow .flow-spatial__water {
   position: absolute;
@@ -62,12 +62,9 @@
   height: 100%;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 280ms ease;
 }
 
-/* a film of the whole frame: gone at once, or the old place would show through the moving one */
 .flow .flow-spatial__water--clip {
-  transition: none;
   display: block;
   object-fit: cover;
   object-position: 50% 50%;
