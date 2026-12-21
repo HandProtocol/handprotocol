@@ -392,7 +392,7 @@ host). Mirrored to the private repo `HandProtocol/precisionfix-site`
 | PrecisionFix | precisionfix-austin.netlify.app | `20260917a` | 2026-09-17 by CLI (git pushes do not build: Free plan + private org repo) | 14 items, Looks picker, **booking calendar live**, no-photo hero, phase 2 part 1 (migration 048); verified live, not signed in this time |
 | Legacy Care LLC | legacy-care-llc.netlify.app | `20260916a` | 2026-09-16 by CLI | none yet (no `site/checklist.mjs`) |
 | Three Hands Healing | three-hands-healing.netlify.app | `20260916a` | 2026-09-16 by CLI | none yet |
-| ZeroBlur | zeroblur.netlify.app | n/a | untouched | not on the template |
+| ZeroBlur | (deleted 2026-12-21) | n/a | n/a | deleted |
 
 Deploy recipe (all three): `cd clients/<slug> && NETLIFY_AUTH_TOKEN=<cryptokoh token from ~/.config/netlify/config.json, user id starting 65ff678f> netlify deploy --prod --build --skip-functions-cache --site <netlifySiteId>`.
 Bump `assetVersion` first whenever `public/admin/*` or `public/assets/*`

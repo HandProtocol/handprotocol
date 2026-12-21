@@ -15,7 +15,10 @@
 //   EMAIL_DAILY_CAP                — shared site-wide daily send cap (see _email.js);
 //                                   this function sends through Resend directly
 //                                   but still counts against it.
+//   HAND_SIGNUP_KEY, KOHSI_HAND_URL — the door to HAND's list in Kohsi, shared with start-signup.js.
 
+const crypto = require('crypto');
+const { notify } = require('./_telegram.js');
 const { take, count, hashKey } = require('./_ratelimit.js');
 const { headerSafe, takeSendBudget, maskEmails, sendReceipt, isPlainEmail, safeFirstName, mailboxKey, receiptHtml, receiptText, handMail, mailTo } = require('./_email.js');
 
@@ -64,6 +67,67 @@ const SIGNAL_LABELS = {
 
 // The one extra question each path asks (web/reciprocates/index.html).
 const FIELD_LABELS = { llc_status: 'LLC', reach_now: 'Found through', org_status: 'Organization' };
+
+// The application goes on HAND's list in Kohsi too (Kohsi record 0313), once the mail to hand@ is out.
+// The form names its fields per path (biz-name, local-business-name, org-name); Kohsi knows one set.
+const KOHSI_DEFAULT_URL = 'https://kohsi.net';
+const KOHSI_TIMEOUT_MS = 6000;
+const KNOWN_FIELDS = {
+  project: ['biz-name', 'local-business-name', 'org-name'],
+  line: ['biz-what', 'local-business-what', 'org-what'],
+  online: ['biz-online'],
+};
+
+function kohsiBody(payload) {
+  const fields = payload.variant_fields || {};
+  const known = Object.values(KNOWN_FIELDS).flat();
+  const pick = (names) => names.map((n) => fields[n]).find(Boolean) || null;
+  return {
+    source: 'reciprocates',
+    // The same note sent again is the same application.
+    requestId: `apply-${crypto.createHash('sha256').update(`${payload.email}\n${payload.story}`).digest('hex').slice(0, 32)}`,
+    email: payload.email,
+    name: payload.name.slice(0, 80),
+    kinds: ['application'],
+    updatesOptIn: false, // the form has no box for it
+    application: {
+      path: payload.variant,
+      project: pick(KNOWN_FIELDS.project)?.slice(0, 120) ?? null,
+      line: pick(KNOWN_FIELDS.line)?.slice(0, 200) ?? null,
+      online: pick(KNOWN_FIELDS.online),
+      story: payload.story,
+      location: payload.location,
+      role: payload.role,
+      couldUse: payload.signals,
+      answers: Object.entries(fields).filter(([k, v]) => v && !known.includes(k))
+        .map(([k, v]) => ({ label: FIELD_LABELS[k] || k.replace(/^(biz|local-business|org)-/, '').replace(/[-_]/g, ' '), text: FIELD_LABELS[k] ? v.replace(/_/g, ' ') : v })),
+    },
+  };
+}
+
+// Best effort: the mail already holds the application. A miss is told to the team, naming no one.
+async function saveToKohsi(payload) {
+  const key = process.env.HAND_SIGNUP_KEY;
+  let why = key ? null : 'HAND_SIGNUP_KEY is not set';
+  if (key) {
+    try {
+      const res = await fetch(`${(process.env.KOHSI_HAND_URL || KOHSI_DEFAULT_URL).replace(/\/$/, '')}/v1/hand/signup`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(kohsiBody(payload)),
+        signal: AbortSignal.timeout(KOHSI_TIMEOUT_MS),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || data.ok !== true) why = `Kohsi answered ${res.status}${data && data.field ? ` (${String(data.field).slice(0, 60)})` : ''}`;
+    } catch (err) {
+      console.error('[intake] kohsi unreachable:', err && err.message);
+      why = 'Kohsi unreachable';
+    }
+  }
+  if (!why) return true;
+  await notify('alerts', { title: '⚠️ An application is not on the list in Kohsi', lines: [`Reason: ${why}`, 'The mail to hand@ has it. The applicant saw that it arrived.'] }).catch(() => {});
+  return false;
+}
 
 function json(statusCode, body) {
   return {
@@ -265,7 +329,7 @@ exports.handler = async (event) => {
   const seen = await count('intake:delivered', seenKey, INTAKE_MEMORY_SECONDS);
   const followUp = seen.ok && seen.n >= 1;
 
-  // The story lives only in this email. If it didn't reach a human, the
+  // The mail comes first. If it didn't reach a human, the
   // intake is lost: say so (the page shows the "email hand@" fallback) and
   // send no receipt promising a reply. Nothing else is recorded either.
   const notified = await sendNotification(apiKey, normalized, { followUp }).catch((err) => {
@@ -276,6 +340,7 @@ exports.handler = async (event) => {
     return json(502, { error: 'Could not record your intake. Please email hand@handprotocol.org.' });
   }
   await take('intake:delivered', seenKey, INTAKE_MEMORY_SECONDS, 1000);
+  await saveToKohsi(normalized);
 
   // Audience add after delivery, best-effort; skipped when the audience env
   // var isn't set yet.

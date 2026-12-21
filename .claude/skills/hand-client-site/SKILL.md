@@ -14,8 +14,7 @@ per-client work.
 
 **Working directory**: `/home/koh/Documents/handprotocol`
 **Template**: `clients/_template/` (read its `README.md` once; it is the
-architecture doc). **First instance**: `clients/zeroblur/` (live, predates the
-template, see "ZeroBlur" below). **Scripts**: `.claude/skills/hand-client-site/scripts/`.
+architecture doc). **First instance**: ZeroBlur (deleted 2026-12-21, see "ZeroBlur" below). **Scripts**: `.claude/skills/hand-client-site/scripts/`.
 
 What the owner gets: `/admin/` with a one-time email link (no password), every
 line of copy editable with length limits, photos (upload/reorder/caption/
@@ -266,7 +265,7 @@ Steps, each idempotent and selectable with `--only=` / `--skip=`: **site**
 (create under cryptokoh, name = slug or `--site-name=` when that subdomain is
 taken by a stranger, badge off, id written into `site.config.mjs`,
 `productionUrl` updated to the chosen name), **env** (Supabase URL + service key from
-`command/.env.local`, Resend key + `EMAIL_FROM` copied from the ZeroBlur site
+`command/.env.local`, Resend key + `EMAIL_FROM` copied from the Legacy Care site
 and re-labelled with the client name, generated session secret, site name,
 owner allow-list; `clients/<slug>/.env` overrides any), **migration** (POSTs
 the file to the Supabase management API with the keyring token, records the
@@ -413,7 +412,7 @@ steps). Commit `clients/<slug>/` + the migration only when koH asks.
 
 | Client | Dir | State (2026-09-06) |
 |---|---|---|
-| ZeroBlur | `clients/zeroblur/` | LIVE, hand-built original, **not on the template** (see below) |
+| ZeroBlur | (deleted) | deleted 2026-12-21 on koH's word (see below) |
 | Three Hands Healing | `clients/3handshealing/` | First replication: Cathedral design ported (bespoke path), 29 tests; **LIVE** at 3handshealing.netlify.app since 2026-09-06 (site `5d0bc794…`, migration 044 applied, owners in the site's editors table); editor themed Cathedral via `theme.admin` |
 | Legacy Care LLC | `clients/legacy-care-llc/` | Bespoke (blue in-home care, EN/ES `_es` fields); **LIVE** at legacy-care-llc.netlify.app (site `5a3d778d…`, migration 045) |
 | Long Horn Wine Tours | `~/Documents/lhwt` (external, own repo + own Netlify account `zantrra`) | **LIVE** at longhornwinetours.com since 2026-09-22 on the engine: 8 server-rendered routes, 205 fields, 27 seeded photo slots, Setup tab = the owner's open items, review page at review.longhornwinetours.com; migration 049; owners longhornwinetours@gmail.com + zantrra@gmail.com + HAND inbox; read `~/Documents/lhwt/HANDOFF.md` (22 Sep section) |
@@ -453,17 +452,11 @@ scheduling URL) is untouched. Screening new clients before the owner
 confirms (healers; proposal 2026-09-16, not built):
 `reference/booking-screening-plan.md`.
 
-## ZeroBlur (first instance, predates the template)
+## ZeroBlur (deleted 2026-12-21)
 
-`clients/zeroblur/` is the hand-built original: same engine logic, but table
-names, bucket, env names (`ZEROBLUR_*`), and the theme are hardcoded, and
-`schema.mjs` sits in `lib/`. It is live and verified, so it was **not**
-rewritten. To move it onto the template later: scaffold with `--dest` into a
-scratch dir, port its `DEFAULT_CONTENT` + theme tokens into the pack, set
-`envPrefix: 'ZEROBLUR'` (keeps the site's existing env vars valid), keep the
-`zeroblur` slug (same tables + bucket, no migration), deploy, verify with the
-checklist. The only visible change is the session cookie name (everyone signs
-in once more).
+`clients/zeroblur/` was the hand-built original the engine came from. koH had it
+deleted on 2026-12-21: the Netlify site, its `command.zeroblur_*` tables (dropped by
+migration 070), its bucket and its folder are gone. Its lessons stay below.
 
 ## Gotchas (from ZeroBlur, all still true)
 

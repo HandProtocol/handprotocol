@@ -105,3 +105,20 @@ test('asks have their own email budget, apart from feedback', async () => {
   assert.equal(sent.length, 11, 'an ask still mails HAND');
   assert.equal(sent.at(-1).reply_to, 'ana@example.org');
 });
+
+test('an ask whose email was stopped by a cap tells Telegram to open the pin, not to answer from an email that never went', async () => {
+  await post({ kind: 'ask', text: 'Mailed as usual?', email: 'sam@example.org' });
+  const mailedLine = telegram.find((m) => /Ask HAND/.test(m.text)).text;
+  assert.match(mailedLine, /answer from the ops email/);
+
+  telegram = []; sent = [];
+  process.env.EMAIL_DAILY_CAP = '0';
+  const res = await post({ kind: 'ask', text: 'Anyone there on a full day?', email: 'ana@example.org' });
+  assert.equal(res.statusCode, 200, 'the ask still lands');
+  assert.equal(sent.length, 0, 'no email went');
+  assert.equal(pins.at(-1).author_email, 'ana@example.org', 'the pin keeps the address');
+  const line = telegram.find((m) => /Ask HAND/.test(m.text)).text;
+  assert.match(line, /no email went for this one/);
+  assert.equal(/answer from the ops email/.test(line), false);
+  assert.equal(line.includes('ana@example.org'), false, 'the address still never goes to Telegram');
+});

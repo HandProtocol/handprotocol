@@ -10,6 +10,17 @@ nothing committed to git.** The public Cathedral page at
 https://handprotocol.org/3handshealing/ is unchanged; the cut-over to
 3handshealing.com is a separate later step.
 
+## 2026-12-18: visitor notices to HAND
+
+koH asked for the visitor notices HAND's other sites have. The end of `public/assets/site.js` (site
+pack, so an engine sync never touches it) posts once per page per browser session to HAND's visit
+function (`netlify/functions/visit.js` at the repo root, `SITES`), which posts "Visit · Three Hands
+Healing · <page>" to HAND's Activity topic and keeps a row in `command.public_visits` (page, city,
+country, outside referrer; no IP, no browser line). The admin, booking and review pages do not load
+`site.js`, so they never ping; a browser that asks not to be tracked sends nothing. The footer of
+every page says so in one fixed line (`PRIVACY_LINE` in `site/page.mjs`, added 2026-12-18 at koH's
+word; not editable in the admin, because it has to stay true to the script).
+
 ## 2026-11-17 (later): All services + FAQ pages, built, NOT deployed
 
 - New routes `/services` (every session from /body, /mind, /pets on one page, each with its Kohsi Book link
