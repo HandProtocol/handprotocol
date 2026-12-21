@@ -34,9 +34,10 @@ and booking carries on.
 
 Every booking step holds one frame and its water keeps moving; the camera never loops.
 The first step plays a steadied clip (`WaterLoop`). The others are drawn by `LivingWater`:
-pool ripples, the falls in the picture running, new falls behind the stone, pool light on the walls.
+pool ripples, the falls in the picture running, and pool light on the stone.
 Where each one is in the picture is in `cinematic/waterScenes.ts`. On a phone the panel covers the
-pool, so put something in the top third of the frame.
+pool, so on steps with no falling water the pool light is what moves. Move only water that is in the
+picture: water drawn into its dark parts caught the stair shadows and looked pasted on.
 
 ## Run
 

@@ -8,14 +8,9 @@ import type { WaterScene } from './LivingWater'
 const DOWN = [0, 1] as const
 const POOL_ROOM: WaterScene = {
   waterLine: 0.6,
-  // Behind the arcade at the top and the stairs: the part a phone shows above the booking panel.
-  falls: [
-    [0.49, 0.05, -0.12, 0.9],
-    [0.395, 0.022, -0.08, 0.7],
-    [0.665, 0.03, -0.1, 0.8],
-    [0.31, 0.02, -0.1, 0.7],
-  ],
-  caustics: 0.5,
+  // On a phone the booking panel covers the pool, so what moves above it is the pool's light on the stone.
+  // No made-up falls: water drawn into the dark parts of a held frame catches the stair shadows and looks pasted on.
+  caustics: 1,
 }
 export const WATER: Partial<Record<RestStateId, WaterScene>> = {
   SERVICE_IDLE: { waterLine: 0.42 },
@@ -28,10 +23,6 @@ export const WATER: Partial<Record<RestStateId, WaterScene>> = {
       { box: [0.35, 0.53, 0.66, 1.01], from: DOWN, to: DOWN }, // the curtain
       { box: [0.02, 0.76, 0.22, 1.01], from: [0.85, 0.5], to: [0.2, 1] },
       { box: [0.88, 0.74, 1.01, 1.01], from: [-0.75, 0.66], to: [-0.1, 1] },
-    ],
-    falls: [
-      [0.69, 0.035, -0.1, 0.8],
-      [0.5, 0.04, -0.1, 0.7],
     ],
     caustics: 0.5,
   },

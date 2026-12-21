@@ -3,13 +3,15 @@
  *
  * The camera in the film never stops, so a looped rest state jumps back every
  * pass. The state holds one frame instead, and this layer draws moving water
- * over it in WebGL. No camera movement, no seam. Four things move:
+ * over it in WebGL. No camera movement, no seam. Three things move:
  *
  * - the pool ripples (water is found by its colour: blue well above red);
  * - water that is falling in the picture runs along its own path (`runs`);
- * - falls drop through the dark openings behind the stone (`falls`). On a phone
- *   the booking panel covers the pool, so this is the water a phone can see;
- * - light off the pool plays over the stone.
+ * - light off the pool plays over the stone. On a phone the booking panel covers
+ *   the pool, so on the steps with no falling water this light is what moves.
+ *
+ * Only water that is in the picture moves. Water drawn into its dark parts
+ * catches the stair shadows and looks pasted on (tried 2026-12-20).
  *
  * Stone is left uncovered, or only as covered as the light on it needs, so the
  * layer can fade in while the crop still glides and out as the film moves on. Slow frames
@@ -23,8 +25,6 @@ export interface WaterScene {
   waterLine: number
   /** Falling water already in the picture: its box, and its direction at the top and the bottom of it. */
   runs?: ReadonlyArray<{ box: readonly [number, number, number, number]; from: readonly [number, number]; to: readonly [number, number] }>
-  /** New falls behind the stone: centre, half width, top, strength. Stone in front hides them. */
-  falls?: ReadonlyArray<readonly [x: number, halfWidth: number, top: number, strength: number]>
   /** 0..1 pool light on the stone. */
   caustics?: number
 }
@@ -37,7 +37,6 @@ interface LivingWaterProps {
 }
 
 const MAX_RUNS = 5
-const MAX_FALLS = 4
 /** The stage's crop glides for 1600 ms (stage.css) after a state arrives: follow it for a little longer. */
 const GLIDE_MS = 2000
 const FRAME_MS = 1000 / 30
@@ -67,7 +66,6 @@ uniform float waterLine;
 uniform float caustics;
 uniform vec4 runBox[${MAX_RUNS}];
 uniform vec4 runDir[${MAX_RUNS}];
-uniform vec4 falls[${MAX_FALLS}];
 varying vec2 vUv;
 
 float water(vec3 c) { return smoothstep(0.05, 0.17, c.b - c.r); }
@@ -124,31 +122,6 @@ void main() {
   }
 
   vec3 light = vec3(0.0);
-
-  // ---- falls behind the stone: only where the picture is dark
-  float open = 1.0 - smoothstep(0.19, 0.31, lum);
-  float floorFade = 1.0 - smoothstep(0.50, 0.56, uv.y); // they end at the floor, about half way down every frame
-  for (int i = 0; i < ${MAX_FALLS}; i++) {
-    vec4 fall = falls[i];
-    if (fall.w <= 0.0) continue;
-    float drop = uv.y - fall.z;
-    if (drop < 0.0) continue;
-    float spread = fall.y * (1.0 + 0.25 * drop);
-    float x = (uv.x - fall.x) / spread;
-    float ragged = 0.22 * (noise(vec2(uv.y * 14.0 - t * 3.2, fall.x * 91.0)) - 0.5);
-    float sheet = 1.0 - smoothstep(0.62, 1.0, abs(x + ragged));
-    if (sheet <= 0.0) continue;
-    // Water speeds up as it falls: equal steps in the square root of the drop.
-    float fallen = sqrt(drop + 0.02) * 13.0 - t * 2.6;
-    float wide = noise(vec2(uv.x * 95.0, fallen));
-    float fine = noise(vec2(uv.x * 260.0 + 7.0, fallen * 1.7));
-    float body = 0.34 + 0.36 * wide + 0.34 * fine;
-    float glint = smoothstep(0.62, 1.0, wide * 0.5 + fine * 0.55);
-    // Lace: gaps that fall with the water, so it reads as many streams and not a curtain.
-    body *= 0.55 + 0.45 * smoothstep(0.25, 0.6, noise(vec2(uv.x * 38.0 + 3.0, fallen * 0.45)));
-    vec3 c = vec3(0.12, 0.31, 0.32) * body + vec3(0.30, 0.42, 0.40) * glint;
-    light += c * sheet * open * fall.w * floorFade;
-  }
 
   // ---- light off the pool, on the stone
   if (caustics > 0.0) {
@@ -257,9 +230,6 @@ export function LivingWater({ src, active, scene }: LivingWaterProps) {
       })
       gl.uniform4fv(u('runBox'), boxes)
       gl.uniform4fv(u('runDir'), dirs)
-      const falls = new Float32Array(MAX_FALLS * 4)
-      scene.falls?.slice(0, MAX_FALLS).forEach((fall, i) => falls.set(fall, i * 4))
-      gl.uniform4fv(u('falls'), falls)
 
       cleanups.push(() => {
         gl.deleteTexture(texture)
