@@ -5,13 +5,13 @@
 //   node .claude/skills/hand-client-site/scripts/provision.mjs <slug> [--owner=email] [--dry]
 //        [--only=site,env,migration,deploy,verify] [--skip=…] [--account=cryptokoh]
 //        [--site-name=<netlify name>]   (when <slug>.netlify.app is taken by someone else; tables/bucket keep the slug)
-//        [--copy-env-from=<netlify site id>]   (source for RESEND_API_KEY / EMAIL_FROM; default: zeroblur)
+//        [--copy-env-from=<netlify site id>]   (source for RESEND_API_KEY / EMAIL_FROM; default: legacy-care-llc)
 //
 // Steps (each idempotent, each skippable):
 //   site       create the Netlify site under the account, name it <slug>, disable the
 //              "Powered by Netlify" badge, write netlifySiteId into site.config.mjs
 //   env        set SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY / RESEND_API_KEY / EMAIL_FROM (copied from the
-//              source site's env, default zeroblur; command/.env.local if present), <PREFIX>_SESSION_SECRET
+//              source site's env, default legacy-care-llc; command/.env.local if present), <PREFIX>_SESSION_SECRET
 //              (generated), <PREFIX>_SITE_NAME, <PREFIX>_OWNER_EMAILS (--owner). Any KEY=VALUE in
 //              clients/<slug>/.env overrides.
 //   migration  POST command/supabase/migrations/NNN_<prefix>.sql to the Supabase management API
@@ -43,7 +43,7 @@ const ALL = ['site', 'env', 'migration', 'deploy', 'verify'];
 const only = a.only ? String(a.only).split(',') : ALL;
 const skip = a.skip ? String(a.skip).split(',') : [];
 const steps = ALL.filter((s) => only.includes(s) && !skip.includes(s));
-const SOURCE_SITE = String(a['copy-env-from'] || '6cd7a853-09f9-4d8d-9a06-ee5e12304392'); // zeroblur
+const SOURCE_SITE = String(a['copy-env-from'] || '5a3d778d-9067-470c-82fa-330fbefe5d15'); // legacy-care-llc (zeroblur was deleted 2026-12-21)
 
 console.log(`provision ${slug} (${cfg.name}) → steps: ${steps.join(', ')}${dry ? '  [DRY RUN]' : ''}`);
 

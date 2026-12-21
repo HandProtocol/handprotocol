@@ -22,7 +22,7 @@
 //
 // A target is a client slug (audits its productionUrl, or its dist-preview
 // with --local), any URL, or a folder (served locally and audited as its
-// public address: web/threehandshealing → handprotocol.org/threehandshealing/).
+// public address: web/3handshealing → handprotocol.org/3handshealing/).
 // Results land in clients/<slug>/seo/. Nothing here deploys, edits a site,
 // or sends anyone anything.
 import { createInterface } from 'node:readline/promises';

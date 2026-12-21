@@ -133,4 +133,4 @@ lng: -97.690277
 - Office hours: NOT published anywhere; demo says "office hours vary, call ahead." Amenities (community pool, clubhouse, mature shade trees, on-site office) are visible in the business's own photos / MHVillage; pool's current state is uncertain so copy stays soft.
 - 7 photos saved under web/demos/frontier-valley-austin/img/ (clubhouse/office, aerial, entrance road, interior street, plus the business's own entrance-sign banner). The feral-cat-colony and worn-trailer shots were left out of the demo.
 - Pitch price: flat $75 one-time to claim and publish. Add-ons (more pages, photo gallery, own domain, availability/contact form, social posting, SEO) priced on request. 33% minimum of revenue to the HAND pool.
-- Pitch page gated at /demos/frontier-valley-austin/pitch/ (login hand / handme).
+- Pitch page gated at /demos/frontier-valley-austin/pitch/ (login in the Netlify env, DEMOS_PITCH_PASSWORD).

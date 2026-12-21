@@ -10,6 +10,15 @@ machine, and each booking step releases the next stretch of it.
 - `FlowPage.tsx`: the director. It reads booking and tells the film where to rest.
 - `playground/`: development only, at `/playground`. Scrub the film, drag state edges, preview transitions and phone crops, then copy the timeline back into `config/timeline.ts`.
 
+## Video on, video off
+
+The film plays by itself for everybody until they press Stop video in the corner
+(remembered in localStorage). The Enter screen appears only when a click is
+needed: the browser refuses to play without one (iOS Low Power Mode, an autoplay
+setting; once per browser session), or the system asks for reduced motion and
+the visitor has not chosen yet. Nothing is downloaded or moves before they
+choose. If the film cannot load or play, stills stand in and booking carries on.
+
 ## Run
 
 ```bash

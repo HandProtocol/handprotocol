@@ -18,8 +18,17 @@ export function bizDir(): string {
   return path.join(repoRoot(), "biz");
 }
 
+// A lead slug is lower-case kebab. Anything else ("../x", "_registry") is
+// refused so a slug can never point outside biz/<slug> or web/demos/<slug>.
+export const BIZ_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
+
+function checkSlug(slug: string): string {
+  if (!BIZ_SLUG_RE.test(slug)) throw new Error("Not a lead slug");
+  return slug;
+}
+
 export function bizLeadDir(slug: string): string {
-  return path.join(bizDir(), slug);
+  return path.join(bizDir(), checkSlug(slug));
 }
 
 export function bizLeadMarkdownPath(slug: string): string {
@@ -46,7 +55,7 @@ export function demosDir(): string {
 }
 
 export function demoSiteDir(slug: string): string {
-  return path.join(demosDir(), slug);
+  return path.join(demosDir(), checkSlug(slug));
 }
 
 export function demoSitePath(slug: string): string {

@@ -6,6 +6,7 @@ import { AppLink } from '../router'
 import { useAuth } from '../AuthProvider'
 import { foodDb } from '../lib/foodRepository'
 import { getMemberIdentity, signInHref } from '../lib/auth'
+import { RUNS_HREF, runsDoorsOpen } from '../runs/availability'
 import { WorldMap, type LatLng } from './WorldMap'
 import { WorldSheet, type SheetDetent } from './WorldSheet'
 import {
@@ -247,6 +248,7 @@ export function WorldExperience() {
           {accountOpen && <div className="world-account-menu" id="world-account-menu">
             <p>{w('world.topbar.signedIn', { name: getMemberIdentity(member).email || getMemberIdentity(member).displayName })}</p>
             <AppLink href="/app/?mode=anonymous&intent=food">{w('world.topbar.finder')}</AppLink>
+            {runsDoorsOpen() && <AppLink href={RUNS_HREF}>{w('world.topbar.runs')}</AppLink>}
             <AppLink href="/app/?mode=advanced">{w('world.topbar.commandCenter')}</AppLink>
             <button type="button" onClick={() => { setAccountOpen(false); void foodDb?.auth.signOut() }}>{w('world.topbar.signOut')}</button>
           </div>}

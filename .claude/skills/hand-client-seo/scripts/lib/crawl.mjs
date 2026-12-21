@@ -1,7 +1,7 @@
 // The crawl behind an audit: robots.txt, sitemaps, the host variants
 // (http, www/apex, /index.html), a 404 probe, then every page reachable from
 // the start URL and the sitemap, bounded. A start URL inside a folder
-// (handprotocol.org/threehandshealing/) scopes the crawl to that folder.
+// (handprotocol.org/3handshealing/) scopes the crawl to that folder.
 // Gathers facts only; the judging happens in checks/.
 //
 // Local builds: pass `rewrite: { from: 'https://example.com', to: 'http://127.0.0.1:4010' }`.

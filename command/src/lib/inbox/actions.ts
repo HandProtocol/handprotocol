@@ -22,7 +22,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { revalidatePath } from "next/cache";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { requireCapability } from "@/lib/supabase/profile";
+import {
+  serviceWriteClient,
+  serviceWriteConfigured as configured,
+} from "@/lib/supabase/service-write";
 
 import { grantsDir, grantMarkdownPath, grantMarkdownRelPath } from "@/lib/grants/paths";
 import {
@@ -32,30 +36,12 @@ import {
 } from "@/lib/grants/markdown";
 import { composeSlug, disambiguateSlug, kebabCase } from "@/lib/grants/slug";
 import type { GrantFrontmatter } from "@/lib/grants/types";
-import { getCurrentProfile } from "@/lib/supabase/profile";
 import type { InboxSource } from "./types";
-
-function adminClient() {
-  return createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      db: { schema: "command" },
-      auth: { persistSession: false, autoRefreshToken: false },
-    },
-  );
-}
-
-function configured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
-  );
-}
 
 /* ─── Capture ─────────────────────────────────────────────────────────── */
 
 export async function captureInboxItem(formData: FormData) {
+  const proof = await requireCapability("grants.manage");
   if (!configured()) throw new Error("Supabase env vars are not set");
 
   const title = String(formData.get("title") ?? "").trim();
@@ -72,16 +58,14 @@ export async function captureInboxItem(formData: FormData) {
       ? (sourceRaw as InboxSource)
       : "manual";
 
-  const profile = await getCurrentProfile();
-
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
   const { error } = await client.from("inbox_items").insert({
     title: title || null,
     url: url || null,
     body: body || null,
     source,
     status: "needs_triage",
-    captured_by: profile?.id ?? null,
+    captured_by: proof.id,
   });
   if (error) throw new Error(`Could not save the capture: ${error.message}`);
 
@@ -94,6 +78,7 @@ export async function triageInboxToGrant(
   itemId: string,
   input: { name: string; funder: string; program_url?: string },
 ) {
+  const proof = await requireCapability("grants.manage");
   if (!configured()) throw new Error("Supabase env vars are not set");
 
   const name = input.name.trim();
@@ -139,7 +124,7 @@ export async function triageInboxToGrant(
 
   // Upsert the funder + grant rows. We mirror the minimal shape so the
   // kanban picks the new card up immediately.
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
 
   const funderSlug = kebabCase(funder);
   let funderId: string | null = null;
@@ -197,12 +182,13 @@ export async function triageInboxToFunder(
   itemId: string,
   input: { name: string; funder_url?: string; notes?: string },
 ) {
+  const proof = await requireCapability("funders.manage");
   if (!configured()) throw new Error("Supabase env vars are not set");
 
   const name = input.name.trim();
   if (!name) throw new Error("Funder name is required");
 
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
 
   const baseSlug = kebabCase(name);
   if (!baseSlug) throw new Error("Could not generate a slug from that name");
@@ -250,12 +236,13 @@ export async function triageInboxToFunder(
 /* ─── Triage: discard ─────────────────────────────────────────────────── */
 
 export async function discardInboxItem(itemId: string, reason: string) {
+  const proof = await requireCapability("grants.manage");
   if (!configured()) throw new Error("Supabase env vars are not set");
 
   const note = reason.trim();
   if (!note) throw new Error("Add a one-line reason before discarding");
 
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
   const { error } = await client
     .from("inbox_items")
     .update({
@@ -272,8 +259,9 @@ export async function discardInboxItem(itemId: string, reason: string) {
 /* ─── Reopen (return a triaged item to the queue) ─────────────────────── */
 
 export async function reopenInboxItem(itemId: string) {
+  const proof = await requireCapability("grants.manage");
   if (!configured()) throw new Error("Supabase env vars are not set");
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
   const { error } = await client
     .from("inbox_items")
     .update({

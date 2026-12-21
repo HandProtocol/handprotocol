@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 
 interface Props {
-  phase: 'loading' | 'awakening' | 'done'
+  /** enter: the video waits for the visitor; the two buttons stand where the channel does. */
+  phase: 'enter' | 'loading' | 'awakening' | 'done'
   progress: number
   onSkip: () => void
+  onEnter: (withVideo: boolean) => void
 }
 
 /** Keep in step with the veil's fade in flow.css. */
@@ -11,9 +13,9 @@ const FADE_MS = 900
 
 /**
  * What stands over the cube while the film arrives: the name, one line, and a
- * channel that fills. The middle is left clear so the cube is never hidden.
+ * channel that fills (or, when the video needs a click, the way in). The middle is left clear so the cube is never hidden.
  */
-export function LoadingExperience({ phase, progress, onSkip }: Props) {
+export function LoadingExperience({ phase, progress, onSkip, onEnter }: Props) {
   const [gone, setGone] = useState(phase === 'done')
 
   useEffect(() => {
@@ -26,6 +28,29 @@ export function LoadingExperience({ phase, progress, onSkip }: Props) {
   }, [phase])
 
   if (gone) return null
+
+  if (phase === 'enter') {
+    return (
+      <div className="flow-loading" data-phase="enter">
+        <div className="flow-loading__words flow-enter" role="group" aria-labelledby="flow-enter-line">
+          <p className="flow-loading__mark" aria-hidden="true">
+            koh.lol
+          </p>
+          <p className="flow-loading__line" id="flow-enter-line">
+            This site opens with moving video.
+          </p>
+          <div className="flow-enter__ways">
+            <button type="button" className="flow-enter__way" onClick={() => onEnter(true)}>
+              Enter
+            </button>
+            <button type="button" className="flow-enter__way" onClick={() => onEnter(false)}>
+              Enter without video
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
 
   const filled = Math.max(0, Math.min(1, progress))
 

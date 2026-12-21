@@ -21,7 +21,9 @@
   }
 
   var path = normalize(location.pathname);
-  if (ALLOWED.indexOf(path) === -1) return;
+  // HAND Academy: the course home and each lesson folder (anonymous: no IP or browser line in alerts).
+  var learn = /^\/academy\/(?:[a-z0-9-]{1,40}\/){0,2}$/.test(path) && path.indexOf('/academy/coach/') !== 0;
+  if (ALLOWED.indexOf(path) === -1 && !learn) return;
 
   var key = 'hand_visit_' + path;
   try {

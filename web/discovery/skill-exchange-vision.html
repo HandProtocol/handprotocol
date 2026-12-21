@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261215">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <link rel="mask-icon" href="../assets/favicon.svg" color="#D97706">
   <meta name="theme-color" content="#D97706">
@@ -44,18 +44,43 @@
         <span class="nav__crumb-sep">/</span>
         <span class="nav__crumb-current" aria-current="page">Resource Pool Vision</span>
       </div>
-      <div class="nav__links">
-        <a href="../#about" class="nav__link">About</a>
-        <a href="../#problem" class="nav__link">Problem</a>
-        <a href="../#solution" class="nav__link">Solution</a>
-        <a href="../reciprocates/" class="nav__link">Reciprocates</a>
-        <a href="../governance/" class="nav__link">Governance</a>
-        <a href="../#track-record" class="nav__link">Track Record</a>
-        <a href="../#funding" class="nav__link">Funding</a>
-        <a href="../#tiers" class="nav__link">Contribute</a>
+      <div class="nav__links" id="navLinks">
+        <div class="nav__hand" aria-hidden="true">
+          <svg class="nav__hand-svg" viewBox="0 0 220 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g class="nav__hand-drift">
+              <path class="nav__hand-line nav__hand-line--soft" d="M98 132L84 68C81 55 90 44 101 43C109 42 116 48 118 57L127 103L127 36C127 24 136 15 147 15C158 15 166 24 166 36L166 104L174 57C176 46 186 39 197 42C207 45 213 55 211 66L195 155C192 174 185 191 173 205L151 230C141 242 125 248 110 244L76 235C56 230 41 214 36 194L24 149C21 138 28 127 39 124C49 121 60 127 64 137L73 161L61 104C58 91 66 79 78 77C88 75 98 82 100 92L111 150L98 132Z"/>
+              <path class="nav__hand-line" d="M63 142L85 174L119 184L156 177L187 151"/>
+              <path class="nav__hand-line" d="M85 174L98 132L127 103L166 104L195 155"/>
+              <path class="nav__hand-line" d="M119 184L111 150L127 103L147 15"/>
+              <path class="nav__hand-line" d="M156 177L166 104L197 42"/>
+              <path class="nav__hand-line" d="M76 235L85 174L36 194"/>
+              <path class="nav__hand-line" d="M110 244L119 184L151 230"/>
+              <path class="nav__hand-line" d="M84 68L127 103L98 132L61 104"/>
+              <path class="nav__hand-line" d="M101 43L127 103L166 36"/>
+              <path class="nav__hand-line" d="M39 124L85 174L24 149"/>
+              <circle class="nav__hand-node" cx="85" cy="174" r="2.5"/>
+              <circle class="nav__hand-node" cx="119" cy="184" r="2.5"/>
+              <circle class="nav__hand-node" cx="156" cy="177" r="2.5"/>
+              <circle class="nav__hand-node" cx="127" cy="103" r="2.5"/>
+              <circle class="nav__hand-node" cx="166" cy="104" r="2.5"/>
+              <circle class="nav__hand-node" cx="98" cy="132" r="2.5"/>
+            </g>
+          </svg>
+        </div>
+        <a href="/#about" class="nav__link">About</a>
+        <a href="/academy/" class="nav__link">Academy <span class="nav__free">Free</span></a>
+        <a href="/#problem" class="nav__link">Approach</a>
+        <a href="/discovery/" class="nav__link">Discovery</a>
+        <a href="/reciprocates/" class="nav__link">Reciprocates</a>
+        <a href="/sovereign-reciprocates/" class="nav__link">AI</a>
+        <a href="/governance/" class="nav__link">Governance</a>
+        <a href="/fiscal/" class="nav__link">Giving</a>
       </div>
       <div class="nav__actions">
-        <a href="../#tiers" class="btn btn--primary btn--sm">Support the Mission</a>
+        <a href="/#contact" class="btn btn--primary btn--sm">Get in touch</a>
+        <button class="nav__toggle" id="navToggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="navLinks">
+          <span></span><span></span><span></span>
+        </button>
       </div>
     </div>
   </nav>
@@ -106,7 +131,7 @@
             <span class="doc-header__meta-value">Impact founders, local businesses, grassroots orgs</span>
           </div>
           <div class="doc-header__meta-item">
-            <span class="doc-header__meta-label">Reciprocate doc</span>
+            <span class="doc-header__meta-label">Companion doc</span>
             <span class="doc-header__meta-value"><a href="skill-exchange-models.html" style="color: var(--color-accent)">Existing models &rarr;</a></span>
           </div>
         </div>
@@ -125,7 +150,7 @@
             <li><a class="toc__item" href="#hand-role"><span class="toc__item-num">04</span>HAND's role as steward</a></li>
             <li><a class="toc__item" href="#rewards"><span class="toc__item-num">05</span>Optional rewards layer</a></li>
             <li><a class="toc__item" href="#stories"><span class="toc__item-num">06</span>Three worked examples</a></li>
-            <li><a class="toc__item" href="#open-questions"><span class="toc__item-num">07</span>What we're still figuring out</a></li>
+            <li><a class="toc__item" href="#open-questions"><span class="toc__item-num">07</span>Settled, and still open</a></li>
             <li><a class="toc__item" href="#next"><span class="toc__item-num">08</span>What's next</a></li>
           </ol>
         </nav>
@@ -173,14 +198,14 @@
               </div>
               <span class="card__tag card__tag--accent">Pure gift</span>
             </div>
-            <p class="card__desc">A contributor offers hours, deliverables, or ongoing service to the pool without expecting anything specific in return. Tax-deductible once HAND is a 501(c)(3). Surfaced to Reciprocates HAND matches based on fit.</p>
+            <p class="card__desc">A contributor offers hours, deliverables, or ongoing service to the pool without expecting anything specific in return. The value of donated time is not tax-deductible, for a 501(c)(3) or anyone else, so this is a gift in the plain sense. HAND offers it to Reciprocates based on fit.</p>
             <div class="card__meta">
               <span class="card__meta-label">Example</span>
               <span class="card__meta-value">Designer donates 10 hours/quarter</span>
               <span class="card__meta-label">Reciprocate</span>
               <span class="card__meta-value">Vetted by HAND</span>
               <span class="card__meta-label">Recognition</span>
-              <span class="card__meta-value">Donor wall, optional rewards</span>
+              <span class="card__meta-value">Thanks by name, if wanted</span>
             </div>
           </div>
 
@@ -216,7 +241,7 @@
               <span class="card__meta-label">Example</span>
               <span class="card__meta-value">Mutual-aid network needs website</span>
               <span class="card__meta-label">Vetted by</span>
-              <span class="card__meta-value">HAND program team</span>
+              <span class="card__meta-value">HAND</span>
               <span class="card__meta-label">After delivery</span>
               <span class="card__meta-value">Ongoing accompaniment</span>
             </div>
@@ -337,7 +362,7 @@
       <div class="container container--doc">
         <span class="section__eyebrow">06 &middot; In practice</span>
         <h2>Three worked examples.</h2>
-        <p class="prose">What this actually looks like, person by person. Names are illustrative; the situations are not.</p>
+        <p class="prose">What an exchange could look like, person by person. These are illustrations of how the pool is meant to work, not records of past projects.</p>
       </div>
 
       <div class="container container--wide">
@@ -381,7 +406,7 @@
               <span class="card__meta-label">She gets</span>
               <span class="card__meta-value">Full digital infrastructure</span>
               <span class="card__meta-label">Tax</span>
-              <span class="card__meta-value">In-kind donation, receipted</span>
+              <span class="card__meta-value">Barter rules apply, as for Marcus</span>
             </div>
           </div>
 
@@ -410,48 +435,52 @@
       </div>
     </section>
 
-    <!-- 07 Open questions -->
+    <!-- 07 Settled, and still open -->
     <section class="section" id="open-questions">
       <div class="container container--doc prose">
-        <span class="section__eyebrow">07 &middot; Honest unknowns</span>
-        <h2>What we're still figuring out.</h2>
-        <p>We've been doing one-off versions of this for over a year. Formalizing it raises questions we want to answer publicly rather than pretend we already have.</p>
+        <span class="section__eyebrow">07 &middot; Where we stand</span>
+        <h2>What we've settled, and what's still open.</h2>
+        <p>We've been doing one-off versions of this for more than two years. Some of the questions we started with now have answers. The rest are marked as open, here and in the other two documents, because we'd rather ask them in public.</p>
 
-        <h3>1. Tax &amp; legal mechanics for the exchange leg</h3>
-        <p>Barter is taxable income in the US, both parties owe taxes on the fair market value of what they receive (IRS Pub 525). A 501(c)(3) can facilitate this, but the structure matters: are we a marketplace, an intermediary, a fiscal sponsor, or a documentation service? The legal answer shapes the product. The reciprocate <a href="skill-exchange-models.html">existing-models doc</a> digs into precedent.</p>
+        <h3>Austin first, and deep</h3>
+        <p>We are explicitly Austin-first. We will not try to be a national platform in year one. The pool needs to be dense in one city before it can be useful in another, so other cities come later, running the same model with their own people.</p>
 
-        <h3>2. How we prevent the pool from becoming transactional</h3>
-        <p>Every barter network drifts toward "what's my balance" over time. The mechanics that prevent that drift, relational reviews, slow onboarding, conversational matching instead of algorithmic, are what we have to design first, not last.</p>
+        <h3>Relationships before balances</h3>
+        <p>Every barter network drifts toward "what's my balance" over time. So we design against that drift first, not last: people join slowly, matches come out of a conversation rather than an algorithm, and we review how an exchange felt as well as whether it was delivered.</p>
 
-        <h3>3. Who pays for HAND itself</h3>
-        <p>The pool participants are giving and receiving services; HAND staff need to eat. Three candidate funding rails: (a) operating grants from foundations, (b) a percentage levy on exchanges above a threshold, (c) annual contributor memberships from people with capacity. Most likely: a mix, weighted toward (a) initially.</p>
+        <h3>Crypto stays in the toolbox</h3>
+        <p>Our sweetspot contracts and <a class="qf-link" href="https://en.wikipedia.org/wiki/Quadratic_funding" target="_blank" rel="noopener noreferrer">quadratic-funding<span class="qf-link__tip" role="tooltip"><strong>Quadratic Funding</strong>: a matching-pool mechanism that amplifies many small donations to better reflect broad public-good demand.<span class="qf-link__tip-meta">Buterin, Hitzig &amp; Weyl, 2018 &middot; Wikipedia</span></span></a> rounds taught us a lot, and showed us that most impact founders, small-business owners, and grassroots orgs aren't crypto-native. Crypto comes back only when it solves a real problem for participants, stays optional, and doesn't change how the pool feels to use.</p>
 
-        <h3>4. Scale shape</h3>
-        <p>We are explicitly Austin-first. We will not try to be a national platform in year one. The question is whether the model is locally-dense (deep in one city) or franchisable (Austin → other cities running the same protocol). We lean dense first, franchisable later.</p>
+        <div class="open-question">
+          <h3 class="open-question__title"><span class="open-question__label">Open question <span aria-hidden="true">&rarr;</span></span> What is HAND, legally, when two people trade skills?</h3>
+          <p>Barter is usually taxable income in the US: both sides owe tax on the fair market value of what they receive (<a href="https://www.irs.gov/publications/p525">IRS Publication 525</a>). A 501(c)(3) can help it happen, but it matters whether HAND acts as a marketplace, an intermediary, or only a record-keeper. The answer shapes the product. The <a href="skill-exchange-models.html#legal">companion document on existing models</a> sets out the precedent.</p>
+        </div>
 
-        <h3>5. When (if ever) crypto rails re-enter</h3>
-        <p>Our sweetspot contracts and <a class="qf-link" href="https://en.wikipedia.org/wiki/Quadratic_funding" target="_blank" rel="noopener noreferrer">QF<span class="qf-link__tip" role="tooltip"><strong>Quadratic Funding</strong>: a matching-pool mechanism that amplifies many small donations to better reflect broad public-good demand.<span class="qf-link__tip-meta">Buterin, Hitzig &amp; Weyl, 2018 &middot; Wikipedia</span></span></a> round work taught us a lot, and showed us most impact founders, small-business owners, and grassroots orgs aren't crypto-native. Crypto comes back when (a) it solves a real problem for participants, (b) it's optional, (c) it doesn't change the felt experience of the pool. Until then, it stays in the toolbox.</p>
+        <div class="open-question">
+          <h3 class="open-question__title"><span class="open-question__label">Open question <span aria-hidden="true">&rarr;</span></span> Who pays for HAND itself, after the first years?</h3>
+          <p>People in the pool give and receive services, and the people who run it still have to be paid. Foundation grants and gifts come first. Two other sources are on the table: a small percentage on exchanges above a threshold, and yearly memberships from contributors who can afford them. We expect a mix that leans on grants, and we haven't decided whether the pool should ever charge.</p>
+        </div>
       </div>
     </section>
 
     <!-- 08 Next -->
     <section class="section" id="next">
       <div class="container container--doc prose">
-        <span class="section__eyebrow">08 &middot; Roadmap</span>
+        <span class="section__eyebrow">08 &middot; Keep reading</span>
         <h2>What's next.</h2>
-        <p>This vision doc is the first piece of three. The other two are landing now.</p>
+        <p>This is the first of three documents, and all three are published.</p>
 
         <ol>
           <li><strong>Existing models</strong>, a clear-eyed scan of time-banks, mutual-aid networks, Catchafire, Taproot, LETS, and Offers &amp; Needs. What worked, what failed, what HAND should copy or avoid. <a href="skill-exchange-models.html">Read &rarr;</a></li>
           <li><strong>Impact-org landscape</strong>, who funds and supports impact entrepreneurs, community-rooted businesses, and grassroots orgs nationally. Where the gap is. <a href="impact-org-landscape.html">Read &rarr;</a></li>
-          <li><strong>Operating plan</strong>, pulls vision + research into a one-page sequence for the $222,222 filing raise. <em>(In progress.)</em></li>
+          <li><strong>The budget</strong>, what the $22,777 filing floor, the $77,444 operating minimum, and the $222,222 first goal each pay for, line by line. <a href="../#funding">Read &rarr;</a></li>
         </ol>
 
         <div class="callout">
           <svg class="callout__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
           <div class="callout__body">
-            <h4>This is a draft</h4>
-            <p>Version 0.1, published openly so participants and funders can push back. If you're a founder, small-business owner, builder, or organizer who reads this and thinks "yes, but", that conversation is the whole point. <a href="../#tiers" style="color: var(--color-accent); border-bottom: 1px solid var(--color-accent-light);">Reach out &rarr;</a></p>
+            <h4>Push back on this</h4>
+            <p>We publish this openly so participants and funders can argue with it. If you're a founder, small-business owner, builder, or organizer who reads this and thinks "yes, but", that conversation is the whole point. <a href="../#contact" style="color: var(--color-accent); border-bottom: 1px solid var(--color-accent-light);">Write to us &rarr;</a></p>
           </div>
         </div>
       </div>
@@ -518,11 +547,13 @@
         </div>
       </div>
       <div class="footer__bottom">
-        <p>&copy; 2026 HAND Protocol Foundation &middot; Living document, last updated <span class="text--mono">2026-05-12</span> &middot; Pre-incorporation; working toward 501(c)(3) status. <a href="../">Foundation campaign</a> &middot; <a href="../legacy/">Archive</a>.</p>
+        <p>&copy; 2026 HAND Protocol Foundation &middot; Living document, last updated <span class="text--mono">2026-12-15</span> &middot; Pre-incorporation; working toward 501(c)(3) status. <a href="../">Foundation campaign</a> &middot; <a href="../legacy/">Archive</a>.</p>
       </div>
     </div>
   </footer>
 
   <script src="script.js" defer></script>
+  <script defer src="/assets/feedback-widget.js?v=4" data-source="Discovery · Vision"></script>
+  <script src="/discovery/nav.js" defer></script>
 </body>
 </html>

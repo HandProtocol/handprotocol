@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../foundation-campaign/style.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="../foundation-campaign/style.css?v=20261215">
+  <link rel="stylesheet" href="style.css?v=20261212">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <link rel="mask-icon" href="../assets/favicon.svg" color="#D97706">
   <meta name="theme-color" content="#D97706">
@@ -30,7 +30,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
 
   <!-- Navigation -->
-  <nav class="nav" id="nav">
+  <nav class="nav nav--light" id="nav">
     <div class="nav__inner container">
       <a href="../" class="nav__logo">
         <svg class="nav__logo-icon" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" width="28" height="28">
@@ -41,15 +41,16 @@
         <span>HAND Protocol</span>
       </a>
       <div class="nav__links" id="navLinks">
-        <a href="../#about" class="nav__link">About</a>
-        <a href="../#problem" class="nav__link">The Problem</a>
-        <a href="../#solution" class="nav__link">Solution</a>
-        <a href="../discovery/" class="nav__link">Discovery</a>
-        <a href="../reciprocates/" class="nav__link">Reciprocates</a>
-        <a href="../#track-record" class="nav__link">Track Record</a>
-        <a href="../#tiers" class="nav__link">Contribute</a>
+        <a href="/#about" class="nav__link">About</a>
+        <a href="/academy/" class="nav__link">Academy <span class="nav__free">Free</span></a>
+        <a href="/#problem" class="nav__link">Approach</a>
+        <a href="/discovery/" class="nav__link">Discovery</a>
+        <a href="/reciprocates/" class="nav__link">Reciprocates</a>
+        <a href="/sovereign-reciprocates/" class="nav__link">AI</a>
+        <a href="/governance/" class="nav__link">Governance</a>
+        <a href="/fiscal/" class="nav__link">Giving</a>
       </div>
-      <a href="../#tiers" class="nav__cta btn btn--sm">Support Us</a>
+      <a href="/#contact" class="nav__cta btn btn--sm">Get in touch</a>
       <button class="nav__toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false" aria-controls="navLinks">
         <span></span><span></span><span></span>
       </button>
@@ -69,7 +70,7 @@
           <span class="dc-page__eyebrow">Donate with crypto</span>
           <h1 class="dc-page__title">Crypto-native?<br>Give directly.</h1>
           <p class="dc-page__lede">
-            HAND has been operating on transparent on-chain rails since August 2024. Giveth donors get up to 78% rewards via GIVbacks. Direct wallet donations are welcome on any of the chains below.
+            HAND has been operating on transparent on-chain rails since August 2024. Giveth donors can earn GIVbacks rewards. Direct wallet donations are welcome on any of the chains below.
           </p>
         </header>
 
@@ -77,7 +78,7 @@
           <div class="crypto__primary-text">
             <span class="crypto__primary-eyebrow">Recommended</span>
             <h2 class="crypto__primary-title">Donate on Giveth</h2>
-            <p class="crypto__primary-desc">GIVbacks eligible &middot; up to 78% rewards on donations of $5+. Donations are public, transparent, and tracked on-chain.</p>
+            <p class="crypto__primary-desc">GIVbacks eligible on donations of $5+; <a href="https://docs.giveth.io/givbacks" target="_blank" rel="noopener noreferrer">Giveth sets the rate<span class="sr-only"> (opens in new tab)</span></a>. Donations are public, transparent, and tracked on-chain.</p>
           </div>
           <a href="https://giveth.io/project/hand-protocol" target="_blank" rel="noopener noreferrer" class="btn btn--primary btn--lg crypto__primary-cta">
             Donate on Giveth
@@ -133,7 +134,10 @@
         </div>
 
         <p class="crypto__note">
-          Prefer fiat? <strong>Indiegogo coming soon.</strong> Follow <a href="https://x.com/hand_protocol" target="_blank" rel="noopener noreferrer">@hand_protocol</a> or join our <a href="https://discord.handprotocol.org" target="_blank" rel="noopener noreferrer">Discord</a> for updates on new channels.
+          <strong>Gifts to HAND are not tax-deductible today.</strong> <a href="../fiscal/">Why, and when that changes</a>.
+        </p>
+        <p class="crypto__note">
+          Prefer to give in dollars? We don't have a way to take a card or bank gift yet. <a href="../#contact">Join the list</a> and we'll write when we do. You can also follow <a href="https://x.com/hand_protocol" target="_blank" rel="noopener noreferrer">@hand_protocol</a> or join our <a href="https://discord.handprotocol.org" target="_blank" rel="noopener noreferrer">Discord</a>.
         </p>
 
         <div class="dc-page__return">
@@ -193,8 +197,8 @@
     </div>
   </footer>
 
-  <script src="../foundation-campaign/main.js"></script>
+  <script src="../foundation-campaign/main.js?v=20261212"></script>
   <script defer src="/assets/visit-beacon.js"></script>
-  <script defer src="/assets/feedback-widget.js?v=2" data-source="Donate · Crypto"></script>
+  <script defer src="/assets/feedback-widget.js?v=4" data-source="Donate · Crypto" data-avoid=".crypto-address__copy"></script>
 </body>
 </html>

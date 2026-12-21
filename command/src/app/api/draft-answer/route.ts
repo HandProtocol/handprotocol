@@ -14,6 +14,7 @@
   runs so the operator can see which snippets would have been used.
 */
 import { NextResponse, type NextRequest } from "next/server";
+import { guardApi } from "@/lib/supabase/api-guard";
 import { getAIRouter } from "@/lib/ai-router";
 import { autoFixEmDashes } from "@/lib/ai-router/voice";
 import { getGrantBySlug } from "@/lib/grants/queries";
@@ -30,6 +31,8 @@ type DraftRequestBody = {
 };
 
 export async function POST(request: NextRequest) {
+  const denied = await guardApi("grants.manage");
+  if (denied) return denied;
   let body: DraftRequestBody;
   try {
     body = (await request.json()) as DraftRequestBody;

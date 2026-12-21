@@ -59,7 +59,7 @@ HAND Protocol Foundation is preparing to file as a 501(c)(3) in Austin, Texas, t
 | `web/sovereign-reciprocates/` | AI workstream public page. Reuses discovery design system. | Live |
 | `web/governance/` | Governance hub. Reuses discovery design system + own style.css. | Live |
 | `web/donate-crypto/` | Dedicated crypto-donation page. Crypto demoted from main campaign. | Live |
-| `web/learn/` | HAND Learn: a nine-module "build your first app with Claude Code" course with accounts, progress and a coach dashboard. Unlinked from the public nav. | Live |
+| `web/academy/` | HAND Academy: a nine-module "build your first app with Claude Code" course with accounts, progress and a coach dashboard. Unlinked from the public nav. | Live |
 | `web/project/<slug>/` | Client design previews and pick-one style galleries (Courtney, Untouchable Freedom, (Sub)culture Audio, Legacy Care's first page). All noindex. | Live |
 | `yuhm/` | yuhm, Austin food coordination app, at yuhm.handprotocol.org. Manual CLI deploy. | Live |
 | `waterdrop/` | WaterDrop, Central Texas paddling app, at waterdrop.handprotocol.org. Deploys from `main`. | Live |
@@ -79,7 +79,7 @@ HAND Protocol Foundation is preparing to file as a 501(c)(3) in Austin, Texas, t
 | Three Hands Healing | [3handshealing.com](https://3handshealing.com) | Healing practice. Calendly booking. |
 | Legacy Care LLC | [legacycare.llc](https://legacycare.llc) | In-home senior care, babysitting and childcare. |
 | PrecisionFix | [precisionfixmobile.com](https://precisionfixmobile.com) | Mobile Mercedes mechanic. On the owner's own Netlify; booking calendar, questions, payments screen. Deploys from its own public repo. |
-| ZeroBlur | zeroblur.netlify.app | The hand-built original the engine came from. No custom domain yet. |
+| ZeroBlur | (deleted) | Deleted 2026-12-21 on koH's word: site, tables, bucket and folder. |
 | Long Horn Wine Tours | longhornwinetours.com | koH's own business; own repo outside this one. |
 
 ## Workstreams in motion
@@ -87,8 +87,8 @@ HAND Protocol Foundation is preparing to file as a 501(c)(3) in Austin, Texas, t
 - **Foundation filing raise.** Primary public ask. $222,222 first goal, $77,444 operating minimum, $22,777 filing floor. Campaign at `/foundation-campaign/`. See `PRODUCT.md` for strategic context.
 - **Sovereign Reciprocates (AI).** Three-phase build: $11,113 POC, $99,777 pilot, $333,223 production. Open source by default; per-group ownership; eight sovereignty principles. McGovern LOI drafted. See `AI-RECIPROCATES.md` and `AI-EVAL-FRAMEWORK.md`.
 - **Governance.** Pre-incorporation publication of bylaws, policies, and grants kit. Board prospect brief in `governance/board/`. Compliance calendar in `governance/COMPLIANCE-CALENDAR.md`.
-- **Mailing list.** Resend Audiences integration via Netlify Function (`netlify/functions/subscribe.js`). Live on `/foundation-campaign/#stay-close`. Audience UUID env var pending. See TODO.
-- **GoFundMe channel.** Documentation-only so far, at `docs/closed/funding/gofundme-setup.md` (kept out of git). Covers why GoFundMe (parallel individual-giving channel, not a replacement for the filing raise), the pre-501(c)(3) non-deductibility constraint and required disclosure, GoFundMe's actual mechanics (fees, payout timing, identity verification), a setup checklist, and open questions (fiscal sponsor as charity-of-record, goal framing, personal-account commingling). Nothing published yet.
+- **Mailing list and get in touch.** Resend Audiences integration via Netlify Function (`netlify/functions/subscribe.js`), live on the homepage. Since 2026-12-12 the form also takes a note and emails the person a confirmation; offline tests in `netlify/tests/forms.test.mjs`.
+- **GoFundMe channel.** Live at gofundme.handprotocol.org. Background at `docs/closed/funding/gofundme-setup.md` (kept out of git). Covers why GoFundMe (parallel individual-giving channel, not a replacement for the filing raise), the pre-501(c)(3) non-deductibility constraint and required disclosure, GoFundMe's actual mechanics (fees, payout timing, identity verification), a setup checklist, and open questions (fiscal sponsor as charity-of-record, goal framing, personal-account commingling).
 - **Discovery iteration.** Living documents. Open-question pattern is being normalized. See TODO.
 - **yuhm.** Live food finder plus coordinator tools. In motion: the pickup-run tool (built on `agent/yuhm-network`, migration 050 not applied, not deployed), THE MISSION game layer and the gatherings beta (plans 004 and 005, waiting on koH's decisions). See `yuhm/HANDOFF.md`.
 - **Kohsi (ex koordi).** Booking and coordination service on the VPS, in production since 2026-11-01. Its handoff is `kohsi/HANDOFF.md`.
@@ -131,19 +131,16 @@ If you change any of these, update: `web/foundation-campaign/index.html`, `web/l
 
 ## Open items worth knowing
 
-These are the load-bearing ones. Full list in `TODO.md`.
+These are the load-bearing ones, checked 2026-12-12. Full list in `TODO.md`.
 
-- **Rotate the Resend API key.** Current key was sent through chat and is in conversation logs. Working in production but needs rotation.
-- **Create the Resend audience and set `RESEND_AUDIENCE_ID`** in Netlify production env vars before subscribe form is fully functional.
-- **Smoke-test the live subscribe flow** after rotation and audience set.
-- **Submit `sitemap.xml` to Google Search Console** once domain is fully canonical.
-- **Set up `hand@handprotocol.org` email forwarding** (ImprovMX or similar).
+- **Rotate the Resend API key.** The key was sent through chat and is in conversation logs. Working in production; nothing on record says it was rotated.
+- **Verify handprotocol.org in Google Search Console and submit `sitemap.xml`** (refreshed 2026-12-12).
 - **Discovery iteration pass:** audit each doc for v0.1-sounding language; normalize the "Open question" pattern.
-- **Ship the form abuse limits.** Migration 057 is applied; push the function changes and the widget to `main`. Then decide whether to lower Supabase's auth email limit (30 per hour today), which shares the same Resend daily quota.
+- **Decide the auth email limit.** The form abuse limits are live (2026-10-24). Supabase's auth email limit (30 per hour today) shares the same Resend daily quota; lowering it is koH's call.
 - **Internal findings from the docs program** wait on koH; see `docs/closed/HANDOFF.md`.
 - **yuhm pickup runs:** screen tests and entry links, then koH's go before applying migration 050 and deploying.
 - **Booking calendar part 2** (customer reschedule, busy-calendar import) moved to koordi; the engine takes fixes only.
-- **PrecisionFix follow-through:** the owner connects Stripe on the Payments screen (no real payment has run yet); reply-by-email for customer questions waits on Resend receiving for the shop's domain; delete the old interim site once koH says; lift the booking email polish into `clients/_template`. Ship by pushing its mirror repo; recipe in `clients/precisionfix/HANDOFF.md`.
+- **PrecisionFix follow-through:** reply-by-email for customer questions waits on Resend receiving for the shop's domain; delete the old interim site once koH says; lift the booking email polish into `clients/_template`. The owner's Stripe connection is done. Ship by pushing its mirror repo; recipe in `clients/precisionfix/HANDOFF.md`.
 - **Courtney (project `unfuckwithable`):** four-page site live on the Halo direction (cover, about, The Energetic Reset, Becoming Unfuckwithable), placeholder copy underlined in rose (`class="todo"`), buy buttons still `#checkout`; waiting on her copy for the about and main-course pages, the main-course price and both Kajabi checkout URLs; notes page for her at `/project/unfuckwithable/for-courtney/`; next task is the Kajabi upload prep (plan written 2026-09-18, not started). Details in `unfuckwithable/HANDOFF.md`.
 
 ## Conventions to honor

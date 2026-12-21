@@ -110,4 +110,4 @@ lng: -97.643379
 - 8 owner/customer photos saved under web/demos/novas-tex-mex-bbq/img/ (loaded fries, brisket sandwich, brisket+ribs plate, breakfast burrito, agua fresca, brisket taco, the blue truck, the NOW OPEN banner).
 - Reviews kept verbatim are the strongest 20 with usable text. Excluded from the demo: David Olvera ("meat had a weird taste"), johnathan taylor ("Food is garbage"), and the two "a little pricey" notes (Aidan, Manuel Lambarri). The full review set on Google is overwhelmingly 5-star.
 - Pitch price: flat $75 one-time to claim and publish. Add-ons (full menu page, online ordering, own domain, social posting) priced on request. 33% of revenue to the HAND pool.
-- Pitch page gated at /demos/novas-tex-mex-bbq/pitch/ (login hand / handme).
+- Pitch page gated at /demos/novas-tex-mex-bbq/pitch/ (login in the Netlify env, DEMOS_PITCH_PASSWORD).

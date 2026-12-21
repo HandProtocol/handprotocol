@@ -16,6 +16,7 @@
   checklist and a friendly note.
 */
 import { NextResponse, type NextRequest } from "next/server";
+import { guardApi } from "@/lib/supabase/api-guard";
 import { getAIRouter } from "@/lib/ai-router";
 import { getGrantBySlug } from "@/lib/grants/queries";
 import { buildGrounding } from "@/lib/assistant/grounding";
@@ -76,6 +77,8 @@ function tryParseChecklist(raw: string): ChecklistItem[] | null {
 }
 
 export async function POST(request: NextRequest) {
+  const denied = await guardApi("grants.manage");
+  if (denied) return denied;
   let body: ChecklistRequestBody;
   try {
     body = (await request.json()) as ChecklistRequestBody;

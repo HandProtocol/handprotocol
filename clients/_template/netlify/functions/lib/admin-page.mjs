@@ -67,7 +67,7 @@ function bookingsPanel() {
 
           <form class="bk-form" id="bkblock" hidden>
             <h3>Block a day</h3>
-            <p class="muted tiny">Nobody can ask for this day. It goes into your Days off list under Booking calendar in the Content tab.</p>
+            <p class="muted tiny">Nobody can ask for this day. It is added to your days off in Hours and days off. <button class="btn btn--ghost btn--sm" type="button" data-go="content/calendar">Open Hours and days off</button></p>
             <div class="grid2">
               <label class="field"><span>Day</span><input type="date" name="date" required></label>
               <label class="field"><span>Note (only you see it)</span><input type="text" name="note" maxlength="40"></label>
@@ -126,7 +126,7 @@ export function icon(name) {
 // route admin.js understands (#home, #bookings, #content/<section> …);
 // `when` drops places a site does not have. The Home tiles, the phone dock
 // and the menu's "Find" box all read from this one list.
-export function destinations({ booking = BOOKING, payments = PAYMENTS, themes = config.themes, tasks = checklistItems() } = {}) {
+export function destinations({ booking = BOOKING, payments = PAYMENTS, themes = config.themes, tasks = checklistItems(), keys = config.keys } = {}) {
   const all = [
     { group: 'Today', go: 'home', icon: 'home', label: 'Home', sub: 'Everything at a glance' },
     { group: 'Today', go: 'bookings', icon: 'bookings', label: 'Bookings', sub: 'Requests, confirmed jobs, add one by hand', badge: 'bookingcount', when: Boolean(booking) },
@@ -135,6 +135,7 @@ export function destinations({ booking = BOOKING, payments = PAYMENTS, themes = 
     { group: 'Your site', go: 'look', icon: 'look', label: 'Look', sub: 'Colours and style, previewed live', when: Boolean(themes) },
     { group: 'Business', go: 'content/calendar', icon: 'hours', label: 'Hours and days off', sub: 'When people can ask for a time', when: Boolean(booking) },
     { group: 'Business', go: 'payments', icon: 'payments', label: 'Payments', sub: 'Connect Stripe, see if it is live', badge: 'paycount', when: Boolean(payments) },
+    { group: 'Business', go: 'keys', icon: 'key', label: 'Keys', sub: 'Replace the keys your site runs on', owner: true, when: Boolean(keys) },
     { group: 'Account', go: 'setup', icon: 'setup', label: 'Setup', sub: 'What is left to make the site fully yours', badge: 'setupcount', when: tasks.length > 0 },
     { group: 'Account', go: 'account', icon: 'key', label: 'Your sign-in', sub: 'Set a password, or keep using email links' },
     { group: 'Account', go: 'editors', icon: 'editors', label: 'Who can edit', sub: 'Add a helper or another owner', owner: true },
@@ -231,6 +232,18 @@ function paymentsPanel() {
       </section>`;
 }
 
+// /admin/ → Keys (owner only, with config.keys): public/admin/keys.js fills
+// #keysbox from /api/admin/keys (lib/keys-admin.mjs).
+function keysPanel() {
+  return `<!-- Keys -->
+      <section class="panel panel--single" id="panel-keys" hidden>
+        <div class="content narrow">
+          <header class="panel__head"><div><h2>Keys</h2><p class="muted">The keys your site runs on. Replace one whenever you like, for example after someone who saw it stops helping you: paste the new one, the site checks it works, then delete the old one where you made it. Nobody can read a key back, not even here.</p></div></header>
+          <div class="keys" id="keysbox"></div>
+        </div>
+      </section>`;
+}
+
 export function renderAdminPage() {
   const name = config.name;
   const v = e(config.assetVersion);
@@ -248,7 +261,7 @@ export function renderAdminPage() {
 ${faviconLink(config.favicon)}
 ${fontLinks()}
 <style id="theme">:root{${adminThemeVars()}}</style>
-<link rel="stylesheet" href="/admin/admin.css?v=${v}">
+<link rel="stylesheet" href="/admin/admin.css?v=${v}">${config.keys ? `\n<link rel="stylesheet" href="/admin/keys.css?v=${v}">` : ''}
 </head>
 <body>
 <div id="app" class="app" data-state="loading">
@@ -285,7 +298,7 @@ ${fontLinks()}
       ${brand('<em>Editor</em>')}
       <span class="top__title" id="viewtitle">Home</span>
       <div class="top__right">
-        <a class="btn btn--ghost btn--sm" href="/" target="_blank" rel="noopener">View site ↗</a>
+        ${config.adminLinks.map((l) => `<a class="btn btn--ghost btn--sm" href="${e(l.href)}" target="_blank" rel="noopener">${e(l.label)} ↗</a>\n        `).join('')}<a class="btn btn--ghost btn--sm" href="/" target="_blank" rel="noopener">View site ↗</a>
         <button class="btn btn--ghost btn--sm top__out" type="button" data-logout>Sign out</button>
       </div>
     </header>
@@ -386,7 +399,7 @@ ${
 
       ${BOOKING ? bookingsPanel() : ''}
 
-      ${PAYMENTS ? paymentsPanel() : ''}
+      ${PAYMENTS ? paymentsPanel() : ''}${config.keys ? `\n\n      ${keysPanel()}` : ''}
 
       ${
         tasks.length
@@ -413,7 +426,7 @@ ${checklistHtml()}
     ${dockHtml(places)}
 
     <div class="savebar" id="savebar" hidden>
-      <span id="savemsg">You have unpublished changes.</span>
+      <span id="savemsg">1 change not on your site yet</span>
       <div class="row">
         <button class="btn btn--ghost btn--sm" id="discard" type="button">Discard</button>
         <button class="btn btn--primary" id="publish" type="button">Publish changes</button>
@@ -439,7 +452,7 @@ ${
 </div>`
     : ''
 }
-<script src="/admin/admin.js?v=${v}" defer></script>
+${config.keys ? `<script src="/admin/keys.js?v=${v}" defer></script>\n` : ''}<script src="/admin/admin.js?v=${v}" defer></script>
 </body>
 </html>`;
 }

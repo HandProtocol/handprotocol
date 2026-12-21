@@ -5,6 +5,7 @@ import { WHATS_ON } from "./copy";
 import { KOHSI_KEY, KOHSI_URL, loadWidget } from "./kohsi-booking";
 import { eventPageFor } from "./events";
 import { KohsiGatherings } from "./kohsi-gatherings";
+import { skyMarksCss } from "./almanac/sky-plate";
 
 // Kohsi's <kohsi-calendar> element: the breathing calendar. Days with a gathering glow gold,
 // days the land is open to visit are softly lit, and choosing one opens it in place (Kohsi
@@ -70,7 +71,7 @@ export function KohsiCalendar({ onHello, onVisit, onHost }: KohsiCalendarProps) 
   useEffect(() => {
     const root = element.current?.shadowRoot;
     if (status !== "ready" || !root || typeof CSSStyleSheet === "undefined") return;
-    return adoptSheet(root, DAY_OVERLAY_CSS);
+    return adoptSheet(root, DAY_OVERLAY_CSS + skyMarksCss((day) => `.kc-day[data-value="${day}"]`, "::after"));
   }, [status]);
 
   // Which days carry a gathering with its own page here (the Fairy Ball): date → page.
@@ -128,13 +129,6 @@ export function KohsiCalendar({ onHello, onVisit, onHost }: KohsiCalendarProps) 
         // Named on Kohsi's own limit and failure notices (and on the visit form it opens inside a day).
         "data-email": CONTACT_EMAIL,
       })}
-      <p className="calendar-aside">
-        {WHATS_ON.hello}{" "}
-        <button type="button" className="link-btn" onClick={onHello}>
-          {WHATS_ON.helloLink}
-        </button>
-        .
-      </p>
     </div>
   );
 }

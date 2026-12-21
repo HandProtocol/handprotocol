@@ -21,7 +21,8 @@ import { sb } from './lib/db.mjs';
 import { config as site, siteEnv, siteName } from './lib/config.mjs';
 import { COOKIE, hashToken, newLoginToken, parseCookies, sessionCookie, sessionIssuedAt, signSession } from './lib/session.mjs';
 import { hashPassword, passwordProblem, verifyPassword, PASSWORD_MAX } from './lib/password.mjs';
-import { emailConfigured, sendLoginEmail } from './lib/email.mjs';
+import { emailConfigured, maskEmails, sendLoginEmail } from './lib/email.mjs';
+import { loadSiteKeys } from './lib/site-keys.mjs';
 import { clientIp, currentEditor, handleError, json, readJson, sameOrigin } from './lib/http.mjs';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -95,9 +96,13 @@ async function requestLink(req) {
 
   const url = new URL(req.url);
   const link = `${url.protocol}//${url.host}/admin/?t=${token}`;
+  await loadSiteKeys();
   if (!emailConfigured()) {
-    // Local/dev: no sender configured. The link is only ever logged, never returned.
-    console.log(`[${site.slug} auth] email not configured; sign-in link for ${email}: ${link}`);
+    // No sender configured. The link is never returned, and it is printed
+    // only under `netlify dev`: on a live site a log line holding a live
+    // sign-in link is a way in for anyone who can read the logs.
+    if (process.env.NETLIFY_DEV === 'true') console.log(`[${site.slug} auth] email not configured; sign-in link for ${email}: ${link}`);
+    else console.warn(`[${site.slug} auth] email not configured; sign-in link for ${maskEmails(email)} NOT sent (set RESEND_API_KEY + EMAIL_FROM)`);
     return json(200, { ok: true, sent: false, reason: 'email-unconfigured' });
   }
   const sent = await sendLoginEmail({ to: editor.email, link, siteName: siteName(), hasPassword: Boolean(editor.password_set_at) });

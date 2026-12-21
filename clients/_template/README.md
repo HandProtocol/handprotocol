@@ -52,6 +52,8 @@ netlify/functions/
   admin.mjs             /api/admin/*     publish copy, media CRUD + order + in-place replace, editors, revisions, bookings, payments
   lib/payments.mjs      /api/admin/payments  the owner connects their own Stripe (config.payments)
   lib/secrets.mjs       sealed owner keys in <prefix>_secrets (AES-256-GCM, HKDF of the session secret)
+  lib/site-keys.mjs     the email keys: the owner's pasted one first, then the env var (loadSiteKeys(), siteKey())
+  lib/keys-admin.mjs    /api/admin/keys; lib/db-key.mjs + lib/netlify-api.mjs: the database-key switch
   lib/stripe.mjs        Stripe over fetch; keys from env or the sealed store (loadStripeKeys())
   lib/config.mjs        normalized site.config.mjs + derived names (tables, bucket, cookie, env prefix)
   lib/site.mjs          the ONLY import path from engine → pack
@@ -96,6 +98,30 @@ tests/                  node --test; runs with no network, no DB
   `<prefix>_secrets`; only the account name, Live/Test and the last 4 are ever
   shown again. Env `<PREFIX>_STRIPE_SECRET_KEY` wins. A live site needs
   `gen-migration.mjs --secrets` applied before the deploy.
+- **Keys** (`config.keys`, opt-in, owner only): `/admin/#keys`
+  (`lib/keys-admin.mjs`, `public/admin/keys.js|css`). Off = every key is its
+  env var, as before. Two levels:
+  - `keys: true`: the Resend sending key, for a site on its owner's OWN Resend
+    account (plus the full-access reply key and webhook secret on a site with
+    `config.questions.inboundDomain`). Pasted, checked (a real test email with
+    the new key / `GET /domains` / whsec format) and sealed in row `sitekeys`
+    (`lib/site-keys.mjs`): sealed value first, env var second. The daily caps
+    in `lib/email.mjs` still apply; once such a site sends on its own account,
+    set `EMAIL_ACCOUNT_DAILY_CAP=off` there.
+  - `keys: { database: true }`: also the database key. Only for a site on the
+    owner's OWN Supabase project and Netlify account, never on HAND's shared
+    project. It stays a Netlify env var: the owner pastes the new Supabase
+    secret key + a short-lived Netlify token; `lib/db-key.mjs` checks the key
+    on this project, PATCHes `SUPABASE_SERVICE_ROLE_KEY` for each context via
+    Netlify's env API (`SITE_ID` comes from the function runtime), starts a
+    build, undoes everything on any failure, and never keeps the token. Live =
+    the running key's fingerprint matches; then "Delete the old key in
+    Supabase". A site without `<PREFIX>_SESSION_SECRET` (sealing root =
+    database key) also gets a fresh session secret, and a `rekey` row carries
+    the sealed values across (`lib/secrets.mjs`); everyone signs in again.
+
+  A live site needs `gen-migration.mjs --secrets` applied before the deploy
+  (one table, shared with Payments).
 - **Setup.** `config.checklist` (from `site/checklist.mjs`) renders the
   Setup place in `/admin/`: each item carries `actions` (buttons that jump to a
   tab, section, or field, open the live site, or an external URL), an
@@ -143,6 +169,20 @@ before (`booking-reminders.mjs`, `@hourly`). Recipients:
 `<PREFIX>_OWNER_EMAILS`; the first source with a usable address wins, and
 the Bookings tab shows the resolved list ("Requests are emailed to: ...").
 The owner notice is sent first and alone, with two retries. Nothing goes to Telegram.
+
+**How mails look** (`config.email.look`). A new site starts with
+`email: { look: 'panel' }`: every booking, form and sign-in mail is laid out
+by `lib/mail-layout.mjs` (booking wording: `lib/booking-look.mjs`), with the
+time as the big fact, one button above the details, light and dark, EN/ES,
+and a text part from the same blocks. Colors come from the theme and are
+checked for contrast; `email.address`, `phone`, `colors`, `face` and `logo`
+are listed at `normalizeMailLook()` in `lib/config.mjs`. A site without
+`look` keeps the older themed card, byte for byte, so a sync changes nobody's
+mail: turn it on per site, after the client has seen it. A proposed new time
+offers **This works** beside **Cancel it**: both open the manage page, the
+first says the time is already confirmed and changes nothing. A service may
+carry its own `expect` / `expect_es`. `lib/mail-layout.mjs` is also HAND's own
+(`netlify/functions/_mail-layout.js`); a test keeps the two equal.
 
 Data: `<prefix>_bookings` (`scripts/gen-migration.mjs` adds it when the
 config has a request-mode calendar; `--bookings` prints only that table for

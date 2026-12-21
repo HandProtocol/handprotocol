@@ -1,0 +1,585 @@
+{
+  "urgentCap": 79,
+  "urgency": [
+    {
+      "key": "now",
+      "title": "Fix first: these can lose a caller today"
+    },
+    {
+      "key": "trust",
+      "title": "Next: these help people trust and choose the business"
+    },
+    {
+      "key": "reach",
+      "title": "Then: these help more people find the business"
+    },
+    {
+      "key": "polish",
+      "title": "When there is time"
+    }
+  ],
+  "areas": [
+    {
+      "key": "profile",
+      "title": "Google Business Profile",
+      "weight": 30,
+      "items": [
+        {
+          "id": "gbp-exists",
+          "text": "Does the business show up on Google Maps when you search its name and town?",
+          "how": "Open Google Maps on your phone and search the exact name plus the town. Yes if the business's own entry appears.",
+          "fix": "Put it on the map: in your phone's browser go to business.google.com/add, tap Add your business to Google and follow the steps. Then verify it ({{module:google-business-profile}}).",
+          "module": "google-business-profile",
+          "check": "GOOGLE_STEPS business-profile",
+          "urgency": "now"
+        },
+        {
+          "id": "biz-visit",
+          "text": "Do customers come to the business at a shop, office or stand?",
+          "how": "This one is a fact, not a score: it decides which address question below applies. Answer No if the business goes to its customers or works from home.",
+          "module": "google-business-profile",
+          "check": null,
+          "urgency": "reach",
+          "scored": false
+        },
+        {
+          "id": "gbp-verified",
+          "text": "Has the business claimed and verified that profile?",
+          "how": "Owner: search your business name while signed in to Google. Your own profile with its edit buttons means Yes; a request to finish verifying means No. Anyone else: open the entry; an offer to claim the business means No.",
+          "fix": "Claim it: in the Google Maps app open the entry, tap About, then Claim this business, then Manage now. Then tap Get verified and use the method Google offers you (often a short video taken on the phone, sometimes a call, text or email). Google can take up to five business days.",
+          "module": "google-business-profile",
+          "check": "GOOGLE_STEPS business-profile",
+          "urgency": "now",
+          "if": {
+            "id": "gbp-exists",
+            "is": "y",
+            "otherwise": "zero"
+          }
+        },
+        {
+          "id": "gbp-phone-right",
+          "text": "Is the phone number on the profile the business's real number?",
+          "how": "Read the number on the profile and check it digit by digit against the real one (owner: your own; rep: what the owner tells you).",
+          "fix": "Change it: in the Google Maps app tap Business, then Edit profile, change the number and tap Save. Google checks changes before they show. Never guess a number.",
+          "module": "google-business-profile",
+          "check": "GOOGLE_STEPS business-profile",
+          "urgency": "now",
+          "if": {
+            "id": "gbp-exists",
+            "is": "y",
+            "otherwise": "zero"
+          }
+        },
+        {
+          "id": "gbp-details-true",
+          "text": "Are the hours on the profile right for every day of the week?",
+          "how": "Open the profile and tap the hours to see each day. Compare them with the real hours (owner: your own; rep: ask the owner).",
+          "fix": "Correct them the same way: Business, Edit profile, the hours, Save. Add special hours before each holiday. Never guess an hour.",
+          "module": "google-business-profile",
+          "check": "GOOGLE_STEPS business-profile",
+          "urgency": "now",
+          "if": {
+            "id": "gbp-exists",
+            "is": "y",
+            "otherwise": "zero"
+          }
+        },
+        {
+          "id": "gbp-address-right",
+          "text": "Is the street address on the profile right?",
+          "how": "Read the address on the profile and check the number and street against the real ones (owner: your own; rep: ask the owner).",
+          "fix": "Correct the address in Edit profile. Google checks changes before they show. Never guess an address.",
+          "module": "google-business-profile",
+          "check": "GOOGLE_STEPS business-profile",
+          "urgency": "now",
+          "if": [
+            {
+              "id": "biz-visit",
+              "is": "y",
+              "otherwise": "skip"
+            },
+            {
+              "id": "gbp-exists",
+              "is": "y",
+              "otherwise": "zero"
+            }
+          ]
+        },
+        {
+          "id": "gbp-pin-right",
+          "text": "Does the map pin sit on the business's own building?",
+          "how": "Tap the address to open the map and zoom in. Yes if the pin sits on the business's own door, not the next building or the middle of the street.",
+          "fix": "Check the address in Edit profile first: the pin follows it. If the address is right and the pin is still off, sign in at business.google.com on a computer, choose Edit profile, then Location, and use Adjust to move the pin.",
+          "module": "google-business-profile",
+          "check": null,
+          "urgency": "now",
+          "if": [
+            {
+              "id": "biz-visit",
+              "is": "y",
+              "otherwise": "skip"
+            },
+            {
+              "id": "gbp-exists",
+              "is": "y",
+              "otherwise": "zero"
+            }
+          ]
+        },
+        {
+          "id": "gbp-service-area",
+          "text": "Does the profile name the towns or area the business serves?",
+          "how": "Open the profile and look for the area served. Yes if it names the towns or area the business really goes to.",
+          "fix": "In Edit profile, open Location and add the towns you serve. Use only places you really serve.",
+          "module": "google-business-profile",
+          "check": "GOOGLE_STEPS business-profile",
+          "urgency": "reach",
+          "if": [
+            {
+              "id": "biz-visit",
+              "is": "n",
+              "otherwise": "skip"
+            },
+            {
+              "id": "gbp-exists",
+              "is": "y",
+              "otherwise": "zero"
+            }
+          ]
+        },
+        {
+          "id": "gbp-address-hidden",
+          "text": "Is the street address hidden from the profile?",
+          "how": "Open the profile as a customer would. Yes if it shows no street address. A business customers never visit does not need one on show.",
+          "fix": "In Edit profile, open Location and turn off showing the business address. Google's help describes this on a computer, so you may need one for that step.",
+          "module": "google-business-profile",
+          "check": null,
+          "urgency": "reach",
+          "if": [
+            {
+              "id": "biz-visit",
+              "is": "n",
+              "otherwise": "skip"
+            },
+            {
+              "id": "gbp-exists",
+              "is": "y",
+              "otherwise": "zero"
+            }
+          ]
+        },
+        {
+          "id": "gbp-name",
+          "text": "Is the name on the profile the name on the sign, with no extra words added?",
+          "how": "Read the name at the top of the profile. \"Maria's Plumbing\" is right; \"Maria's Plumbing Best Cheap Plumber Austin\" is not.",
+          "fix": "Change it to the real name in Edit profile. Google says extra words in the name can get a profile suspended.",
+          "module": "google-business-profile",
+          "check": null,
+          "urgency": "reach",
+          "if": {
+            "id": "gbp-exists",
+            "is": "y",
+            "otherwise": "zero"
+          }
+        },
+        {
+          "id": "gbp-category",
+          "text": "Does the category under the name match what the business mostly does?",
+          "how": "Read the short line under the name, such as \"Plumber\" or \"Hair salon\". Yes if that is the main thing the business does.",
+          "fix": "Pick the closest main category in Edit profile. Add more only if they are really true.",
+          "module": "google-business-profile",
+          "check": null,
+          "urgency": "reach",
+          "if": {
+            "id": "gbp-exists",
+            "is": "y",
+            "otherwise": "zero"
+          }
+        },
+        {
+          "id": "gbp-photos-real",
+          "text": "Does the profile show at least three photos of the real business: the place, the work or the people?",
+          "how": "Tap Photos on the profile and count the ones that show this business, not stock pictures or only a logo.",
+          "fix": "Take three plain photos in good light and add them from the Business tab of the Google Maps app (look for the option to add a photo). Ask before showing a customer's face.",
+          "module": "google-business-profile",
+          "check": null,
+          "urgency": "trust",
+          "if": {
+            "id": "gbp-exists",
+            "is": "y",
+            "otherwise": "zero"
+          }
+        }
+      ]
+    },
+    {
+      "key": "reviews",
+      "title": "Reviews",
+      "weight": 25,
+      "items": [
+        {
+          "id": "rev-link",
+          "text": "Is there a review link that opens Google's review box in one tap?",
+          "how": "Owner: on your profile, open the reviews, find the option to get more reviews, copy the link and open it. Rep: ask the owner to text it to you. Yes if it opens the stars and the text box straight away.",
+          "fix": "Copy it once and keep it in a note on the phone: on the profile, Read reviews, then Get more reviews, then Copy (the words can differ a little in the app). Send it to every customer.",
+          "module": "reviews",
+          "check": "GOOGLE_STEPS review-link",
+          "urgency": "trust",
+          "if": {
+            "id": "gbp-exists",
+            "is": "y",
+            "otherwise": "zero"
+          }
+        },
+        {
+          "id": "rev-count",
+          "text": "Does the profile have at least 20 reviews?",
+          "how": "Read the number next to the stars on the profile.",
+          "fix": "Send the review link to every customer after each job, every week. Never pay for reviews, pick only happy customers, or write fake ones.",
+          "module": "reviews",
+          "check": null,
+          "urgency": "trust",
+          "if": {
+            "id": "gbp-exists",
+            "is": "y",
+            "otherwise": "zero"
+          }
+        },
+        {
+          "id": "rev-recent",
+          "text": "Is the newest review from the last three months?",
+          "how": "Open the reviews, sort them by newest, and read the date on the top one.",
+          "fix": "Ask a few customers a week, every week, so new reviews keep coming.",
+          "module": "reviews",
+          "check": null,
+          "urgency": "trust",
+          "if": {
+            "id": "gbp-exists",
+            "is": "y",
+            "otherwise": "zero"
+          }
+        },
+        {
+          "id": "rev-replies",
+          "text": "Does each of the five newest reviews have a reply from the business?",
+          "how": "Open the reviews, sort them by newest, and look under each of the top five for a reply from the owner.",
+          "fix": "Reply to each in two or three warm sentences: on the profile, Read reviews, then the reply icon next to the review. For a bad one, apologize once, say what you will do, and offer a phone call.",
+          "module": "reviews",
+          "check": null,
+          "urgency": "trust",
+          "if": {
+            "id": "gbp-exists",
+            "is": "y",
+            "otherwise": "zero"
+          }
+        }
+      ]
+    },
+    {
+      "key": "reach",
+      "title": "Reaching the business from its website",
+      "weight": 20,
+      "items": [
+        {
+          "id": "site-exists",
+          "text": "Does the business have its own website?",
+          "how": "Tap Website on the profile, or search the name. A social page, a link list or a booking page alone counts as No. No website does cost points, since a site is one place people look, but none of the website detail questions count.",
+          "fix": "Get a simple one-page site with the phone number, hours, area, a few real photos and a way to book or write. Until then, keep the profile strong: it brings most of the calls.",
+          "module": "website-basics",
+          "check": null,
+          "urgency": "reach"
+        },
+        {
+          "id": "reach-profile-link",
+          "text": "Does the Website button on the Google profile open this website?",
+          "how": "On the profile, tap Website. Yes if it opens the business's own site, not an old address or a social page.",
+          "fix": "Correct the website link in Edit profile, the same place as the phone number, and tap Save.",
+          "module": "google-business-profile",
+          "check": null,
+          "urgency": "reach",
+          "if": [
+            {
+              "id": "site-exists",
+              "is": "y",
+              "otherwise": "skip"
+            },
+            {
+              "id": "gbp-exists",
+              "is": "y",
+              "otherwise": "zero"
+            }
+          ]
+        },
+        {
+          "id": "reach-contact-path",
+          "text": "Does the website give a working way to get in touch: a call, a form, an email or a booking link?",
+          "how": "Open the site on your phone and tap the main button. A button that only scrolls the page counts as No.",
+          "fix": "Pick one way you want people to reach you (a call, a text, an email or a booking link) and add a button for it near the top of the home page.",
+          "module": "website-basics",
+          "check": "local-contact-path",
+          "urgency": "now",
+          "if": {
+            "id": "site-exists",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        },
+        {
+          "id": "reach-phone-tap",
+          "text": "Does tapping the phone number on the website start a call?",
+          "how": "Find the number on the first screen or in the menu and tap it. Yes if your phone offers to call it.",
+          "fix": "Make the number a call link. In most site builders you select the number, add a link, and pick a link type called Phone or Call.",
+          "module": "website-basics",
+          "check": "local-phone",
+          "urgency": "now",
+          "if": {
+            "id": "site-exists",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        },
+        {
+          "id": "reach-phone-true",
+          "text": "Is the phone number on the website the same as the one on the profile?",
+          "how": "Read the two numbers side by side, digit by digit.",
+          "fix": "Settle the right number with the owner, then fix whichever place is wrong. Never guess a number.",
+          "module": "website-basics",
+          "check": "local-phone",
+          "urgency": "now",
+          "if": {
+            "id": "site-exists",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        },
+        {
+          "id": "reach-hours-true",
+          "text": "Are the hours on the website the same as the ones on the profile?",
+          "how": "Read the hours on the site and on the profile side by side, day by day. If the site shows no hours, answer Yes.",
+          "fix": "Settle the real hours with the owner, then fix whichever place is wrong. Never guess an hour.",
+          "module": "website-basics",
+          "check": null,
+          "urgency": "now",
+          "if": {
+            "id": "site-exists",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        },
+        {
+          "id": "reach-no-leftovers",
+          "text": "Is the website free of placeholder words, \"coming soon\" lines and demo or preview banners?",
+          "how": "Scroll the home page on your phone from top to bottom, and read the footer too.",
+          "fix": "Replace placeholder words with true ones, or remove that section. Delete demo or preview banners.",
+          "module": "website-basics",
+          "check": "placeholder-text, unfinished-copy, demo-leftovers",
+          "urgency": "trust",
+          "if": {
+            "id": "site-exists",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        },
+        {
+          "id": "rev-site-link",
+          "text": "Does the website link to the Google profile or the review link?",
+          "how": "Look near the contact details and in the footer for a link such as \"Leave a review\", and tap it.",
+          "fix": "Add a plain \"Leave a review\" link near the contact details. Show a few real quotes as text, not as star ratings.",
+          "module": "reviews",
+          "check": "local-reviews",
+          "urgency": "reach",
+          "if": {
+            "id": "site-exists",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        }
+      ]
+    },
+    {
+      "key": "page",
+      "title": "How search reads the site",
+      "weight": 8,
+      "items": [
+        {
+          "id": "page-title",
+          "text": "In Google's results, does the website's blue title say what the business does and where?",
+          "how": "Search the business name and town. Read the blue line above the website. \"Home\" or the name alone counts as No.",
+          "fix": "Change the home page title in your site builder's SEO settings (often called SEO title or Title tag) to service, town and name, for example \"Plumber in Austin | Maria's Plumbing\". Use only true facts.",
+          "module": "seo-basics",
+          "check": "title-present, title-length, title-brand",
+          "urgency": "reach",
+          "if": {
+            "id": "site-exists",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        },
+        {
+          "id": "page-description",
+          "text": "Do the gray lines under that title say what the business offers?",
+          "how": "Read the gray text under the blue title. Google sometimes writes its own; judge what you see.",
+          "fix": "Write one or two plain sentences in the same SEO settings (often called Meta description or SEO description): who it is for, what they get, where.",
+          "module": "seo-basics",
+          "check": "description-present, description-length",
+          "urgency": "polish",
+          "if": {
+            "id": "site-exists",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        },
+        {
+          "id": "page-place",
+          "text": "Does the website's first screen name the town or area the business serves?",
+          "how": "Open the home page and read the big heading and the first few lines.",
+          "fix": "Put the town or area in the main heading and the first sentence. Use only places the owner really serves.",
+          "module": "seo-basics",
+          "check": "local-area",
+          "urgency": "reach",
+          "if": {
+            "id": "site-exists",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        },
+        {
+          "id": "page-search-console",
+          "text": "Is the website set up in Google Search Console?",
+          "how": "Owner: open search.google.com/search-console in a browser, signed in with the business's Google account. Yes if the site is listed. Rep: ask the owner.",
+          "fix": "Add the site in Search Console and verify it. Some site builders connect it for you (look for a Google Search Console or Site verification setting); otherwise paste Google's HTML tag where the builder asks for it. Then submit sitemap.xml under Sitemaps.",
+          "module": "seo-basics",
+          "check": "GOOGLE_STEPS search-console; sitemap-exists, sitemap-valid",
+          "urgency": "polish",
+          "if": {
+            "id": "site-exists",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        }
+      ]
+    },
+    {
+      "key": "speed",
+      "title": "Works on a phone, quick and secure",
+      "weight": 7,
+      "items": [
+        {
+          "id": "speed-phone-layout",
+          "text": "Can you read the website's first screen on a phone without zooming?",
+          "how": "Open the site on your phone and read the first screen without pinching.",
+          "fix": "The site needs a phone layout. Most site builders have a mobile view in their editor to fix it; otherwise ask whoever built the site.",
+          "module": "website-basics",
+          "check": "viewport, lab-mobile",
+          "urgency": "now",
+          "if": {
+            "id": "site-exists",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        },
+        {
+          "id": "speed-https",
+          "text": "Does the site open with no \"Not secure\" warning, even when you type its address starting with http://?",
+          "how": "Type the address with http:// in front. Yes if the address bar switches to https or shows a padlock.",
+          "fix": "Turn on https (sometimes called SSL) in the site builder's domain settings, or ask whoever runs the site to turn it on and send http visitors to it.",
+          "module": "website-basics",
+          "check": "https-redirect, mixed-content",
+          "urgency": "trust",
+          "if": {
+            "id": "site-exists",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        },
+        {
+          "id": "speed-loads",
+          "text": "Does the first screen show up within about three seconds on mobile data?",
+          "how": "Turn off Wi-Fi, open the site and count.",
+          "fix": "Make the photos smaller (under about 400 KB each) and sized for the screen.",
+          "module": "website-basics",
+          "check": "img-weight, response-time, psi-scores",
+          "urgency": "trust",
+          "if": {
+            "id": "site-exists",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        }
+      ]
+    },
+    {
+      "key": "listings",
+      "title": "Listings elsewhere",
+      "weight": 10,
+      "items": [
+        {
+          "id": "list-match",
+          "text": "Is the business name spelled exactly the same everywhere: the profile, the website and its social pages?",
+          "how": "Open each one and read the name. \"Maria's Plumbing\" and \"Marias Plumbing LLC\" count as different.",
+          "fix": "Write the exact name and the four listing facts (place, phone, email, how to book) in one note, and copy from it every time.",
+          "module": "listings",
+          "check": "standup four facts",
+          "urgency": "reach"
+        },
+        {
+          "id": "list-social",
+          "text": "Do the business's social pages show the same phone number as the profile?",
+          "how": "Open the About or contact part of each social page. If the business has no social pages, answer Yes.",
+          "fix": "Change the number on each social page to the right one.",
+          "module": "listings",
+          "check": null,
+          "urgency": "now"
+        },
+        {
+          "id": "list-bing-apple",
+          "text": "Does the business show up on Bing's map when you search its name?",
+          "how": "Search the business name and town on bing.com and look for its map entry.",
+          "fix": "Claim it free at bing.com/forbusiness. Bing Places can import the details from the Google profile.",
+          "module": "listings",
+          "check": "GOOGLE_STEPS bing",
+          "urgency": "reach"
+        },
+        {
+          "id": "list-bing-phone",
+          "text": "Is the phone number on the Bing map entry the business's real number?",
+          "how": "Open the business's entry on Bing's map and read the number digit by digit.",
+          "fix": "Claim the entry at bing.com/forbusiness and correct the number. Never guess a number.",
+          "module": "listings",
+          "check": null,
+          "urgency": "now",
+          "unsureCaps": false,
+          "if": {
+            "id": "list-bing-apple",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        },
+        {
+          "id": "list-apple",
+          "text": "Does the business show up in Apple Maps when you search its name?",
+          "how": "On an iPhone, search the name in Maps. No iPhone? Ask someone who has one, or answer Not sure.",
+          "fix": "Claim the place at business.apple.com, then check the name, phone and hours.",
+          "module": "listings",
+          "check": null,
+          "urgency": "reach"
+        },
+        {
+          "id": "list-apple-phone",
+          "text": "Is the phone number on the Apple Maps place the business's real number?",
+          "how": "Open the place in Apple Maps on an iPhone and read the number digit by digit. No iPhone? Ask someone who has one.",
+          "fix": "Claim the place at business.apple.com and correct the number. Never guess a number.",
+          "module": "listings",
+          "check": null,
+          "urgency": "now",
+          "unsureCaps": false,
+          "if": {
+            "id": "list-apple",
+            "is": "y",
+            "otherwise": "skip"
+          }
+        }
+      ]
+    }
+  ]
+}

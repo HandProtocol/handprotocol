@@ -3,8 +3,13 @@ import {
   getCurrentUser,
   type CommandRole,
 } from "@/lib/supabase/profile";
-import { SidebarNav } from "@/components/sidebar-nav";
-import { MobileRail } from "@/components/mobile-rail";
+import { cookies } from "next/headers";
+import { Search } from "lucide-react";
+import { SidebarFrame } from "@/components/sidebar-frame";
+import { SIDEBAR_COOKIE } from "@/lib/sidebar";
+import { TopBarLocation } from "@/components/top-bar-location";
+import { PaletteButton } from "@/components/search/palette-button";
+import { MobileMenu } from "@/components/mobile-menu";
 import { NotificationBell } from "@/components/notification-bell";
 import { Toaster } from "@/components/ui/sonner";
 import { CommandPalette } from "@/components/search/command-palette";
@@ -58,6 +63,9 @@ export default async function DashboardLayout({
     onboardingEnabled = true;
   }
 
+  const sidebarCompact =
+    (await cookies()).get(SIDEBAR_COOKIE)?.value === "compact";
+
   return (
     <div className="hud-surface relative flex min-h-screen">
       <div className="hud-bracket hud-bracket-tl" />
@@ -74,48 +82,51 @@ export default async function DashboardLayout({
         group={reciprocateGroup}
       />
 
-      {/* Sidebar (desktop only) */}
-      <aside className="sticky top-0 hidden h-screen w-72 flex-shrink-0 border-r border-[rgba(245,239,225,0.06)] bg-[rgba(7,9,15,0.85)] backdrop-blur-md lg:block">
-        <SidebarNav role={role} email={userEmail} />
-      </aside>
+      {/* First tab stop: jump past the sidebar to the page. */}
+      <a
+        href="#content"
+        className="sr-only z-50 rounded-md border border-[var(--amber-line)] bg-[var(--bg-3)] px-3 py-2 text-sm text-[var(--ink)] focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+      >
+        Skip to content
+      </a>
 
-      {/* Collapsed icon rail + expandable drawer (mobile only) */}
-      <MobileRail role={role} email={userEmail} />
+      {/* Sidebar (desktop only), foldable to an icon rail */}
+      <SidebarFrame
+        role={role}
+        email={userEmail}
+        initialCompact={sidebarCompact}
+      />
 
-      <main className="min-w-0 flex-1 overflow-auto">
+      <main className="min-w-0 flex-1">
         {/* Mobile header */}
-        <header className="flex h-16 items-center justify-between border-b border-[rgba(245,239,225,0.06)] px-4 lg:hidden">
-          <span className="text-sm font-medium tracking-tight">
-            HAND Command
-          </span>
-          <NotificationBell />
-        </header>
-
-        {/* Desktop top bar */}
-        <div className="hidden lg:flex h-14 items-center justify-between border-b border-[rgba(245,239,225,0.06)] px-6">
-          <div className="flex items-center gap-4 eyebrow">
-            <span>
-              Command <span className="amber">open</span>
-            </span>
-            <span aria-hidden className="text-[var(--ink-faint)]">
-              ·
-            </span>
-            <span>Dashboard, feedback, projects, Reciprocates</span>
-            <span aria-hidden className="text-[var(--ink-faint)]">
-              ·
-            </span>
-            <span>
-              Build <span className="amber">0.1.0</span>
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--hairline)] bg-[var(--scrim)] px-4 backdrop-blur-md lg:hidden">
+          <div className="flex min-w-0 items-center gap-1">
+            <MobileMenu role={role} email={userEmail} />
+            <span className="truncate text-sm font-medium tracking-tight">
+              HAND Command
             </span>
           </div>
+          <div className="flex items-center gap-1">
+            <PaletteButton className="grid h-11 w-11 place-items-center rounded-md text-[var(--ink-dim)] transition-colors hover:bg-[var(--hover)] hover:text-[var(--ink)]">
+              <Search className="h-4 w-4" aria-hidden />
+            </PaletteButton>
+            <NotificationBell />
+          </div>
+        </header>
+
+        {/* Desktop top bar: location, then the bell */}
+        <div className="sticky top-0 z-30 hidden h-14 items-center justify-between gap-4 border-b border-[var(--hairline)] bg-[color-mix(in_oklab,var(--bg)_80%,transparent)] px-8 backdrop-blur-md lg:flex">
+          <TopBarLocation />
           <NotificationBell />
         </div>
 
-        <div className="p-6 lg:p-8">{children}</div>
-
-        <div className="px-6 py-3 font-mono text-[10px] uppercase tracking-[0.22em] text-[var(--ink-faint)] opacity-60">
-          markdown is canonical, supabase mirrors, git is the audit log
+        <div id="content" tabIndex={-1} className="mx-auto w-full max-w-[1440px] p-4 outline-none sm:p-6 lg:px-8 lg:py-7">
+          {children}
         </div>
+
+        <p className="px-4 pb-6 pt-2 text-xs italic text-[var(--ink-dim)] sm:px-6 lg:px-8">
+          Markdown is canonical, Supabase mirrors, git is the audit log.
+        </p>
       </main>
     </div>
   );

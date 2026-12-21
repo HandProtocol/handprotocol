@@ -1,6 +1,7 @@
 // The team to-do list behind mysticheartshealing.com/todo. One function, no dependencies.
 //
 //   POST   /api/todo/auth/request  { email }   → always { ok:true } (never says who may sign in)
+//   (auth/request also takes { next: '3dland' }: the link then opens /3dland/, see land3d.mjs)
 //   POST   /api/todo/auth/verify   { token }   → sets the session cookie
 //   POST   /api/todo/auth/logout
 //   GET    /api/todo/me                        → { me, people } or 401
@@ -138,26 +139,36 @@ async function sb(path, { method = 'GET', body, prefer } = {}) {
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-async function sendLink(to, name, link) {
+// What the sign-in mail says, by the page that asked for it. `next` in the request picks one;
+// anything else is the team list.
+const DOORS = {
+  todo: { path: '/todo/', label: 'Team list', open: 'open the team to-do list', button: 'Open the to-do list', subject: 'Your way into the Mystic Hearts to-do list', plain: 'Open the Mystic Hearts team to-do list' },
+  '3dland': { path: '/3dland/', label: 'Private page', open: 'open the private page', button: 'Open the page', subject: 'Your way into the Mystic Hearts private page', plain: 'Open the Mystic Hearts private page' },
+};
+
+async function sendLink(to, name, link, door = DOORS.todo) {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (!key || !from) {
-    console.log(`[todo] mail not configured; sign-in link for ${to}: ${link}`);
+    // A live sign-in link in a log line is a way in for anyone who can read
+    // the logs: print it only under `netlify dev`.
+    if (process.env.NETLIFY_DEV === 'true') console.log(`[todo] mail not configured; sign-in link for ${to}: ${link}`);
+    else console.warn('[todo] mail not configured; sign-in link NOT sent (set RESEND_API_KEY + EMAIL_FROM)');
     return;
   }
   const html = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#1d0f17" style="background:#1d0f17"><tr><td align="center" style="padding:32px 14px;font-family:Georgia,serif;color:#f6ecdf">
 <div style="max-width:520px;margin:0 auto;text-align:left;background:#26131e;border:1px solid rgba(217,165,78,.35);border-radius:18px;padding:28px 24px">
-<p style="margin:0 0 8px;font:700 12px/1.4 Helvetica,Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#d9a54e">Mystic Hearts · Team list</p>
+<p style="margin:0 0 8px;font:700 12px/1.4 Helvetica,Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#d9a54e">Mystic Hearts · ${door.label}</p>
 <h1 style="margin:0 0 14px;font-weight:400;font-size:26px;line-height:1.25">Hello ${esc(name)}, here is your way in.</h1>
-<p style="margin:0 0 22px;font:16px/1.55 Helvetica,Arial,sans-serif;color:rgba(246,236,223,.78)">Tap the button to open the team to-do list. The link works once and lasts ${TOKEN_TTL_MIN} minutes.</p>
-<p style="margin:0 0 22px"><a href="${esc(link)}" style="display:inline-block;background:#d9a54e;color:#1d0f17;font:700 16px Helvetica,Arial,sans-serif;padding:13px 24px;border-radius:999px;text-decoration:none">Open the to-do list</a></p>
+<p style="margin:0 0 22px;font:16px/1.55 Helvetica,Arial,sans-serif;color:rgba(246,236,223,.78)">Tap the button to ${door.open}. The link works once and lasts ${TOKEN_TTL_MIN} minutes.</p>
+<p style="margin:0 0 22px"><a href="${esc(link)}" style="display:inline-block;background:#d9a54e;color:#1d0f17;font:700 16px Helvetica,Arial,sans-serif;padding:13px 24px;border-radius:999px;text-decoration:none">${door.button}</a></p>
 <p style="margin:0;font:13px/1.5 Helvetica,Arial,sans-serif;color:rgba(246,236,223,.5)">Did not ask for this? Ignore it; nothing happens.</p>
 </div></td></tr></table>`;
-  const text = `Hello ${name},\n\nOpen the Mystic Hearts team to-do list:\n${link}\n\nThe link works once and lasts ${TOKEN_TTL_MIN} minutes. Did not ask for this? Ignore it.`;
+  const text = `Hello ${name},\n\n${door.plain}:\n${link}\n\nThe link works once and lasts ${TOKEN_TTL_MIN} minutes. Did not ask for this? Ignore it.`;
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from, to: [to], subject: 'Your way into the Mystic Hearts to-do list', html, text }),
+    body: JSON.stringify({ from, to: [to], subject: door.subject, html, text }),
   }).catch((err) => ({ ok: false, status: 0, text: async () => String(err && err.message) }));
   if (!res.ok) console.warn(`[todo] resend ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`);
 }
@@ -187,7 +198,8 @@ async function requestLink(req) {
     },
   });
   const url = new URL(req.url);
-  await sendLink(email, who.name, `${url.protocol}//${url.host}/todo/?t=${token}`);
+  const door = Object.hasOwn(DOORS, body.next) ? DOORS[body.next] : DOORS.todo;
+  await sendLink(email, who.name, `${url.protocol}//${url.host}${door.path}?t=${token}`, door);
   return json(200, { ok: true });
 }
 

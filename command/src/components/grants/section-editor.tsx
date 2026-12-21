@@ -76,7 +76,7 @@ export function SectionEditor({
   if (sections.length === 0) {
     return (
       <section className="panel p-5">
-        <p className="eyebrow">DRAFT · EMPTY</p>
+        <p className="eyebrow">Draft · empty</p>
         <p className="mt-2 text-sm text-[var(--ink-dim)]">
           This grant has no H2 sections yet. Edit the markdown file at
           <code className="font-mono text-xs ml-1">funding/grants/{slug}.md</code>{" "}
@@ -107,10 +107,10 @@ export function SectionEditor({
     <section className="panel overflow-hidden">
       <header className="border-b border-[rgba(245,239,225,0.06)]">
         <div className="flex items-center justify-between px-4 py-2.5">
-          <p className="eyebrow">DRAFT · SECTIONS · AUTOSAVE 1s</p>
+          <p className="eyebrow">Draft · sections · autosave 1s</p>
           <div className="flex items-center gap-2">
             {savedAt && (
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+              <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 SAVED · {savedAt}
               </span>
             )}
@@ -119,7 +119,7 @@ export function SectionEditor({
                 type="button"
                 onClick={() => setMode("edit")}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded px-2 py-1 font-mono text-[10px] uppercase tracking-[0.18em] transition-colors",
+                  "inline-flex items-center gap-1 rounded px-2 py-1 font-mono text-xs uppercase tracking-[0.08em] transition-colors",
                   mode === "edit"
                     ? "bg-[rgba(217,119,6,0.18)] text-[var(--amber-soft)]"
                     : "text-[var(--ink-dim)] hover:text-[var(--ink)]",
@@ -131,7 +131,7 @@ export function SectionEditor({
                 type="button"
                 onClick={() => setMode("preview")}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded px-2 py-1 font-mono text-[10px] uppercase tracking-[0.18em] transition-colors",
+                  "inline-flex items-center gap-1 rounded px-2 py-1 font-mono text-xs uppercase tracking-[0.08em] transition-colors",
                   mode === "preview"
                     ? "bg-[rgba(217,119,6,0.18)] text-[var(--amber-soft)]"
                     : "text-[var(--ink-dim)] hover:text-[var(--ink)]",
@@ -170,7 +170,7 @@ export function SectionEditor({
                   "rounded p-1 transition-colors",
                   i === active
                     ? "text-[var(--amber-soft)] hover:bg-[rgba(217,119,6,0.12)]"
-                    : "text-[var(--ink-faint)] hover:text-[var(--amber-soft)] hover:bg-[rgba(245,239,225,0.04)]",
+                    : "text-[var(--ink-dim)] hover:text-[var(--amber-soft)] hover:bg-[rgba(245,239,225,0.04)]",
                 )}
               >
                 <Sparkles className="h-3 w-3" />

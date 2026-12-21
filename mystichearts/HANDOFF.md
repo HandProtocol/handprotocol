@@ -1,11 +1,120 @@
 # Mystic Hearts site: handoff
 
-*Updated 2026-11-30. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
+*Updated 2026-12-14. Read the top section, then `CLAUDE.md` (Current state), before touching the site.*
 
 **State in one line:** the site is live at https://mysticheartshealing.com. Booking is at
 https://book.mysticheartshealing.com/ and the collective's admin at
 https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
 board is built in Kohsi but not landed.
+
+## 2026-12-18: visitor notices to HAND
+
+koH asked for the visitor notices the other sites have. `public/assets/visit.js` (loaded by
+`app/layout.tsx`) posts once per page per browser session to HAND's visit function
+(`../netlify/functions/visit.js`, `SITES`), which posts "Visit · Mystic Hearts · <page>" to HAND's
+Activity topic and keeps a row in `command.public_visits` (page, city, country, outside referrer; no
+IP, no browser line). `/todo` never pings, and a browser that asks not to be tracked sends nothing.
+`/privacy` says so ("When you open a page"). The security header already allowed `handprotocol.org`.
+
+## 2026-12-13: the calendar and visit pages, the sky over the land, more ways to write (LIVE 2026-12-14)
+
+On `feat/mh-book-landing`, after the landing work below. koH asked to make "come out to the land" and
+the calendar more beautiful, "add some mystics", and offer more than emailing Maria.
+
+- **The sky over the land** (`components/almanac/sky.ts`, `sky-plate.tsx`): tonight's moon drawn at its
+  real phase, the next full and new moon, and the next turn of the year on a small wheel (solstices and
+  equinoxes computed, Imbolc, Beltane, Lammas and Samhain on their customary days), all on the land's
+  clock (America/Chicago). Worked out in the browser from the date (Meeus); checked against six known
+  eclipses and full moons, all within a minute. It sits at the foot of the calendar's left page.
+- **Moon marks on both calendars:** a gilt dot on a full moon, a ring on a new moon, a rubric star on a
+  turn of the year, on Kohsi's breathing calendar and on the visit's day picker, added as a stylesheet
+  inside each widget's shadow root (no Kohsi change). A key under each names the marks.
+- **The visit has its own page:** "A day of your own / Walk the land with us." and "How a visit goes"
+  in three numbered steps (choose a day, we write back, come walk the land) in place of the calendar's
+  words. On a phone the steps follow the day picker.
+- **Two more routes** under both the calendar and the visit: "Send us a note" (opens Say hello; from
+  the visit it starts "I would like to come out to the land.") and "Email Maria" (a mailto with a
+  subject). Say hello also names Maria's address under the form. The old "Something else in mind?"
+  line under the calendar is gone (the routes replace it).
+- **Checked** in headless Chromium at 1440x900, 1280x720 and 390x844 against a local Kohsi with the demo
+  gatherings: no page errors, reduced motion stops the halo, both routes reachable by Tab, the note
+  route opens Say hello with the right first line. Lint, typecheck and the build pass.
+- **Published 2026-12-14** from main (PR #60) on koH's word; deploy `6b20c56f0a174cec1720da60`, the one before it
+  `6b19a339628fa7f5b1ed124f`. Checked live at 1440x900 and 390x844: calendar, moon and visit days load, no errors.
+- **Not checked:** a real phone, Safari, Firefox, sending a real visit request or note.
+- **Words waiting on a read:** `WHATS_ON.visit`, `WHATS_ON.routes` and `SKY` in `components/copy.ts`,
+  and the Wheel of the Year names (the newsletter already says "Follow the Wheel of the Year").
+
+## 2026-12-12: the landing page as three stops, ending on the almanac (LIVE 2026-12-14)
+
+Merged in PR #60 and published 2026-12-14.
+koH asked for a landing page that feels like "coming soon" and leads into reading the book: scroll
+twice and the almanac opens.
+- **What it is:** the page is three screens tall and the stage stays pinned. Stop 0 is the hero as it
+  was. Stop 1 is coming soon: the opening date (the line `GATHERINGS.note` already gives) and the
+  newsletter as one line (same list, same consent words as Maria's box, shown in full). Stop 2 is the
+  closed almanac, drawn in CSS, beside its contents; arriving there lifts the cover and opens the sheet at
+  Our vision. Closing leaves the closed book on stage.
+- **Code:** `components/book-stage.tsx` (the scroll hook `useBeats`, the rail, the two new stops, the
+  book) and `components/book-stage.css`; `mystic-hearts-page.tsx` wraps the stage in `.run`. The scroll
+  writes one number, `--p` (0 to 2), and CSS moves everything from it. A wheel or trackpad moves one stop
+  per gesture (the browser's own snapping sprang back on a single notch); touch and keys use scroll snap.
+- **Kept safe:** reduced motion never opens the book by itself; the stops that are not on show are inert;
+  without scripts, or on a screen under 480px tall, the page is the one plain screen it was.
+- **Second round, same day (koH's notes):** (1) closing the book left koH on the almanac stop with no
+  visible way home, so that stop now has a "Back to the top" button beside "Open the almanac", the mark in
+  the header glides home instead of loading the page again, the rail names all three stops on a wide
+  screen, and its cue reads "Top" at the last stop. Closing still lands on the closed book, on purpose (koH
+  likes that screen); throwing the visitor back to the top was the other option. (2) More to see while
+  scrolling: the film pushes in a little with each stop, the headlines rise in word by word, the contents
+  come in row by row, and the coming-soon stop has the mark stamped on and koH's words "Land under
+  development. Come see us soon!" (the builder's drawing in gold line that sat under them was taken out
+  on 2026-12-18 at koH's word). (3) The almanac's own bottom nav, also wrong on the live site: from 960px to about
+  1170px wide the four ribbons did not fit the right half and the first was cut off at the spine. Fixed
+  in `components/almanac/almanac.css` (ribbons, gaps and the door band give way; unchanged from about
+  1300px up).
+- **New words, waiting on a read:** `COMING_SOON` and `THE_BOOK` in `components/copy.ts`, the cover
+  ("The Almanac", "Ten acres in East Austin"), the rail names (Welcome, Coming soon, The almanac), "Back
+  to the top", and the names on the drawing (Main House, Gathering Yurt, The pergola, Stay yurts).
+  "Almanac" was never a public word before. "First gatherings open fall 2027" sits under the headline,
+  and the Fairy Ball has already happened: Maria may want that line reworded.
+- **Checked** in headless Chromium at 1440x900, 1280x720, 820x1180, 390x844, 375x667 and 844x390, with
+  and without reduced motion: no console errors; lint, typecheck and `next build` pass. **Not checked:** a
+  real phone (touch snapping, the address bar collapsing), Safari, Firefox, and a real newsletter sign-up
+  from the new field (local dev has no Kohsi key).
+
+## 2026-12-18: a private page at /3dland/
+
+- https://mysticheartshealing.com/3dland/ is private: the same sign-in as /todo (emailed one-time link,
+  the `mh_todo` cookie, the allow-list in env `MH_TODO_PEOPLE`). Anyone else sees only a sign-in page.
+  To let someone else in, add `Name:email` to `MH_TODO_PEOPLE` and republish; that also lets them into /todo.
+- `netlify/functions/land3d.mjs` serves it. The page's files are **not in git and not in the public site
+  folder**: `scripts/publish-mhh.sh` copies them from `LAND3D_DIR` (default
+  `~/Documents/handprotocol/mystichearts/barndo/viewer`, a git-ignored folder) into the deploy as
+  `land3d-files/`, bundled with that one function. Nothing under `/land3d-files/` is reachable.
+- **Every publish must carry the files**, or the page goes down. The script stops when the folder is
+  missing; `LAND3D_SKIP=1` publishes without the page on purpose. Publishing from a scratch worktree works
+  because the default path is absolute.
+- Not in the sitemap, `Disallow` in robots.txt, `X-Robots-Tag: noindex` on every answer, no link to it
+  from any page. The sign-in mail for it says "private page" (`next: '3dland'` on `/api/todo/auth/request`).
+- `DRAFT=name ./scripts/publish-mhh.sh` makes a test deploy at `name--mysticheartshealing.netlify.app`
+  and leaves the live site alone.
+
+## 2026-12-09: a Content-Security-Policy header; publishes now name their commit (LIVE)
+
+Kohsi HQ warned that the site had no Content-Security-Policy and that live was a deploy with no commit.
+- **Republished from a clean main** with `publish-mhh.sh` (deploy `6b19a26f1baa990f7f0e6eca`, `main@7a60e08d3`).
+  Before it went out, every built page was compared with live: same visible text, same asset names; only the
+  sitemap's dates differed.
+- **The header** is in `public/_headers`, commit `39e802a74`, deploy `6b19a339628fa7f5b1ed124f`. It allows the
+  site itself, `book.mysticheartshealing.com` (widget.js and its API), `handprotocol.org` (the Say hello
+  function) and `link.waterwealthtribe.com` (the waiver form's script and frame). Checked in a browser on a
+  draft and then on live: every page, the booking sheet through its day step, the calendar, the contact form
+  and the waiver embed, with no blocked request.
+- **Trap:** a new outside address (a script, a frame, an API the browser calls, a font or stylesheet from
+  elsewhere) is blocked until it is added to that header. Change `.env.production` and `_headers` together,
+  and watch the browser console for "Content Security Policy" after a publish. Images from any https address
+  are allowed. **Not tested:** sending a form for real (the contact form, feedback, a booking request).
 
 ## 2026-12-04: the sheet at phone width (LIVE)
 
@@ -416,7 +525,8 @@ Facts to start from:
   is the sender). If koordi refuses or is unreachable the form falls back to HAND's feedback
   function as before.
 - The page's contact email is mysticheartshealing@gmail.com (it was koH's personal address).
-- `public/_headers` sets nosniff, SAMEORIGIN framing and a strict referrer policy on every path.
+- `public/_headers` sets nosniff, SAMEORIGIN framing, a strict referrer policy and (since 2026-12-09) a
+  Content-Security-Policy on every path.
 - Published 2026-11-04. koordi side: `80088a2` and `40fe0ae` on koordi main, deployed; HQ 53 pass.
 - **Not sent on purpose:** no real note or visit request was sent, so the collective's inbox got
   nothing from the checks. Send one of each yourself to see the mail arrive.

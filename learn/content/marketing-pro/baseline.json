@@ -1,0 +1,285 @@
+{
+  "intro": "{{Question_count}} quick questions, about three minutes. Nothing is graded. Answer honestly and we will point out the chapters you can skim. \"Not sure\" is a good answer: it tells us where to start.",
+  "questions": [
+    {
+      "id": "b1",
+      "module": "strategy",
+      "text": "A new shop wants to start marketing. Which comes first?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Deciding who the best customer is and what exactly it offers"
+        },
+        {
+          "value": "b",
+          "label": "Buying ads on every platform"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b2",
+      "module": "brand-message",
+      "text": "Which is the stronger message for a small plumber?",
+      "options": [
+        {
+          "value": "a",
+          "label": "We answer the phone ourselves and give you a time window"
+        },
+        {
+          "value": "b",
+          "label": "Quality service you can trust"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b3",
+      "module": "websites",
+      "text": "What should a small business website make easiest?",
+      "options": [
+        {
+          "value": "a",
+          "label": "The one action it most wants a visitor to take, such as calling or booking"
+        },
+        {
+          "value": "b",
+          "label": "A long story about the founder's hobbies"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b4",
+      "module": "local-search",
+      "text": "Can a business pay Google for a better local ranking?",
+      "options": [
+        {
+          "value": "a",
+          "label": "No, Google says it cannot be requested or paid for"
+        },
+        {
+          "value": "b",
+          "label": "Yes, with a monthly fee"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b5",
+      "module": "seo",
+      "text": "What does search intent mean?",
+      "options": [
+        {
+          "value": "a",
+          "label": "What the person wants to do when they search"
+        },
+        {
+          "value": "b",
+          "label": "How many times a word appears on a page"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b6",
+      "module": "content",
+      "text": "What is repurposing?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Copying the same text everywhere"
+        },
+        {
+          "value": "b",
+          "label": "Making one piece and reshaping it for several places"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b7",
+      "module": "social",
+      "text": "How should a small business choose a social platform?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Pick the one place its customers already use and that it can keep up"
+        },
+        {
+          "value": "b",
+          "label": "Join every platform at once"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b8",
+      "module": "email-texting",
+      "text": "What must a business have before sending marketing email or text to a customer?",
+      "options": [
+        {
+          "value": "a",
+          "label": "A bigger list bought from someone else"
+        },
+        {
+          "value": "b",
+          "label": "Their permission, and a way for them to opt out"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b9",
+      "module": "paid-ads",
+      "text": "Before a first small ad test, what should be decided?",
+      "options": [
+        {
+          "value": "a",
+          "label": "A spending limit, a stop date and a stop rule"
+        },
+        {
+          "value": "b",
+          "label": "The biggest budget possible"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b10",
+      "module": "reputation",
+      "text": "Who should a business ask for a review?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Only the customers it thinks are happiest"
+        },
+        {
+          "value": "b",
+          "label": "Every customer, in the same way"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b11",
+      "module": "analytics",
+      "text": "Which number matters most when judging marketing?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Customers: calls that became jobs and visits that became sales"
+        },
+        {
+          "value": "b",
+          "label": "Likes on the latest post"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b12",
+      "module": "ai-marketing",
+      "text": "Which is safe to paste into an AI tool you do not control?",
+      "options": [
+        {
+          "value": "a",
+          "label": "A list of customer contact details to sort"
+        },
+        {
+          "value": "b",
+          "label": "Nothing that identifies a customer, such as names, phone numbers or emails"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    },
+    {
+      "id": "b13",
+      "module": "law-ethics",
+      "text": "A creator is paid to post about your product. What is right?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Make the paid relationship clear in the post and check the current rules"
+        },
+        {
+          "value": "b",
+          "label": "Hide it so the post feels natural"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "a"
+    },
+    {
+      "id": "b14",
+      "module": "the-plan",
+      "text": "What belongs in a 90-day plan?",
+      "options": [
+        {
+          "value": "a",
+          "label": "Every idea the business could ever try"
+        },
+        {
+          "value": "b",
+          "label": "One goal, a few actions, weekly time, a budget limit, numbers to check and stop rules"
+        },
+        {
+          "value": "c",
+          "label": "Not sure"
+        }
+      ],
+      "knows": "b"
+    }
+  ]
+}

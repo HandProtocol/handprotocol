@@ -12,6 +12,7 @@ import { StatusChip } from "@/components/kanban/status-chip";
 import { FitScoreChip } from "@/components/kanban/fit-score-chip";
 import { DeadlineChip } from "@/components/kanban/deadline-chip";
 import type { GrantRecord, GrantStatus } from "@/lib/grants/types";
+import { Notice, NoticeCode } from "@/components/states/notice";
 
 /*
   Grant detail view. PRD section 7.1 H2.
@@ -122,7 +123,7 @@ export default async function GrantDetailPage({
           <FitScoreChip score={grant.fit_score} />
           <DeadlineChip deadline={grant.deadline} />
           {grant.reciprocate_group && (
-            <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] border border-[rgba(245,239,225,0.1)] rounded px-1.5 py-0.5">
+            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)] border border-[rgba(245,239,225,0.1)] rounded px-1.5 py-0.5">
               GROUP · {grant.reciprocate_group}
             </span>
           )}
@@ -131,7 +132,7 @@ export default async function GrantDetailPage({
               href={grant.program_url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)] hover:underline"
+              className="inline-flex items-center gap-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--amber-soft)] hover:underline"
             >
               <ExternalLink className="h-2.5 w-2.5" />
               PROGRAM URL
@@ -141,14 +142,11 @@ export default async function GrantDetailPage({
       </header>
 
       {!supaRow && (
-        <div className="panel border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.04)] p-4">
-          <p className="eyebrow text-[var(--amber-soft)]">SYNC · PENDING</p>
-          <p className="mt-2 text-sm text-[var(--ink)]">
+        <Notice label="Sync pending">
             Reading from the canonical markdown file. The Supabase row is
-            either missing or unreachable. Run <code className="font-mono text-xs">npm run ingest:grants</code>{" "}
+            either missing or unreachable. Run <NoticeCode>npm run ingest:grants</NoticeCode>{" "}
             to sync.
-          </p>
-        </div>
+          </Notice>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
@@ -160,15 +158,15 @@ export default async function GrantDetailPage({
           <ActivityPanel entries={activity} />
 
           <aside className="panel p-4 space-y-2">
-            <p className="eyebrow">FILE · CANONICAL</p>
-            <code className="block font-mono text-[11px] text-[var(--ink-dim)] break-all">
+            <p className="eyebrow">File · canonical</p>
+            <code className="block font-mono text-xs text-[var(--ink-dim)] break-all">
               funding/grants/{slug}.md
             </code>
-            <p className="text-[10px] text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+            <p className="text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
               CHECKSUM · {file.checksum.slice(0, 12)}
             </p>
             {supaRow?.last_synced_at && (
-              <p className="text-[10px] text-[var(--ink-faint)] font-mono uppercase tracking-[0.18em]">
+              <p className="text-xs text-[var(--ink-dim)] font-mono uppercase tracking-[0.08em]">
                 LAST SYNCED · {new Date(supaRow.last_synced_at).toLocaleString()}
               </p>
             )}

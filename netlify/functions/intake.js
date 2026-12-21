@@ -15,14 +15,22 @@
 //   EMAIL_DAILY_CAP                — shared site-wide daily send cap (see _email.js);
 //                                   this function sends through Resend directly
 //                                   but still counts against it.
+//   HAND_SIGNUP_KEY, KOHSI_HAND_URL — the door to HAND's list in Kohsi, shared with start-signup.js.
 
-const { take, hashKey } = require('./_ratelimit.js');
-const { dailyCap, headerSafe, DAY_SECONDS } = require('./_email.js');
+const crypto = require('crypto');
+const { notify } = require('./_telegram.js');
+const { take, count, hashKey } = require('./_ratelimit.js');
+const { headerSafe, takeSendBudget, maskEmails, sendReceipt, isPlainEmail, safeFirstName, mailboxKey, receiptHtml, receiptText, handMail, mailTo } = require('./_email.js');
 
 // Per-IP intakes per hour. Fails open if the counter is unreachable.
 const IP_LIMIT = 5;
 const IP_WINDOW_SECONDS = 3600;
 const MAX_VARIANT_FIELDS = 12;
+// How long an earlier delivered intake marks the next one as a follow-up.
+// Two days is all the table keeps: rate_take (migration 057) prunes every row
+// older than that on each write, so a longer window here would be a promise
+// the data cannot keep.
+const INTAKE_MEMORY_SECONDS = 2 * 24 * 60 * 60;
 
 function clientIp(event) {
   const headers = (event && event.headers) || {};
@@ -41,8 +49,6 @@ function cleanVariantFields(input) {
   return out;
 }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 const VARIANT_LABELS = {
   business: 'Impact entrepreneur / social venture',
   local_business: 'Community-rooted small business',
@@ -58,6 +64,70 @@ const SIGNAL_LABELS = {
   long_arc: 'Long-term accompaniment',
   not_sure: 'Not sure yet'
 };
+
+// The one extra question each path asks (web/reciprocates/index.html).
+const FIELD_LABELS = { llc_status: 'LLC', reach_now: 'Found through', org_status: 'Organization' };
+
+// The application goes on HAND's list in Kohsi too (Kohsi record 0313), once the mail to hand@ is out.
+// The form names its fields per path (biz-name, local-business-name, org-name); Kohsi knows one set.
+const KOHSI_DEFAULT_URL = 'https://kohsi.net';
+const KOHSI_TIMEOUT_MS = 6000;
+const KNOWN_FIELDS = {
+  project: ['biz-name', 'local-business-name', 'org-name'],
+  line: ['biz-what', 'local-business-what', 'org-what'],
+  online: ['biz-online'],
+};
+
+function kohsiBody(payload) {
+  const fields = payload.variant_fields || {};
+  const known = Object.values(KNOWN_FIELDS).flat();
+  const pick = (names) => names.map((n) => fields[n]).find(Boolean) || null;
+  return {
+    source: 'reciprocates',
+    // The same note sent again is the same application.
+    requestId: `apply-${crypto.createHash('sha256').update(`${payload.email}\n${payload.story}`).digest('hex').slice(0, 32)}`,
+    email: payload.email,
+    name: payload.name.slice(0, 80),
+    kinds: ['application'],
+    updatesOptIn: false, // the form has no box for it
+    application: {
+      path: payload.variant,
+      project: pick(KNOWN_FIELDS.project)?.slice(0, 120) ?? null,
+      line: pick(KNOWN_FIELDS.line)?.slice(0, 200) ?? null,
+      online: pick(KNOWN_FIELDS.online),
+      story: payload.story,
+      location: payload.location,
+      role: payload.role,
+      couldUse: payload.signals,
+      answers: Object.entries(fields).filter(([k, v]) => v && !known.includes(k))
+        .map(([k, v]) => ({ label: FIELD_LABELS[k] || k.replace(/^(biz|local-business|org)-/, '').replace(/[-_]/g, ' '), text: FIELD_LABELS[k] ? v.replace(/_/g, ' ') : v })),
+    },
+  };
+}
+
+// Best effort: the mail already holds the application. A miss is told to the team, naming no one.
+async function saveToKohsi(payload) {
+  const key = process.env.HAND_SIGNUP_KEY;
+  let why = key ? null : 'HAND_SIGNUP_KEY is not set';
+  if (key) {
+    try {
+      const res = await fetch(`${(process.env.KOHSI_HAND_URL || KOHSI_DEFAULT_URL).replace(/\/$/, '')}/v1/hand/signup`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(kohsiBody(payload)),
+        signal: AbortSignal.timeout(KOHSI_TIMEOUT_MS),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || data.ok !== true) why = `Kohsi answered ${res.status}${data && data.field ? ` (${String(data.field).slice(0, 60)})` : ''}`;
+    } catch (err) {
+      console.error('[intake] kohsi unreachable:', err && err.message);
+      why = 'Kohsi unreachable';
+    }
+  }
+  if (!why) return true;
+  await notify('alerts', { title: '⚠️ An application is not on the list in Kohsi', lines: [`Reason: ${why}`, 'The mail to hand@ has it. The applicant saw that it arrived.'] }).catch(() => {});
+  return false;
+}
 
 function json(statusCode, body) {
   return {
@@ -76,59 +146,41 @@ function splitName(full) {
   return { firstName, lastName };
 }
 
-function escapeHtml(s) {
-  return String(s || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+// The mail that carries the only copy of an intake, for the person at HAND who answers it.
+function intakeNotice(payload, { followUp = false } = {}) {
+  const first = safeFirstName(payload.name);
+  return handMail({
+    subject: `Reciprocate intake: ${payload.name}`,
+    status: followUp ? 'Follow-up' : 'New intake',
+    over: VARIANT_LABELS[payload.variant] || payload.variant || 'Reciprocate',
+    hero: payload.name,
+    preheader: payload.story.replace(/\s+/g, ' ').slice(0, 120),
+    quote: { text: payload.story, who: `${first}, on the form` },
+    button: { label: `Reply to ${first === 'there' ? 'them' : first}`, url: mailTo(payload.email) },
+    facts: [
+      ['Email', payload.email, mailTo(payload.email)],
+      ['Where', payload.location],
+      ['Who they are', payload.role],
+      ...Object.entries(payload.variant_fields || {}).map(([k, v]) => (FIELD_LABELS[k] ? [FIELD_LABELS[k], v.replace(/_/g, ' ')] : [k.replace(/_/g, ' '), v])),
+      ['Could use', (payload.signals || []).map((s) => SIGNAL_LABELS[s] || s).join(', ')],
+    ],
+    note: ["Reply within 5 business days. Even if it's a not-yet, send a real reply."],
+    why: 'You get this because you answer the intake form on handprotocol.org/reciprocates.',
+  });
 }
 
-function buildNotificationHtml(payload) {
-  const variantLabel = VARIANT_LABELS[payload.variant] || payload.variant || 'unknown';
-  const signalLabels = (payload.signals || [])
-    .map((s) => SIGNAL_LABELS[s] || s)
-    .join(', ') || '—';
-
-  const variantRows = Object.entries(payload.variant_fields || {})
-    .map(([k, v]) => `<tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">${escapeHtml(k)}</td><td style="padding:4px 0;color:#111827;font-size:14px;">${escapeHtml(v)}</td></tr>`)
-    .join('');
-
-  return `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif; max-width: 640px; margin: 0 auto; padding: 24px; color: #111827;">
-      <p style="font-family: 'JetBrains Mono', monospace; font-size:11px; letter-spacing:0.12em; text-transform:uppercase; color:#D97706; margin: 0 0 12px;">New Reciprocate intake</p>
-      <h1 style="font-size: 22px; font-weight: 700; letter-spacing: -0.02em; margin: 0 0 20px;">${escapeHtml(payload.name)} &middot; ${escapeHtml(variantLabel)}</h1>
-
-      <table cellpadding="0" cellspacing="0" style="width:100%; border-collapse: collapse; margin-bottom: 24px;">
-        <tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">Email</td><td style="padding:4px 0;font-size:14px;"><a href="mailto:${escapeHtml(payload.email)}" style="color:#D97706;">${escapeHtml(payload.email)}</a></td></tr>
-        ${payload.location ? `<tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">Location</td><td style="padding:4px 0;font-size:14px;">${escapeHtml(payload.location)}</td></tr>` : ''}
-        ${payload.role ? `<tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">Self-described</td><td style="padding:4px 0;font-size:14px;">${escapeHtml(payload.role)}</td></tr>` : ''}
-        ${variantRows}
-        <tr><td style="padding:4px 12px 4px 0;color:#6B7280;font-size:13px;vertical-align:top;">Signals</td><td style="padding:4px 0;font-size:14px;">${escapeHtml(signalLabels)}</td></tr>
-      </table>
-
-      <div style="background:#FBF8F1; border:1px solid #FEF3C7; border-radius:12px; padding: 16px 20px;">
-        <p style="font-size: 13px; font-weight: 600; color:#6B7280; margin: 0 0 8px; letter-spacing: 0.02em; text-transform: uppercase;">Where they are, what would help</p>
-        <p style="font-size: 15px; line-height: 1.65; color: #111827; margin: 0; white-space: pre-wrap;">${escapeHtml(payload.story)}</p>
-      </div>
-
-      <p style="font-size: 13px; color: #6B7280; margin-top: 24px;">
-        Reply within 5 business days. Even if it's a not-yet, send a real reply.
-      </p>
-    </div>
-  `;
-}
-
-async function sendNotification(apiKey, payload) {
+async function sendNotification(apiKey, payload, { followUp = false } = {}) {
   const from = process.env.RESEND_NOTIFY_FROM || 'HAND Intake <hand@handprotocol.org>';
   const to = process.env.RESEND_NOTIFY_TO || 'hand@handprotocol.org';
   const variantLabel = VARIANT_LABELS[payload.variant] || payload.variant || 'Reciprocate';
 
-  const budget = await take('email:day', 'site', DAY_SECONDS, dailyCap());
-  if (!budget.ok || !budget.allowed) {
-    // Keep enough in the function log to reply by hand.
-    console.warn('Notification email skipped (daily cap)', { budget, name: payload.name, email: payload.email });
+  // The same budget as sendEmail: site cap, then the account ceiling, with a
+  // once-a-day alert when a cap holds the mail and no slot spent when it does.
+  const budget = await takeSendBudget('intake:ops');
+  if (!budget.ok) {
+    // The handler then returns 502, so the person is told to email hand@
+    // directly; nothing identifying needs to go to the log.
+    console.warn('Notification email skipped', { reason: budget.reason });
     return false;
   }
 
@@ -142,14 +194,14 @@ async function sendNotification(apiKey, payload) {
       from,
       to: [to],
       reply_to: payload.email,
-      subject: headerSafe(`[Reciprocate intake] ${payload.name} · ${variantLabel}`),
-      html: buildNotificationHtml(payload)
+      subject: headerSafe(`[Reciprocate intake${followUp ? ', follow-up' : ''}] ${payload.name} · ${variantLabel}`),
+      ...intakeNotice(payload, { followUp })
     })
   });
 
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
-    console.error('Notification email failed', { status: res.status, data });
+    console.error('Notification email failed', { status: res.status, data: maskEmails(data) });
   }
   return res.ok;
 }
@@ -187,8 +239,27 @@ async function addToAudience(apiKey, audienceId, payload) {
     return { status: 'duplicate' };
   }
 
-  console.error('Audience add failed', { status: res.status, data });
+  console.error('Audience add failed', { status: res.status, data: maskEmails(data) });
   return { status: 'error' };
+}
+
+// Receipt to the person who sent the intake. Repeats the promises the
+// /reciprocates/ page already makes; never quotes what they typed.
+function intakeReceipt(name, { followUp = false } = {}) {
+  const blocks = [
+    { text: `Hi ${safeFirstName(name)},` },
+    { text: followUp
+      ? "Thanks for the update on your work. We've added it to what you sent before. This note is automatic; the reply won't be."
+      : "Thanks for telling us about your work. This note is automatic; the reply won't be. A real person at HAND reads every one." },
+    { text: "What happens next: we read it and write back within five business days. If there's something to build on, we set up a 30-minute call within about two weeks. It's a conversation, not a sales meeting. If we're not a fit right now, you'll still get a reply that says so and points you somewhere useful." },
+    { text: "While you wait, our free course on building with AI is open to everyone.", label: 'Start the free course', href: 'https://handprotocol.org/academy/' },
+    { text: 'Want to add something? Just reply to this email.' },
+    { sign: true, text: 'HAND Protocol · Austin, Texas · handprotocol.org' },
+    { small: true, text: "You got this because this address was entered on handprotocol.org/reciprocates. If that wasn't you, reply and we'll delete it." }
+  ];
+  const subject = 'Your note about your work is in · HAND Protocol';
+  const head = { subject, status: followUp ? 'Added' : 'Received', over: 'Your note about your work', hero: 'We have it', under: 'A person writes back within five business days' };
+  return { subject, text: receiptText(blocks), html: receiptHtml(blocks, head) };
 }
 
 exports.handler = async (event) => {
@@ -221,7 +292,7 @@ exports.handler = async (event) => {
   if (!name || name.length > 120) {
     return json(422, { field: 'name', message: 'What should we call you?' });
   }
-  if (!email || !EMAIL_RE.test(email)) {
+  if (!email || !isPlainEmail(email)) {
     return json(422, { field: 'email', message: 'Please enter an email we can reach you at.' });
   }
   if (!story || story.length < 20) {
@@ -251,31 +322,38 @@ exports.handler = async (event) => {
     variant_fields: cleanVariantFields(payload.variant_fields)
   };
 
-  // Always notify the human first — that's the brand promise.
-  const notified = await sendNotification(apiKey, normalized).catch((err) => {
+  // Did this mailbox already get an intake through to a person? Recorded
+  // only after a delivered notification (below), so a retry after a failed
+  // send is not mistaken for a follow-up. Unknown counts as "no".
+  const seenKey = hashKey(`to:${mailboxKey(normalized.email)}`);
+  const seen = await count('intake:delivered', seenKey, INTAKE_MEMORY_SECONDS);
+  const followUp = seen.ok && seen.n >= 1;
+
+  // The mail comes first. If it didn't reach a human, the
+  // intake is lost: say so (the page shows the "email hand@" fallback) and
+  // send no receipt promising a reply. Nothing else is recorded either.
+  const notified = await sendNotification(apiKey, normalized, { followUp }).catch((err) => {
     console.error('Notification email threw', err && err.message);
     return false;
   });
+  if (!notified) {
+    return json(502, { error: 'Could not record your intake. Please email hand@handprotocol.org.' });
+  }
+  await take('intake:delivered', seenKey, INTAKE_MEMORY_SECONDS, 1000);
+  await saveToKohsi(normalized);
 
-  // Audience add is best-effort; the page still succeeds if the audience
-  // env var isn't set yet (e.g. fresh deploy before audience is created).
-  let audienceResult = { status: 'skipped' };
+  // Audience add after delivery, best-effort; skipped when the audience env
+  // var isn't set yet.
   const audienceId = process.env.RESEND_RECIPROCATE_AUDIENCE_ID;
   if (audienceId) {
-    audienceResult = await addToAudience(apiKey, audienceId, normalized).catch((err) => {
+    await addToAudience(apiKey, audienceId, normalized).catch((err) => {
       console.error('Audience add threw', err && err.message);
       return { status: 'error' };
     });
   }
 
-  // Nothing reached a human or a list: say so, so the person emails instead.
-  if (!notified && (audienceResult.status === 'error' || audienceResult.status === 'skipped')) {
-    return json(502, { error: 'Could not record your intake. Please email hand@handprotocol.org.' });
-  }
+  const receipt = await sendReceipt('intake', normalized.email, intakeReceipt(normalized.name, { followUp }));
+  if (!receipt.ok) console.warn('[intake] receipt not sent:', receipt.reason);
 
-  if (audienceResult.status === 'duplicate') {
-    return json(200, { status: 'already_received' });
-  }
-
-  return json(200, { status: 'received' });
+  return json(200, { status: followUp ? 'already_received' : 'received', receipt: receipt.ok });
 };

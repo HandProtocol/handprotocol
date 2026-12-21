@@ -20,7 +20,7 @@ export function ProfileDropdown({
 }: ProfileDropdownProps) {
   const { disconnect } = useDisconnect()
   const menuItems = [
-    { icon: User, label: 'Profile', path: `/profile/${address}` }
+    { icon: User, label: 'Profile', path: `/profile/?address=${address}` }
     // { icon: Settings, label: 'Settings', path: '/settings' },
     // { icon: Heart, label: 'Favorites', path: '/favorites' },
     // { icon: Star, label: 'Achievements', path: '/achievements' }

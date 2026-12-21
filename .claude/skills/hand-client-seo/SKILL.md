@@ -55,7 +55,7 @@ node .claude/skills/hand-client-seo/scripts/seo.mjs test <slug> --psi --lab --ga
 node .claude/skills/hand-client-seo/scripts/seo.mjs report <slug> [--format=md|html|json]
 ```
 
-A target is a client slug (its `productionUrl`, or `dist-preview` with `--local`), any URL, or a folder (`web/threehandshealing` is served locally and audited as `https://handprotocol.org/threehandshealing/`). `--also=<url>` tests another address of the same site for a duplicate copy and is remembered for every later run. Every run is saved; `--compare` lists what was fixed, what is new, and what was not checked this time.
+A target is a client slug (its `productionUrl`, or `dist-preview` with `--local`), any URL, or a folder (`web/3handshealing` is served locally and audited as `https://handprotocol.org/3handshealing/`). `--also=<url>` tests another address of the same site for a duplicate copy and is remembered for every later run. Every run is saved; `--compare` lists what was fixed, what is new, and what was not checked this time.
 
 Score: each area starts at 100; a fail costs 25 (+5 per repeat, at most +15 more), a warn 8 (+2, at most +6), info nothing; the total is weighted toward indexability, crawlability and on-page. Bands A ≥ 90, B ≥ 80, C ≥ 70, D ≥ 60. The launch gate passes when no gate check fails. Check list: `reference/checks.md`.
 
@@ -92,7 +92,7 @@ The SEO engine changes live in `clients/_template` (tests: `tests/seo.test.mjs`,
 
 | Client | State (2026-10-01) |
 |---|---|
-| Three Hands Healing (`clients/three-hands-healing`) | Engine synced and deployed; live 96/100 (A). Gate blocked only by "no way to contact or book" (owner: booking link or email). Setup tab live with 7 items. handprotocol.org copy still self-canonical: patch in `seo/pending/`, needs koH's OK to push to main. Read `clients/three-hands-healing/HANDOFF.md`. |
+| Three Hands Healing (`clients/3handshealing`) | Engine synced and deployed; live 96/100 (A). Gate blocked only by "no way to contact or book" (owner: booking link or email). Setup tab live with 7 items. handprotocol.org copy still self-canonical: patch in `seo/pending/`, needs koH's OK to push to main. Read `clients/3handshealing/HANDOFF.md`. |
 | PrecisionFix, Legacy Care, LHWT | Not synced to the SEO engine yet (koH's call). LHWT keeps its own head and robots/sitemap files; the engine changes it would receive are render, sitemap, site and config. |
 
 ## Gotchas

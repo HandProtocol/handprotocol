@@ -8,9 +8,6 @@ export const EVER_REGION = 'us-west-2'
 export const EVER_ENDPOINT = 'https://endpoint.4everland.co'
 export const STS_TOKEN_URL = process.env.NEXT_PUBLIC_STS_TOKEN_URL
 
-export const PASSPORT_API_KEY = process.env.NEXT_PUBLIC_PASSPORT_SCORER_API_KEY
-export const PASSPORT_API_URL = 'https://api.scorer.gitcoin.co'
-
 export type SupportedChain = 'celoAlfajores' | 'celo'
 
 export const CHAIN_NETWORK: SupportedChain =

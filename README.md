@@ -15,7 +15,7 @@ This monorepo holds the public web presence (foundation campaign + discovery res
 | [`web/sovereign-reciprocates/`](web/sovereign-reciprocates/) | Sovereign Reciprocates: HAND's AI workstream as a public page. Reuses the discovery design system. | Live in source |
 | [`web/governance/`](web/governance/) | Governance package: Articles, Bylaws, all policies, board governance, theory of change, strategic plan, Form 1023 narrative. | Live in source |
 | [`web/legacy/`](web/legacy/) | Archive of HAND's earlier landing-page and crowdfunding designs. | Live in source |
-| [`web/learn/`](web/learn/) | HAND Learn: a nine-module course on building a first app with Claude Code. | Live, unlisted |
+| [`web/academy/`](web/academy/) | HAND Academy: a nine-module course on building a first app with Claude Code. | Live, unlisted |
 | [`yuhm/`](yuhm/) | yuhm, Austin food coordination app ([yuhm.handprotocol.org](https://yuhm.handprotocol.org)). | Live |
 | [`waterdrop/`](waterdrop/) | WaterDrop, Central Texas paddling app ([waterdrop.handprotocol.org](https://waterdrop.handprotocol.org)). | Live |
 | [`solarpunk/`](solarpunk/) | SolarPunk Summit volunteer driver sign-up ([sps.handprotocol.org](https://sps.handprotocol.org)). | Live |
@@ -62,6 +62,8 @@ HAND Protocol welcomes contributors. If you'd like to donate skills, partner as 
 - **X / Twitter:** [@hand_protocol](https://x.com/hand_protocol)
 
 For technical contributions to the website, read [`AGENTS.md`](AGENTS.md) for working conventions (no em dashes, no side-stripe borders, accessibility requirements, brand vocabulary including the term **Reciprocates**).
+
+Everyone taking part follows our [Code of Conduct](CODE_OF_CONDUCT.md). To report a problem, write to hand@handprotocol.org.
 
 ## License
 

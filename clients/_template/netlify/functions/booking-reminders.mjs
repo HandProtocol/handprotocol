@@ -11,7 +11,7 @@ import { BOOKING, config as site } from './lib/config.mjs';
 import { dbConfigured } from './lib/db.mjs';
 import { loadSite } from './lib/content.mjs';
 import { settingsFrom, zonedParts } from './lib/booking.mjs';
-import { intakeFor } from './lib/booking-form.mjs';
+import { expectFor, intakeFor } from './lib/booking-form.mjs';
 import { dueReminders, updateBooking } from './lib/booking-db.mjs';
 import { sendBookingEmail } from './lib/booking-email.mjs';
 import { manageToken } from './lib/booking-token.mjs';
@@ -56,7 +56,7 @@ export async function runReminders({ now = new Date(), origin = site.productionU
     const bookings = await dueReminders(from, to, reminder.column);
     due += bookings.length;
     for (const booking of bookings) {
-      const r = await sendBookingEmail('reminder', { booking, origin, intake, settings, soon: reminder.kind === 'soon', manageUrl: `${origin}/booking/manage?t=${manageToken(booking.id)}`, expect: settings.expect[booking.lang] || settings.expect.en });
+      const r = await sendBookingEmail('reminder', { booking, origin, intake, settings, soon: reminder.kind === 'soon', now, manageUrl: `${origin}/booking/manage?t=${manageToken(booking.id)}`, expect: expectFor(booking, content, settings) });
       // Mark it either way so a customer without email is not retried every hour.
       await updateBooking(booking.id, { [reminder.column]: now.toISOString() }).catch((err) => console.warn(`[booking] ${reminder.kind} reminder mark failed:`, err.message));
       if (r.ok) sent++;

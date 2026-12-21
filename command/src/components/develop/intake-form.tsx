@@ -4,6 +4,7 @@ import { useFormStatus } from "react-dom";
 import { Loader2, Plus } from "lucide-react";
 import { createBizLead } from "@/lib/develop/actions";
 import { WEBSITE_STATUSES } from "@/lib/develop/types";
+import { buttonVariants } from "@/components/ui/button";
 
 /*
   New-lead intake. The operator qualifies a business on Google Maps, then pastes
@@ -15,9 +16,9 @@ import { WEBSITE_STATUSES } from "@/lib/develop/types";
 */
 
 const field =
-  "w-full rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-faint)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none";
+  "w-full rounded-md border border-[rgba(245,239,225,0.12)] bg-[rgba(7,9,15,0.6)] px-3 py-2 text-sm text-[var(--ink)] placeholder:text-[var(--ink-dim)] focus:border-[rgba(217,119,6,0.4)] focus:outline-none";
 const label =
-  "block font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)] mb-1.5";
+  "block font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)] mb-1.5";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -25,7 +26,7 @@ function SubmitButton() {
     <button
       type="submit"
       disabled={pending}
-      className="inline-flex items-center gap-2 rounded-md bg-[var(--amber)] px-4 py-2 text-sm font-medium text-[#1a1208] hover:bg-[var(--amber-soft)] hover:shadow-[0_0_14px_var(--amber-glow)] transition-all disabled:opacity-50"
+      className={buttonVariants({ variant: "primary", size: "md" })}
     >
       {pending ? (
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -41,7 +42,7 @@ export function IntakeForm() {
   return (
     <form action={createBizLead} className="space-y-6 max-w-2xl">
       <div className="panel p-5 space-y-4">
-        <p className="eyebrow">BUSINESS</p>
+        <p className="eyebrow">Business</p>
         <div>
           <label className={label} htmlFor="name">
             Name *
@@ -83,7 +84,7 @@ export function IntakeForm() {
       </div>
 
       <div className="panel p-5 space-y-4">
-        <p className="eyebrow">SIGNAL</p>
+        <p className="eyebrow">Signal</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className={label} htmlFor="google_rating">
@@ -135,7 +136,7 @@ export function IntakeForm() {
       </div>
 
       <div className="panel p-5 space-y-3">
-        <p className="eyebrow">REVIEWS · CONTENT SEED</p>
+        <p className="eyebrow">Reviews · content seed</p>
         <p className="text-xs text-[var(--ink-dim)]">
           Paste the best Google reviews, one per line. Optional format:
           {" "}

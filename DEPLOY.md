@@ -38,6 +38,7 @@ Only handprotocol.org deploys from this repo's `main`. The rest deploy as listed
 | yuhm.handprotocol.org | `yuhm/` | Netlify CLI by hand |
 | waterfall.handprotocol.org | `projects/waterfall/` | Netlify CLI by hand; its own `netlify.toml` overrides the root CSP |
 | sps.handprotocol.org | `solarpunk/` | Netlify CLI by hand |
+| sweetspot.handprotocol.org | `sweetspot/archive/` | Netlify CLI by hand (saved static pages; `sweetspot/app` is source for reference) |
 | Client sites (`clients/<slug>/`) | per client | Netlify CLI by hand, except PrecisionFix, which deploys from its own public repo on the owner's account. See each client's `HANDOFF.md`. |
 
 New Netlify sites start with the "Powered by Netlify" badge on and Netlify Forms detection off; turn the badge off and, if the site uses forms, detection on. The Free plan cannot build private organization repos.

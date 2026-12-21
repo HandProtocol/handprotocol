@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=20261215">
   <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
   <link rel="mask-icon" href="../assets/favicon.svg" color="#D97706">
   <meta name="theme-color" content="#D97706">
@@ -44,18 +44,43 @@
         <span class="nav__crumb-sep">/</span>
         <span class="nav__crumb-current" aria-current="page">Models</span>
       </div>
-      <div class="nav__links">
-        <a href="../#about" class="nav__link">About</a>
-        <a href="../#problem" class="nav__link">Problem</a>
-        <a href="../#solution" class="nav__link">Solution</a>
-        <a href="../reciprocates/" class="nav__link">Reciprocates</a>
-        <a href="../governance/" class="nav__link">Governance</a>
-        <a href="../#track-record" class="nav__link">Track Record</a>
-        <a href="../#funding" class="nav__link">Funding</a>
-        <a href="../#tiers" class="nav__link">Contribute</a>
+      <div class="nav__links" id="navLinks">
+        <div class="nav__hand" aria-hidden="true">
+          <svg class="nav__hand-svg" viewBox="0 0 220 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g class="nav__hand-drift">
+              <path class="nav__hand-line nav__hand-line--soft" d="M98 132L84 68C81 55 90 44 101 43C109 42 116 48 118 57L127 103L127 36C127 24 136 15 147 15C158 15 166 24 166 36L166 104L174 57C176 46 186 39 197 42C207 45 213 55 211 66L195 155C192 174 185 191 173 205L151 230C141 242 125 248 110 244L76 235C56 230 41 214 36 194L24 149C21 138 28 127 39 124C49 121 60 127 64 137L73 161L61 104C58 91 66 79 78 77C88 75 98 82 100 92L111 150L98 132Z"/>
+              <path class="nav__hand-line" d="M63 142L85 174L119 184L156 177L187 151"/>
+              <path class="nav__hand-line" d="M85 174L98 132L127 103L166 104L195 155"/>
+              <path class="nav__hand-line" d="M119 184L111 150L127 103L147 15"/>
+              <path class="nav__hand-line" d="M156 177L166 104L197 42"/>
+              <path class="nav__hand-line" d="M76 235L85 174L36 194"/>
+              <path class="nav__hand-line" d="M110 244L119 184L151 230"/>
+              <path class="nav__hand-line" d="M84 68L127 103L98 132L61 104"/>
+              <path class="nav__hand-line" d="M101 43L127 103L166 36"/>
+              <path class="nav__hand-line" d="M39 124L85 174L24 149"/>
+              <circle class="nav__hand-node" cx="85" cy="174" r="2.5"/>
+              <circle class="nav__hand-node" cx="119" cy="184" r="2.5"/>
+              <circle class="nav__hand-node" cx="156" cy="177" r="2.5"/>
+              <circle class="nav__hand-node" cx="127" cy="103" r="2.5"/>
+              <circle class="nav__hand-node" cx="166" cy="104" r="2.5"/>
+              <circle class="nav__hand-node" cx="98" cy="132" r="2.5"/>
+            </g>
+          </svg>
+        </div>
+        <a href="/#about" class="nav__link">About</a>
+        <a href="/academy/" class="nav__link">Academy <span class="nav__free">Free</span></a>
+        <a href="/#problem" class="nav__link">Approach</a>
+        <a href="/discovery/" class="nav__link">Discovery</a>
+        <a href="/reciprocates/" class="nav__link">Reciprocates</a>
+        <a href="/sovereign-reciprocates/" class="nav__link">AI</a>
+        <a href="/governance/" class="nav__link">Governance</a>
+        <a href="/fiscal/" class="nav__link">Giving</a>
       </div>
       <div class="nav__actions">
-        <a href="../#tiers" class="btn btn--primary btn--sm">Support the Mission</a>
+        <a href="/#contact" class="btn btn--primary btn--sm">Get in touch</a>
+        <button class="nav__toggle" id="navToggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="navLinks">
+          <span></span><span></span><span></span>
+        </button>
       </div>
     </div>
   </nav>
@@ -99,14 +124,14 @@
           </div>
           <div class="doc-header__meta-item">
             <span class="doc-header__meta-label">Sources</span>
-            <span class="doc-header__meta-value">40+ cited</span>
+            <span class="doc-header__meta-value">30 listed</span>
           </div>
           <div class="doc-header__meta-item">
             <span class="doc-header__meta-label">Best for</span>
             <span class="doc-header__meta-value">Builders &amp; ops leads</span>
           </div>
           <div class="doc-header__meta-item">
-            <span class="doc-header__meta-label">Reciprocate</span>
+            <span class="doc-header__meta-label">Companion doc</span>
             <span class="doc-header__meta-value"><a href="skill-exchange-vision.html" style="color: var(--color-accent)">Our model &rarr;</a></span>
           </div>
         </div>
@@ -352,7 +377,7 @@
           <svg class="callout__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
           <div class="callout__body">
             <h4>What HAND is taking</h4>
-            <p>The fiscal-sponsor interim path is narrower in 2026 than it was in 2020, Open Collective Foundation is gone. Alternative fiscal sponsors exist (Praxis Project, Allied Media Projects, Hack Club Bank, Players Philanthropy Fund) but with more vetting. The Austin Community Foundation is the natural Texas-based candidate. The East Brooklyn hybrid pattern (member co-op + 501(c)(3)) is the cleanest two-entity structure for HAND's needs.</p>
+            <p>The fiscal-sponsor interim path is narrower in 2026 than it was in 2020: Open Collective Foundation is gone. Alternative fiscal sponsors exist (Praxis Project, Allied Media Projects, Hack Club Bank, Players Philanthropy Fund) but with more vetting. The East Brooklyn hybrid pattern (member co-op + 501(c)(3)) is the cleanest two-entity structure we found.</p>
           </div>
         </div>
       </div>
@@ -412,7 +437,7 @@
               </div>
               <span class="card__tag card__tag--rose">1099-B</span>
             </div>
-            <p class="card__desc">IMS uses membership + transaction fees; Bartercard runs globally on "Trade Dollars." Both subject to the same 1099-B / §6045 regime as BizX. Reference these in conversations with HAND's attorney when scoping the legal architecture.</p>
+            <p class="card__desc">IMS uses membership + transaction fees; Bartercard runs globally on "Trade Dollars." Both subject to the same 1099-B / §6045 regime as BizX.</p>
             <div class="card__meta">
               <span class="card__meta-label">Tax model</span>
               <span class="card__meta-value">Full FMV reporting</span>
@@ -447,7 +472,7 @@
           <svg class="callout__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
           <div class="callout__body">
             <h4>The single most important structural decision HAND will make</h4>
-            <p>The moment HAND's exchange unit reflects FMV, or the moment members can "cash out" rewards into something economically equivalent to money, HAND is operating a commercial barter exchange and must issue 1099-Bs. The "optional rewards" layer in the vision doc is the danger zone. If those rewards have cash-equivalent value, HAND has left the time-bank carve-out and entered taxable-barter territory. This is the conversation to have with the attorney before incorporation, not after.</p>
+            <p>The moment HAND's exchange unit reflects FMV, or the moment members can "cash out" rewards into something economically equivalent to money, HAND is operating a commercial barter exchange and must issue 1099-Bs. The "optional rewards" layer in the vision doc is the danger zone. If those rewards have cash-equivalent value, HAND has left the time-bank carve-out and entered taxable-barter territory. That has to be settled with an attorney before the pool offers any reward worth money.</p>
           </div>
         </div>
 
@@ -642,7 +667,7 @@
           To be honest: there is no well-established model that does exactly what HAND proposes, a formalized 501(c)(3) gift-exchange pool with optional rewards, serving impact entrepreneurs + community-rooted businesses + grassroots orgs together. The closest hybrids are small. <strong>HAND is genuinely in white space, which is both the opportunity and the warning.</strong>
         </p>
 
-        <p>The most useful borrowing from this category isn't a model, it's a ritual. <strong>Run Offers &amp; Needs Market–style facilitated sessions as the onboarding and re-engagement ritual</strong> for HAND's digital platform. The in-person/synchronous moment seeds the asynchronous pool with real matches and real trust before any software gets involved.</p>
+        <p>The most useful borrowing from this category isn't a model, it's a ritual. <strong>Run Offers &amp; Needs Market–style facilitated sessions as the onboarding and re-engagement ritual</strong> for the pool. Meeting in a room first gives it real matches and real trust before any software gets involved.</p>
       </div>
     </section>
 
@@ -652,7 +677,7 @@
         <span class="section__eyebrow">06 &middot; The legal landscape</span>
         <h2>Can a 501(c)(3) actually do this? Yes, carefully.</h2>
         <p class="prose">
-          Everything in the legal section below has to be vetted by HAND's attorney before incorporation. What follows is the framing that conversation should start from.
+          This section is research, not legal advice. A nonprofit attorney has to check all of it before HAND relies on it. What follows is where that conversation should start.
         </p>
 
         <h3>The Private Benefit Doctrine is the central risk</h3>
@@ -692,15 +717,22 @@
         </dl>
 
         <p>
-          Texas distinguishes between <strong>public-benefit</strong> nonprofits (intend to seek 501(c)(3)) and <strong>mutual-benefit</strong> corporations (serve members, like co-ops or trade associations, not 501(c)(3) eligible). HAND's skill-exchange layer may legally need to be a mutual-benefit corp if it serves members directly. The Austin Community Foundation is the natural fiscal-sponsor candidate for the 12–18 months before HAND's own 501(c)(3) approval lands.
+          Texas distinguishes between <strong>public-benefit</strong> nonprofits (intend to seek 501(c)(3)) and <strong>mutual-benefit</strong> corporations (serve members, like co-ops or trade associations, not 501(c)(3) eligible). A skill exchange that serves its members directly may have to be the second kind.
         </p>
 
-        <div class="callout">
-          <svg class="callout__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-          <div class="callout__body">
-            <h4>Two attorneys to talk to</h4>
-            <p>For Austin/Texas-specific work: <strong>Cullinane Law Group</strong> (Austin) is deep in this space and represents many Texas nonprofits. For the harder federal questions (private benefit doctrine, two-entity architecture, barter-exchange precedent): <strong>Adler &amp; Colvin</strong> (San Francisco) is the national authority on nonprofit law and worth a consultation even if not the primary attorney.</p>
-          </div>
+        <div class="open-question">
+          <h3 class="open-question__title"><span class="open-question__label">Open question <span aria-hidden="true">&rarr;</span></span> One organization, or two?</h3>
+          <p>A single 501(c)(3) is simpler to run and to explain. Two, a charity beside a co-op or LLC that holds the member exchange, keeps private benefit away from the charity. The research points to two. A nonprofit attorney has to confirm whether HAND needs both, and when.</p>
+        </div>
+
+        <div class="open-question">
+          <h3 class="open-question__title"><span class="open-question__label">Open question <span aria-hidden="true">&rarr;</span></span> Should an exchange carry a dollar value?</h3>
+          <p>If it doesn't, the time-bank ruling described above is the closest precedent, though other groups can't formally rely on it. If it does, the IRS is likely to see commercial barter, with a tax form for each member and a separate entity to run it. We haven't chosen, and an attorney has to weigh in first.</p>
+        </div>
+
+        <div class="open-question">
+          <h3 class="open-question__title"><span class="open-question__label">Open question <span aria-hidden="true">&rarr;</span></span> Which fiscal sponsor, if any?</h3>
+          <p>None is in place and none has been chosen. A sponsor would let people make tax-deductible gifts sooner, for a fee on each one. The <a href="../fiscal/">Giving page</a> explains how that would work and which programs we're weighing.</p>
         </div>
       </div>
     </section>
@@ -723,8 +755,8 @@
 3. HAND's give-OR-exchange-OR-earn hybrid is genuinely novel.
    → No playbook to copy. Construct one. With legal care.
 
-4. The IRS treatment hinges on ONE decision:
-   FMV-equivalent unit, or not?
+4. The IRS treatment hinges on ONE decision (still open):
+   put a fair market value on each exchange, or not?
    - Non-FMV → time-bank precedent, no 1099-Bs, 501(c)(3) OK
    - FMV     → commercial barter, 1099-Bs, needs non-(c)(3) entity
 
@@ -737,8 +769,7 @@
        (à la Catchafire)
    (b) Separate co-op or LLC for the rewards/exchange layer
    (c) Shared brand, clear money &amp; governance separation
-   (d) Start under a Texas fiscal sponsor for 12–18 months
-       before incorporating
+   (d) A fiscal sponsor may bridge the wait for IRS approval
 </pre>
 
         <pre class="text--mono" style="background: var(--color-bg-warm); color: var(--color-text); padding: var(--space-xl); border-radius: var(--radius-lg); font-size: 0.875rem; line-height: 1.7; overflow-x: auto; white-space: pre-wrap; margin: var(--space-xl) 0; border: 1px solid var(--color-accent-light);">
@@ -747,7 +778,8 @@ The four things HAND is copying directly:
 ✓ Catchafire's funder-pays economic model
 ✓ Taproot's project-scoping discipline
 ✓ Hour Exchange Portland's founder-funder anchor pattern
-✓ East Brooklyn's two-entity (co-op + 501(c)(3)) structure
+✓ East Brooklyn's two-entity (co-op + 501(c)(3)) structure,
+  if counsel agrees it is needed
 
 The four failure modes HAND is explicitly avoiding:
 
@@ -779,13 +811,13 @@ The four failure modes HAND is explicitly avoiding:
       <div class="container container--doc">
         <span class="section__eyebrow">08 &middot; Sources</span>
         <h2>What this is built on.</h2>
-        <p class="prose">40+ sources cited inline. The most load-bearing ones:</p>
+        <p class="prose">The 30 sources this document leans on most:</p>
 
         <div class="footnotes">
           <h4>Time-banking</h4>
           <ol>
             <li><a href="https://hourworld.org/">hOurworld® International Directory of Community TimeBanks</a></li>
-            <li><a href="https://www.timebanks.org/about">TimeBanks.Org, About Us</a></li>
+            <li><a href="https://www.timebanks.org/">TimeBanks.Org</a></li>
             <li><a href="https://nonprofitquarterly.org/edgar-cahns-second-act-time-banking-and-the-return-of-mutual-aid/">NPQ, Edgar Cahn's Second Act</a></li>
             <li><a href="https://www.hourexchangeportland.org/mission.htm">Hour Exchange Portland</a></li>
             <li><a href="https://link.springer.com/chapter/10.1007/978-3-030-71147-4_7">Time Banks as Transient Civic Organizations (Springer, 2021)</a></li>
@@ -831,7 +863,7 @@ The four failure modes HAND is explicitly avoiding:
 
           <h4 style="margin-top: var(--space-xl)">Emerging models</h4>
           <ol>
-            <li><a href="https://offersandneeds.com/thestory/">Offers and Needs Market, The Story</a></li>
+            <li><a href="https://offersandneeds.com/">Offers and Needs Market</a></li>
             <li><a href="https://resourcegeneration.org/">Resource Generation</a></li>
             <li><a href="https://blog.opencollective.com/fiscal-hosting-options/">Open Collective, Fiscal Hosting Options</a></li>
           </ol>
@@ -900,11 +932,13 @@ The four failure modes HAND is explicitly avoiding:
         </div>
       </div>
       <div class="footer__bottom">
-        <p>&copy; 2026 HAND Protocol Foundation &middot; Living document, last updated <span class="text--mono">2026-05-12</span> &middot; Pre-incorporation; working toward 501(c)(3) status. <a href="../">Foundation campaign</a> &middot; <a href="../legacy/">Archive</a>.</p>
+        <p>&copy; 2026 HAND Protocol Foundation &middot; Living document, last updated <span class="text--mono">2026-12-15</span> &middot; Pre-incorporation; working toward 501(c)(3) status. <a href="../">Foundation campaign</a> &middot; <a href="../legacy/">Archive</a>.</p>
       </div>
     </div>
   </footer>
 
   <script src="script.js" defer></script>
+  <script defer src="/assets/feedback-widget.js?v=4" data-source="Discovery · Models"></script>
+  <script src="/discovery/nav.js" defer></script>
 </body>
 </html>

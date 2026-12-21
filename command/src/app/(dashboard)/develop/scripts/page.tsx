@@ -70,7 +70,7 @@ export default async function ColdScriptsPage() {
 
       {templates.length === 0 && (
         <div className="panel p-6 text-center space-y-2">
-          <ScrollText className="mx-auto h-5 w-5 text-[var(--ink-faint)]" aria-hidden />
+          <ScrollText className="mx-auto h-5 w-5 text-[var(--ink-dim)]" aria-hidden />
           <p className="display-eyebrow">No scripts yet</p>
           <p className="text-sm text-[var(--ink-dim)] max-w-md mx-auto">
             No cold scripts yet. They live as markdown at{" "}
@@ -91,11 +91,11 @@ export default async function ColdScriptsPage() {
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[rgba(245,239,225,0.06)] px-4 py-3">
               <div className="min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center rounded-full border border-[rgba(217,119,6,0.4)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)]">
+                  <span className="inline-flex items-center rounded-full border border-[rgba(217,119,6,0.4)] px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--amber-soft)]">
                     {meta.label}
                   </span>
                   {tpl.status && (
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                    <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                       {tpl.status}
                     </span>
                   )}
@@ -106,7 +106,7 @@ export default async function ColdScriptsPage() {
                 >
                   {tpl.title}
                 </h2>
-                <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                <p className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                   {meta.eyebrow} · {tpl.variant}
                   {tpl.updated ? ` · ${tpl.updated}` : ""}
                 </p>

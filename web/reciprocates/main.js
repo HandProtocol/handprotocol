@@ -24,15 +24,50 @@ document.addEventListener('DOMContentLoaded', () => {
   const navLinks = document.getElementById('navLinks');
 
   if (navToggle && navLinks) {
-    navToggle.addEventListener('click', () => {
-      const isOpen = navLinks.classList.toggle('active');
-      navToggle.setAttribute('aria-expanded', String(isOpen));
+    // Same behaviour as the homepage menu (foundation-campaign/main.js).
+    const isOpen = () => navLinks.classList.contains('active');
+    const closeNav = () => {
+      if (!isOpen()) return;
+      navLinks.classList.remove('active');
+      navToggle.setAttribute('aria-expanded', 'false');
+    };
+    navToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = navLinks.classList.toggle('active');
+      navToggle.setAttribute('aria-expanded', String(open));
     });
     navLinks.querySelectorAll('.nav__link').forEach((link) => {
-      link.addEventListener('click', () => {
-        navLinks.classList.remove('active');
-        navToggle.setAttribute('aria-expanded', 'false');
+      link.addEventListener('click', closeNav);
+    });
+    // The links come before the button in the page, so Tab from the open button
+    // goes to the first link, and Shift+Tab from the first link comes back.
+    const firstLink = navLinks.querySelector('.nav__link');
+    navToggle.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || e.shiftKey || !isOpen() || !firstLink) return;
+      e.preventDefault();
+      firstLink.focus();
+    });
+    if (firstLink) {
+      firstLink.addEventListener('keydown', (e) => {
+        if (e.key !== 'Tab' || !e.shiftKey || !isOpen()) return;
+        e.preventDefault();
+        navToggle.focus();
       });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && isOpen()) {
+        closeNav();
+        navToggle.focus();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (!isOpen() || (nav && nav.contains(e.target))) return;
+      closeNav();
+    });
+    // Wider than the phone layout the button is hidden: close a menu left open,
+    // so Shift+Tab on the first link does not aim at a button that is not there.
+    window.addEventListener('resize', () => {
+      if (isOpen() && !navToggle.getClientRects().length) closeNav();
     });
   }
 
@@ -139,6 +174,20 @@ document.addEventListener('DOMContentLoaded', () => {
   const initialVariant = VARIANTS.includes(initialHash) ? initialHash : 'business';
   activateVariant(initialVariant, { updateHash: false });
 
+  // Arriving on /reciprocates/#local_business etc. (the homepage's per-path
+  // "Start here" links): the tab is picked, now bring the form into view.
+  if (VARIANTS.includes(initialHash)) {
+    const scrollToIntake = () => {
+      const intake = document.getElementById('intake');
+      if (!intake) return;
+      const offset = (nav?.offsetHeight || 0) + 16;
+      const top = intake.getBoundingClientRect().top + window.scrollY - offset;
+      window.scrollTo({ top, behavior: 'auto' });
+    };
+    if (document.readyState === 'complete') requestAnimationFrame(scrollToIntake);
+    else window.addEventListener('load', () => requestAnimationFrame(scrollToIntake), { once: true });
+  }
+
   /* ---- Character counter for the story textarea ---- */
   const story = document.getElementById('i-story');
   const storyCount = document.getElementById('i-story-count');
@@ -241,11 +290,15 @@ document.addEventListener('DOMContentLoaded', () => {
     return tab ? tab.dataset.variant : 'business';
   }
 
-  function showSuccess() {
+  function showSuccess({ followUp = false, receipt = false } = {}) {
     if (!successTpl || !intakeCard) return;
     const node = successTpl.content.firstElementChild.cloneNode(true);
     const dateEl = node.querySelector('[data-success-date]');
     if (dateEl) dateEl.textContent = formatReplyDate(replyByDate());
+    const followEl = node.querySelector('[data-success-followup]');
+    if (followEl) followEl.hidden = !followUp;
+    const receiptEl = node.querySelector('[data-success-receipt]');
+    if (receiptEl) receiptEl.hidden = !receipt;
 
     // Replace form + tabs with success node
     const tabsEl = intakeCard.querySelector('.intake-tabs');
@@ -309,12 +362,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const data = await res.json().catch(() => ({}));
 
       if (res.ok && (data.status === 'received' || data.status === 'already_received')) {
-        if (data.status === 'already_received') {
-          setFeedback('info', `<p class="intake-msg intake-msg--info">We already have a note from this email. Koh's reply is in the works, or check your spam folder. If your situation changed, email <a href="mailto:hand@handprotocol.org">hand@handprotocol.org</a> directly.</p>`);
-          setSubmitting(false);
-          return;
-        }
-        showSuccess();
+        // A repeat sender's note was delivered too: it's a follow-up, not a no-op.
+        showSuccess({ followUp: data.status === 'already_received', receipt: data.receipt === true });
+        return;
+      }
+
+      if (res.status === 429) {
+        setFeedback('error', `<p class="intake-msg intake-msg--error">Too many notes from this connection for now. Email <a href="mailto:hand@handprotocol.org?subject=Reaching%20out%20about%20HAND">hand@handprotocol.org</a> and we'll pick up from there.</p>`);
         return;
       }
 

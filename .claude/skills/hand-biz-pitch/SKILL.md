@@ -18,8 +18,8 @@ volunteer can use to call them. A third of any closed deal funds the HAND pool.
 - Canonical lead source: `biz/<slug>/lead.md` (frontmatter + reviews).
 - Demo site (public): `web/demos/<slug>/index.html` → `handprotocol.org/demos/<slug>/`.
 - Pitch page (gated): `web/demos/<slug>/pitch/index.html` →
-  `handprotocol.org/demos/<slug>/pitch/`, Basic-Auth login **`hand` / `handme`**
-  (edge fn `netlify/edge-functions/demos-pitch-auth.js`, env `DEMOS_PITCH_PASSWORD`
+  `handprotocol.org/demos/<slug>/pitch/`, Basic-Auth login: user `hand`,
+  password in the Netlify env of the public site (edge fn `netlify/edge-functions/demos-pitch-auth.js`, env `DEMOS_PITCH_PASSWORD`
   + optional `DEMOS_PITCH_USER`, default `hand`).
 - Follow-up write-back: `netlify/functions/biz-pitch-response.js` → inserts into
   `command.biz_pitch_responses` (env `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
@@ -28,7 +28,7 @@ volunteer can use to call them. A third of any closed deal funds the HAND pool.
   `netlify/functions/biz-visit.js` → `command.biz_visits`. Surfaced on
   `/develop/<slug>` ("SITE ACTIVITY", with "when built") and on the kanban cards.
 - Demo portfolio (gated, operator-only): `web/demos/index.html` at
-  `handprotocol.org/demos/`, same `hand` / `handme` login (edge fn
+  `handprotocol.org/demos/`, same login (edge fn
   `demos-portfolio-auth.js`). Its data comes from `netlify/functions/biz-portfolio.js`
   via the edge-gated rewrite `/demos/portfolio.json`. Individual demos
   `/demos/<slug>/` stay public; only the `/demos/` index + its data are gated.
@@ -268,7 +268,7 @@ not have to ask its usual discovery questions. Assemble the brief from the revie
     the ones they uploaded), and the production site uses them with permission.
     Note the approval in the pitch follow-up.
   - **Public demos** stay sellable through design plus the curated free-license
-    sample library at `web/assets/biz-samples/` (manifest + LICENSES.md, CC0 or
+    sample library at `web/assets/biz-samples/` (manifest there, licences in `docs/site/biz-sample-image-licenses.md`, CC0 or
     equivalent only) used as AMBIENT imagery with the honest footer line; never
     presented as the business's own food. Operator-provided photos (the business
     handed them over) remain fine on public demos as before.
@@ -342,19 +342,21 @@ ordering). Price lives on the pitch page, never the demo.
 - **Check the pitch-gate env BEFORE handing off.** `netlify env:list | grep DEMOS_PITCH`.
   If `DEMOS_PITCH_PASSWORD` is unset the pitch returns **HTTP 503 "misconfigured"**
   (a clean function response, not a bug, not the lib/ build gotcha). Set with
-  `netlify env:set DEMOS_PITCH_PASSWORD handme` (+ `DEMOS_PITCH_USER hand`) and
-  redeploy. The gate checks BOTH: the login is **user `hand`, password `handme`**.
+  `netlify env:set DEMOS_PITCH_PASSWORD "$NEW"` (+ `DEMOS_PITCH_USER hand`) and
+  redeploy. The gate checks BOTH: user `hand` and the password. Read it with
+  `netlify env:get DEMOS_PITCH_PASSWORD`; never write it in this repo, which is public
+  (`netlify/tests/no-written-logins.test.mjs` checks).
 - **Verify live** (Netlify publishes in ~10-30s): `curl` the demo (expect 200,
-  public), the pitch with no auth (401), and the pitch `-u hand:handme` (200). Spot
+  public), the pitch with no auth (401), and the pitch `-u "hand:$DEMOS_PITCH_PASSWORD"` (200). Spot
   check the served HTML for the photos, intro, and price. Confirm the demo carries
   `/assets/demo-visit.js`. The gated portfolio `/demos/` should 401 with no auth and
-  200 with `hand:handme`.
+  200 with the login.
 - **Visit table once:** the tracker needs `command.biz_visits` (migration
   `018_biz_visits.sql`, apply via `psql` / `supabase db push` / dashboard). Until it
   exists the beacon just no-ops, nothing breaks. `register-lead.mts` stamps
   `demo_generated_at` ("when built") the first time the demo file exists, so re-run it
   after the demo lands if the build date is blank.
-- Hand the pitch URL + login (`hand` / `handme`) to whoever is calling. Their
+- Hand the pitch URL + login (user `hand`, password from the Netlify env) to whoever is calling. Their
   follow-up answers land in `command.biz_pitch_responses` and show on
   `/develop/<slug>` under "Call results".
 - Move the lead through the kanban as it progresses (`built → contacted →
@@ -474,5 +476,5 @@ alternative: keep the registrar's nameservers and add an `A @ → 75.2.60.5` + `
 - `playwright-core` is a `command/` devDependency; the cached Chromium / system
   google-chrome is the browser (no bundled download). The scripts run headless here
   and on the OVH bot box.
-- Required Netlify env on the public site: `DEMOS_PITCH_PASSWORD=handme`,
+- Required Netlify env on the public site: `DEMOS_PITCH_PASSWORD`,
   `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.

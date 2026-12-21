@@ -1,5 +1,9 @@
 # Session handoff: yuhm pickup runs (run sheet), living docs, explainer videos
 
+## Update, 2026-12-12: screen tests and entry links done (branch `feat/yuhm-pickup-run-tests`)
+
+Screen tests (`src/runs/RunsApp.test.tsx`, `src/RunsEntry.test.tsx`), a store guard for a database without the run sheet, and the entry links are on a branch with a draft pull request. The links are hidden unless the build has `VITE_YUHM_RUNS_OPEN=1`; set it only after the migration is applied. Still next: ask koH before applying the migration (fresh number at apply time) or deploying; then the living docs page with wireframes, then the videos. See the Pickup runs section of `HANDOFF.md`.
+
 Written 2026-10-01, at koH's request, so the work can continue after `/clear`. Branch `agent/yuhm-network`. Model in use: Fable 5.1.
 
 ## Update, 2026-10-06: browser pass done (read this first)

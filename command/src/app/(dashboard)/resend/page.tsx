@@ -5,7 +5,10 @@ import { ResendActionPanel } from "@/components/resend/resend-action-panel";
 
 export const dynamic = "force-dynamic";
 
-const FORWARD_TO = process.env.RESEND_FORWARD_TO || "handprotocol@gmail.com";
+// Forward routes live in RESEND_FORWARD_ROUTES on the PUBLIC handprotocol
+// site (this page runs on the Command site and cannot read them). Only the
+// listed addresses forward; RESEND_FORWARD_TO is no longer read.
+const FORWARD_TO = "RESEND_FORWARD_ROUTES (public site)";
 const FORWARD_FROM = process.env.RESEND_FORWARD_FROM || "HAND Protocol sender";
 const WEBHOOK_URL = "https://handprotocol.org/.netlify/functions/resend-inbound-forward";
 
@@ -33,8 +36,8 @@ function StatusRow({ label, detail, ready }: { label: string; detail: string; re
       "span",
       {
         className: ready
-          ? "font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)]"
-          : "font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]",
+          ? "font-mono text-xs uppercase tracking-[0.08em] text-[var(--amber-soft)]"
+          : "font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]",
       },
       ready ? "SET" : "NEEDED",
     ),
@@ -98,14 +101,14 @@ export default function ResendPage() {
         { className: "panel p-5" },
         createElement("p", { className: "display-eyebrow" }, "INBOUND DOMAIN"),
         createElement("p", { className: "display-stat mt-2 text-xl" }, "handprotocol.org"),
-        createElement("p", { className: "mt-2 text-xs text-[var(--ink-dim)]" }, "Wildcard handling is implemented in the Netlify function."),
+        createElement("p", { className: "mt-2 text-xs text-[var(--ink-dim)]" }, "Main MX mail.kohsi.net (10), Resend inbound backup (20)."),
       ),
       createElement(
         "div",
         { className: "panel p-5" },
-        createElement("p", { className: "display-eyebrow" }, "FORWARD TO"),
+        createElement("p", { className: "display-eyebrow" }, "FORWARD ROUTES"),
         createElement("p", { className: "display-stat mt-2 break-all text-xl" }, FORWARD_TO),
-        createElement("p", { className: "mt-2 text-xs text-[var(--ink-dim)]" }, "Final destination for forwarded original messages."),
+        createElement("p", { className: "mt-2 text-xs text-[var(--ink-dim)]" }, "Only the addresses listed there forward; the rest stay in their mailbox."),
       ),
       createElement(
         "div",
@@ -130,9 +133,9 @@ export default function ResendPage() {
         createElement(
           "div",
           { className: "space-y-3 text-sm" },
-          createElement("p", { className: "text-[var(--ink)]" }, "Any local part at handprotocol.org"),
-          createElement("p", { className: "text-xs text-[var(--ink-dim)]" }, "Includes reachout@handprotocol.org, hand@handprotocol.org, and future aliases."),
-          createElement(CodeBlock, null, "*@handprotocol.org forwards to ", FORWARD_TO),
+          createElement("p", { className: "text-[var(--ink)]" }, "Mail for handprotocol.org lands on Kohsi Mail (mail.kohsi.net)"),
+          createElement("p", { className: "text-xs text-[var(--ink-dim)]" }, "hand@ is a mailbox there and every other name falls to it, except arva@, mhhc@ and hand-copy@, which the box relays to Resend inbound by name. The Netlify function forwards those (and anything that reaches the backup MX) to the targets in the routes."),
+          createElement(CodeBlock, null, "Routes: ", FORWARD_TO),
           createElement(CodeBlock, null, "Forward from: ", FORWARD_FROM),
           createElement(CodeBlock, null, "Webhook: ", WEBHOOK_URL),
         ),
@@ -146,7 +149,7 @@ export default function ResendPage() {
           { className: "divide-y divide-[rgba(245,239,225,0.06)]" },
           createElement(StatusRow, { label: "RESEND_API_KEY", detail: "Needed for receiving lookup and forwarding send.", ready: hasApiKey }),
           createElement(StatusRow, { label: "RESEND_WEBHOOK_SECRET", detail: "Needed to verify Resend Svix webhook signatures.", ready: hasWebhookSecret }),
-          createElement(StatusRow, { label: "RESEND_FORWARD_TO", detail: "Defaults to handprotocol@gmail.com when unset.", ready: hasForwardTo }),
+          createElement(StatusRow, { label: "RESEND_FORWARD_TO", detail: "No longer read: routes are RESEND_FORWARD_ROUTES on the public site.", ready: hasForwardTo }),
           createElement(StatusRow, { label: "RESEND_FORWARD_FROM", detail: "Defaults to the HAND Protocol sender when unset.", ready: hasForwardFrom }),
         ),
       ),
@@ -155,14 +158,14 @@ export default function ResendPage() {
     createElement(
       "section",
       { className: "panel p-5 space-y-4" },
-      createElement("h2", { className: "display-eyebrow" }, "REMAINING SETUP"),
+      createElement("h2", { className: "display-eyebrow" }, "HOW IT IS SET UP (CHECK, DO NOT CHANGE)"),
       createElement(
         "ol",
         { className: "space-y-3 text-sm text-[var(--ink-dim)]" },
-        createElement("li", null, "1. Use a full-access Resend key to enable receiving for handprotocol.org."),
-        createElement("li", null, "2. Create an email.received webhook pointed at the Netlify function endpoint."),
-        createElement("li", null, "3. Save the webhook signing secret as RESEND_WEBHOOK_SECRET on the public handprotocol Netlify site."),
-        createElement("li", null, "4. Add the Resend receiving MX record in Netlify DNS, then redeploy and smoke test reachout@handprotocol.org and hand@handprotocol.org."),
+        createElement("li", null, "1. Receiving is on for handprotocol.org in HAND's Resend account."),
+        createElement("li", null, "2. An email.received webhook points at the Netlify function endpoint; its signing secret is RESEND_WEBHOOK_SECRET on the public handprotocol Netlify site."),
+        createElement("li", null, "3. Forward routes are RESEND_FORWARD_ROUTES on the public site (address=target pairs). Add a route there and redeploy to forward a new address."),
+        createElement("li", null, "4. The MX stays on mail.kohsi.net (priority 10), with Resend inbound only as the backup (20). Do NOT add a Resend MX or raise its priority: mail would skip Kohsi Mail and the hand@ mailbox."),
       ),
       createElement(
         "div",

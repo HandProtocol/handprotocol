@@ -206,7 +206,8 @@ export const checks = [
     category: 'on-page',
     title: 'the page has one main heading',
     page(ctx, a) {
-      if (a.h1s.length === 0) return [warn('no <h1>', { fix: 'Give the page one <h1> that says what it is about.' })];
+      // a page kept out of search (noindex) is not judged on its search headings
+      if (a.h1s.length === 0) return [(a.noindex ? info : warn)(a.noindex ? 'no <h1> visible without JavaScript (page is noindex, so search does not use it)' : 'no <h1>', { fix: 'Give the page one <h1> that says what it is about.' })];
       const out = [];
       if (a.h1s.some((h) => !h.text)) out.push(warn('an <h1> is empty (an image without alt text, or an empty tag)', { fix: 'Put the heading text in it; a logo image needs alt text.' }));
       if (a.h1s.length > 1) out.push(info(`${a.h1s.length} <h1> headings: ${a.h1s.map((h) => `"${clip(h.text, 40)}"`).join(', ')}`, { fix: 'One <h1> per page keeps the topic clear; use <h2> for sections.' }));

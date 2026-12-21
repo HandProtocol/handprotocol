@@ -1,0 +1,25 @@
+{
+  "intro": "{{Question_count}} quick questions, about three minutes. Nothing is graded. Each one checks what a module teaches, and we will point out the modules you can skim or skip. \"Not sure\" is a good answer: it tells us where to start.",
+  "questions": [
+    { "id": "b1m", "module": "setup", "text": "You open a new Claude Code session to make your first change in this course. What do you look at first, before your first message?",
+      "options": [ {"value":"a","label":"The model picker, set to the biggest one"}, {"value":"b","label":"The permission mode"}, {"value":"c","label":"Not sure"} ], "knows": "b" },
+    { "id": "b2", "module": "prompting", "text": "What does plan mode do?",
+      "options": [ {"value":"a","label":"Claude proposes a plan and changes no files until you approve"}, {"value":"b","label":"Claude writes a plan into a file, then builds it at once"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b3", "module": "context", "text": "You finish one task and start an unrelated one. What is the best move?",
+      "options": [ {"value":"a","label":"Keep going in the same chat, so Claude remembers everything"}, {"value":"b","label":"Run /clear or start a new session"}, {"value":"c","label":"Not sure"} ], "knows": "b" },
+    { "id": "b5", "module": "connectors", "text": "A service offers both a connector and a command-line tool. Which one adds less to Claude's context before you ask for anything?",
+      "options": [ {"value":"a","label":"The command-line tool"}, {"value":"b","label":"The connector"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b5s", "module": "sovereign", "text": "You switch off the setting that lets a cloud AI provider train on your chats. What changes?",
+      "options": [ {"value":"a","label":"Nothing you type is stored by the provider any more"}, {"value":"b","label":"New chats are not used for training, but they are still kept for a while"}, {"value":"c","label":"Not sure"} ], "knows": "b" },
+    { "id": "b6", "module": "skills", "text": "Claude has a skill called check-my-page. When do the skill's full instructions take up room in Claude's context?",
+      "options": [ {"value":"a","label":"Only when the skill is used; until then, only its short description"}, {"value":"b","label":"In every session from the start, the same as CLAUDE.md"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b7", "module": "build-the-app", "text": "Claude says your site is done. What lets you check that claim?",
+      "options": [ {"value":"a","label":"Yes-or-no checks you wrote first, and Claude's evidence for each"}, {"value":"b","label":"Asking Claude to confirm it tested everything carefully"}, {"value":"c","label":"Not sure"} ], "knows": "a" },
+    { "id": "b8c", "module": "build-the-app", "text": "You put a website online by dropping a folder on a host. What should be in that folder?",
+      "options": [ {"value":"a","label":"The whole project, including notes and plans, so nothing is missing"}, {"value":"b","label":"Only the files the website needs, because anyone with the link can see them"}, {"value":"c","label":"Not sure"} ], "knows": "b" },
+    { "id": "b9", "module": "subagents", "text": "Why would you hand a big reading job to a subagent?",
+      "options": [ {"value":"a","label":"It double-checks Claude's work, so its answers are more accurate"}, {"value":"b","label":"The reading stays on its own desk and only a summary comes back"}, {"value":"c","label":"Not sure"} ], "knows": "b" },
+    { "id": "b10", "module": "loop-engineering", "text": "Which /goal finish line works best for a long job?",
+      "options": [ {"value":"a","label":"Make the site as good as you can, and stop when it feels finished"}, {"value":"b","label":"Every check in ACCEPTANCE.md passes, with evidence, or stop after 20 turns"}, {"value":"c","label":"Not sure"} ], "knows": "b" }
+  ]
+}

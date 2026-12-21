@@ -83,6 +83,7 @@ const en = {
   'world.topbar.signedIn': 'Signed in as {name}',
   'world.topbar.finder': 'Find food',
   'world.topbar.commandCenter': 'Command center',
+  'world.topbar.runs': 'Pickup runs',
   'world.topbar.signOut': 'Sign out',
   'world.more.advanced': 'Command center',
 
@@ -231,6 +232,7 @@ const es: Record<WorldKey, string> = {
   'world.topbar.signedIn': 'Sesión iniciada como {name}',
   'world.topbar.finder': 'Buscar comida',
   'world.topbar.commandCenter': 'Centro de mando',
+  'world.topbar.runs': 'Hojas de recogida',
   'world.topbar.signOut': 'Cerrar sesión',
   'world.more.advanced': 'Centro de mando',
 

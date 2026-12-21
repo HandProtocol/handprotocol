@@ -15,7 +15,14 @@ export function grantsDir(): string {
   return path.join(repoRoot(), "funding", "grants");
 }
 
+// A grant slug is lower-case kebab (see slug.ts). Anything else, such as
+// "../x" or "_template", is refused so a slug can never leave funding/grants.
+export const GRANT_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
+
 export function grantMarkdownPath(slug: string): string {
+  if (!GRANT_SLUG_RE.test(slug)) {
+    throw new Error("Not a grant slug");
+  }
   return path.join(grantsDir(), `${slug}.md`);
 }
 

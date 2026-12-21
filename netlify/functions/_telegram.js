@@ -5,6 +5,7 @@
 //   FORUM_GROUP_ID       — negative chat ID of the forum supergroup
 //   ALERTS_TOPIC_ID      — message_thread_id of the "🔔 Alerts" topic
 //   ACTIVITY_TOPIC_ID    — message_thread_id of the "📊 Activity" topic
+//   PEOPLE_TOPIC_ID      — message_thread_id of the "People" topic (default 53718)
 //
 // Best-effort: never throws. Underscore prefix keeps Netlify from deploying
 // this helper as its own function endpoint.
@@ -12,6 +13,12 @@
 const TOPIC_ENV = {
   alerts: 'ALERTS_TOPIC_ID',
   activity: 'ACTIVITY_TOPIC_ID',
+  people: 'PEOPLE_TOPIC_ID',
+};
+
+// A topic id is not a secret (it is useless without the bot token and group id).
+const TOPIC_DEFAULT = {
+  people: '53718',
 };
 
 function escapeHtml(input) {
@@ -30,7 +37,7 @@ function truncate(input, max) {
 async function notify(topic, { title, lines = [] }) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.FORUM_GROUP_ID;
-  const threadId = process.env[TOPIC_ENV[topic]];
+  const threadId = process.env[TOPIC_ENV[topic]] || TOPIC_DEFAULT[topic];
 
   if (!token || !chatId || !threadId) {
     console.warn(

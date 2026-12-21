@@ -115,7 +115,7 @@ export const PRIVACY = {
   eyebrow: "Privacy",
   headline: "What we keep, and why.",
   intro: "We keep only what you choose to tell us, and only to care for you and the land. Here it is, plainly.",
-  updated: "Last updated 30 November 2026.",
+  updated: "Last updated 18 December 2026.",
   sections: [
     {
       title: "When you share a reflection",
@@ -139,6 +139,13 @@ export const PRIVACY = {
     {
       title: "When you book a visit",
       body: ["The booking calendar keeps the details you give it, so we can arrange your visit and reach you about it."],
+    },
+    {
+      title: "When you open a page",
+      body: [
+        "Opening a page sends one short note to the people who keep this site running: which page it was, the city and country the visit seems to come from, and the site that linked you here. It carries no name, no cookie and nothing that tells one visitor from another.",
+        "If your browser is set to ask sites not to track you, no note is sent.",
+      ],
     },
     {
       title: "Who reads it",

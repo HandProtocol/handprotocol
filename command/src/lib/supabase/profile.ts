@@ -137,15 +137,77 @@ export async function requireProfile(): Promise<CommandProfile> {
   return profile;
 }
 
-/** Throws unless the current user is active AND holds `cap`. Use in actions. */
-export async function requireCapability(
+// ─── Capability proofs ───────────────────────────────────────────────────
+// requireCapability() hands back a proof, not just a profile. A proof is a
+// frozen object that only this module can make: it is stamped with a
+// private Symbol and remembered in a private WeakSet, so a look-alike built
+// by hand (or a copy of a real one) is refused. Service-role write helpers
+// (serviceWriteClient in ./service-write.ts) demand a proof, so a write path
+// that skipped the check does not type-check and fails at run time.
+const PROOF: unique symbol = Symbol("command.capabilityProof");
+const issued = new WeakSet<object>();
+
+export type CapabilityProof = Readonly<
+  CommandProfile & { capability: Capability; [PROOF]: true }
+>;
+
+/**
+ * Checks `cap` against an already loaded profile and returns a proof.
+ * Throws when the profile is missing, not active, or lacks `cap`.
+ * Actions should call requireCapability(); this is the pure core.
+ */
+export function proveCapability(
+  profile: CommandProfile | null,
   cap: Capability,
-): Promise<CommandProfile> {
-  const profile = await requireProfile();
+): CapabilityProof {
   if (!can(profile, cap)) {
     throw new Error(`Forbidden: requires capability "${cap}"`);
   }
-  return profile;
+  const proof = Object.freeze({
+    ...(profile as CommandProfile),
+    capability: cap,
+    [PROOF]: true as const,
+  });
+  issued.add(proof);
+  return proof;
+}
+
+/** True only for a proof this module issued, optionally for one of `caps`. */
+export function isCapabilityProof(
+  value: unknown,
+  ...caps: Capability[]
+): value is CapabilityProof {
+  if (typeof value !== "object" || value === null) return false;
+  if (!issued.has(value) || !Object.isFrozen(value)) return false;
+  const proof = value as CapabilityProof;
+  if (proof[PROOF] !== true) return false;
+  return caps.length === 0 || caps.includes(proof.capability);
+}
+
+/** Throws unless `value` is a proof this module issued (for one of `caps`). */
+export function assertCapabilityProof(
+  value: unknown,
+  ...caps: Capability[]
+): asserts value is CapabilityProof {
+  if (!isCapabilityProof(value, ...caps)) {
+    throw new Error(
+      caps.length
+        ? `Forbidden: write needs a proof for ${caps.join(" | ")}`
+        : "Forbidden: write needs a capability proof",
+    );
+  }
+}
+
+/**
+ * Throws unless the current user is active AND holds `cap`. Use at the top
+ * of every server action that writes. Returns a frozen proof that also
+ * carries the profile fields (id, role, status, ...).
+ */
+export async function requireCapability(
+  cap: Capability,
+): Promise<CapabilityProof> {
+  const profile = await requireProfile();
+  return proveCapability(profile, cap);
 }
 
 /** Throws unless the current user is active AND in one of `roles`. */

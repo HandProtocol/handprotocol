@@ -1,4 +1,9 @@
-// Public feedback handler. Receives anonymous-by-default feedback from
+// Public feedback and "Ask HAND" handler. kind 'ask' (the Ask HAND bubble's
+// "Ask us" tab) carries the asker's email: it is stored on the pin, never put
+// in Telegram, and set as Reply-To on the ops email so a person at HAND
+// answers by replying. kind 'feedback' (default) is anonymous unless named.
+//
+// Receives anonymous-by-default feedback from
 // /deck AND from any presentation page running /assets/feedback-widget.js
 // (mosquitos, airstream, governance, …) and pins it into the same kanban
 // the operator inspector uses, so public notes and operator notes
@@ -13,7 +18,7 @@
 //      up in /pins and /inspector
 //   2. POST a one-line summary into the Telegram "🎯 Inspector" topic
 //      so a human is paged within seconds
-//   3. Send a transactional email to EMAIL_TO_OPS via Resend (best-effort;
+//   3. Send a transactional email to EMAIL_TO_OPS (hand@ when unset) via Resend (best-effort;
 //      no-op until the Resend sending domain is verified — see _email.js)
 //
 // Abuse rails (2026-10-23), so a flood cannot spend the shared Resend quota.
@@ -41,13 +46,19 @@
 //   FEEDBACK_IP_BURST / FEEDBACK_IP_DAILY / FEEDBACK_HOURLY_CAP /
 //   FEEDBACK_EMAIL_DAILY_CAP  — optional overrides for the rails above
 
-const { sendEmail } = require('./_email.js');
+const { sendEmail, handMail, mailTo } = require('./_email.js');
+
+// What yuhm sends through this door as news, with the news in `title`
+// (yuhm/netlify/functions/food-alert.mjs, subscribe-updates.mjs, src/lib/feedback.ts).
+const NOTICE_SOURCES = new Set(['yuhm Alert', 'yuhm Email Updates', 'yuhm Account Signup']);
 const { take, hashKey } = require('./_ratelimit.js');
 
 const MAX_TEXT = 2000;
 const MAX_NAME = 80;
 const MAX_TAGS = 12;
 const MAX_SOURCE = 48;
+const MAX_EMAIL = 200;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -63,6 +74,7 @@ const LIMITS = {
   ipDaily: envInt('FEEDBACK_IP_DAILY', 20),         // per IP per day
   hourly: envInt('FEEDBACK_HOURLY_CAP', 30),        // all callers per hour
   emailDaily: envInt('FEEDBACK_EMAIL_DAILY_CAP', 10), // feedback emails per day
+  askEmailDaily: envInt('ASK_EMAIL_DAILY_CAP', 25),   // Ask HAND emails per day (each needs a reply)
 };
 
 function clientIp(event) {
@@ -134,16 +146,17 @@ async function insertPin(payload) {
     page_url: payload.path,
     page_title: payload.title || null,
     // synthetic selector — public feedback is page-level, not element-level
-    selector_primary: `${source}:page`,
+    selector_primary: `${source}:${payload.kind === 'ask' ? 'ask' : 'page'}`,
     selector_fallback: ['body'],
     element_tag: 'body',
     comment: payload.text,
     priority: 'normal',
     status: 'open',
     author_name: payload.name || `anonymous (${source})`,
-    author_email: null,
+    author_email: payload.kind === 'ask' ? payload.email : null,
     element_context: {
       source,
+      kind: payload.kind,
       tags: payload.tags || [],
       scroll_pct: typeof payload.scroll === 'number' ? payload.scroll : null,
       viewport: { w: payload.vw || null, h: payload.vh || null },
@@ -180,7 +193,9 @@ async function insertPin(payload) {
   }
 }
 
-async function notifyTelegram(payload, pin) {
+// mailed: whether the ops email for this note went. An ask is answered from
+// that email, so when it did not go the line sends staff to the pin instead.
+async function notifyTelegram(payload, pin, mailed) {
   const token = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.FORUM_GROUP_ID;
   const threadId = process.env.INSPECTOR_TOPIC_ID;
@@ -193,12 +208,20 @@ async function notifyTelegram(payload, pin) {
   const author = payload.name || 'anon';
   const tagBadge = (payload.tags && payload.tags.length) ? ` · ${payload.tags.join(' ')}` : '';
   const link = pin && pin.id ? `${base}/pins?pin=${pin.id}` : `${base}/pins`;
-  const sourceLabel = payload.source ? `${payload.source} note` : 'Deck note';
+  const sourceLabel = payload.kind === 'ask'
+    ? `💬 Ask HAND${payload.source ? ` · ${payload.source}` : ''}`
+    : payload.source ? `${payload.source} note` : 'Deck note';
+  const replyLine = payload.kind !== 'ask'
+    ? null
+    : mailed
+      ? 'Waiting for a reply: answer from the ops email (Reply-To is set).'
+      : 'Waiting for a reply: no email went for this one. Open it in kanban for their address.';
 
   const lines = [
-    `<b>🪶 ${escapeHtml(sourceLabel)}</b> · <code>${escapeHtml(payload.path)}</code>`,
+    `<b>${payload.kind === 'ask' ? '' : '🪶 '}${escapeHtml(sourceLabel)}</b> · <code>${escapeHtml(payload.path)}</code>`,
     `${escapeHtml(summary)}`,
     `<i>${escapeHtml(author)}${escapeHtml(tagBadge)}</i>`,
+    ...(replyLine ? [`<b>${escapeHtml(replyLine)}</b>`] : []),
     `<a href="${escapeHtml(link)}">Open in kanban</a>`,
   ];
 
@@ -234,36 +257,60 @@ async function notifyEmail(payload, pin) {
   const tagLine = (payload.tags && payload.tags.length) ? payload.tags.join(' ') : '—';
   const link = pin && pin.id ? `${base}/pins?pin=${pin.id}` : `${base}/pins`;
 
-  const subject = truncate(`🪶 Feedback · ${sourceLabel} · ${payload.path}`, 160);
+  const ask = payload.kind === 'ask';
+  // A notice ("FOOD IS HERE · Dove Springs") has its news as the subject, not the page it came from.
+  const notice = !ask && NOTICE_SOURCES.has(payload.source) ? payload.title : '';
+  const subject = truncate(ask ? `💬 Ask HAND · ${summary}` : notice || `🪶 Feedback · ${sourceLabel} · ${payload.path}`, 160);
 
-  const html = [
-    `<p style="font-size:15px;line-height:1.5;margin:0 0 16px;white-space:pre-wrap;">${escapeHtml(summary)}</p>`,
-    '<table style="font-size:13px;color:#555;border-collapse:collapse;">',
-    `<tr><td style="padding:2px 12px 2px 0;"><b>Author</b></td><td>${escapeHtml(author)}</td></tr>`,
-    `<tr><td style="padding:2px 12px 2px 0;"><b>Source</b></td><td>${escapeHtml(sourceLabel)}</td></tr>`,
-    `<tr><td style="padding:2px 12px 2px 0;"><b>Tags</b></td><td>${escapeHtml(tagLine)}</td></tr>`,
-    `<tr><td style="padding:2px 12px 2px 0;"><b>Path</b></td><td><code>${escapeHtml(payload.path)}</code></td></tr>`,
-    '</table>',
-    `<p style="margin:16px 0 0;"><a href="${escapeHtml(link)}">Open in kanban →</a></p>`,
-  ].join('');
+  const fullText = ask || notice ? payload.text : summary;
+  const open = { label: 'Open the note', url: link };
+  const { html } = handMail({
+    subject,
+    preheader: summary.slice(0, 120),
+    status: ask ? 'Wants a reply' : notice ? payload.source : 'Feedback',
+    over: ask ? 'Someone asked HAND' : notice ? '' : 'A note on',
+    hero: ask ? (payload.name || 'A question') : notice || payload.path,
+    quote: { text: fullText, who: ask || !notice ? author : '' },
+    ...(ask ? { button: { label: 'Reply to them', url: mailTo(payload.email) }, second: open } : { button: open }),
+    facts: [
+      ...(ask ? [['Email', payload.email, mailTo(payload.email)]] : []),
+      ...(notice ? [] : [['Source', sourceLabel], ['Tags', (payload.tags || []).join(' ')], ['Page', payload.path]]),
+    ],
+    why: ask ? 'Reply to this email to answer them.' : 'You get this because you read the notes people leave on HAND pages.',
+  });
 
   const text = [
-    summary,
+    ...(ask ? ['Someone asked HAND a question. Reply to this email to answer them.', ''] : []),
+    fullText,
     '',
-    `Author: ${author}`,
+    ...(notice ? [] : [`Author: ${author}`]),
     `Source: ${sourceLabel}`,
     `Tags:   ${tagLine}`,
     `Path:   ${payload.path}`,
     '',
-    `Open in kanban: ${link}`,
+    `Open the note: ${link}`,
   ].join('\n');
 
-  return sendEmail({
-    to: process.env.EMAIL_TO_OPS,
+  // Same fallback as subscribe.js: an unset EMAIL_TO_OPS must not drop the
+  // note's mail. The daily feedback limit is sendEmail's `share`, so a day the
+  // site cap is full doesn't spend it.
+  const sent = await sendEmail({
+    to: process.env.EMAIL_TO_OPS || 'hand@handprotocol.org',
     subject,
     html,
     text,
+    tag: ask ? 'ask' : 'feedback',
+    // An ask has its own, larger daily budget (each one needs a reply); the
+    // cap lives in sendEmail's `share`, so a day the cap is full does not
+    // spend a slot on a send that will not go.
+    share: ask
+      ? { bucket: 'email:ask', key: 'all', windowSeconds: DAY, limit: LIMITS.askEmailDaily }
+      : { bucket: 'email:feedback', key: 'all', windowSeconds: DAY, limit: LIMITS.emailDaily },
+    ...(ask ? { replyTo: payload.email } : {}),
   });
+  return sent.ok || sent.reason !== 'email-share-cap'
+    ? sent
+    : { ok: false, reason: ask ? 'email-ask-cap' : 'email-feedback-cap' };
 }
 
 exports.handler = async (event) => {
@@ -284,6 +331,11 @@ exports.handler = async (event) => {
 
   const text = String(body.text || '').trim();
   const path = String(body.path || '').trim();
+  const kind = body.kind === 'ask' ? 'ask' : 'feedback';
+  const email = kind === 'ask' ? String(body.email || '').trim().slice(0, MAX_EMAIL) : '';
+  if (kind === 'ask' && !EMAIL_RE.test(email)) {
+    return json(422, { field: 'email', error: 'Add your email so we can write back.' });
+  }
   if (!text || text.length < 2) {
     return json(422, { field: 'text', error: 'Add a note before sending.' });
   }
@@ -303,6 +355,8 @@ exports.handler = async (event) => {
   );
 
   const normalized = {
+    kind,
+    email: email || null,
     text: truncate(text, MAX_TEXT),
     path,
     title: truncate(String(body.title || '').trim(), 160),
@@ -328,13 +382,14 @@ exports.handler = async (event) => {
 
   // Insert first so the Telegram message and email can link to the pin row.
   const pinResult = await insertPin(normalized);
-  const tgResult = await notifyTelegram(normalized, pinResult.pin);
-  // Third best-effort sink, capped per day: past the cap the note still lands
-  // as a pin + Telegram, it just doesn't spend a Resend email.
-  const emailBudget = await take('email:feedback', 'all', DAY, LIMITS.emailDaily);
-  const emailResult = emailBudget.ok && emailBudget.allowed
-    ? await notifyEmail(normalized, pinResult.pin)
-    : { ok: false, reason: emailBudget.ok ? 'email-feedback-cap' : emailBudget.reason };
+  // Third best-effort sink, capped per day inside notifyEmail (via sendEmail's
+  // `share`: email:feedback at FEEDBACK_EMAIL_DAILY_CAP, or email:ask at
+  // ASK_EMAIL_DAILY_CAP for an ask). Past the cap the note still lands as a
+  // pin + Telegram, it just doesn't spend a Resend email, and one alert a day
+  // names the cap.
+  const emailResult = await notifyEmail(normalized, pinResult.pin);
+  // Telegram goes after the email so an ask's line can say where to answer from.
+  const tgResult = await notifyTelegram(normalized, pinResult.pin, emailResult.ok);
 
   if (!pinResult.ok && !tgResult.ok && !emailResult.ok) {
     return json(502, {

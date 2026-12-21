@@ -1,0 +1,24 @@
+{
+  "about": "How the old claude-code-101 rows that fold into one claude-code module merge (core.mergeLegacyStatuses and migration 065). Each case is one learner's old rows for one module; expect null means no row is made. learn/tests/legacy-remap.test.mjs runs these against core.js and checks command/supabase/tests/course_remap_acceptance.sql holds the same cases.",
+  "cases": [
+    { "name": "two-both-complete", "module": "start-here", "rows": { "00-welcome": "complete", "01-what-is-claude-code": "complete" }, "expect": "complete" },
+    { "name": "two-one-complete-one-missing", "module": "start-here", "rows": { "00-welcome": "complete" }, "expect": "in_progress" },
+    { "name": "two-complete-and-skipped", "module": "start-here", "rows": { "00-welcome": "complete", "01-what-is-claude-code": "skipped" }, "expect": "skipped" },
+    { "name": "two-both-skipped", "module": "start-here", "rows": { "00-welcome": "skipped", "01-what-is-claude-code": "skipped" }, "expect": "skipped" },
+    { "name": "two-skipped-one-missing", "module": "start-here", "rows": { "00-welcome": "skipped" }, "expect": "in_progress" },
+    { "name": "two-complete-and-stuck", "module": "start-here", "rows": { "00-welcome": "complete", "01-what-is-claude-code": "stuck" }, "expect": "stuck" },
+    { "name": "two-complete-and-in-progress", "module": "start-here", "rows": { "00-welcome": "complete", "01-what-is-claude-code": "in_progress" }, "expect": "in_progress" },
+    { "name": "two-one-in-progress", "module": "start-here", "rows": { "01-what-is-claude-code": "in_progress" }, "expect": "in_progress" },
+    { "name": "three-all-complete", "module": "build-the-app", "rows": { "05-plan-your-app": "complete", "06-build-and-iterate": "complete", "07-put-it-online": "complete" }, "expect": "complete" },
+    { "name": "three-two-complete-one-missing", "module": "build-the-app", "rows": { "05-plan-your-app": "complete", "06-build-and-iterate": "complete" }, "expect": "in_progress" },
+    { "name": "three-stuck-beats-complete", "module": "build-the-app", "rows": { "05-plan-your-app": "stuck", "06-build-and-iterate": "complete", "07-put-it-online": "complete" }, "expect": "stuck" },
+    { "name": "three-complete-skipped-complete", "module": "build-the-app", "rows": { "05-plan-your-app": "complete", "06-build-and-iterate": "skipped", "07-put-it-online": "complete" }, "expect": "skipped" },
+    { "name": "three-skipped-and-in-progress", "module": "build-the-app", "rows": { "05-plan-your-app": "skipped", "06-build-and-iterate": "in_progress", "07-put-it-online": "skipped" }, "expect": "in_progress" },
+    { "name": "one-complete", "module": "setup", "rows": { "02-set-up": "complete" }, "expect": "complete" },
+    { "name": "one-stuck", "module": "setup", "rows": { "02-set-up": "stuck" }, "expect": "stuck" },
+    { "name": "one-skipped", "module": "setup", "rows": { "02-set-up": "skipped" }, "expect": "skipped" },
+    { "name": "one-in-progress", "module": "loop-engineering", "rows": { "08-level-up": "in_progress" }, "expect": "in_progress" },
+    { "name": "no-rows", "module": "prompting", "rows": {}, "expect": null },
+    { "name": "no-source-lessons", "module": "context", "rows": {}, "expect": null }
+  ]
+}

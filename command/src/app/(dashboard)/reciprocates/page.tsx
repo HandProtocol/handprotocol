@@ -3,6 +3,8 @@ import { formatDistanceToNow } from "date-fns";
 import { ArrowUpRight, UsersRound } from "lucide-react";
 import { listReciprocateGroups } from "@/lib/reciprocates/queries";
 import { StatusChip } from "@/components/kanban/status-chip";
+import { PageHeader } from "@/components/ui/page-header";
+import { Notice } from "@/components/states/notice";
 
 export const dynamic = "force-dynamic";
 
@@ -27,30 +29,18 @@ export default async function ReciprocatesPage() {
 
   return (
     <div className="space-y-6">
-      <header className="space-y-2">
-        <p className="display-eyebrow">
-          <span className="amber">Reciprocates</span> in Command Center
-        </p>
-        <h1 className="text-2xl font-medium tracking-tight">
-          Reciprocate groups
-        </h1>
-        <p className="max-w-2xl text-sm text-[var(--ink-dim)]">
-          Groups are rolled up from grants, scoped profiles, invites, and access
-          applications. This is the first-class area until a dedicated group
-          table carries notes, stages, needs, and project ownership.
-        </p>
-      </header>
+      <PageHeader
+        lead="Work"
+        eyebrow="groups HAND serves"
+        title="Reciprocate groups"
+        intro="Rolled up from grants, scoped accounts, invites and access requests, until a group table carries notes, stages, needs and ownership."
+      />
 
       {!configured && (
-        <div className="panel border-[rgba(217,119,6,0.3)] bg-[rgba(217,119,6,0.04)] p-4">
-          <p className="display-eyebrow text-[var(--amber-soft)]">
-            Configuration pending
-          </p>
-          <p className="mt-2 text-sm text-[var(--ink)]">
+        <Notice label="Configuration pending">
             Supabase env vars are not set, so Reciprocate group rollups are
             empty in preview.
-          </p>
-        </div>
+          </Notice>
       )}
 
       <section className="grid gap-4 md:grid-cols-4" aria-label="Group summary">
@@ -78,7 +68,7 @@ export default async function ReciprocatesPage() {
 
       {groups.length === 0 ? (
         <div className="panel p-6 text-center">
-          <UsersRound className="mx-auto h-5 w-5 text-[var(--ink-faint)]" />
+          <UsersRound className="mx-auto h-5 w-5 text-[var(--ink-dim)]" />
           <p className="mt-3 display-eyebrow">No Reciprocate groups yet</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-[var(--ink-dim)]">
             Add `reciprocate_group` to a grant, invite, profile, or access

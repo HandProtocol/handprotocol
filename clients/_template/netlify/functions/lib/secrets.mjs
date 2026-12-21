@@ -1,10 +1,10 @@
-// Owner-supplied secrets (today: the Stripe keys pasted in /admin/ → Payments),
-// in their own table, sealed, never in the content document. The content
+// Owner-supplied secrets (the Stripe keys pasted in /admin/ → Payments, the email
+// keys pasted in /admin/ → Keys), in their own table, sealed, never in the content document. The content
 // document is served whole to every editor, kept in 30 revisions and cached in
 // the admin's localStorage draft, so a key must never go near it.
 //
 // Table <prefix>_secrets (scripts/gen-migration.mjs secretsTableSql()):
-//   name   'stripe'
+//   name   'stripe' | 'sitekeys' (lib/site-keys.mjs) | 'dbkey', 'rekey' (lib/db-key.mjs)
 //   value  AES-256-GCM sealed JSON, "v1.<iv>.<tag>.<ciphertext>" (base64url)
 //   meta   plain, non-secret facts the admin may show (account name, mode, last 4 …)
 //
@@ -68,7 +68,26 @@ export async function readSecret(name) {
   const row = rows && rows[0];
   if (!row) return null;
   const value = open(row.value);
-  return value === null ? { value: null, meta: row.meta || {}, updated_at: row.updated_at, unreadable: true } : { value, meta: row.meta || {}, updated_at: row.updated_at };
+  if (value !== null) return { value, meta: row.meta || {}, updated_at: row.updated_at };
+  const carried = name === REKEY ? undefined : await fromRekey(name).catch(() => undefined);
+  if (carried !== undefined) {
+    await writeSecret(name, carried, row.meta || {}).catch(() => {});
+    return { value: carried, meta: row.meta || {}, updated_at: row.updated_at };
+  }
+  return { value: null, meta: row.meta || {}, updated_at: row.updated_at, unreadable: true };
+}
+
+// The database-key flow (lib/db-key.mjs) on a site whose sealing root IS the
+// database key: before switching, it leaves every value sealed under the NEW
+// root in one row, 'rekey'. The old deploy cannot open it (and keeps reading
+// the original rows); the new deploy opens it and re-seals each row on first
+// read, here. No root is ever stored.
+export const REKEY = 'rekey';
+async function fromRekey(name) {
+  const rows = await sb(`/{secrets}?name=eq.${REKEY}&select=value`);
+  const bundle = rows && rows[0] ? open(rows[0].value) : null;
+  if (!bundle || !bundle.rows || !Object.prototype.hasOwnProperty.call(bundle.rows, name)) return undefined;
+  return bundle.rows[name];
 }
 
 export async function writeSecret(name, value, meta = {}, editor = null) {

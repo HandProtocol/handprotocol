@@ -1,0 +1,4 @@
+# Daily pieces are kept on the live site, never in git (scripts/daily.mjs).
+public/data/archive/
+# The timelapse videos are made by scripts/timelapse.mjs and deployed with the site, never committed.
+public/video/

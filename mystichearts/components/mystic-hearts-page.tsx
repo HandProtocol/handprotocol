@@ -3,8 +3,9 @@
 import { motion, useReducedMotion, type Variants } from "framer-motion";
 import { ArrowUpRight, CalendarDays, Sparkles } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { AlmanacSheet } from "./almanac-sheet";
+import { ComingSoon, StopRail, TheBook, useBeats } from "./book-stage";
 import type { Door } from "./contact-modal";
 import { HappeningSoon } from "./happening-soon";
 import { CHAPTERS, chapterInfo, type ChapterKey } from "./copy";
@@ -149,89 +150,151 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
     setDoor(null);
     setChapter(next);
   };
+  const sheetOpen = door !== null || chapter !== null;
+
+  // The almanac at the last stop. Opening it from there lifts the cover first, then the sheet
+  // arrives; `lifted` is the cover's half of that. Arriving at the last stop by scroll opens it
+  // too, unless the visitor asked for reduced motion (then the book waits to be pressed).
+  const run = useRef<HTMLElement>(null);
+  const still = useReducedMotion();
+  const [lifted, setLifted] = useState(false);
+  const lift = useRef(0);
+  useEffect(() => () => window.clearTimeout(lift.current), []);
+  const openBook = useCallback(
+    (to: () => void) => {
+      window.clearTimeout(lift.current);
+      if (still) return to();
+      setLifted(true);
+      lift.current = window.setTimeout(to, 620);
+    },
+    [still],
+  );
+  const openBookAt = (key: ChapterKey) => openBook(() => openChapter(key));
+  const onArrive = useCallback(() => {
+    if (still || sheetOpen) return;
+    openBook(() => {
+      setDoor(null);
+      setChapter("vision");
+    });
+  }, [still, sheetOpen, openBook]);
+  const { beat, go } = useBeats(run, onArrive, sheetOpen);
 
   return (
-    <main className="stage" data-sheet={door !== null || chapter !== null ? "open" : "closed"}>
-      <HeroVideo />
-      <div className="stage-shade" aria-hidden="true" />
-      <div className="stage-grain" aria-hidden="true" />
-      <HeroFireflies />
+    <main className="run" ref={run}>
+      <div className="stage" data-sheet={sheetOpen ? "open" : "closed"} data-beat={beat}>
+        <HeroVideo />
+        <div className="stage-shade" aria-hidden="true" />
+        <div className="stage-dusk" aria-hidden="true" />
+        <div className="stage-grain" aria-hidden="true" />
+        <HeroFireflies />
 
-      <header className="stage-head">
-        <motion.a href="/" className="brand" variants={rise} initial="hidden" animate="visible" custom={0.1}>
-          <Image src={asset("/assets/images/logo-gold.png")} alt="Mystic Hearts Healing Collective" width={132} height={132} priority className="brand-mark" />
-        </motion.a>
-        <motion.div className="head-right" variants={rise} initial="hidden" animate="visible" custom={0.25}>
-          <span className="brand-place">East Austin, Texas</span>
-          <button className="btn btn-glass btn-small" type="button" onClick={() => openDoor("hello")}>
-            Get in touch
-            <ArrowUpRight size={16} />
-          </button>
-        </motion.div>
-      </header>
-
-      <section className="stage-center">
-        <motion.p className="kicker" variants={rise} initial="hidden" animate="visible" custom={0.35}>
-          Ten acres of healing land
-        </motion.p>
-        {/* the h1 holds the words once; the glint copy and the stars sit beside it, outside the heading */}
-        <motion.div className="headline" variants={rise} initial="hidden" animate="visible" custom={0.5}>
-          <h1 className="headline-text">
-            A divine dream, <em>made real</em> in East Austin.
-          </h1>
-          {/* the same words again, stacked exactly on top, carrying only the travelling glint */}
-          <span className="headline-glint" aria-hidden="true">
-            A divine dream, <em>made real</em> in East Austin.
-          </span>
-          <span className="headline-twinkles" aria-hidden="true">
-            {TWINKLES.map((t, index) => (
-              <i key={index} style={{ "--x": t.x, "--y": t.y, "--s": t.s, "--d": t.d } as CSSProperties} />
-            ))}
-          </span>
-        </motion.div>
-        <motion.p className="lede" variants={rise} initial="hidden" animate="visible" custom={0.7}>
-          A sober, interfaith home where people gather to heal, to practice, and to live more connected to the land and to each other.
-        </motion.p>
-        <motion.div className="doors" variants={rise} initial="hidden" animate="visible" custom={0.9}>
-          <button className="btn btn-gold" type="button" onClick={() => openDoor("whatson")}>
-            <Sparkles size={18} />
-            <span>
-              What&apos;s on<span className="long-only"> at the land</span>
-            </span>
-          </button>
-          <button className="btn btn-glass" type="button" onClick={() => openDoor("visit")}>
-            <CalendarDays size={18} />
-            Visit the land
-          </button>
-        </motion.div>
-        <HappeningSoon onOpen={() => openDoor("whatson")} />
-      </section>
-
-      <motion.nav className="stage-foot" aria-label="About the collective" variants={rise} initial="hidden" animate="visible" custom={1.15}>
-        {CHAPTERS.map((item, index) => (
-          // A real link (crawlers follow it to the chapter's own address); a click opens the sheet here.
-          <a
-            key={item.key}
-            href={asset(item.path)}
-            className="chapter-link"
+        <header className="stage-head">
+          {/* below the first stop the mark is the way home: it glides up instead of loading the page again */}
+          <motion.a
+            href="/"
+            className="brand"
+            variants={rise}
+            initial="hidden"
+            animate="visible"
+            custom={0.1}
             onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+              if (beat === 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
               event.preventDefault();
-              openChapter(item.key);
+              go(0);
             }}
-            style={{ "--i": index } as CSSProperties}
           >
-            <span className="chapter-label">
-              {item.label}
-              <span className="firefly" aria-hidden="true">
-                <span className="firefly-y">
-                  <i />
+            <Image src={asset("/assets/images/logo-gold.png")} alt="Mystic Hearts Healing Collective" width={132} height={132} priority className="brand-mark" />
+          </motion.a>
+          <motion.div className="head-right" variants={rise} initial="hidden" animate="visible" custom={0.25}>
+            <span className="brand-place">East Austin, Texas</span>
+            <button className="btn btn-glass btn-small" type="button" onClick={() => openDoor("hello")}>
+              Get in touch
+              <ArrowUpRight size={16} />
+            </button>
+          </motion.div>
+        </header>
+
+        <div className="beats">
+          <section className="stage-center beat-arrive" inert={beat !== 0}>
+            <motion.p className="kicker" variants={rise} initial="hidden" animate="visible" custom={0.35}>
+              Ten acres of healing land
+            </motion.p>
+            {/* the h1 holds the words once; the glint copy and the stars sit beside it, outside the heading */}
+            <motion.div className="headline" variants={rise} initial="hidden" animate="visible" custom={0.5}>
+              <h1 className="headline-text">
+                A divine dream, <em>made real</em> in East Austin.
+              </h1>
+              {/* the same words again, stacked exactly on top, carrying only the travelling glint */}
+              <span className="headline-glint" aria-hidden="true">
+                A divine dream, <em>made real</em> in East Austin.
+              </span>
+              <span className="headline-twinkles" aria-hidden="true">
+                {TWINKLES.map((t, index) => (
+                  <i key={index} style={{ "--x": t.x, "--y": t.y, "--s": t.s, "--d": t.d } as CSSProperties} />
+                ))}
+              </span>
+            </motion.div>
+            <motion.p className="lede" variants={rise} initial="hidden" animate="visible" custom={0.7}>
+              A sober, interfaith home where people gather to heal, to practice, and to live more connected to the land and to each other.
+            </motion.p>
+            <motion.div className="doors" variants={rise} initial="hidden" animate="visible" custom={0.9}>
+              <button className="btn btn-gold" type="button" onClick={() => openDoor("whatson")}>
+                <Sparkles size={18} />
+                <span>
+                  What&apos;s on<span className="long-only"> at the land</span>
+                </span>
+              </button>
+              <button className="btn btn-glass" type="button" onClick={() => openDoor("visit")}>
+                <CalendarDays size={18} />
+                Visit the land
+              </button>
+            </motion.div>
+            <HappeningSoon onOpen={() => openDoor("whatson")} />
+          </section>
+          <ComingSoon active={beat === 1} onNext={() => go(2)} />
+          <TheBook
+            active={beat === 2}
+            open={lifted || (sheetOpen && beat === 2)}
+            onOpen={() => openBookAt("vision")}
+            onChapter={openBookAt}
+            onDoor={(next) => openBook(() => openDoor(next))}
+          onBack={() => go(0)}
+          />
+        </div>
+
+        <motion.nav className="stage-foot" aria-label="About the collective" variants={rise} initial="hidden" animate="visible" custom={1.15}>
+          {CHAPTERS.map((item, index) => (
+            // A real link (crawlers follow it to the chapter's own address); a click opens the sheet here.
+            <a
+              key={item.key}
+              href={asset(item.path)}
+              className="chapter-link"
+              onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+                event.preventDefault();
+                openChapter(item.key);
+              }}
+              style={{ "--i": index } as CSSProperties}
+            >
+              <span className="chapter-label">
+                {item.label}
+                <span className="firefly" aria-hidden="true">
+                  <span className="firefly-y">
+                    <i />
+                  </span>
                 </span>
               </span>
-            </span>
-          </a>
-        ))}
-      </motion.nav>
+            </a>
+          ))}
+        </motion.nav>
+        <StopRail beat={beat} go={go} />
+      </div>
+      {/* the three stops the scroll settles on; the stage above stays pinned over them */}
+      <div className="run-stops" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
 
       <AlmanacSheet
         chapter={chapter}
@@ -239,6 +302,8 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
         onChapter={openChapter}
         onDoor={openDoor}
         onClose={() => {
+          window.clearTimeout(lift.current);
+          setLifted(false);
           setChapter(null);
           setDoor(null);
         }}

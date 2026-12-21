@@ -10,48 +10,106 @@
   /* Surface */
   --bg: #07090f;
   --bg-2: #0c1220;
+  --bg-3: #13192b; /* raised: popovers, palette, modals, drawers */
 
   /* Ink */
   --ink: #f5efe1;
+  --ink-2: #b8b3a6; /* secondary body copy, descriptions (9.5:1) */
   --ink-dim: #8e8a7e;
-  --ink-faint: #4a4940;
+  --ink-faint: #4a4940; /* non-text only: disabled, separators, decoration (2.2:1) */
 
   /* Amber accent family */
   --amber: #d97706;
   --amber-soft: #ffba49;
   --amber-glow: rgba(217, 119, 6, 0.55);
+  --on-primary: #1a1208; /* text on an amber fill */
+
+  /* One grey ladder (DESIGN.md "One grey ladder"). Use these, never a
+     one-off rgba() in a className. */
+  --well: rgba(7, 9, 15, 0.6);
+  --scrim: rgba(7, 9, 15, 0.85);
+  --hover: rgba(245, 239, 225, 0.04);
+  --hairline: rgba(245, 239, 225, 0.06);
+  --hairline-strong: rgba(245, 239, 225, 0.12);
+  --amber-wash: rgba(217, 119, 6, 0.08);
+  --amber-line: rgba(217, 119, 6, 0.35);
+
+  /* Scrollbars: a thin cream thumb on no track, amber while in use. */
+  --scroll-thumb: rgba(245, 239, 225, 0.14);
+  --scroll-thumb-hover: rgba(245, 239, 225, 0.28);
+  --scroll-thumb-active: rgba(217, 119, 6, 0.6);
+
+  /* Motion (DESIGN.md "Easing curves") */
+  --ease-out: cubic-bezier(0.22, 0.8, 0.2, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
 
   /* Chrome */
   --grid: rgba(217, 119, 6, 0.08);
   --hud: rgba(245, 239, 225, 0.18);
   --hud-strong: rgba(245, 239, 225, 0.55);
 
-  /* State colors */
-  --danger: #dc2626;
-  --success: #ffba49;
+  /* State colors. Red is for errors and destructive actions only, never a
+     status. Success is the one status green. */
+  --danger: #f87171;
+  --danger-ink: #fda4a4;
+  --success: var(--status-won);
 
-  /* Status badges (port of public-side tracker classes to dark) */
-  --status-discovery: #6b8eff;
-  --status-drafting: #ffba49;
-  --status-submitted: #d97706;
-  --status-awarded: #4ade80;
-  --status-declined: #8e8a7e;
-  --status-withdrawn: #4a4940;
-  --status-closed: #4a4940;
+  /*
+    Status tones, one meaning each (DESIGN.md "Status colours, one meaning
+    each"). Every status in grants, Develop, inbox, invites and feedback maps
+    to exactly one tone; chips pair the hue with the word.
+  */
+  --status-idle: #8e8a7e;   /* not started, parked */
+  --status-yours: #ffba49;  /* waiting on the operator */
+  --status-theirs: #6b8eff; /* out the door, waiting on someone else */
+  --status-live: #73c9c1;   /* happening right now */
+  --status-won: #4ade80;    /* done and won */
+  --status-ended: #4a4940;  /* ended without a win (fill/dot only) */
+  --status-theirs-ink: #c2d3ff;
+  --status-won-ink: #86efac;
+  --status-live-ink: #a5e6df;
+
+  /* Grant statuses, mapped onto the tones. */
+  --status-discovery: var(--status-idle);
+  --status-drafting: var(--status-yours);
+  --status-submitted: var(--status-theirs);
+  --status-awarded: var(--status-won);
+  --status-declined: var(--status-ended);
+  --status-withdrawn: var(--status-ended);
+  --status-closed: var(--status-ended);
 }
 
 /* Expose tokens to Tailwind 4 utilities. */
 @theme inline {
   --color-bg: var(--bg);
   --color-bg-2: var(--bg-2);
+  --color-bg-3: var(--bg-3);
   --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
   --color-ink-dim: var(--ink-dim);
+  --color-well: var(--well);
+  --color-scrim: var(--scrim);
+  --color-hover: var(--hover);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-amber-wash: var(--amber-wash);
+  --color-amber-line: var(--amber-line);
   --color-ink-faint: var(--ink-faint);
   --color-amber: var(--amber);
   --color-amber-soft: var(--amber-soft);
   --color-hud: var(--hud);
   --color-hud-strong: var(--hud-strong);
   --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-status-idle: var(--status-idle);
+  --color-status-yours: var(--status-yours);
+  --color-status-theirs: var(--status-theirs);
+  --color-status-live: var(--status-live);
+  --color-status-won: var(--status-won);
+  --color-status-ended: var(--status-ended);
 
   --font-sans: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   /* Mono + display both resolve to Inter — editorial feel, no AI-tech mono.
@@ -92,6 +150,10 @@
   font-feature-settings: "tnum" 1, "lnum" 1;
   letter-spacing: -0.02em;
   color: var(--ink);
+}
+
+html {
+  color-scheme: dark;
 }
 
 html,
@@ -178,7 +240,7 @@ body {
 .eyebrow {
   font-family: var(--font-inter), system-ui, sans-serif;
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 400;
   font-style: italic;
   letter-spacing: 0.005em;
   color: var(--ink-dim);
@@ -200,7 +262,7 @@ body {
 /* Panel base for cards and HUD modules. */
 .panel {
   background: color-mix(in oklab, var(--bg-2) 92%, transparent);
-  border: 1px solid rgba(245, 239, 225, 0.07);
+  border: 1px solid var(--hairline);
   border-radius: 10px;
 }
 
@@ -212,9 +274,9 @@ body {
 }
 
 /*
-  Status chip palette. Status colors are tokens; the chip mixes them
-  with a low-alpha background so the dark surface still reads as the
-  primary canvas. Matches the public tracker's `--<status>` semantics.
+  Status chip palette. `data-tone` picks one of the six status tones; the
+  chip mixes it with a low-alpha background so the dark surface still
+  reads as the primary canvas. Map statuses to tones in lib/status-tone.ts.
 */
 .status-chip {
   border-color: color-mix(in oklab, var(--chip) 50%, transparent);
@@ -227,32 +289,28 @@ body {
   border-radius: 9999px;
   background: var(--chip);
 }
-.status-chip[data-status="discovery"] {
-  --chip: var(--status-discovery);
-  --chip-ink: #c2d3ff;
-}
-.status-chip[data-status="drafting"] {
-  --chip: var(--status-drafting);
-  --chip-ink: var(--amber-soft);
-}
-.status-chip[data-status="submitted"] {
-  --chip: var(--status-submitted);
-  --chip-ink: var(--amber-soft);
-}
-.status-chip[data-status="awarded"] {
-  --chip: var(--status-awarded);
-  --chip-ink: #bef0d0;
-}
-.status-chip[data-status="declined"] {
-  --chip: var(--status-declined);
+.status-chip[data-tone="idle"] {
+  --chip: var(--status-idle);
   --chip-ink: var(--ink-dim);
 }
-.status-chip[data-status="withdrawn"] {
-  --chip: var(--status-withdrawn);
-  --chip-ink: var(--ink-dim);
+.status-chip[data-tone="yours"] {
+  --chip: var(--status-yours);
+  --chip-ink: var(--status-yours);
 }
-.status-chip[data-status="closed"] {
-  --chip: var(--status-closed);
+.status-chip[data-tone="theirs"] {
+  --chip: var(--status-theirs);
+  --chip-ink: var(--status-theirs-ink);
+}
+.status-chip[data-tone="live"] {
+  --chip: var(--status-live);
+  --chip-ink: var(--status-live-ink);
+}
+.status-chip[data-tone="won"] {
+  --chip: var(--status-won);
+  --chip-ink: var(--status-won-ink);
+}
+.status-chip[data-tone="ended"] {
+  --chip: var(--status-ended);
   --chip-ink: var(--ink-dim);
 }
 
@@ -378,7 +436,7 @@ body {
   box-shadow: 0 0 0 1px rgba(217, 119, 6, 0.3);
 }
 .hud-input::placeholder {
-  color: var(--ink-faint);
+  color: var(--ink-dim);
 }
 .hud-textarea {
   font-family: var(--font-inter), system-ui, sans-serif;
@@ -389,10 +447,10 @@ body {
 .hud-label {
   font-family: var(--font-inter), system-ui, sans-serif;
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 400;
   font-style: italic;
   letter-spacing: 0.005em;
-  color: var(--ink-faint);
+  color: var(--ink-dim);
   display: block;
   margin-bottom: 0.25rem;
 }
@@ -428,12 +486,12 @@ body {
 .grant-card__bracket--br { bottom: 6px; right: 6px; border-bottom-width: 1px; border-right-width: 1px; }
 
 /* Subtle status accent on the card's top edge */
-.grant-card[data-status="drafting"]    { border-top: 1px solid rgba(255, 186, 73, 0.4); }
-.grant-card[data-status="submitted"]   { border-top: 1px solid rgba(107, 142, 255, 0.45); }
-.grant-card[data-status="awarded"]     { border-top: 1px solid rgba(74, 222, 128, 0.5); }
-.grant-card[data-status="declined"]    { border-top: 1px solid rgba(142, 138, 126, 0.4); }
-.grant-card[data-status="withdrawn"]   { border-top: 1px solid rgba(74, 73, 64, 0.4); }
-.grant-card[data-status="discovery"]   { border-top: 1px solid rgba(107, 142, 255, 0.3); }
+.grant-card[data-status="drafting"]    { border-top: 1px solid color-mix(in oklab, var(--status-yours) 40%, transparent); }
+.grant-card[data-status="submitted"]   { border-top: 1px solid color-mix(in oklab, var(--status-theirs) 45%, transparent); }
+.grant-card[data-status="awarded"]     { border-top: 1px solid color-mix(in oklab, var(--status-won) 50%, transparent); }
+.grant-card[data-status="declined"]    { border-top: 1px solid color-mix(in oklab, var(--status-ended) 60%, transparent); }
+.grant-card[data-status="withdrawn"]   { border-top: 1px solid color-mix(in oklab, var(--status-ended) 60%, transparent); }
+.grant-card[data-status="discovery"]   { border-top: 1px solid color-mix(in oklab, var(--status-idle) 30%, transparent); }
 
 /* Column ambient: faint vertical gradient tuned per status */
 .kanban-column {
@@ -446,32 +504,32 @@ body {
 .kanban-column[data-status="drafting"]::before {
   content: "";
   position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(255, 186, 73, 0.6), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--status-yours) 60%, transparent), transparent);
 }
 .kanban-column[data-status="submitted"]::before {
   content: "";
   position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(107, 142, 255, 0.6), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--status-theirs) 60%, transparent), transparent);
 }
 .kanban-column[data-status="awarded"]::before {
   content: "";
   position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(74, 222, 128, 0.6), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--status-won) 60%, transparent), transparent);
 }
 .kanban-column[data-status="declined"]::before {
   content: "";
   position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(142, 138, 126, 0.4), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--status-ended) 60%, transparent), transparent);
 }
 .kanban-column[data-status="withdrawn"]::before {
   content: "";
   position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(74, 73, 64, 0.4), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--status-ended) 60%, transparent), transparent);
 }
 .kanban-column[data-status="discovery"]::before {
   content: "";
   position: absolute; top: 0; left: 0; right: 0; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(107, 142, 255, 0.4), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--status-idle) 40%, transparent), transparent);
 }
 
 /* Pillar tile chrome for the dashboard's H-A-N-D grid */
@@ -514,10 +572,10 @@ body {
 .pillar-tile__eyebrow {
   font-family: var(--font-inter), system-ui, sans-serif;
   font-size: 12px;
-  font-weight: 300;
+  font-weight: 400;
   font-style: italic;
   letter-spacing: 0.005em;
-  color: var(--ink-faint);
+  color: var(--ink-dim);
 }
 .pillar-tile__stat {
   font-family: var(--font-inter), system-ui, sans-serif;
@@ -535,4 +593,248 @@ body {
   font-size: clamp(1.5rem, 3vw, 2.25rem);
   letter-spacing: -0.025em;
   color: var(--ink);
+}
+
+/* ============================================================
+   Wave 2 (2026-12-12): scrollbars, focus, motion, page header,
+   data table, skeleton, nav groups. Tokens only; see DESIGN.md.
+   ============================================================ */
+
+/* Themed scrollbars. Thin, no track, a cream thumb that brightens on
+   hover and warms to amber while dragged.
+   Chromium and Safari read the ::-webkit rules. Chromium 121+ ignores
+   those as soon as scrollbar-width/scrollbar-color is set on an element,
+   so the standard properties go only to browsers without ::-webkit-scrollbar
+   (Firefox), which has no hover or drag state to style. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--scroll-thumb);
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scroll-thumb-hover);
+}
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--scroll-thumb-active);
+}
+
+::selection {
+  background: rgba(217, 119, 6, 0.35);
+  color: var(--ink);
+}
+
+/* One focus ring everywhere (DESIGN.md "Buttons": amber-soft 2px, offset
+   2px). Instant, no transition, keyboard only. */
+:where(a, button, summary, select, [role="button"], [role="tab"], [role="option"], [tabindex]):focus-visible {
+  outline: 2px solid var(--amber-soft);
+  outline-offset: 2px;
+  border-radius: 6px;
+  /* transition-colors (Tailwind v4) also animates outline-color, which
+     would fade the ring in from grey. */
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, box-shadow, opacity, transform;
+}
+
+/* Page arrival: a 4px rise and fade on every dashboard navigation
+   (template.tsx). Transform and opacity only. */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.page-enter {
+  /* backwards, never both: a transform left on this wrapper after the
+     animation would become the containing block for every position:fixed
+     child (grant Assist drawer, RFP modal) and pin them to the page box. */
+  animation: page-in var(--dur-slow) var(--ease-out) backwards;
+}
+
+/* Staggered arrival for the dashboard modules, set --i on each. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.rise-in {
+  animation: rise-in 420ms var(--ease-expo) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+/* Overlays (palette, drawers): a short scale-and-fade arrival. */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.pop-in {
+  animation: pop-in var(--dur-base) var(--ease-expo) both;
+}
+@keyframes drawer-in {
+  from {
+    transform: translateX(-16px);
+    opacity: 0;
+  }
+}
+.drawer-in {
+  animation: drawer-in var(--dur-base) var(--ease-expo) both;
+}
+.fade-in {
+  animation: fade-in var(--dur-base) var(--ease-out) both;
+}
+
+/* Kanban between md and xl scrolls sideways: fade the right edge as the
+   cue that more columns exist, until scrolled to the end. */
+@media (min-width: 48rem) and (max-width: 79.98rem) {
+  .kanban-scroll:not([data-end="true"]) {
+    mask-image: linear-gradient(to right, black calc(100% - 2.5rem), transparent);
+  }
+}
+
+/* Bar meters grow from the left once (scaleX, never width). */
+@keyframes meter-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+.meter-in {
+  transform-origin: left center;
+  animation: meter-in 700ms var(--ease-expo) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 120ms);
+}
+
+/* Live dot: a slow halo for "happening now" (status-live). */
+@keyframes live-halo {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--halo, var(--status-live)) 55%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+.live-dot {
+  animation: live-halo 2.4s var(--ease-out) infinite;
+}
+
+/* Skeleton block: the hover fill, a slow breathe, still under reduced motion. */
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+.skeleton {
+  background: var(--hover);
+  border-radius: 4px;
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Nav section label in the sidebar. */
+.nav-group-label {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--ink-dim);
+  padding: 0 12px;
+  margin: 16px 0 4px;
+}
+
+/* The one table style (DESIGN.md "One table style"). */
+.data-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+.data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 32px;
+  padding: 0 12px;
+  text-align: left;
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  text-transform: none;
+  color: var(--ink-dim);
+  background: var(--bg-2);
+  border-bottom: 1px solid var(--hairline-strong);
+  white-space: nowrap;
+}
+.data-table tbody td {
+  height: 36px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--hairline);
+  vertical-align: middle;
+}
+.data-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.data-table tbody tr {
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.data-table tbody tr:hover {
+  background: var(--hover);
+}
+.data-table tbody tr[aria-selected="true"] {
+  background: var(--amber-wash);
+}
+.data-table .num {
+  text-align: right;
+}
+
+/* Row list: a one-column table for dashboard modules. */
+.row-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 36px;
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border-radius: 6px;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+.row-link:hover {
+  background: var(--hover);
+}
+@media (max-width: 639px) {
+  .row-link {
+    min-height: 44px;
+  }
 }

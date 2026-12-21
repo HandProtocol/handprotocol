@@ -101,7 +101,7 @@ export default async function FunderDetailPage({
           <div className="flex items-center gap-2">
             <FitScoreChip score={funder.fit_score} />
             {funder.annual_cycle && (
-              <span className="inline-flex items-center gap-1 rounded border border-[rgba(245,239,225,0.12)] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-dim)]">
+              <span className="inline-flex items-center gap-1 rounded border border-[rgba(245,239,225,0.12)] px-2 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                 <CalendarClock className="h-3 w-3" aria-hidden />
                 {funder.annual_cycle}
               </span>
@@ -114,7 +114,7 @@ export default async function FunderDetailPage({
             {tags.map((t) => (
               <span
                 key={t}
-                className="rounded border border-[rgba(245,239,225,0.1)] px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--ink-dim)]"
+                className="rounded border border-[rgba(245,239,225,0.1)] px-1.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--ink-dim)]"
               >
                 {t}
               </span>
@@ -125,7 +125,7 @@ export default async function FunderDetailPage({
 
       {funder.mission_alignment_notes && (
         <section className="panel p-5 space-y-2">
-          <h2 className="display-eyebrow">MISSION · ALIGNMENT</h2>
+          <h2 className="display-eyebrow">Mission · alignment</h2>
           <p className="text-sm leading-relaxed text-[var(--ink-dim)] whitespace-pre-line">
             {funder.mission_alignment_notes}
           </p>
@@ -136,7 +136,7 @@ export default async function FunderDetailPage({
         {/* Attached grants */}
         <section aria-labelledby="grants-heading" className="panel p-5 space-y-3">
           <h2 id="grants-heading" className="display-eyebrow">
-            GRANTS · {attached.length}
+            Grants · {attached.length}
           </h2>
           {attached.length === 0 ? (
             <p className="py-6 text-center text-sm text-[var(--ink-dim)]">
@@ -190,11 +190,11 @@ export default async function FunderDetailPage({
                   className="border-l border-[rgba(217,119,6,0.3)] pl-3"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--amber-soft)]">
+                    <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--amber-soft)]">
                       {t.channel ? (CHANNEL_LABEL[t.channel] ?? t.channel) : "Note"}
                       {t.direction ? ` · ${t.direction}` : ""}
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                    <span className="font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                       {fmt(t.occurred_on)}
                     </span>
                   </div>
@@ -205,7 +205,7 @@ export default async function FunderDetailPage({
                     </p>
                   )}
                   {t.follow_up_on && (
-                    <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
+                    <p className="mt-1 font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
                       FOLLOW UP · {fmt(t.follow_up_on)}
                     </p>
                   )}

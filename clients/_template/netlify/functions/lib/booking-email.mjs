@@ -5,9 +5,10 @@
 // customer, the owner, and the site).
 
 import { BOOKING, config, siteEnv, siteName } from './config.mjs';
-import { emailShell, sendEmail, sendEmailWithRetry } from './email.mjs';
+import { emailShell, ownerReplyTo, sendEmail, sendEmailWithRetry } from './email.mjs';
 import { escapeHtml as e } from './html.mjs';
 import { fmtWhen, icsCalendar, icsEvent } from './booking.mjs';
+import { customerLook, ownerLook } from './booking-look.mjs';
 
 // Strict on purpose: an address the mail provider may refuse (a trailing dot,
 // two dots in a row, a comma) must not ride along as Reply-To on the owner
@@ -195,7 +196,14 @@ function textOf(rows, ...paras) {
   return `${paras.filter(Boolean).join('\n\n')}\n\n${rows.map(([l, v]) => `${l}: ${v}`).join('\n')}\n`;
 }
 
+// The pack's own questions as rows, without the when/where/notes around them.
+function intakeRows(b, lang, intake) {
+  return intake.map((f) => [lbl(f, lang), b.intake && b.intake[f.key] ? (f.type === 'select' ? optLabel(f, String(b.intake[f.key]), lang) : String(b.intake[f.key])) : '']).filter(([, v]) => v);
+}
+
 // --- builders: { subject, html, text, attachments? } -------------------------
+// A site with config.mailLook gets the shared layout (lib/booking-look.mjs);
+// every other site gets the themed card below, unchanged.
 
 export function ownerNewRequestEmail({ booking: b, links, overlap = { requested: 0, confirmed: [] }, intake = [], settings = null }) {
   const s = t('en');
@@ -203,6 +211,10 @@ export function ownerNewRequestEmail({ booking: b, links, overlap = { requested:
   const chips = [];
   if (overlap.requested) chips.push(s.overlap_req(overlap.requested));
   for (const c of overlap.confirmed || []) chips.push(s.overlap_conf(c.name));
+  if (config.mailLook) {
+    const subject = s.owner_new_subject(b);
+    return { subject, ...ownerLook('owner_new', { b, subject, windowLabel: windowLabelFor(b, 'en', settings), links, intakeRows: intakeRows(b, 'en', intake), emailed: customerOk(b), warnings: chips }) };
+  }
   const warn = chips.length ? `<p style="margin:12px 0 0;padding:10px 12px;border-radius:10px;background:${config.theme['bg-3'] || config.theme.bg};font-size:13px;">${chips.map(e).join('<br>')}</p>` : '';
   const html = emailShell(`${h1(s.owner_new_title)}${para(s.owner_new_body(b))}${table(rows)}${warn}
     <p style="margin:22px 0 0;">${button(links.confirm, s.confirm)}${button(links.decline, s.decline, { ghost: true })}${button(links.open, s.open, { ghost: true })}</p>
@@ -212,20 +224,32 @@ export function ownerNewRequestEmail({ booking: b, links, overlap = { requested:
 
 export function ownerCancelledEmail({ booking: b, links, intake = [], settings = null }) {
   const s = t('en');
+  if (config.mailLook) {
+    const subject = s.owner_cancelled_subject(b);
+    return { subject, ...ownerLook('owner_cancelled', { b, subject, windowLabel: windowLabelFor(b, 'en', settings), links }) };
+  }
   const rows = bookingRows(b, { lang: 'en', intake, settings, forOwner: true });
   const html = emailShell(`${h1(s.owner_cancelled_title)}${para(s.owner_cancelled_body)}${table(rows)}<p style="margin:22px 0 0;">${button(links.open, s.open, { ghost: true })}</p>`);
   return { subject: s.owner_cancelled_subject(b), html, text: textOf(rows, s.owner_cancelled_title, s.owner_cancelled_body, `${s.open}: ${links.open}`) };
 }
 
-export function customerReceivedEmail({ booking: b, manageUrl, confirmWithin = '', intake = [], settings = null }) {
+export function customerReceivedEmail({ booking: b, manageUrl, confirmWithin = '', intake = [], settings = null, canReply = false }) {
   const lang = b.lang, s = t(lang);
+  if (config.mailLook) {
+    const subject = s.received_subject(b.name);
+    return { subject, ...customerLook('received', { b, subject, windowLabel: windowLabelFor(b, lang, settings), canReply, manageUrl, confirmWithin, intakeRows: intakeRows(b, lang, intake) }) };
+  }
   const rows = bookingRows(b, { lang, intake, settings });
   const html = emailShell(`${h1(s.received_title)}${para(s.received_body(b.name))}${confirmWithin ? para(confirmWithin) : ''}${table(rows)}<p style="margin:22px 0 0;">${button(manageUrl, s.manage, { ghost: true })}</p>`);
   return { subject: s.received_subject(b.name), html, text: textOf(rows, s.received_title, s.received_body(b.name), confirmWithin, `${s.manage}: ${manageUrl}`) };
 }
 
-export function customerConfirmedEmail({ booking: b, manageUrl, expect = '', intake = [], settings = null, ics = '', proposed = false, askedFor = '' }) {
+export function customerConfirmedEmail({ booking: b, manageUrl, expect = '', intake = [], settings = null, canReply = false, ics = '', proposed = false, askedFor = '' }) {
   const lang = b.lang, s = t(lang);
+  if (config.mailLook) {
+    const subject = proposed ? s.proposed_subject(whenText(b, lang, settings)) : s.confirmed_subject(whenText(b, lang, settings));
+    return { subject, ...customerLook(proposed ? 'proposed' : 'confirmed', { b, subject, windowLabel: windowLabelFor(b, lang, settings), canReply, manageUrl, expect, askedFor }), attachments: ics ? [{ filename: 'booking.ics', content: Buffer.from(ics, 'utf8').toString('base64') }] : [] };
+  }
   const rows = bookingRows(b, { lang, intake, settings });
   const title = proposed ? s.proposed_title : s.confirmed_title;
   const body = proposed ? s.proposed_body(b.name, askedFor) : s.confirmed_body(b.name);
@@ -239,8 +263,12 @@ export function customerConfirmedEmail({ booking: b, manageUrl, expect = '', int
   };
 }
 
-export function customerDeclinedEmail({ booking: b, bookUrl, reason = '', intake = [], settings = null }) {
+export function customerDeclinedEmail({ booking: b, bookUrl, reason = '', intake = [], settings = null, canReply = false }) {
   const lang = b.lang, s = t(lang);
+  if (config.mailLook) {
+    const subject = s.declined_subject;
+    return { subject, ...customerLook('declined', { b, subject, windowLabel: windowLabelFor(b, lang, settings), canReply, bookUrl, reason }) };
+  }
   const rows = bookingRows(b, { lang, intake, settings });
   const html = emailShell(`${h1(s.declined_title)}${para(s.declined_body(b.name))}${reason ? para(`${s.reason}: ${reason}`) : ''}${table(rows)}<p style="margin:22px 0 0;">${button(bookUrl, s.book_again)}</p>`);
   return { subject: s.declined_subject, html, text: textOf(rows, s.declined_title, s.declined_body(b.name), reason ? `${s.reason}: ${reason}` : '', `${s.book_again}: ${bookUrl}`) };
@@ -248,8 +276,12 @@ export function customerDeclinedEmail({ booking: b, bookUrl, reason = '', intake
 
 // `reason`: what the owner typed when cancelling ("goes to the customer"); the
 // customer's own cancel has none.
-export function customerCancelledEmail({ booking: b, bookUrl, reason = '', intake = [], settings = null }) {
+export function customerCancelledEmail({ booking: b, bookUrl, reason = '', intake = [], settings = null, canReply = false }) {
   const lang = b.lang, s = t(lang);
+  if (config.mailLook) {
+    const subject = s.cancelled_subject;
+    return { subject, ...customerLook('cancelled', { b, subject, windowLabel: windowLabelFor(b, lang, settings), canReply, bookUrl, reason }) };
+  }
   const rows = bookingRows(b, { lang, intake, settings });
   const why = String(reason || '').trim();
   const html = emailShell(`${h1(s.cancelled_title)}${para(s.cancelled_body(b.name))}${why ? para(`${s.reason}: ${why}`) : ''}${table(rows)}<p style="margin:22px 0 0;">${button(bookUrl, s.book_again)}</p>`);
@@ -257,9 +289,13 @@ export function customerCancelledEmail({ booking: b, bookUrl, reason = '', intak
 }
 
 // `soon`: the about-2-hours-before reminder; otherwise the day-before one.
-export function customerReminderEmail({ booking: b, manageUrl, expect = '', intake = [], settings = null, soon = false }) {
+export function customerReminderEmail({ booking: b, manageUrl, expect = '', intake = [], settings = null, canReply = false, soon = false, now = undefined }) {
   const lang = b.lang, all = t(lang);
   const s = soon ? { ...all, reminder_subject: all.reminder_soon_subject, reminder_title: all.reminder_soon_title, reminder_body: all.reminder_soon_body } : all;
+  if (config.mailLook) {
+    const subject = s.reminder_subject(whenText(b, lang, settings));
+    return { subject, ...customerLook('reminder', { b, subject, windowLabel: windowLabelFor(b, lang, settings), canReply, manageUrl, expect, now }) };
+  }
   const rows = bookingRows(b, { lang, intake, settings });
   const html = emailShell(`${h1(s.reminder_title)}${para(s.reminder_body(b.name))}${table(rows)}${expect ? `<p style="margin:18px 0 6px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;">${e(s.expect)}</p>${para(expect)}` : ''}<p style="margin:22px 0 0;">${button(manageUrl, s.manage, { ghost: true })}</p>`);
   return { subject: s.reminder_subject(whenText(b, lang, settings)), html, text: textOf(rows, s.reminder_title, s.reminder_body(b.name), expect, `${s.manage}: ${manageUrl}`) };
@@ -276,7 +312,7 @@ export function bookingIcs(b, { origin = config.productionUrl, forOwner = false,
     stamp: b.updated_at || b.created_at || new Date().toISOString(),
     summary: forOwner ? `${b.name} · ${b.service_label}` : `${siteName()} · ${b.service_label}`,
     description: rows.map(([l, v]) => `${l}: ${v}`).join('\n'),
-    location: [b.address, b.city].filter(Boolean).join(', '),
+    location: [b.address, b.city].filter(Boolean).join(', ') || (config.mailLook && b.location_kind !== 'remote' && BOOKING && BOOKING.location.kind === 'at_owner' ? config.mailLook.address : ''),
     url: forOwner ? `${origin}/admin/#bookings` : '',
     status: b.status === 'cancelled' || b.status === 'declined' ? 'CANCELLED' : 'CONFIRMED',
   });
@@ -348,12 +384,16 @@ export async function sendBookingEmail(kind, ctx) {
     const mail = kind === 'owner_new' ? ownerNewRequestEmail(ctx) : ownerCancelledEmail(ctx);
     // Reply-To only for an address that passes the strict check: a provider
     // that refuses a bad Reply-To would refuse the owner's notice with it.
-    const r = await sendEmailWithRetry({ to, ...mail, ...(customerOk(b) ? { reply_to: b.email } : {}) }, ctx.retry || {});
+    const r = await sendEmailWithRetry({ to, ...mail, ...(customerOk(b) ? { reply_to: b.email } : {}) }, { ...(ctx.retry || {}), kind: 'owner' });
     if (!r.ok) console.error(`[${config.slug} booking] owner ${kind} NOT sent after ${r.tries} tries: ${r.reason}`);
     return r;
   }
   const state = customerEmailState(b);
   if (state !== 'ok') return { ok: false, reason: state === 'none' ? 'no-customer-email' : 'bad-customer-email' };
+  // Reply-To the owner (see ownerReplyTo): a customer's reply reaches the
+  // business, not the shared sender's inbox.
+  const replyTo = await ownerReplyTo();
+  ctx = { ...ctx, canReply: Boolean(replyTo) };
   const mail =
     kind === 'received' ? customerReceivedEmail(ctx)
     : kind === 'confirmed' ? customerConfirmedEmail({ ...ctx, ics: ctx.ics === undefined ? bookingIcsFile(b, { origin, intake: ctx.intake, settings: ctx.settings }) : ctx.ics })
@@ -364,5 +404,8 @@ export async function sendBookingEmail(kind, ctx) {
     : null;
   if (!mail) return { ok: false, reason: 'unknown-kind' };
   const { attachments, ...rest } = mail;
-  return sendEmail({ to: [b.email.toLowerCase()], ...rest, ...(attachments && attachments.length ? { attachments } : {}) });
+  // Only "received" answers a public request; everything else follows the
+  // owner's action or the customer's own manage link and is never held back
+  // by the daily caps (kind 'booking', see takeMailBudget in email.mjs).
+  return sendEmail({ to: [b.email.toLowerCase()], ...rest, ...(replyTo ? { reply_to: replyTo } : {}), ...(attachments && attachments.length ? { attachments } : {}) }, { kind: kind === 'received' ? 'customer' : 'booking' });
 }

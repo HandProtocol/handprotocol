@@ -1,6 +1,5 @@
 import { S3 } from '@aws-sdk/client-s3'
 import { Upload } from '@aws-sdk/lib-storage'
-import axios from 'axios'
 import { v4 as uuid } from 'uuid'
 import { EVER_ENDPOINT, EVER_REGION, STS_TOKEN_URL } from './config'
 
@@ -10,7 +9,9 @@ export type IPFSUploadResult = {
 }
 
 const getS3Client = async () => {
-  const token = await axios.get(String(STS_TOKEN_URL))
+  const response = await fetch(String(STS_TOKEN_URL))
+  if (!response.ok) throw new Error(`Upload token: HTTP ${response.status}`)
+  const token = { data: await response.json() }
   const client = new S3({
     endpoint: EVER_ENDPOINT,
     credentials: {

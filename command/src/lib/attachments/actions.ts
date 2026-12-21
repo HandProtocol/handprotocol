@@ -9,7 +9,11 @@
   on the grant detail view picks them up.
 */
 import { revalidatePath } from "next/cache";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { requireCapability, type CapabilityProof } from "@/lib/supabase/profile";
+import {
+  serviceWriteClient,
+  serviceWriteConfigured as configured,
+} from "@/lib/supabase/service-write";
 import { randomUUID } from "node:crypto";
 import {
   BUCKET,
@@ -19,24 +23,6 @@ import {
 } from "./types";
 import { getGrantIdBySlug } from "./queries";
 
-function adminClient() {
-  return createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      db: { schema: "command" },
-      auth: { persistSession: false, autoRefreshToken: false },
-    },
-  );
-}
-
-function configured(): boolean {
-  return Boolean(
-    process.env.NEXT_PUBLIC_SUPABASE_URL &&
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
-  );
-}
-
 // Normalize a filename for safe storage paths. Keeps the extension,
 // strips path separators and exotic characters.
 function safeFilename(name: string): string {
@@ -45,12 +31,13 @@ function safeFilename(name: string): string {
 }
 
 async function logActivity(
+  proof: CapabilityProof,
   grantId: string,
   action: string,
   metadata: Record<string, unknown>,
 ) {
   if (!configured()) return;
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
   // The schema is set to `command`, so RPC names are unqualified.
   try {
     await client.rpc("log_activity", {
@@ -71,6 +58,7 @@ async function logActivity(
 // Called from the client with a FormData containing one or more files.
 // Returns a summary so the UI can show per-file success/error.
 export async function uploadAttachments(slug: string, formData: FormData) {
+  const proof = await requireCapability("grants.manage");
   if (!configured()) {
     throw new Error("Storage is not configured. Set Supabase env vars.");
   }
@@ -81,7 +69,7 @@ export async function uploadAttachments(slug: string, formData: FormData) {
     );
   }
 
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
   const files = formData.getAll("files").filter((f): f is File => f instanceof File);
   if (files.length === 0) {
     throw new Error("No files received.");
@@ -156,7 +144,7 @@ export async function uploadAttachments(slug: string, formData: FormData) {
     }
 
     const row = inserted as AttachmentRow;
-    await logActivity(grantId, "attachment_uploaded", {
+    await logActivity(proof, grantId, "attachment_uploaded", {
       filename: row.filename,
       byte_size: row.byte_size,
       storage_path: row.storage_path,
@@ -171,10 +159,11 @@ export async function uploadAttachments(slug: string, formData: FormData) {
 
 // ─── Delete ──────────────────────────────────────────────────────────────
 export async function deleteAttachment(slug: string, attachmentId: string) {
+  const proof = await requireCapability("grants.manage");
   if (!configured()) {
     throw new Error("Storage is not configured.");
   }
-  const client = adminClient();
+  const client = serviceWriteClient(proof);
 
   const { data: existing, error: findErr } = await client
     .from("attachments")
@@ -210,7 +199,7 @@ export async function deleteAttachment(slug: string, attachmentId: string) {
   }
 
   if (row.grant_id) {
-    await logActivity(row.grant_id, "attachment_deleted", {
+    await logActivity(proof, row.grant_id, "attachment_deleted", {
       filename: row.filename,
       storage_path: row.storage_path,
     });
