@@ -6,7 +6,9 @@ import { CompassRose, Mark, MoonBand, PrinciplesWheel, SeasonsWheel, type Glyph 
 import { GATHERINGS, LAND, PRINCIPLES, VISION, type ChapterKey } from "./copy";
 import { FocusTitle, Leaf } from "./sheet";
 
-// The four chapters as almanac leaves. Each part carries `order`: on a phone the two pages melt
+// The four chapters as almanac leaves. A chapter has its own address, so its title is the page's
+// h1 (the stage's headline steps down to a plain line while one is open: mystic-hearts-page.tsx).
+// Each part carries `order`: on a phone the two pages melt
 // into one, and the order sets where each part falls (title first, art after the words).
 const o = (order: number): CSSProperties => ({ order });
 
@@ -59,8 +61,8 @@ function Vision() {
         <>
           <div className="al-title-block" style={o(1)}>
             <p className="al-kicker">{VISION.kicker}</p>
-            <FocusTitle>
-              {VISION.title[0]}
+            <FocusTitle as="h1">
+              {VISION.title[0]}{" "}
               <span className="al-subtitle">{VISION.title[1]}</span>
             </FocusTitle>
           </div>
@@ -95,7 +97,7 @@ function Principles() {
         <>
           <div style={o(1)}>
             <p className="al-kicker">{PRINCIPLES.kicker}</p>
-            <FocusTitle>{PRINCIPLES.title}</FocusTitle>
+            <FocusTitle as="h1">{PRINCIPLES.title}</FocusTitle>
           </div>
           <p className="al-lede" style={o(2)}>
             {PRINCIPLES.lede}
@@ -133,7 +135,7 @@ function Land({ onVisit }: { onVisit: () => void }) {
         <>
           <div style={o(1)}>
             <p className="al-kicker">{LAND.kicker}</p>
-            <FocusTitle>
+            <FocusTitle as="h1">
               A sacred home on <span className="al-fig">10</span> acres
             </FocusTitle>
           </div>
@@ -188,7 +190,7 @@ function Gatherings({ onCalendar, onVisit, onHello }: { onCalendar: () => void; 
           </div>
           <div style={o(1)}>
             <p className="al-kicker">{GATHERINGS.kicker}</p>
-            <FocusTitle>{GATHERINGS.title}</FocusTitle>
+            <FocusTitle as="h1">{GATHERINGS.title}</FocusTitle>
           </div>
           <p className="al-lede" style={o(2)}>
             <Opening text={GATHERINGS.lede} className="al-rubric-cap" />

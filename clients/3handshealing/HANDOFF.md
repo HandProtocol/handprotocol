@@ -10,6 +10,16 @@ nothing committed to git.** The public Cathedral page at
 https://handprotocol.org/3handshealing/ is unchanged; the cut-over to
 3handshealing.com is a separate later step.
 
+## 2026-12-20: /faq open to search, sitemap follows the sign-off (PR #109, NOT deployed)
+
+- /faq no longer carries noindex, ahead of Maria's Setup tick (asked for in the 2026-12-20 SEO list).
+  The answers are still HAND's drafts, so ask her before this deploys. To hold the page again, add
+  '/faq' to `heldRoutes` in `site/page.mjs`.
+- /services stays noindex until her tick, and is out of the sitemap until then (`heldRoutes`, an engine
+  change, also in clients/_template). The tick opens it and links both pages, with no deploy.
+- Sitemap `lastmod` = the later of her last publish and the date in `assetVersion`: bump that on every release.
+- Footer badge alt text; the /services description fits a search result.
+
 ## 2026-12-18: visitor notices to HAND
 
 koH asked for the visitor notices HAND's other sites have. The end of `public/assets/site.js` (site

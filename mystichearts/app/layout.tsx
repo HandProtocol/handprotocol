@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SHARE_IMAGE } from "@/components/share-image";
 import { Alegreya_Sans, Alegreya_Sans_SC, Marcellus } from "next/font/google";
 import { GATHERINGS, LAND, MEMBERS, VISION } from "@/components/copy";
 import "./globals.css";
@@ -40,7 +41,7 @@ export const metadata: Metadata = {
   title: "Mystic Hearts Healing Collective | East Austin",
   description: DESCRIPTION,
   alternates: { canonical: "/" },
-  openGraph: { type: "website", url: "/", siteName: "Mystic Hearts Healing Collective", title: "Mystic Hearts Healing Collective", description: DESCRIPTION, images: ["/assets/images/hero-pergola-poster.jpg"] },
+  openGraph: { type: "website", url: "/", siteName: "Mystic Hearts Healing Collective", title: "Mystic Hearts Healing Collective", description: DESCRIPTION, images: [SHARE_IMAGE] },
 };
 
 // Structured data for search engines and AI answer engines: who the collective is and where.
@@ -63,7 +64,13 @@ const STRUCTURED_DATA = {
       address: { "@type": "PostalAddress", addressLocality: "Austin", addressRegion: "TX", addressCountry: "US" },
       areaServed: { "@type": "City", name: "Austin, Texas" },
       knowsAbout: GATHERINGS.kinds,
-      amenityFeature: LAND.spaces.map(([name, use]) => ({ "@type": "LocationFeatureSpecification", name, description: use, value: true })),
+      // the spaces belong to the place, not to the organization
+      location: {
+        "@type": "Place",
+        name: "The land at Mystic Hearts",
+        address: { "@type": "PostalAddress", addressLocality: "Austin", addressRegion: "TX", addressCountry: "US" },
+        amenityFeature: LAND.spaces.map(([name, use]) => ({ "@type": "LocationFeatureSpecification", name, description: use, value: true })),
+      },
       member: MEMBERS.map((m) => ({ ...m.schema, name: m.name, url: m.url, description: m.about, founder: { "@type": "Person", name: m.runBy } })),
       potentialAction: {
         "@type": "ReserveAction",

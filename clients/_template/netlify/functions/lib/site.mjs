@@ -57,7 +57,8 @@ export { CONTENT_KEY };
 // Routes. A single-page pack exports only renderPage. A multi-page pack also
 // exports ROUTES (['/', '/about', …]; "/" is implied), renders whichever
 // `route` it is handed, and may export renderNotFound({ content, media,
-// origin, url }) for unknown paths and NOINDEX (routes the sitemap skips).
+// origin, url }) for unknown paths, NOINDEX (routes the sitemap skips) and
+// heldRoutes(content) (routes it skips for now).
 // "/" is served by render.mjs (custom path); every other route reaches page.mjs
 // through a netlify.toml rewrite (lib/render.mjs explains why).
 const ROUTE_RE = /^\/(?:[a-z0-9][a-z0-9-]*(?:\/[a-z0-9][a-z0-9-]*)*)?$/;
@@ -72,6 +73,9 @@ function normalizeRoutes(list) {
 }
 export const ROUTES = normalizeRoutes(PACK.ROUTES);
 export const NOINDEX = (Array.isArray(PACK.NOINDEX) ? PACK.NOINDEX : []).map(String).filter((r) => ROUTES.includes(r));
+// heldRoutes(content) → routes the pack keeps out of search for now (a page
+// waiting for the owner's sign-off). The pack marks them noindex itself.
+export const heldRoutes = (content) => (typeof PACK.heldRoutes === 'function' ? PACK.heldRoutes(content) : []);
 export const renderPage = PACK.renderPage;
 export const renderNotFound = typeof PACK.renderNotFound === 'function' ? PACK.renderNotFound : null;
 if (typeof renderPage !== 'function') throw new Error('site/page.mjs must export renderPage');

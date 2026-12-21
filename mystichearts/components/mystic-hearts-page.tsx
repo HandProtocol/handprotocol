@@ -151,6 +151,8 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
     setChapter(next);
   };
   const sheetOpen = door !== null || chapter !== null;
+  // One h1 per address: an open chapter's title is it (story-sheet.tsx), otherwise the headline.
+  const Headline = chapter ? "p" : "h1";
 
   // The almanac at the last stop. Opening it from there lifts the cover first, then the sheet
   // arrives; `lifted` is the cover's half of that. Arriving at the last stop by scroll opens it
@@ -219,11 +221,11 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
             <motion.p className="kicker" variants={rise} initial="hidden" animate="visible" custom={0.35}>
               Ten acres of healing land
             </motion.p>
-            {/* the h1 holds the words once; the glint copy and the stars sit beside it, outside the heading */}
+            {/* the heading holds the words once; the glint copy and the stars sit beside it, outside the heading */}
             <motion.div className="headline" variants={rise} initial="hidden" animate="visible" custom={0.5}>
-              <h1 className="headline-text">
+              <Headline className="headline-text">
                 A divine dream, <em>made real</em> in East Austin.
-              </h1>
+              </Headline>
               {/* the same words again, stacked exactly on top, carrying only the travelling glint */}
               <span className="headline-glint" aria-hidden="true">
                 A divine dream, <em>made real</em> in East Austin.

@@ -124,13 +124,13 @@ const domain = {
 };
 
 // Sign-off (2026-11-17): HAND added /services and /faq and drafted the FAQ
-// answers. Both pages stay off the menu, the homepage and Google until Maria
-// ticks this item (site/page.mjs reads setup.signoff_pages). The tick is
+// answers. Both pages stay off the menu and the homepage, and /services off
+// Google, until Maria ticks this item (site/page.mjs reads setup.signoff_pages). The tick is
 // saved as a revision, so History shows who signed off and when.
 const signoff = {
   id: 'signoff_pages',
   title: 'Read and sign off your two new pages',
-  why: 'HAND added an **All services** page (every session in one place) and a **Questions** page (your FAQ). HAND wrote the answers from what is already on your site, so please read them in your own voice. Neither page shows on your site until you tick this box.',
+  why: 'HAND added an **All services** page (every session in one place) and a **Questions** page (your FAQ). HAND wrote the answers from what is already on your site, so please read them in your own voice. Google can already find the Questions page. Your menu and homepage link to neither page, and All services stays off Google, until you tick this box.',
   actions: [
     { label: 'Read the Questions page', kind: 'site', target: '/faq' },
     { label: 'See All services', kind: 'site', target: '/services' },

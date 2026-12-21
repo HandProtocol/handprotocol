@@ -160,12 +160,12 @@ function kohsiLink(c, service) {
   return u.toString();
 }
 
-// The two pages HAND added on 2026-11-17 (/services, /faq) go public only
-// once Maria signs them off in /admin/ → Setup (site/checklist.mjs). Before
-// that they answer at their address (so she can read them) with noindex, and
-// nothing on the site links to them.
+// The two pages HAND added on 2026-11-17 (/services, /faq) are linked from the
+// site only once Maria signs them off in /admin/ → Setup (site/checklist.mjs).
+// /services is also kept out of search until then: noindex here, and out of
+// the sitemap through heldRoutes. /faq has been open to search since 2026-12-20.
 const signedOff = (c) => Boolean(c.setup && c.setup.signoff_pages);
-const NEW_PAGES = ['/services', '/faq'];
+export const heldRoutes = (c) => (signedOff(c) ? [] : ['/services']);
 
 const serviceFor = (s) => KOHSI_SERVICES[String(s.name || '').trim().toLowerCase()] || '';
 
@@ -258,7 +258,7 @@ const COLLECTIVE = { name: 'Mystic Hearts Healing Collective', url: 'https://mys
 const MEMBER_OF = { '@type': 'Organization', '@id': `${COLLECTIVE.url}#organization`, name: COLLECTIVE.name, url: COLLECTIVE.url };
 
 function head({ c, featured, origin, route, title, description }) {
-  const hold = NEW_PAGES.includes(route) && !signedOff(c) ? '<meta name="robots" content="noindex">\n' : '';
+  const hold = heldRoutes(c).includes(route) ? '<meta name="robots" content="noindex">\n' : '';
   return `${hold}${B.headTags({ content: c, featured, origin, path: route, title, description })}
 ${B.jsonLd(c, origin, featured, { memberOf: MEMBER_OF })}`;
 }
@@ -313,7 +313,7 @@ const PRIVACY_LINE =
 function footer(c, route) {
   return `<footer class="foot">
     <a class="brand brand--foot" href="${route === '/' ? '#top' : '/'}" aria-label="${e(c.brand.name)} — ${route === '/' ? 'back to top' : 'home'}">
-      <img class="foot__badge" src="/img/brand/thh-badge-gold.svg" alt="" width="226" height="219" loading="lazy" decoding="async">
+      <img class="foot__badge" src="/img/brand/thh-badge-gold.svg" alt="${e(c.brand.name)} logo" width="226" height="219" loading="lazy" decoding="async">
     </a>
     ${c.footer.tagline ? `<p class="tagline foot__tag">${e(c.footer.tagline)}</p>` : ''}
     ${c.footer.disclaimer ? `<p class="foot__disc">${e(c.footer.disclaimer)}</p>` : ''}
@@ -795,7 +795,7 @@ function renderServices({ c, featured, origin, cta, intro }) {
   return `<!doctype html>
 <html lang="en">
 <head>
-${head({ c, featured, origin, route: '/services', title: `All services | ${c.brand.name}`, description: `Every session with Maria at ${c.brand.name} in one place: ${groups.map((g) => g.p.sessions.map((s) => s.name).join(', ')).join(', ')}.`.slice(0, 300) })}
+${head({ c, featured, origin, route: '/services', title: `All services | ${c.brand.name}`, description: servicesDescription(c, groups.flatMap((g) => g.p.sessions.map((s) => s.name))) })}
 </head>
 <body class="practice">
   ${header({ c, route: '/services', cta, intro })}
@@ -845,6 +845,18 @@ ${head({ c, featured, origin, route: '/services', title: `All services | ${c.bra
   ${B.siteScript()}
 </body>
 </html>`;
+}
+
+// The search line for /services: as many session names as fit in the 155
+// characters a result shows, never cut inside a name.
+function servicesDescription(c, names) {
+  const lead = `Every session with Maria at ${c.brand.name} in one place: `;
+  const fit = [];
+  for (const n of names) {
+    if (`${lead}${[...fit, n].join(', ')} and more.`.length > 155) break;
+    fit.push(n);
+  }
+  return `${lead}${fit.join(', ')}${fit.length < names.length ? ' and more' : ''}.`;
 }
 
 function faqLd(items) {

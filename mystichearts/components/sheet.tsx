@@ -344,15 +344,15 @@ export function Leaf({
   );
 }
 
-export function FocusTitle({ children, className = "al-title" }: { children: ReactNode; className?: string }) {
+export function FocusTitle({ children, className = "al-title", as: Tag = "h2" }: { children: ReactNode; className?: string; as?: "h1" | "h2" }) {
   const ref = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     const t = window.setTimeout(() => ref.current?.focus({ preventScroll: true }), 60);
     return () => window.clearTimeout(t);
   }, []);
   return (
-    <h2 ref={ref} tabIndex={-1} className={className}>
+    <Tag ref={ref} tabIndex={-1} className={className}>
       {children}
-    </h2>
+    </Tag>
   );
 }
