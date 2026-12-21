@@ -65,12 +65,20 @@ export type StageEngine = CinematicEngine & {
 
 /** Seconds over which playbackRate eases between a rest and a transition. */
 const RATE_RAMP = 0.3
+/** Film seconds before a held frame over which the camera slows, and the slowest it goes. */
+const HOLD_APPROACH = 1
+const HOLD_SLOWEST = 0.75
+/** Frames past a held frame the film may stop on before it is settled back onto it (the water layer
+ * draws from the frame the film is on, so a small overrun shows nothing; a large one may show the next move). */
+const HOLD_OVERRUN_FRAMES = 6
 /** Seconds to undo a loop dissolve when the visitor moves on in the middle of one. */
 const LOOP_UNDO = 0.3
 /** Seconds a loop dissolve is hurried to when a jump is waiting behind it. */
 const LOOP_HURRY = 0.15
 /** Must match the poster transition in stage.css. */
 const POSTER_FADE_MS = 700
+/** A little more than the film's own fade in stage.css (600ms). */
+const FILM_FADE_MS = 650
 /** ~10 Hz for time/progress-only snapshot changes. */
 const EMIT_INTERVAL_MS = 100
 /** No bytes for this long while loading: give up, posters carry on. */
@@ -81,6 +89,10 @@ const PLAY_STALL_MS = 12000
 const FRAME_GRACE_MS = 160
 /** How long a browser may take to say whether it would play; no answer counts as yes. */
 const ASK_MS = 500
+/** The film has been seen to play: how long it may go on filling its buffer before it starts anyway. */
+const PROVEN_MS = 2500
+/** A jump whose second video shows no frame for this long is made on the first video instead. */
+const JUMP_PATIENCE_MS = 1500
 
 interface Layer {
   el: HTMLVideoElement
@@ -191,6 +203,7 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     uiVisible: manifest.states.LOADING.ui.visible,
     media: wantsStatic() ? 'static' : 'pending',
     loadProgress: wantsStatic() ? 1 : 0,
+    proven: false,
     time: manifest.states.LOADING.start,
   }
   let draft: CinematicSnapshot = { ...snap }
@@ -242,12 +255,20 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
 
   let chosenSrc: string | null = null
   let asked = false
+  let provenAt = 0
+  let filmShownAt = 0
   let filmLoaded = false
   let sawCanPlayThrough = false
   let takeoverBusy = false
   let hidden = typeof document !== 'undefined' ? document.hidden : false
   let raf = 0
   let lastStep = 0
+  /** Film seconds the next painted frame will be ahead of now: a held frame is stopped this early, not one frame late. */
+  let frameAhead = 0
+  let frameAvg = 1 / 60
+  /** A held frame just arrived at: checked once the film has paused, and put right if it ran past. */
+  let holdCheck: RestStateId | null = null
+  let reseating = false
   let lastLoadChange = 0
   let lastBuffered = -1
   let lastAdvanceAt = 0
@@ -280,10 +301,14 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       const front = imgs[posterFront]
       const back = imgs[posterFront === 0 ? 1 : 0]
       front.src = url
+      // at once: the first still replaces the same one from index.html, and a fade would show black between
+      front.style.transition = 'none'
       front.style.zIndex = '1'
       front.style.opacity = '1'
       back.style.zIndex = '0'
       back.style.opacity = '0'
+      void front.offsetWidth
+      front.style.transition = ''
       return
     }
     posterUrl = url
@@ -334,7 +359,7 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     el.playsInline = true
     el.controls = false
     el.loop = false
-    el.autoplay = false
+    el.autoplay = true // the engine pauses each video on the frame it wants (see prove and finishTakeover)
     el.preload = 'auto'
     el.disablePictureInPicture = true
     el.setAttribute('muted', '')
@@ -439,7 +464,18 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       const layer = layers[index]
       let opacity: number
       let z: number
-      if (dissolve) {
+      if (dissolve && dissolve.purpose === 'jump') {
+        // Going back: the outgoing picture fades off the still of the place ahead (already under it),
+        // and the incoming film stays hidden until it takes over on that same frame. A film just seeked
+        // can show a stray frame for a moment; it is never seen.
+        if (index === dissolve.incoming) {
+          opacity = 0
+          z = 0
+        } else {
+          opacity = 1 - ease(dissolve.mix)
+          z = 1
+        }
+      } else if (dissolve) {
         if (index === dissolve.incoming) {
           opacity = ease(dissolve.mix)
           z = 2
@@ -509,7 +545,46 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     }
     lastLoadChange = now()
     lastBuffered = -1
+    if (!draft.proven) prove(first)
     checkLoad()
+  }
+
+  /**
+   * The film's first play(), still under its poster. An iPhone fetches only the file's header until
+   * it is asked to play, so waiting for the film to load before playing it waits for ever. As soon as
+   * it moves ('playing') it is put back on its first frame, and the rest of the opening loads there.
+   */
+  function prove(layer: Layer): void {
+    try {
+      const attempt = layer.el.play() as Promise<void> | undefined
+      attempt?.catch((error: unknown) => {
+        if ((error as { name?: string } | null)?.name !== 'NotAllowedError') return // a pause or a seek; a broken film has its own event
+        if (draft.media === 'pending' && !draft.proven && layers?.[active] === layer) block()
+      })
+    } catch {
+      /* the page offers Enter, and then moves on without the film */
+    }
+  }
+
+  function onPlaying(layer: Layer): void {
+    if (draft.media !== 'pending' || draft.proven || !layers || layers[active] !== layer) return
+    provenAt = now()
+    commit({ proven: true })
+    if (takeoverBusy) return // already on its way to the rest frame
+    layer.el.pause()
+    showFirstFrame(layer)
+    checkLoad()
+  }
+
+  /** Stand on the frame the poster shows. */
+  function showFirstFrame(layer: Layer): void {
+    const rest = restOf(draft.target)
+    if (!rest || !layer.el.paused || layer.el.readyState < 1) return
+    try {
+      layer.el.currentTime = restPoint(rest)
+    } catch {
+      /* the poster is the same picture */
+    }
   }
 
   function checkLoad(): void {
@@ -524,7 +599,8 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
         lastBuffered = end
         lastLoadChange = now()
       }
-      const enough = end >= need - 0.05 || sawCanPlayThrough || (el.duration > 0 && end >= el.duration - 0.1)
+      const waitedEnough = draft.proven && el.readyState >= 3 && now() - provenAt > PROVEN_MS
+      const enough = end >= need - 0.05 || sawCanPlayThrough || waitedEnough || (el.duration > 0 && end >= el.duration - 0.1)
       if (el.readyState >= 2 && enough) {
         filmLoaded = true
       } else {
@@ -544,6 +620,7 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     takeoverBusy = true
     const layer = layers[active]
     layer.wantPlay = false
+    layer.el.pause()
     seekLayer(layer, restPoint(rest))
     waitingSince = now()
   }
@@ -555,12 +632,14 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     if (!spare.hasSrc && chosenSrc) {
       // Only now, so the second element reads what the first already fetched instead of racing it.
       spare.el.src = chosenSrc
+      spare.el.pause() // it waits its turn, whatever its autoplay attribute says
       spare.hasSrc = true
     }
     dissolve = null
     queued = null
     commit({ media: 'ready', loadProgress: 1 })
     els.film.style.opacity = '1'
+    filmShownAt = now()
     lastAdvanceAt = now()
     enterRest(draft.target)
     paint()
@@ -608,7 +687,8 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
 
   /** Inside the tap: unlock the videos, then load as usual. From any state in which posters stand in. */
   function unblock(): void {
-    if (destroyed || draft.media === 'pending' || draft.media === 'ready') return
+    if (destroyed || draft.media === 'ready') return
+    if (draft.media === 'pending' && draft.proven) return // on its way already
     if (draft.media === 'failed') {
       // a fresh try: setting the source again is what clears the element's error
       filmLoaded = false
@@ -642,7 +722,7 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     if (layers) {
       for (const layer of layers) {
         layer.wantPlay = false
-        if (!layer.el.paused) layer.el.pause()
+        layer.el.pause() // paused or not: this also calls off an autoplay still to come
       }
     }
     dissolve = null
@@ -677,12 +757,14 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
   function enterRest(target: RestStateId): void {
     motion = { kind: 'rest' }
     const rest = restOf(target)
+    holdCheck = !reseating && rest?.idle.mode === 'hold' ? target : null
+    reseating = false
     if (layers && rest && draft.media === 'ready') {
       const layer = layers[active]
       const spare = layers[active === 0 ? 1 : 0]
       const timing = loopTiming(rest)
       const slack = frameSlack(manifest)
-      if (rest.idle.mode === 'hold') layer.wantPlay = layer.el.currentTime < rest.idle.at - slack
+      if (rest.idle.mode === 'hold') layer.wantPlay = layer.el.currentTime < rest.idle.at - slack - frameAhead
       else layer.wantPlay = timing.loops
       setRate(layer, rateFor(rest, pace), true)
       if (!dissolve) {
@@ -725,7 +807,9 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     // One that is already dissolving finishes first (well under a second); the latest request waits.
     if (dissolve && dissolve.purpose === 'jump') {
       queued = { target, instant }
-      commit({ target, uiVisible: false })
+      // Back again while going back: the card stays (it already shows the step asked for). Anything else waits unseen.
+      const earlier = (manifest.states[target]?.start ?? 0) < (manifest.states[activeState]?.start ?? 0)
+      commit({ target, uiVisible: earlier && draft.uiVisible && !!restOf(target)?.ui.visible })
       return
     }
 
@@ -769,7 +853,15 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     activeAtRest = false
     layer.wantPlay = true
     lastAdvanceAt = now()
-    showPoster(posterFor(target), false)
+    // The poster underneath is made ready for the place ahead, but not while the film is still fading
+    // in over it: the next place would show through.
+    const fading = filmShownAt + FILM_FADE_MS - now()
+    if (fading <= 0) showPoster(posterFor(target), false)
+    else {
+      setTimeout(() => {
+        if (draft.media === 'ready' && draft.target === target) showPoster(posterFor(target), false)
+      }, fading)
+    }
     const status = travelStatus(manifest, path, layer.el.currentTime)
     activeState = status.state
     setRate(layer, travelRate(manifest, path, layer.el.currentTime, pace), true)
@@ -778,7 +870,8 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
 
   function beginJump(target: RestStateId): void {
     if (!layers) return
-    commit({ target, state: target, phase: 'transition', progress: 0, uiVisible: false })
+    // Going back: the card stays and only its contents change, so the two pictures dissolving behind it never stand alone.
+    commit({ target, state: target, phase: 'transition', progress: 0, uiVisible: !!restOf(target)?.ui.visible })
     if (dissolve) {
       // A loop dissolve owns the spare layer: hurry it, then jump.
       if (dissolve.speed > 0) dissolve.speed = Math.max(dissolve.speed, dissolve.duration / LOOP_HURRY)
@@ -796,6 +889,7 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     else if (motion.kind === 'travel') bound = manifest.states[motion.path[motion.path.length - 1]]?.end ?? bound
     else if (motion.kind === 'jump') bound = motion.bound
     spare.wantPlay = false
+    spare.el.poster = rest.poster // should it be shown before it has a frame, it shows the right one
     seekLayer(spare, restPoint(rest))
     setRate(spare, rateFor(rest, pace), false)
     motion = { kind: 'jump', target, bound }
@@ -812,6 +906,16 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
     showPoster(posterFor(target), false)
     // the outgoing picture keeps doing what it was doing until it is covered
     if (layer.el.currentTime >= bound - frameSlack(manifest)) layer.wantPlay = false
+  }
+
+  /** The second video will not show a frame (a phone may allow only one): cut to the place on the first. */
+  function jumpInPlace(target: RestStateId): void {
+    if (!layers || !dissolve) return
+    layers[dissolve.incoming].wantPlay = false
+    dissolve = null
+    const rest = restOf(target)
+    if (rest) seekLayer(layers[active], restPoint(rest))
+    enterRest(target)
   }
 
   function completeDissolve(): void {
@@ -849,6 +953,8 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
   function step(stamp: number): void {
     const dt = Math.min(0.1, Math.max(0, (stamp - lastStep) / 1000))
     lastStep = stamp
+    if (dt > 0) frameAvg += (dt - frameAvg) * 0.25
+    frameAhead = layers ? Math.min(0.2, layers[active].el.playbackRate * frameAvg) : 0
     if (!els || !layers || hidden) return
 
     if (draft.media === 'pending') {
@@ -894,6 +1000,9 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
             incoming.wantPlay = dissolve.play
           }
           dissolve.mix += (dt * dissolve.speed) / dissolve.duration
+        } else if (dissolve.purpose === 'jump' && motion.kind === 'jump' && now() - waitingSince > JUMP_PATIENCE_MS) {
+          jumpInPlace(motion.target)
+          return
         } else if (now() - waitingSince > PLAY_STALL_MS) {
           fail()
           return
@@ -916,8 +1025,19 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       const status = travelStatus(manifest, path, time)
       activeState = status.state
       current.wantPlay = true
-      setRate(current, travelRate(manifest, path, time, pace), true)
-      if (status.arrived || current.el.ended || time >= manifest.duration - slack) {
+      // A held frame is stopped a frame early: pausing on the frame after it showed the camera moved on.
+      const rest = restOf(target)
+      const holdAt = rest && rest.idle.mode === 'hold' ? rest.idle.at : Number.POSITIVE_INFINITY
+      // The camera eases into a held frame over its last film second instead of halting at full speed:
+      // gentler, and a stalled frame then carries it much less far past the mark. Quarter steps keep
+      // playbackRate changes few (each one can cost a phone a frame).
+      let rate = travelRate(manifest, path, time, pace)
+      const remaining = holdAt - time
+      const approaching = remaining < HOLD_APPROACH
+      if (approaching) rate = Math.min(rate, Math.max(HOLD_SLOWEST, Math.ceil((remaining / HOLD_APPROACH) * rate * 4) / 4))
+      // set at once on the approach: the usual 0.3 s ramp is longer than the whole approach at full speed
+      setRate(current, rate, !approaching)
+      if (status.arrived || time + frameAhead >= holdAt - slack || current.el.ended || time >= manifest.duration - slack) {
         enterRest(target)
       } else {
         commit({ state: status.state, phase: 'transition', progress: status.progress, uiVisible: status.uiVisible, time })
@@ -927,8 +1047,10 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       if (time >= motion.bound - slack || current.el.ended) current.wantPlay = false
       const mix = dissolve ? dissolve.mix : 0
       const rest = restOf(motion.target)
-      // with a newer request waiting behind this dissolve, the interface stays away
-      const uiVisible = !queued && !!rest && rest.ui.visible && mix >= 0.5
+      // the card stays through the dissolve; with a newer request waiting behind it, only if that is Back again
+      const waiting = queued ? restOf(queued.target) : null
+      const backAgain = !!waiting && waiting.start < (rest?.start ?? 0) && waiting.ui.visible
+      const uiVisible = queued ? backAgain : !!rest && rest.ui.visible
       commit({ progress: Math.min(1, Math.max(0, mix)), uiVisible, time })
     } else {
       const rest = restOf(activeState)
@@ -936,7 +1058,18 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
         const timing = loopTiming(rest)
         if (rest.idle.mode === 'hold' || !timing.loops) {
           const stopAt = rest.idle.mode === 'hold' ? rest.idle.at : rest.start
-          if (current.wantPlay && (time >= stopAt - slack || current.el.ended)) current.wantPlay = false
+          const early = rest.idle.mode === 'hold' ? frameAhead : 0
+          if (current.wantPlay && (time >= stopAt - slack - early || current.el.ended)) current.wantPlay = false
+          // Ran well past the held frame (a stalled phone): settle back onto it the way Back does, fading
+          // off the still of that frame while the film is put there out of sight. Once per arrival.
+          if (holdCheck === activeState && current.el.paused && !current.el.seeking && !dissolve && !queued) {
+            const id = holdCheck
+            holdCheck = null
+            if (rest.idle.mode === 'hold' && time > rest.idle.at + HOLD_OVERRUN_FRAMES / (manifest.fps > 0 ? manifest.fps : 24)) {
+              reseating = true
+              beginJump(id)
+            }
+          }
         } else {
           if (!dissolve && time >= timing.fadeAt - slack) {
             const incoming: 0 | 1 = active === 0 ? 1 : 0
@@ -1054,6 +1187,8 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       lastAdvanceAt = t
       lastLoadChange = t
       waitingSince = t
+      // a play() cut off by leaving the page has to be asked again
+      if (layers && draft.media === 'pending' && !draft.proven && layers[active].hasSrc) prove(layers[active])
     }
   }
 
@@ -1093,6 +1228,10 @@ export function createCinematicEngine(manifestIn: MediaManifest, options: Cinema
       })
       listen(el, 'emptied', () => {
         if (draft.media === 'ready') fail()
+      })
+      listen(el, 'playing', () => onPlaying(layer))
+      listen(el, 'loadedmetadata', () => {
+        if (draft.media === 'pending' && layers && layer === layers[active]) showFirstFrame(layer)
       })
       listen(el, 'canplaythrough', () => {
         if (layers && layer === layers[active]) sawCanPlayThrough = true

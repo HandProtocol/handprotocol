@@ -11,7 +11,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import type { MediaManifest, RestStateId, UiPosition } from '../config/timeline'
 import type { CinematicSnapshot } from './types'
-import { LivingWater } from './LivingWater'
 import { WaterLoop } from './WaterLoop'
 import serviceLoop from '../media/loops/service.mp4?url'
 import './spatial.css'
@@ -271,7 +270,8 @@ interface Ripple {
 }
 
 const MAX_RIPPLES = 14
-const SLOW_FRAME_MS = 24
+/** Above the 33 ms an iPhone in Low Power Mode takes: that is its normal, not a struggle. */
+const SLOW_FRAME_MS = 40
 const SLOW_FOR_MS = 2000
 const WARMUP_MS = 3000
 
@@ -596,12 +596,13 @@ export function SpatialEffects({ snapshot, manifest, reducedMotion, intensity = 
   const ripplesOn = effects.ripples && !reducedMotion && !transition
   const level = Math.max(0, Math.min(2, intensity))
   const mistOn = effects.mist > 0
-  // A held frame over water: keep the water moving (see LivingWater).
-  const livingWater =
+  // A held frame over water. Only the first step has real footage of its water (WaterLoop); the rest stay still.
+  // No water is drawn over a held frame any more: koH, 2026-12-21, after drawn water looked pasted on.
+  const heldOverWater =
     !reducedMotion && !transition && state.kind === 'rest' && state.idle.mode === 'hold' && effects.ripples
   const clip = WATER_CLIP[snapshot.target]
   const waterClip =
-    livingWater && snapshot.media === 'ready' && clip && state.idle.mode === 'hold' && state.idle.at === clip.at
+    heldOverWater && snapshot.media === 'ready' && clip && state.idle.mode === 'hold' && state.idle.at === clip.at
       ? clip.src
       : null
 
@@ -695,8 +696,7 @@ export function SpatialEffects({ snapshot, manifest, reducedMotion, intensity = 
     <div ref={rootRef} className="flow-spatial" data-reduced={reducedMotion ? '' : undefined}>
       <div ref={stageRef} className="flow-spatial__stage">
         {children}
-        <LivingWater src={state.poster} active={livingWater && !waterClip} waterLine={WATER_LINE[snapshot.target] ?? 0.6} />
-        <WaterLoop src={waterClip ?? serviceLoop} active={waterClip !== null} />
+        <WaterLoop src={waterClip ?? serviceLoop} poster={state.poster} active={waterClip !== null} />
       </div>
       <div className="flow-spatial__fx" aria-hidden="true">
         <div className="flow-spatial__mist" style={{ opacity: clamp01(effects.mist) }}>

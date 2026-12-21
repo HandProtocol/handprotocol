@@ -29,12 +29,30 @@ function isTextField(target: unknown): target is HTMLInputElement | HTMLTextArea
 
 /** Keep in step with the leave transition in flow.css. */
 const LEAVE_MS = 360
+/** Steps the slab can step back through without leaving. */
+const BACK_ORDER: ReadonlyArray<BookingStep | 'express'> = ['service', 'date', 'time', 'details']
 
 /**
  * The one calm thing in the room: a slab of dark still water that holds the
  * step on screen. It keeps showing the step it had while it leaves, and only
  * takes up the next one (and the next side of the screen) once it is out of sight.
  */
+/** The same query as the stylesheet's phone layout, where every step's slab sits in one place. */
+const ONE_PLACE_QUERY = '(max-width: 720px), (max-aspect-ratio: 4/5)'
+
+function useOnePlace(): boolean {
+  const [one, setOne] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.(ONE_PLACE_QUERY).matches)
+  useEffect(() => {
+    const query = window.matchMedia?.(ONE_PLACE_QUERY)
+    if (!query) return
+    const onChange = () => setOne(query.matches)
+    onChange()
+    query.addEventListener('change', onChange)
+    return () => query.removeEventListener('change', onChange)
+  }, [])
+  return one
+}
+
 export function BookingContainer({ booking, visible, position, onCue, express, onExpress }: Props) {
   const { state, actions, adapter } = booking
   const rootRef = useRef<HTMLElement>(null)
@@ -42,9 +60,29 @@ export function BookingContainer({ booking, visible, position, onCue, express, o
 
   // On one panel the steps advance underneath without the slab leaving and coming back.
   const heldStep = express && state.step !== 'done' ? 'express' : state.step
-  const { shown, open } = useHeld(`${heldStep}|${position}`, visible, LEAVE_MS)
-  const [step, shownPosition] = shown.split('|') as [BookingStep | 'express', Position]
-  const leaving = step !== heldStep
+  // Going forward, the slab leaves and comes back with the film. Going back, it stays and only its
+  // contents change: a new round starts only on a step further on (or the ending, or the panel mode).
+  const round = useRef<{ step: BookingStep | 'express'; n: number; steps: Map<number, BookingStep | 'express'> }>({
+    step: heldStep,
+    n: 0,
+    steps: new Map(),
+  })
+  if (heldStep !== round.current.step) {
+    const before = BACK_ORDER.indexOf(round.current.step)
+    const after = BACK_ORDER.indexOf(heldStep)
+    const back = before >= 0 && after >= 0 && after < before
+    round.current.step = heldStep
+    if (!back) round.current.n += 1
+    round.current.steps.delete(round.current.n - 2)
+  }
+  round.current.steps.set(round.current.n, heldStep)
+  // A phone gives the slab one place, so a step that would move it to the other side does not move it there.
+  const onePlace = useOnePlace()
+  const { shown, open } = useHeld(`${round.current.n}|${onePlace ? 'one' : position}`, visible, LEAVE_MS)
+  const [shownRound, heldPosition] = shown.split('|') as [string, Position | 'one']
+  const shownPosition = heldPosition === 'one' ? position : heldPosition
+  const step = round.current.steps.get(Number(shownRound)) ?? heldStep
+  const leaving = shownRound !== String(round.current.n)
   const view: BookingStep | 'boot' | 'express' = state.boot === 'ready' ? step : 'boot'
 
   // The ending outlives a reset by one fade.
@@ -155,7 +193,7 @@ export function BookingContainer({ booking, visible, position, onCue, express, o
   if (view === 'boot') {
     eyebrow = 'koh.lol'
     heading = state.boot === 'loading' ? 'One moment.' : 'The times did not load.'
-    lede = state.boot === 'loading' ? 'Asking again.' : (state.bootError ?? 'Something got in the way.')
+    lede = state.boot === 'loading' ? 'Finding the open times.' : (state.bootError ?? 'Something got in the way.')
     body = (
       <p className="flow-note">
         You can also{' '}

@@ -166,7 +166,7 @@ export const defaultManifest: MediaManifest = {
       start: 0,
       end: 0.9,
       rate: 1,
-      idle: { mode: 'hold', at: 0.2 },
+      idle: { mode: 'hold', at: 0 }, // the film's first frame, and so the poster a phone shows before it may play
       focal: centre,
       mobileFocal: centre,
       ui: { position: 'center', visible: false },
@@ -178,7 +178,7 @@ export const defaultManifest: MediaManifest = {
       id: 'AWAKENING',
       kind: 'transition',
       label: 'Awakening',
-      start: 0.2,
+      start: 0,
       end: 6.5,
       rate: 1,
       fastRate: 2.6,
@@ -231,8 +231,7 @@ export const defaultManifest: MediaManifest = {
       kind: 'rest',
       label: 'The courtyard',
       // Held, not looped: from 16.0 the wall on the left starts folding into
-      // the pool, and a loop replayed that fall every second. The water is
-      // kept moving by SpatialEffects (LivingWater) over the held frame.
+      // the pool, and a loop replayed that fall every second.
       start: 16.0,
       end: 16.04,
       rate: 0.35,

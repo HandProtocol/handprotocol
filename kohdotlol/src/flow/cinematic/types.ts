@@ -28,6 +28,8 @@ export interface CinematicSnapshot {
   media: MediaStatus
   /** 0..1 of the film buffered far enough to begin. 1 once playable, or when posters stand in for good. */
   loadProgress: number
+  /** The browser has been seen to play the film ('playing' fired), so no button is needed to start it. */
+  proven: boolean
   /** Current time in the film, seconds. Posters report the state's start. */
   time: number
 }
@@ -54,7 +56,7 @@ export interface CinematicEngine {
   /**
    * The visitor asked for the film. Call it inside their click: that is what lets a browser
    * that refuses to play by itself (Low Power Mode, an autoplay setting) play it. Also tries
-   * again after a failure. No effect when the film is already loading or playing.
+   * again after a failure. No effect once the film has been seen to play.
    */
   start(): void
   /** True swaps film for posters and gentle fades. */
