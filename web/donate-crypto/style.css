@@ -39,7 +39,7 @@ body.donate-crypto {
 }
 
 .dc-page__back:hover {
-  color: var(--color-accent);
+  color: var(--color-accent-text);
 }
 
 .dc-page__back svg {
@@ -62,7 +62,7 @@ body.donate-crypto {
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--color-accent);
+  color: var(--color-accent-text);
   margin-bottom: var(--space-md);
 }
 
