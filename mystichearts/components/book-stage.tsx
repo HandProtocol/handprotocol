@@ -75,10 +75,14 @@ export function useBeats(run: RefObject<HTMLElement | null>, onBook: () => void,
       if (e.ctrlKey || held.current) return;
       const range = el.offsetHeight - window.innerHeight;
       if (range <= 8) return;
-      e.preventDefault();
       const now = performance.now();
       const coasting = now - lastWheel < 200;
       lastWheel = now;
+      // past the last stop is the footer: the page scrolls as any page does, down into it and
+      // back up out of it (the push that reached the stop never runs on into the footer)
+      const past = window.scrollY - el.offsetTop - range;
+      if (past > 2 || (past > -2 && e.deltaY > 0 && !coasting)) return;
+      e.preventDefault();
       // a mouse wheel can report lines or pages instead of pixels
       const dy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
       if (Math.abs(dy) < 4 || (lockedAt && (coasting || now - lockedAt < 650))) return;
@@ -147,7 +151,7 @@ type Sent = "idle" | "sending" | "done" | "failed" | "invalid";
 // The newsletter as one line on the night stage. The same list and the same words as Maria's
 // newsletter box (NEWSLETTER_WORDING is shown in full under the field, because those are the
 // words Kohsi keeps with the sign-up); only the shape is new.
-function StageNewsletter() {
+export function StageNewsletter() {
   const id = useId();
   const [state, setState] = useState<Sent>("idle");
   const [email, setEmail] = useState("");

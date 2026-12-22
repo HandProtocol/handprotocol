@@ -8,6 +8,7 @@ import { AlmanacSheet } from "./almanac-sheet";
 import { ComingSoon, StopRail, TheBook, useBeats } from "./book-stage";
 import type { Door } from "./contact-modal";
 import { HappeningSoon } from "./happening-soon";
+import { SiteFooter } from "./site-footer";
 import { CHAPTERS, chapterInfo, type ChapterKey } from "./copy";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -180,6 +181,7 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
   const { beat, go } = useBeats(run, onArrive, sheetOpen);
 
   return (
+    <>
     <main className="run" ref={run}>
       <div className="stage" data-sheet={sheetOpen ? "open" : "closed"} data-beat={beat}>
         <HeroVideo />
@@ -310,5 +312,7 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
         fallbackEmail={CONTACT_EMAIL}
       />
     </main>
+    <SiteFooter invite={false} onDoor={openDoor} />
+    </>
   );
 }
