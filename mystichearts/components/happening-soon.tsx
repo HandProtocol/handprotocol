@@ -3,13 +3,16 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { GATHERINGS } from "./copy";
 import { FAIRY_BALL, EVENT_PAGES, eventPageFor } from "./events";
 import { KOHSI_KEY, KOHSI_URL } from "./kohsi-booking";
 
 // "Happening soon" on the stage: the next gatherings Kohsi has listed for the collective
 // (GET /v1/gatherings, the same list the What's on board shows), led by any gathering with its
 // own page here (the Fairy Ball) until its night is over, even when Kohsi does not list it.
-// Nothing at all to show: the card is simply not there. A tap opens the gathering's page, or the
+// Nothing listed (or Kohsi out of reach): one calm line says when the first gatherings open, in
+// the calendar's own words, right under the Visit the land button. Nothing is said until Kohsi has
+// answered, so the line never flashes before a card. A tap opens the gathering's page, or the
 // What's on sheet.
 
 type Gathering = {
@@ -69,18 +72,20 @@ function parts(g: Gathering) {
   };
 }
 
-function useSoon(): Gathering[] {
-  const [list, setList] = useState<Gathering[]>([]);
+// null while Kohsi has not answered yet; an empty list once it has nothing, or cannot be reached.
+function useSoon(): Gathering[] | null {
+  const [list, setList] = useState<Gathering[] | null>(KOHSI_KEY ? null : []);
   useEffect(() => {
     if (!KOHSI_KEY) return;
     const abort = new AbortController();
     fetch(`${KOHSI_URL}/v1/gatherings?limit=${SHOWN + 1}`, { headers: { authorization: `Bearer ${KOHSI_KEY}` }, signal: abort.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
-        if (Array.isArray(body?.data)) setList(body.data);
+        setList(Array.isArray(body?.data) ? body.data : []);
       })
       .catch(() => {
-        /* Kohsi out of reach: no card */
+        // Kohsi out of reach: the timing line, no card
+        if (!abort.signal.aborted) setList([]);
       });
     return () => abort.abort();
   }, []);
@@ -88,7 +93,8 @@ function useSoon(): Gathering[] {
 }
 
 export function HappeningSoon({ onOpen }: { onOpen: () => void }) {
-  const listed = useSoon();
+  const answer = useSoon();
+  const listed = answer ?? [];
   // Whether the ball is still ahead: false in the exported HTML and on hydration, read from the
   // visitor's clock after, so the pinned line never goes stale.
   const ballAhead = useSyncExternalStore(noSubscribe, () => Date.now() < Date.parse(FAIRY_BALL.showUntil), () => false);
@@ -101,6 +107,14 @@ export function HappeningSoon({ onOpen }: { onOpen: () => void }) {
     else if (item.href) window.location.assign(item.href);
     else onOpen();
   };
+
+  if (answer && shown.length === 0) {
+    return (
+      <motion.p className="soon-none" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.9 }}>
+        {GATHERINGS.note}
+      </motion.p>
+    );
+  }
 
   return (
     <AnimatePresence>

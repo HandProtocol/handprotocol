@@ -1001,6 +1001,8 @@ button, input, select, textarea { word-spacing: inherit; }
   cursor: pointer;
 }
 .soon-more:hover { color: var(--gold); }
+/* nothing on the calendar yet: the opening date, plainly, under the doors */
+.soon-none { margin: 1.5rem 0 0; max-width: 36ch; color: var(--cream); font-size: 1.02rem; line-height: 1.5; text-wrap: balance; text-shadow: 0 1px 14px rgba(18, 10, 15, 0.8); }
 .stage[data-sheet="open"] .soon { opacity: 0.12; filter: blur(8px); }
 .soon { transition: opacity 0.5s var(--ease), filter 0.5s var(--ease); }
 @media (prefers-reduced-motion: reduce) {
