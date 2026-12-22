@@ -822,6 +822,13 @@ status = 301
   [headers.values]
     Cache-Control = "public, max-age=300, must-revalidate"
 
+# Which build is live. The fix worker writes it with every ship and reads it back, so nothing may hold
+# an old copy. "manual": the last deploy was pushed by a person.
+[[headers]]
+  for = "/version.json"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
 [[headers]]
   for = "*.css"
   [headers.values]
