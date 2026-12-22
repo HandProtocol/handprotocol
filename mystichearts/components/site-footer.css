@@ -10,18 +10,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(2.5rem, 5vw, 4.5rem);
 }
-.foot-title {
-  margin: 0 0 1.2rem;
-  font-family: var(--font-display), Georgia, serif;
-  font-weight: 400;
-  font-size: clamp(2rem, 4vw, 3.3rem);
-  line-height: 1.08;
-  letter-spacing: -0.01em;
-  color: #fff;
-  text-wrap: balance;
-}
-.foot-title em { display: block; font-style: normal; color: var(--gold); }
-.foot-note { margin: 0 0 1.8rem; max-width: 40ch; font-size: 1.1rem; line-height: 1.6; color: rgba(246, 236, 223, 0.86); }
 /* the newsletter keeps the shape it has on the night stage, set to the left */
 .foot-news .snl { grid-template-columns: minmax(0, 1fr); margin: 0; width: 100%; max-width: 34rem; justify-items: start; text-align: left; }
 .foot-news .snl-label { font-size: 0.95rem; letter-spacing: 0.12em; }
@@ -62,7 +50,7 @@
 .foot-links button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 3px; }
 
 @media (min-width: 60rem) {
-  .foot-in { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: end; }
+  .foot-in { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: center; }
   .foot-base { grid-column: 1 / -1; }
 }
 @media (max-width: 40rem) {

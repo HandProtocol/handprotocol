@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { AlmanacDefs, Mark } from "./almanac/ornaments";
 import { Tome } from "./book-stage";
 import type { Door } from "./contact-modal";
-import { chapterInfo, GATHERINGS, LAND, PRINCIPLES, THE_BOOK, VISION, type ChapterKey } from "./copy";
+import { chapterInfo, COMING_SOON, GATHERINGS, LAND, PRINCIPLES, THE_BOOK, VISION, type ChapterKey } from "./copy";
 import { LandGallery } from "./land-gallery";
 import { sectionId } from "./site-bar";
 import { SPACE_GLYPHS } from "./story-sheet";
@@ -133,7 +133,7 @@ export function ReadingSections({
         <div className="rs-ways">
           <div>
             <h3>The calendar</h3>
-            <p>{GATHERINGS.note}</p>
+            <p>{GATHERINGS.fills}</p>
             <button className="btn btn-gold" type="button" onClick={() => onDoor("whatson")}>
               Open the calendar
             </button>
@@ -157,6 +157,10 @@ export function ReadingSections({
         <div className="rs-in">
           <Tome open={bookOpen} onOpen={onBook} />
           <div>
+            {/* said first, so the heading's "Until then" has something to follow */}
+            <p className="rs-lede">
+              {COMING_SOON.title[0]} {COMING_SOON.title[1]}
+            </p>
             <h2 className="rs-title" id="almanac-title">
               {THE_BOOK.title[0]} <em>{THE_BOOK.title[1]}</em>
             </h2>

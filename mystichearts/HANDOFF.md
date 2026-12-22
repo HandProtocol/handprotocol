@@ -19,15 +19,17 @@ IP, no browser line). `/todo` never pings, and a browser that asks not to be tra
 ## 2026-12-21: the page as sections to read, one navigation, a footer (BUILT, NOT LIVE, waits on koH)
 
 Branch `feat/mh-scan-suggestions`, from the design scan. Nothing published.
-- **The switch:** `READABLE_SECTIONS` in `components/site-flags.ts`. `true`: the hero, then the four
-  chapters as ordinary sections (`reading-sections.tsx`), then the almanac opened by a button. `false`:
-  the three-stop landing of 2026-12-12 with its rail, pills and Get in touch. The footer and the timing
-  line under the hero buttons show either way.
-- **One navigation:** `site-bar.tsx`: the chapter row on a wide screen, the thumb bar on a phone. In the
-  almanac only the row that belongs to what is open shows: chapters in the book, doors in a door.
+- **The switch:** `READABLE_SECTIONS` in `components/site-flags.ts`, **off by default** until koH says
+  yes (the scroll-into-the-almanac landing was his choice on 2026-12-12). To flip: set it `true`,
+  publish. `true`: the hero, then the four chapters as ordinary sections (`reading-sections.tsx`), then
+  the almanac opened by a button. `false`: the three-stop landing with its rail. The footer, the dates
+  line and one navigation row (four chapters and Say hello; Get in touch is gone) show either way.
+- **One navigation:** off, it is the pill row at the foot of the stage; on, `site-bar.tsx` (chapter row
+  on a wide screen, thumb bar on a phone), and in the almanac only the row for what is open shows.
+- **Said once:** the fall 2027 line is under the hero buttons only; the footer no longer repeats it.
 - **Chapter addresses** (`/the-land/` and so on) are the same page starting at that section, its title
   the h1. Every address now carries all four chapters' words; each keeps its own canonical.
-- **Dates:** `happening-soon.tsx` shows the listed gatherings, or `GATHERINGS.note` when there are none.
+- **Dates:** `happening-soon.tsx` shows the listed gatherings, or `GATHERINGS.note` when there are none. With gatherings listed the opening date is not said.
 - **Photos wanted:** the land gallery is hidden until `components/land-photos.ts` has three daylight
   photos. The repo has one photo, the pergola at dusk.
 

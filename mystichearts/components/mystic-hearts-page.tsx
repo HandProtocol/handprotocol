@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import { ArrowUpRight, CalendarDays, Sparkles } from "lucide-react";
+import { CalendarDays, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { AlmanacSheet } from "./almanac-sheet";
@@ -217,12 +217,6 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
           </motion.a>
           <motion.div className="head-right" variants={rise} initial="hidden" animate="visible" custom={0.25}>
             <span className="brand-place">East Austin, Texas</span>
-            {!READABLE_SECTIONS && (
-              <button className="btn btn-glass btn-small" type="button" onClick={() => openDoor("hello")}>
-                Get in touch
-                <ArrowUpRight size={16} />
-              </button>
-            )}
           </motion.div>
         </header>
 
@@ -304,6 +298,9 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
               </span>
             </a>
           ))}
+          <button type="button" className="chapter-link chapter-hello" onClick={() => openDoor("hello")} style={{ "--i": CHAPTERS.length } as CSSProperties}>
+            <span className="chapter-label">Say hello</span>
+          </button>
         </motion.nav>
         <StopRail beat={beat} go={go} />
         </>
@@ -339,7 +336,7 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
         fallbackEmail={CONTACT_EMAIL}
       />
     </main>
-    <SiteFooter invite={READABLE_SECTIONS} onDoor={openDoor} />
+    <SiteFooter onDoor={openDoor} />
     </>
   );
 }
