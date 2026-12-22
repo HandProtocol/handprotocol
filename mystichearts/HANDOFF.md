@@ -83,6 +83,19 @@ twice and the almanac opens.
   real phone (touch snapping, the address bar collapsing), Safari, Firefox, and a real newsletter sign-up
   from the new field (local dev has no Kohsi key).
 
+## 2026-12-22: /3dland/ can walk together and keep notes (branch `feat/3dland-together`, NOT live)
+
+- `netlify/functions/land3d.mjs` gains routes under `/3dland/api/` for signed-in people only:
+  `together` (who you are, and today's room for the shared walk), `notes` and note photos. Tests:
+  `node --test mystichearts/netlify/tests/land3d.test.mjs` (10, run by hand; no CI job covers this folder).
+- Everything is off until its env is set on the mysticheartshealing Netlify project:
+  - `LAND3D_REALTIME_KEY` = the HAND Supabase project's anon key. Turns the walk on and adds the realtime
+    host (WebSocket only) to the page's `connect-src`. The room name changes daily and is an HMAC of the
+    session secret; the service key never reaches a browser.
+  - `LAND3D_NOTES=1` after applying `command/supabase/migrations/071_land3d_notes.sql` (not applied).
+  - `LAND3D_NOTE_PHOTOS=1` after making the private bucket (commented at the foot of 071).
+- The page side lives in the private 3D repo (branch `feat/together`); its notes say what travels.
+
 ## 2026-12-18: a private page at /3dland/
 
 - https://mysticheartshealing.com/3dland/ is private: the same sign-in as /todo (emailed one-time link,

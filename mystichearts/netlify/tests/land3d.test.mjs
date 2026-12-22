@@ -1,0 +1,172 @@
+// node --test mystichearts/netlify/tests/land3d.test.mjs
+// The private page's gate: who gets the walk's room, what the page may connect to, and the note routes
+// against a pretend Supabase (no network).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+
+const SECRET = 'test-secret-test-secret-test-secret-0001';
+const BASE = {
+  MH_TODO_PEOPLE: 'Ana:ana@example.org,Ben:ben@example.org', MH_TODO_SESSION_SECRET: SECRET,
+  SUPABASE_URL: 'https://proj.example.test', SUPABASE_SERVICE_ROLE_KEY: 'service-key-never-leaves',
+};
+const KEYS = [...Object.keys(BASE), 'LAND3D_REALTIME_KEY', 'LAND3D_NOTES', 'LAND3D_NOTE_PHOTOS', 'LAND3D_REALTIME_JWT_SECRET'];
+function env(extra = {}) { for (const k of KEYS) delete process.env[k]; Object.assign(process.env, BASE, extra); }
+const { default: handler, roomFor, csp } = await import('../functions/land3d.mjs');
+
+function cookie(email, secret = SECRET, days = 1) {
+  const payload = Buffer.from(`${email}|${Math.floor(Date.now() / 1000) + days * 86400}`).toString('base64url');
+  return `mh_todo=${encodeURIComponent(`${payload}.${crypto.createHmac('sha256', secret).update(payload).digest('base64url')}`)}`;
+}
+const ask = (path, { as = 'ana@example.org', method = 'GET', body, headers = {} } = {}) => handler(new Request(`https://site.example.test/3dland/${path}`, {
+  method, headers: { ...(as ? { cookie: cookie(as) } : {}), ...(body && !(body instanceof Uint8Array) ? { 'content-type': 'application/json' } : {}), ...headers },
+  body: body === undefined ? undefined : body instanceof Uint8Array ? body : JSON.stringify(body),
+}));
+
+// A pretend Supabase: the one table and the one bucket, and a list of every call made to it.
+function pretend() {
+  const rows = new Map(), files = new Map(), calls = [];
+  const real = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    const u = new URL(url), method = init.method || 'GET'; calls.push({ method, path: u.pathname + u.search, headers: init.headers || {} });
+    const out = (status, body) => new Response(body === null ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+    if (u.host !== 'proj.example.test' || init.headers?.Authorization !== 'Bearer service-key-never-leaves') return out(401, { message: 'no' });
+    if (u.pathname === '/rest/v1/land3d_notes') {
+      const id = (u.searchParams.get('id') || '').replace('eq.', '');
+      if (method === 'GET') return out(200, id ? [rows.get(id)].filter(Boolean) : [...rows.values()]);
+      if (method === 'POST') { const r = JSON.parse(init.body); rows.set(r.id, r); return out(201, [r]); }
+      if (method === 'PATCH') { Object.assign(rows.get(id), JSON.parse(init.body)); return out(204, null); }
+    }
+    const m = u.pathname.match(/^\/storage\/v1\/object\/land3d-notes\/(.+)$/);
+    if (m && method === 'POST') { files.set(m[1], init.body); return out(200, { Key: m[1] }); }
+    if (m && method === 'GET') return files.has(m[1]) ? new Response(files.get(m[1]), { status: 200 }) : out(404, { message: 'not found' });
+    return out(400, { message: 'the pretend Supabase does not know this call' });
+  };
+  return { rows, files, calls, done: () => { globalThis.fetch = real; } };
+}
+const ID = '11111111-2222-4333-8444-555555555555';
+const NOTE = { text: 'Move the hose bib 2 ft left', kind: 'Plumbing', status: 'open', room: 'kitchen', roomName: 'Kitchen', point: [120.5, 300, 36], on: 'wall', view: { p: [1, 1.6, -3], q: [0, 0, 0, 1], f: 70 }, made: 1000, edited: 2000 };
+
+test('nobody signed in gets nothing from the api, and nobody off the list either', async () => {
+  env({ LAND3D_REALTIME_KEY: 'anon-key' });
+  assert.equal((await ask('api/together', { as: null })).status, 401);
+  assert.equal((await ask('api/together', { as: 'eve@example.org' })).status, 401);
+  const forged = await handler(new Request('https://site.example.test/3dland/api/together', { headers: { cookie: cookie('ana@example.org', 'another-secret-another-secret-another-0') } }));
+  assert.equal(forged.status, 401);
+  assert.equal((await ask('api/notes/' + ID, { as: null, method: 'PUT', body: NOTE })).status, 401);
+});
+
+test('together: off until the key is set, then a room, the public key and a first name, never an email or the service key', async () => {
+  env();
+  let j = await (await ask('api/together')).json();
+  assert.equal(j.walk, null); assert.deepEqual(j.me, { name: 'Ana' }); assert.deepEqual(j.notes, { saved: false, photos: false });
+  env({ LAND3D_REALTIME_KEY: 'anon-key' });
+  const res = await ask('api/together'), raw = await res.text(); j = JSON.parse(raw);
+  assert.equal(res.headers.get('cache-control'), 'no-store');
+  assert.equal(j.walk.url, 'wss://proj.example.test/realtime/v1'); assert.equal(j.walk.key, 'anon-key');
+  assert.match(j.walk.room, /^land3d-[0-9a-f]{32}$/); assert.equal(j.walk.token, undefined);
+  assert.ok(!raw.includes('example.org') && !raw.includes('service-key') && !raw.includes(SECRET));
+  const ben = await (await ask('api/together', { as: 'ben@example.org' })).json();
+  assert.equal(ben.walk.room, j.walk.room, 'two signed-in people get the same room'); assert.equal(ben.me.name, 'Ben');
+});
+
+test('the room changes every day at 10:00 UTC, and with the secret', () => {
+  env();
+  const day = Date.UTC(2026, 11, 22, 10, 0, 0), a = roomFor(day + 1000), b = roomFor(day + 86400000 - 1000), c = roomFor(day - 1000), d = roomFor(day + 86400000 + 1000);
+  assert.equal(a.room, b.room); assert.notEqual(a.room, c.room); assert.notEqual(a.room, d.room); assert.equal(a.until, day + 86400000);
+  process.env.MH_TODO_SESSION_SECRET = 'a-different-secret-a-different-secret-00'; assert.notEqual(roomFor(day + 1000).room, a.room);
+  process.env.MH_TODO_SESSION_SECRET = 'short'; assert.equal(roomFor(day), null);
+});
+
+test('the optional token: signed, ten minutes, names only its room', async () => {
+  const jwtSecret = 'jwt-secret-jwt-secret-jwt-secret-0000001';
+  env({ LAND3D_REALTIME_KEY: 'anon-key', LAND3D_REALTIME_JWT_SECRET: jwtSecret });
+  const { walk } = await (await ask('api/together')).json(), [h, p, s] = walk.token.split('.');
+  assert.equal(s, crypto.createHmac('sha256', jwtSecret).update(`${h}.${p}`).digest('base64url'));
+  const claims = JSON.parse(Buffer.from(p, 'base64url'));
+  assert.equal(claims.land3d_room, walk.room); assert.equal(claims.exp - claims.iat, 600); assert.equal(claims.role, 'authenticated');
+  assert.ok(!('email' in claims) && !('sub' in claims));
+});
+
+test('the page may connect to itself, and to the realtime host only when the walk is on', async () => {
+  env();
+  assert.match(csp(), /connect-src 'self' data: blob:;/);
+  env({ LAND3D_REALTIME_KEY: 'anon-key' });
+  assert.match(csp(), /connect-src 'self' data: blob: wss:\/\/proj\.example\.test;/);
+  assert.ok(!csp().includes('https://proj.example.test'), 'WebSocket only, no plain requests to that host');
+  const page = await ask('', { as: null });
+  assert.equal(page.status, 401); assert.match(page.headers.get('content-security-policy'), /wss:\/\/proj\.example\.test/);
+  env({ LAND3D_REALTIME_KEY: 'anon-key', SUPABASE_URL: 'not a url' }); assert.match(csp(), /connect-src 'self' data: blob:;/);
+});
+
+test('notes: off without the flag; with it, saved through the service role and read back', async () => {
+  env(); const sbx = pretend();
+  try {
+    assert.equal((await ask('api/notes')).status, 404); assert.equal(sbx.calls.length, 0);
+    env({ LAND3D_NOTES: '1' });
+    const put = await ask('api/notes/' + ID, { method: 'PUT', body: { ...NOTE, by: 'Someone Else' }, headers: { origin: 'https://site.example.test' } });
+    assert.equal(put.status, 200);
+    const { note } = await put.json();
+    assert.equal(note.by, 'Ana', 'the name comes from the sign-in, not from the page'); assert.equal(note.text, NOTE.text); assert.deepEqual(note.point, NOTE.point);
+    assert.equal(sbx.rows.get(ID).created_by, 'Ana'); assert.ok(!JSON.stringify([...sbx.rows.values()]).includes('example.org'), 'no email in the table');
+    const list = await (await ask('api/notes', { as: 'ben@example.org' })).json();
+    assert.equal(list.notes.length, 1); assert.equal(list.notes[0].made, 1000); assert.equal(list.notes[0].edited, 2000); assert.deepEqual(list.notes[0].view, NOTE.view);
+    assert.ok(sbx.calls.every((c) => c.headers['Accept-Profile'] === 'command'));
+  } finally { sbx.done(); }
+});
+
+test('notes: the newer edit wins, the first writer stays on the note, a delete is a marker', async () => {
+  env({ LAND3D_NOTES: '1' }); const sbx = pretend();
+  try {
+    await ask('api/notes/' + ID, { method: 'PUT', body: NOTE });
+    const older = await (await ask('api/notes/' + ID, { as: 'ben@example.org', method: 'PUT', body: { ...NOTE, text: 'stale', edited: 1500 } })).json();
+    assert.equal(older.kept, 'theirs'); assert.equal(older.note.text, NOTE.text);
+    const newer = await (await ask('api/notes/' + ID, { as: 'ben@example.org', method: 'PUT', body: { ...NOTE, status: 'decided', edited: 3000 } })).json();
+    assert.equal(newer.note.status, 'decided'); assert.equal(newer.note.by, 'Ana'); assert.equal(sbx.rows.get(ID).edited_by, 'Ben');
+    await ask('api/notes/' + ID, { method: 'PUT', body: { ...NOTE, deleted: true, edited: 4000 } });
+    assert.equal(sbx.rows.get(ID).deleted, true); assert.equal(sbx.rows.size, 1);
+  } finally { sbx.done(); }
+});
+
+test('notes: what is refused', async () => {
+  env({ LAND3D_NOTES: '1' }); const sbx = pretend();
+  try {
+    const bad = (body, path = 'api/notes/' + ID, extra = {}) => ask(path, { method: 'PUT', body, ...extra }).then((r) => r.status);
+    assert.equal(await bad({ ...NOTE, text: '   ' }), 400);
+    assert.equal(await bad({ ...NOTE, point: [1, 2] }), 400);
+    assert.equal(await bad({ ...NOTE, point: [1, 2, 99999] }), 400);
+    assert.equal(await bad({ ...NOTE, view: { p: [1, 2, 3] } }), 400);
+    assert.equal(await bad(NOTE, 'api/notes/not-an-id'), 404);
+    assert.equal(await bad(NOTE, 'api/notes/' + ID, { headers: { origin: 'https://elsewhere.example' } }), 403);
+    assert.equal(await bad(NOTE, 'api/notes/' + ID, { headers: { 'sec-fetch-site': 'cross-site' } }), 403);
+    assert.equal((await ask('api/notes/' + ID, { method: 'POST', body: NOTE })).status, 405);
+    assert.equal((await ask('api/nothing')).status, 404);
+    assert.equal(sbx.rows.size, 0);
+    const odd = await (await ask('api/notes/' + ID, { method: 'PUT', body: { ...NOTE, kind: 'Gossip', status: 'whatever' } })).json();
+    assert.equal(odd.note.kind, 'Question'); assert.equal(odd.note.status, 'open');
+  } finally { sbx.done(); }
+});
+
+test('photos: off without the flag; with it, a JPEG goes to the private bucket and comes back only through the gate', async () => {
+  env({ LAND3D_NOTES: '1' }); const sbx = pretend(), jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+  try {
+    await ask('api/notes/' + ID, { method: 'PUT', body: NOTE });
+    assert.equal((await ask(`api/notes/${ID}/photo`, { method: 'PUT', body: jpeg })).status, 404);
+    env({ LAND3D_NOTES: '1', LAND3D_NOTE_PHOTOS: '1' });
+    assert.equal((await ask(`api/notes/${ID}/photo`, { method: 'PUT', body: new Uint8Array([1, 2, 3, 4, 5]) })).status, 400, 'not a JPEG');
+    assert.equal((await ask(`api/notes/${ID}/photo`, { method: 'PUT', body: new Uint8Array(1500001).fill(0xff) })).status, 400, 'too big');
+    assert.equal((await ask('api/notes/99999999-2222-4333-8444-555555555555/photo', { method: 'PUT', body: jpeg })).status, 404, 'no note, no photo');
+    assert.equal((await ask(`api/notes/${ID}/photo`, { method: 'PUT', body: jpeg })).status, 200);
+    assert.equal(sbx.rows.get(ID).has_photo, true); assert.ok(sbx.files.has(`${ID}.jpg`));
+    const got = await ask(`api/notes/${ID}/photo`, { as: 'ben@example.org' });
+    assert.equal(got.status, 200); assert.equal(got.headers.get('content-type'), 'image/jpeg'); assert.match(got.headers.get('cache-control'), /private/);
+    assert.deepEqual(new Uint8Array(await got.arrayBuffer()), jpeg);
+    assert.equal((await ask(`api/notes/${ID}/photo`, { as: null })).status, 401);
+  } finally { sbx.done(); }
+});
+
+test('the page itself still only answers GET, and files still need the sign-in', async () => {
+  env();
+  assert.equal((await ask('home.html', { method: 'PUT', body: {} })).status, 405);
+  assert.equal((await ask('app.js', { as: null })).status, 401);
+});
