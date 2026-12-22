@@ -4,7 +4,10 @@ body{background:var(--color-bg-dark);color:var(--paper)}
 .top p,.stage p,.vessel p,.raise p{color:inherit}
 .top :focus-visible,.stage :focus-visible,.vessel :focus-visible,.raise :focus-visible,.footer :focus-visible{outline:3px solid var(--amber);outline-offset:4px;border-radius:4px}
 
-/* The bar stays dark on this black page once you scroll */
+/* The bar stays dark on this black page once you scroll, with a backdrop so text passes under it.
+   The blur sits on a ::before: on .nav itself it would trap the phone menu. */
+.nav::before{content:"";position:absolute;inset:0;z-index:-1;background:#0a0a0bd9;backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px)}
+.nav--scrolled::before{border-bottom:1px solid var(--rule)}
 .nav--scrolled .nav__left,.nav--scrolled .nav__toggle{--pill-bg:#1b1b1de6;--pill-border:#ffffff2e;--pill-shadow:none}
 .nav--scrolled .nav__logo,.nav--scrolled .nav__link,.nav--scrolled .nav__link:hover{color:var(--paper)}
 .nav--scrolled .nav__toggle span{background:var(--paper)}
@@ -101,8 +104,14 @@ summary{display:list-item;width:fit-content;padding-block:10px;cursor:pointer;co
 .footer__bottom p{color:var(--quiet)}
 
 @media(min-width:640px){.stones>li{grid-template-columns:minmax(0,13rem) minmax(0,1fr)}}
-/* Below this width the card itself is the picture */
-@media(max-width:899px){.js .media{display:none}}
+/* One column below this width: each project's picture sits above its words. */
+@media(max-width:899px){
+ article{gap:20px}
+ .media{order:-1}
+ /* The panels share a height. The truck's is far shorter, so it alone takes its own, with no void under it. */
+ .stage:has(#food-truck.on) article:not(.on){display:none}
+}
+@media(min-width:600px) and (max-width:899px){.media{aspect-ratio:16/9}}
 @media(min-width:900px){
  article{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
  .vessel .container,.raise .container{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
