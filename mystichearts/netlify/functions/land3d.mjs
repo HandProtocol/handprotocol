@@ -111,7 +111,7 @@ export function roomFor(now = Date.now()) {
   return { room: `land3d-${crypto.createHmac('sha256', secret).update(`land3d-room|${day}`).digest('hex').slice(0, 32)}`, until: (day + 1) * DAY + TURN };
 }
 
-// The name on the allow-list ("Maria:maria@…" → "Maria"). The email itself never goes to the page.
+// The name on the allow-list ("Name:email" → "Name"). The email itself never goes to the page.
 function nameOf(email) {
   for (const entry of String(process.env.MH_TODO_PEOPLE || '').split(',')) {
     const cut = entry.lastIndexOf(':');
