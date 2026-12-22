@@ -269,7 +269,7 @@ const FOLIOS = ["i", "iii", "v", "vii"];
 
 // The closed almanac: a drawn book (front board on a hinge, the page block, its fore-edge and
 // foot, a ribbon). Pressing it opens the book; `open` lifts the board while the sheet arrives.
-function Tome({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+export function Tome({ open, onOpen }: { open: boolean; onOpen: () => void }) {
   return (
     <button type="button" className="tome" data-open={open ? "true" : "false"} onClick={onOpen} aria-label={THE_BOOK.open}>
       <span className="tome-body" aria-hidden="true">
