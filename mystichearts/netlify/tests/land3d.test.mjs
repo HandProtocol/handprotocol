@@ -33,7 +33,8 @@ function pretend() {
     if (u.host !== 'proj.example.test' || init.headers?.Authorization !== 'Bearer service-key-never-leaves') return out(401, { message: 'no' });
     if (u.pathname === '/rest/v1/land3d_notes') {
       const id = (u.searchParams.get('id') || '').replace('eq.', '');
-      if (method === 'GET') return out(200, id ? [rows.get(id)].filter(Boolean) : [...rows.values()]);
+      const house = (u.searchParams.get('house') || '').replace('eq.', '');
+      if (method === 'GET') return out(200, id ? [rows.get(id)].filter(Boolean) : [...rows.values()].filter((r) => !house || (r.house || 'home') === house));
       if (method === 'POST') { const r = JSON.parse(init.body); rows.set(r.id, r); return out(201, [r]); }
       if (method === 'PATCH') { Object.assign(rows.get(id), JSON.parse(init.body)); return out(204, null); }
     }
@@ -47,10 +48,13 @@ function pretend() {
 const ID = '11111111-2222-4333-8444-555555555555';
 const NOTE = { text: 'Move the hose bib 2 ft left', kind: 'Plumbing', status: 'open', room: 'kitchen', roomName: 'Kitchen', point: [120.5, 300, 36], on: 'wall', view: { p: [1, 1.6, -3], q: [0, 0, 0, 1], f: 70 }, made: 1000, edited: 2000 };
 
-test('nobody signed in gets nothing from the api, and nobody off the list either', async () => {
+test('nobody signed in gets nothing from the api; someone taken off the list is told so, and gets nothing else', async () => {
   env({ LAND3D_REALTIME_KEY: 'anon-key' });
   assert.equal((await ask('api/together', { as: null })).status, 401);
-  assert.equal((await ask('api/together', { as: 'eve@example.org' })).status, 401);
+  const gone = await ask('api/together', { as: 'eve@example.org' });   // a sound cookie, an address no longer on the list
+  assert.equal(gone.status, 403); const said = await gone.json(); assert.equal(said.gone, true); assert.deepEqual(Object.keys(said).sort(), ['error', 'gone']);
+  assert.equal((await ask('', { as: 'eve@example.org' })).status, 401, 'the page itself asks for sign-in again');
+  assert.equal((await ask('app.js', { as: 'eve@example.org' })).status, 401);
   const forged = await handler(new Request('https://site.example.test/3dland/api/together', { headers: { cookie: cookie('ana@example.org', 'another-secret-another-secret-another-0') } }));
   assert.equal(forged.status, 401);
   assert.equal((await ask('api/notes/' + ID, { as: null, method: 'PUT', body: NOTE })).status, 401);
@@ -169,4 +173,60 @@ test('the page itself still only answers GET, and files still need the sign-in',
   env();
   assert.equal((await ask('home.html', { method: 'PUT', body: {} })).status, 405);
   assert.equal((await ask('app.js', { as: null })).status, 401);
+});
+
+// --- added with the record (2026-12-22): notes per house, fields kept, a clash on the gate's clock, removing words
+
+const NEW = { 'x-land3d-pv': '1' };   // a page that says its version gets the gate's-clock rule
+const putNote = async (body, opts = {}) => { const r = await ask('api/notes/' + (opts.id || ID), { method: 'PUT', body, ...opts }); return { status: r.status, ...(await r.json()) }; };
+
+test('notes belong to one house: another house does not list them, cannot overwrite them, cannot read their photo', async () => {
+  env({ LAND3D_NOTES: '1', LAND3D_NOTE_PHOTOS: '1', LAND3D_HOUSE: 'dev' }); const db = pretend();
+  try {
+    assert.equal((await putNote(NOTE)).status, 200); assert.equal(db.rows.get(ID).house, 'dev');
+    assert.equal((await ask('api/notes/' + ID + '/photo', { method: 'PUT', body: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2]), headers: { 'content-type': 'image/jpeg' } })).status, 200);
+    process.env.LAND3D_HOUSE = 'practice';
+    assert.deepEqual((await (await ask('api/notes')).json()).notes, []);
+    assert.equal((await putNote({ ...NOTE, text: 'over the top' })).status, 404); assert.equal(db.rows.get(ID).body, NOTE.text);
+    assert.equal((await ask('api/notes/' + ID + '/photo')).status, 404);
+    process.env.LAND3D_HOUSE = 'dev'; assert.equal((await (await ask('api/notes')).json()).notes.length, 1); assert.equal((await ask('api/notes/' + ID + '/photo')).status, 200);
+    delete process.env.LAND3D_HOUSE; assert.equal((await putNote(NOTE, { id: ID.replace(/5$/, '6') })).status, 200); assert.equal(db.rows.get(ID.replace(/5$/, '6')).house, 'home');
+  } finally { db.done(); }
+});
+
+test('notes: fields the gate does not know are kept and sent back; too much is refused; odd keys are dropped', async () => {
+  env({ LAND3D_NOTES: '1' }); const db = pretend();
+  try {
+    const sent = { ...NOTE, thing: { id: 't1', area: 'fx' }, decided: { by: 'Ana', at: 5 }, 'bad key': 1, 9: 2 };
+    const r = await putNote(sent); assert.equal(r.status, 200); assert.deepEqual(db.rows.get(ID).extra, { thing: { id: 't1', area: 'fx' }, decided: { by: 'Ana', at: 5 } });
+    assert.deepEqual(r.note.thing, { id: 't1', area: 'fx' }); assert.equal(r.note.text, NOTE.text);
+    const back = (await (await ask('api/notes')).json()).notes[0]; assert.deepEqual(back.decided, { by: 'Ana', at: 5 }); assert.equal(back['bad key'], undefined);
+    const sly = await putNote({ ...NOTE, extra: { text: 'x' }, id: 'other', by: 'Eve' }, { as: 'ben@example.org' }); assert.equal(sly.note.id, ID); assert.equal(sly.note.by, 'Ana', 'a known field cannot be set through the extras');
+    assert.equal((await putNote({ ...NOTE, big: 'x'.repeat(5000) })).status, 400);
+  } finally { db.done(); }
+});
+
+test('notes from a page that says its version: the gate\'s clock settles a clash, a phone\'s clock changes nothing', async () => {
+  env({ LAND3D_NOTES: '1' }); const db = pretend();
+  try {
+    const far = Date.now() + 40000, a = await putNote({ ...NOTE, edited: far }, { headers: NEW });
+    assert.ok(Math.abs(a.note.edited - Date.now()) < 5000, 'stamped by the gate, not by the phone'); assert.equal(a.kept, undefined);
+    const lost = await putNote({ ...NOTE, edited: 1 }, { headers: NEW }); assert.equal(lost.kept, undefined, 'the same note sent again after a lost answer is saved, not a clash'); assert.equal(lost.note.edited, a.note.edited);
+    const b = await putNote({ ...NOTE, text: 'Ben was first', base: a.note.edited, edited: 1 }, { as: 'ben@example.org', headers: NEW }); assert.equal(b.kept, undefined); assert.ok(b.note.edited > a.note.edited);
+    const c = await putNote({ ...NOTE, text: 'Ana, a moment later, from the old copy', base: a.note.edited, edited: far * 2 }, { headers: NEW });
+    assert.equal(c.kept, 'theirs'); assert.equal(c.note.text, 'Ben was first'); assert.equal(db.rows.get(ID).body, 'Ben was first');
+    const none = await putNote({ ...NOTE, text: 'no base at all' }, { headers: NEW }); assert.equal(none.kept, 'theirs');
+    const d = await putNote({ ...NOTE, text: 'Ana, caught up', base: c.note.edited }, { headers: NEW }); assert.equal(d.kept, undefined); assert.equal(db.rows.get(ID).body, 'Ana, caught up'); assert.equal(d.note.by, 'Ana');
+  } finally { db.done(); }
+});
+
+test('removing a note takes its words out when its writer or an owner removes it; from anyone else it is only hidden', async () => {
+  env({ LAND3D_NOTES: '1', LAND3D_BOOK: '1', LAND3D_OWNERS: 'ben@example.org,cy@example.org', LAND3D_PERSON_SECRET: 'person-secret-person-secret-person-0001', LAND3D_HOUSE: 'home', MH_TODO_PEOPLE: 'Ana:ana@example.org,Ben:ben@example.org,Cy:cy@example.org,Di:di@example.org' }); const db = pretend();
+  try {
+    const ids = [1, 2, 3].map((n) => ID.replace(/5$/, String(n))); for (const id of ids) await putNote(NOTE, { id });   // all three written by Ana
+    const later = { ...NOTE, deleted: true, edited: Date.now() + 5000 };
+    await putNote(later, { id: ids[0] }); assert.equal(db.rows.get(ids[0]).body, ''); assert.equal(db.rows.get(ids[0]).deleted, true);
+    await putNote(later, { id: ids[1], as: 'di@example.org' }); assert.equal(db.rows.get(ids[1]).body, NOTE.text, 'a team member who did not write it'); assert.equal(db.rows.get(ids[1]).deleted, true);
+    await putNote(later, { id: ids[2], as: 'ben@example.org' }); assert.equal(db.rows.get(ids[2]).body, '', 'an owner');
+  } finally { db.done(); }
 });
