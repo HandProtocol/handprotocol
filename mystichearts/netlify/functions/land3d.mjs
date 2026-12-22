@@ -66,9 +66,16 @@ const SAFE = {
 };
 // The page loads only its own files. The one other address it may reach is the realtime host, by
 // WebSocket only, and only when walking together is switched on (LAND3D_REALTIME_KEY).
+// Scripts: this site's own files, and the two inline ones named by their hash (the published page's import map and
+// the sign-in page's script). No 'unsafe-inline': text that reaches the page as markup cannot run as a script.
+const hashOf = (text) => `'sha256-${crypto.createHash('sha256').update(text).digest('base64')}'`;
+let mapHash = '', mapReady = null;
+async function readMapHash() {   // worked out once from the published home.html; '' until then and when there is none
+  try { const dir = await root(); if (!dir) return; const m = (await fs.readFile(path.join(dir, 'home.html'), 'utf8')).match(/<script type="importmap">([\s\S]*?)<\/script>/); mapHash = m ? ` ${hashOf(m[1])}` : ''; } catch { mapHash = ''; }
+}
 export function csp() {
   const rt = realtime();
-  return `default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:${rt ? ` ${rt.origin}` : ''}; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
+  return `default-src 'self'; script-src 'self'${mapHash} ${SIGNIN_HASH}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:${rt ? ` ${rt.origin}` : ''}; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 }
 
 // --- who is asking (the same check as todo.mjs) ------------------------------------------
@@ -81,7 +88,8 @@ function allowed(email) {
     .includes(String(email || '').toLowerCase());
 }
 
-function sessionEmail(req) {
+// The email in a cookie that is sound and not expired, whether or not that person is still on the list.
+function cookieEmail(req) {
   const secret = process.env.MH_TODO_SESSION_SECRET || '';
   if (secret.length < 32) return null; // not set up = nobody gets in
   const raw = String(req.headers.get('cookie') || '').split(';').map((p) => p.trim()).find((p) => p.startsWith(`${COOKIE}=`));
@@ -96,8 +104,9 @@ function sessionEmail(req) {
   if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return null;
   const [email, exp] = Buffer.from(payload, 'base64url').toString('utf8').split('|');
   if (!email || !/^\d+$/.test(exp || '') || Number(exp) * 1000 < Date.now()) return null;
-  return allowed(email) ? email : null;
+  return email;
 }
+function sessionEmail(req) { const email = cookieEmail(req); return email && allowed(email) ? email : null; }
 
 // --- walking together ------------------------------------------------------------------------
 
@@ -187,6 +196,19 @@ async function sb(path, { method = 'GET', body, headers = {} } = {}) {
   return res;
 }
 
+// Notes belong to one house (LAND3D_HOUSE, or "home" when it is not set, which is the column's default).
+const noteHouse = () => (/^[A-Za-z0-9-]{1,24}$/.test(process.env.LAND3D_HOUSE || '') ? process.env.LAND3D_HOUSE : 'home');
+// Fields this function does not know (what a newer page adds to a note) are kept as they came and sent back, 4 KB in all.
+const NOTE_KNOWN = new Set(['id', 'text', 'kind', 'status', 'room', 'roomName', 'point', 'on', 'view', 'by', 'made', 'edited', 'photo', 'deleted', 'base']);
+function extraOf(n) {
+  const x = {};
+  for (const [k, v] of Object.entries(n)) if (!NOTE_KNOWN.has(k) && /^[A-Za-z][A-Za-z0-9_]{0,39}$/.test(k) && v !== undefined) x[k] = v;
+  if (Buffer.byteLength(JSON.stringify(x)) > 4096) throw fail(400, 'That note carries too much.');
+  return x;
+}
+const NOTE_SAME = ['body', 'kind', 'status', 'room_id', 'room_name', 'point', 'surface', 'view', 'has_photo', 'deleted', 'extra'];
+const sameNote = (a, b) => NOTE_SAME.every((k) => JSON.stringify(a[k] ?? null) === JSON.stringify(b[k] ?? null));
+
 // What the page sends → a row. Throws a 400 with a plain line if it cannot be a note.
 function toRow(id, n, who, had) {
   const body = text(n.text, 2000);
@@ -198,6 +220,8 @@ function toRow(id, n, who, had) {
   const edited = Number.isFinite(n.edited) ? Math.min(n.edited, Date.now() + 60000) : Date.now();
   return {
     id,
+    house: noteHouse(),
+    extra: extraOf(n),
     body,
     kind: KINDS.includes(n.kind) ? n.kind : 'Question',
     status: STATUSES.includes(n.status) ? n.status : 'open',
@@ -215,6 +239,7 @@ function toRow(id, n, who, had) {
   };
 }
 const fromRow = (r) => ({
+  ...(r.extra && typeof r.extra === 'object' && !Array.isArray(r.extra) ? r.extra : {}),
   id: r.id, text: r.body, kind: r.kind, status: r.status, room: r.room_id, roomName: r.room_name, point: r.point, on: r.surface, view: r.view,
   by: r.created_by, made: Date.parse(r.created_at), edited: Date.parse(r.edited_at), photo: !!r.has_photo, deleted: !!r.deleted,
 });
@@ -225,15 +250,18 @@ async function notes(req, rest, email) {
   const [id, leaf, extra] = rest;
   if (!id) {
     if (req.method !== 'GET') throw fail(405, 'Not that way.');
-    const rows = await (await sb('/rest/v1/land3d_notes?select=*&order=created_at.asc')).json();
+    const rows = await (await sb(`/rest/v1/land3d_notes?select=*&house=eq.${encodeURIComponent(noteHouse())}&order=created_at.asc`)).json();
     return json(200, { notes: rows.map(fromRow) });
   }
   if (!UUID_RE.test(id) || extra !== undefined) throw fail(404, 'No such note.');
-  const one = async () => (await (await sb(`/rest/v1/land3d_notes?select=*&id=eq.${id}`)).json())[0] || null;
+  // A note is found by its id alone, then checked: an id that belongs to another house is "no such note" here,
+  // so a save can never land on another house's row.
+  const one = async () => { const r = (await (await sb(`/rest/v1/land3d_notes?select=*&id=eq.${id}`)).json())[0] || null; if (r && (r.house || 'home') !== noteHouse()) throw fail(404, 'No such note.'); return r; };
 
   if (leaf === 'photo') {
     if (process.env.LAND3D_NOTE_PHOTOS !== '1') return json(404, { error: 'Photos stay on each device for now.' });
     if (req.method === 'GET') {
+      if (!(await one())) throw fail(404, 'No photo on this note.');
       const res = await sb(`/storage/v1/object/${BUCKET}/${id}.jpg`);
       if (res.status === 404) throw fail(404, 'No photo on this note.');
       return new Response(await res.arrayBuffer(), { status: 200, headers: { ...SAFE, 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400', Vary: 'Cookie' } });
@@ -252,8 +280,22 @@ async function notes(req, rest, email) {
   if (!sent || typeof sent !== 'object') throw fail(400, 'That did not arrive whole. Try again.');
   const had = await one();
   const row = toRow(id, sent, who, had);
-  // The newer edit wins; an older one gets the note as it stands, so that page catches up.
-  if (had && Date.parse(had.edited_at) >= Date.parse(row.edited_at)) return json(200, { note: fromRow(had), kept: 'theirs' });
+  // Remove takes the words out, when it comes from the note's writer or an owner. From anyone else it only hides the note.
+  if (row.deleted && (!had || had.created_by === who || whoIs(email).role === 'owner')) row.body = '';
+  if (pvOf(req) >= 1) {
+    // A page that says its version: a clash is settled by this function's clock and never a phone's. The page sends
+    // `base`, the `edited` it last had from here for this note. If the stored note has moved on since, the stored one
+    // stands. One exception, so a save whose answer was lost is not called a clash when it is sent again: a save that
+    // would change nothing answers as saved.
+    if (had) {
+      if (sameNote(had, row)) return json(200, { note: fromRow(had) });
+      if (Date.parse(had.edited_at) !== (Number.isFinite(sent.base) ? sent.base : null)) return json(200, { note: fromRow(had), kept: 'theirs' });
+    }
+    row.edited_at = new Date(Math.max(Date.now(), had ? Date.parse(had.edited_at) + 1 : 0)).toISOString();
+  } else if (had && Date.parse(had.edited_at) >= Date.parse(row.edited_at)) {
+    // An older page: the newer edit wins; an older one gets the note as it stands, so that page catches up.
+    return json(200, { note: fromRow(had), kept: 'theirs' });
+  }
   const saved = await (await sb('/rest/v1/land3d_notes?on_conflict=id', { method: 'POST', body: row, headers: { Prefer: 'resolution=merge-duplicates,return=representation' } })).json();
   return json(200, { note: fromRow(saved[0] || row) });
 }
@@ -472,22 +514,8 @@ async function file(req, rel) {
 
 // --- the sign-in page ------------------------------------------------------------------------
 
-function page(status, title, line, form = false) {
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>${title} | Mystic Hearts</title>
-<style>
-html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#f8f2e4;color:#2c3a22;font:17px/1.55 Georgia,'Times New Roman',serif;padding:24px;box-sizing:border-box}
-main{width:100%;max-width:24rem}h1{font-weight:400;font-size:2rem;line-height:1.15;margin:0 0 .6rem}p{margin:0 0 1.2rem}
-label{display:block;font:600 .95rem/1.4 system-ui,sans-serif;margin:0 0 .35rem}
-input{width:100%;box-sizing:border-box;font:1.05rem system-ui,sans-serif;padding:.8rem .9rem;border:1px solid #9aa97c;border-radius:10px;background:#fffdf7;color:inherit}
-button{margin-top:.9rem;width:100%;font:600 1.05rem system-ui,sans-serif;padding:.85rem 1rem;border:0;border-radius:999px;background:#44602f;color:#f8f2e4;cursor:pointer}
-button:disabled{opacity:.6}input:focus-visible,button:focus-visible{outline:3px solid #c79a3b;outline-offset:2px}
-#note{font:1rem/1.5 system-ui,sans-serif;min-height:1.5em;margin-top:1rem}
-</style></head><body><main>
-<h1>${title}</h1><p>${line}</p>
-${form ? `<form id="f"><label for="e">Your email</label><input id="e" type="email" autocomplete="email" inputmode="email" required>
-<button id="b">Email me a sign-in link</button></form><p id="note" role="status"></p>
-<script>
+// The sign-in page's one script. It is sent as it stands (no values are put into it), so the policy header can name it by its hash.
+const SIGNIN_JS = `
 const note = document.getElementById('note'), f = document.getElementById('f'), b = document.getElementById('b');
 const post = (p, body) => fetch('/api/todo/auth/' + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => ({ ok: r.ok, body: await r.json().catch(() => ({})) }));
 const t = new URLSearchParams(location.search).get('t');
@@ -506,7 +534,38 @@ f.addEventListener('submit', (ev) => {
     note.textContent = r.ok ? 'If that address is on the list, a sign-in link is on its way. It works once and lasts 20 minutes.' : (r.body.error || 'Something went wrong. Try again in a moment.');
   }).catch(() => { b.disabled = false; note.textContent = 'Could not reach the site. Check your connection and try again.'; });
 });
-</script>` : ''}
+// What this browser is still holding for the page, if anything. The database is only looked at when the browser can
+// list it: opening one that is not there would create it empty and break the page's own set-up.
+(async () => {
+  try {
+    if (!indexedDB.databases || !(await indexedDB.databases()).some((d) => d.name === 'land3d-record')) return;
+    const db = await new Promise((ok, no) => { const r = indexedDB.open('land3d-record'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(); r.onupgradeneeded = () => { r.transaction.abort(); no(); }; });
+    if (!db.objectStoreNames.contains('outbox')) return db.close();
+    const n = await new Promise((ok) => { const q = db.transaction('outbox').objectStore('outbox').count(); q.onsuccess = () => ok(q.result); q.onerror = () => ok(0); });
+    db.close();
+    if (n > 0) document.getElementById('waiting').textContent = (n === 1 ? '1 thing on this phone is' : n + ' things on this phone are') + ' waiting to be sent. ' + (n === 1 ? 'It goes' : 'They go') + ' as soon as you sign in.';
+  } catch { /* nothing to say */ }
+})();
+`;
+const SIGNIN_HASH = hashOf(SIGNIN_JS);
+function page(status, title, line, form = false) {
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>${title} | Mystic Hearts</title>
+<style>
+html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#f8f2e4;color:#2c3a22;font:17px/1.55 Georgia,'Times New Roman',serif;padding:24px;box-sizing:border-box}
+main{width:100%;max-width:24rem}h1{font-weight:400;font-size:2rem;line-height:1.15;margin:0 0 .6rem}p{margin:0 0 1.2rem}
+label{display:block;font:600 .95rem/1.4 system-ui,sans-serif;margin:0 0 .35rem}
+.small{font-size:.9rem;line-height:1.45;margin:0 0 .6rem;opacity:.85}.small:empty{display:none}
+input{width:100%;box-sizing:border-box;font:1.05rem system-ui,sans-serif;padding:.8rem .9rem;border:1px solid #9aa97c;border-radius:10px;background:#fffdf7;color:inherit}
+button{margin-top:.9rem;width:100%;font:600 1.05rem system-ui,sans-serif;padding:.85rem 1rem;border:0;border-radius:999px;background:#44602f;color:#f8f2e4;cursor:pointer}
+button:disabled{opacity:.6}input:focus-visible,button:focus-visible{outline:3px solid #c79a3b;outline-offset:2px}
+#note{font:1rem/1.5 system-ui,sans-serif;min-height:1.5em;margin-top:1rem}
+</style></head><body><main>
+<h1>${title}</h1><p>${line}</p>
+${form ? `<form id="f"><label for="e">Your email</label><input id="e" type="email" autocomplete="email" inputmode="email" required>
+<button id="b">Email me a sign-in link</button></form><p id="note" role="status"></p>
+<p class="small">Always open this page in the same browser, not inside the mail app, so what you write on this phone stays together.</p><p class="small" id="waiting" role="status"></p>
+<script>${SIGNIN_JS}</script>` : ''}
 </main></body></html>`;
   return new Response(html, { status, headers: { ...SAFE, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': csp(), 'Cache-Control': 'no-store', Vary: 'Cookie' } });
 }
@@ -515,12 +574,15 @@ f.addEventListener('submit', (ev) => {
 
 export default async function handler(req) {
   try {
+    await (mapReady ||= readMapHash());
     const url = new URL(req.url);
     const isApi = url.pathname.startsWith('/3dland/api/');
     if (req.method !== 'GET' && req.method !== 'HEAD' && !(isApi && req.method === 'PUT')) return new Response('GET only', { status: 405, headers: { ...SAFE, Allow: 'GET, HEAD' } });
     if (url.pathname === '/3dland') return new Response(null, { status: 308, headers: { ...SAFE, Location: `/3dland/${url.search}` } });
     const rel = url.pathname.slice('/3dland/'.length);
     if (!sessionEmail(req)) {
+      // Signed in once, taken off the list since: the page is told, so it can clear what this phone holds.
+      if (isApi && cookieEmail(req)) return json(403, { error: 'You are no longer on the list for this page.', gone: true });
       // The page itself asks for sign-in; any file under it just says no.
       if (rel === '') return page(401, 'Private page', 'This page is for invited people. Enter your email and we will send you a link to sign in.', true);
       return new Response('Sign in first', { status: 401, headers: { ...SAFE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
