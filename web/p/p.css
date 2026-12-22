@@ -1,0 +1,120 @@
+/* /p/: every project is a hand. The bar, footer and type come from the home page's style.css. */
+:root{--color-bg-dark:#0a0a0b;--ink:#17150f;--paper:#f3eee2;--soft:#c9c6bf;--quiet:#9b978e;--rule:#ffffff24;--amber:#f59e0b;--ease:cubic-bezier(.2,.8,.2,1)}
+body{background:var(--color-bg-dark);color:var(--paper)}
+.top p,.stage p,.vessel p,.raise p{color:inherit}
+.top :focus-visible,.stage :focus-visible,.vessel :focus-visible,.raise :focus-visible,.footer :focus-visible{outline:3px solid var(--amber);outline-offset:4px;border-radius:4px}
+
+/* The bar stays dark on this black page once you scroll */
+.nav--scrolled .nav__left,.nav--scrolled .nav__toggle{--pill-bg:#1b1b1de6;--pill-border:#ffffff2e;--pill-shadow:none}
+.nav--scrolled .nav__logo,.nav--scrolled .nav__link,.nav--scrolled .nav__link:hover{color:var(--paper)}
+.nav--scrolled .nav__toggle span{background:var(--paper)}
+
+/* The hand */
+.top{padding-top:clamp(96px,13vh,124px);overflow:clip;text-align:center}
+.top h1{font-size:clamp(2.5rem,6.2vw,5.25rem);font-weight:800;line-height:1;letter-spacing:-.045em;text-wrap:balance}
+.top h1 span{color:var(--amber)}
+.top .container p{max-width:36em;margin:clamp(14px,2vh,22px) auto 0;font-size:clamp(1rem,1.3vw,1.125rem);color:var(--soft);text-wrap:balance}
+.hand{--card:clamp(116px,13.4vw,190px);--step:calc((min(100vw - 96px,1120px) - var(--card))/6);position:relative;height:calc(var(--card)*1.4 + 56px);margin-top:clamp(20px,3.4vh,36px);list-style:none;touch-action:pan-y}
+.hand li{--at:var(--k);position:absolute;left:50%;top:26px;width:var(--card);margin-left:calc(var(--card)/-2);z-index:var(--z,1);transform-origin:50% 100%;transform:translate(calc(var(--at)*var(--step)),calc(var(--at)*var(--at)*3.4px)) rotate(calc(var(--at)*2.6deg));transition:transform .5s var(--ease),opacity .3s,visibility .3s}
+.hand li.on{z-index:20;transform:translate(calc(var(--at)*var(--step)),-18px) scale(1.07)}
+.hand a{display:flex;flex-direction:column;aspect-ratio:5/7;padding:5px;border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px #0006,0 10px 24px #0008;transition:translate .3s var(--ease)}
+.hand li:not(.on) a:hover{translate:0 -12px}
+.face{flex:1;min-height:0;display:grid;place-items:center;border-radius:8px;overflow:hidden}
+.face img{width:100%;height:100%;object-fit:cover}
+.face svg{width:82%;aspect-ratio:1}
+.hand b{display:grid;align-items:center;height:3.1em;padding:0 6px;font-size:clamp(.75rem,1vw,.875rem);font-weight:700;line-height:1.2;text-align:left}
+.hand li.on~li b{text-align:right}
+
+.face svg,.media svg,.controls svg{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.hot{stroke:var(--hot,#c2570c)}
+.dot{fill:currentColor}
+.tyre{fill:var(--bed,var(--paper))}
+
+.controls{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:4px;padding-inline:16px}
+.controls button{display:inline-grid;place-items:center;min-width:48px;height:48px;border:1px solid #ffffff47;border-radius:99px;background:none;color:var(--paper);font:500 .875rem/1 var(--font-sans);cursor:pointer;transition:background-color .2s,color .2s}
+.controls button:hover{background:var(--paper);color:var(--ink)}
+.controls svg{width:20px;stroke-width:2}
+.controls .cycle{min-width:5.4em;border-color:transparent;color:var(--soft)}
+.ticks{display:flex;gap:5px}
+.ticks i{width:18px;height:3px;border-radius:3px;background:#ffffff38;transition:background-color .3s}
+.ticks i.on{background:var(--amber)}
+html:not(.js) .controls{display:none}
+
+/* One project at a time. They share one grid cell, so nothing below moves when the card changes. */
+.stage{padding-block:clamp(32px,5vh,56px) clamp(72px,11vw,136px);touch-action:pan-y}
+.js .stage{display:grid;overflow:clip}
+article{display:grid;gap:clamp(28px,5vw,80px);scroll-margin-top:100px}
+html:not(.js) article{margin-bottom:80px}
+.js article{grid-area:1/1;align-content:start;visibility:hidden}
+.js article.on{visibility:visible}
+.js .moved article.on .words{animation:words .5s var(--ease)}
+.js .moved article.on .media{animation:media .6s var(--ease)}
+@keyframes words{from{opacity:0;transform:translateX(calc(var(--dir,1)*28px))}}
+@keyframes media{from{opacity:.2;clip-path:inset(0 calc(50% - var(--dir,1)*50%) 0 calc(50% + var(--dir,1)*50%) round 14px)}to{clip-path:inset(0 round 14px)}}
+.stage .where{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.9375rem;color:var(--soft)}
+.status{color:var(--amber);font-weight:600}
+.stage h2{margin-top:12px;font-size:clamp(2.25rem,4.6vw,4rem);font-weight:800;line-height:1.02;letter-spacing:-.04em;text-wrap:balance}
+.line{margin-top:18px;max-width:34em;font-size:clamp(1.0625rem,1.45vw,1.25rem);line-height:1.5;text-wrap:pretty}
+.stage dl{margin-top:28px;font-size:.9375rem}
+.stage dl div{padding-block:14px;border-top:1px solid var(--rule)}
+.stage dt{color:var(--quiet)}
+.stage dd{margin-top:2px;max-width:40em}
+.go{display:inline-flex;align-items:center;min-height:48px;margin-top:20px;padding:0 24px;border-radius:99px;background:var(--paper);color:var(--ink);font-weight:600;transition:background-color .2s}
+.go:hover{background:var(--amber)}
+.media{aspect-ratio:4/3;border-radius:14px;overflow:hidden}
+.media img{width:100%;height:100%;object-fit:cover}
+.media--drawn{--bed:#151516;--hot:var(--amber);display:grid;place-items:center;background:var(--bed);color:var(--paper)}
+.media--drawn svg{height:78%;aspect-ratio:1;stroke-width:1.6}
+
+/* What HAND is */
+.vessel{padding-block:clamp(64px,9vw,120px);border-top:1px solid var(--rule)}
+.vessel .container,.raise .container{display:grid;gap:28px clamp(40px,7vw,112px)}
+.vessel h2,.raise h2{font-size:clamp(2rem,3.8vw,3.25rem);font-weight:800;line-height:1.05;letter-spacing:-.035em}
+.vessel p{max-width:36em;font-size:clamp(1.0625rem,1.45vw,1.25rem);line-height:1.55}
+.vessel p+p{margin-top:18px;font-size:1rem;color:var(--soft)}
+.vessel a{color:var(--amber);text-decoration:underline;text-underline-offset:4px}
+
+/* The raise */
+.raise{padding-block:clamp(64px,9vw,120px);background:var(--paper);color:var(--ink);scroll-margin-top:60px}
+.raise :focus-visible{outline-color:#9a4308}
+.ask>p{max-width:30em;margin-top:18px;font-size:1.0625rem}
+.go--main{margin-top:28px;background:var(--ink);color:var(--paper)}
+.go--main:hover{background:#9a4308}
+.ask .small{font-size:.875rem;color:#5a564b}
+.stones{list-style:none}
+.stones>li{display:grid;gap:6px 24px;padding-block:24px;border-top:1px solid #17150f30}
+.stones h3{font-size:clamp(2rem,3.2vw,2.75rem);font-weight:700;line-height:1;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.stones p{font-weight:500}
+summary{display:list-item;width:fit-content;padding-block:10px;cursor:pointer;color:#9a4308;font-size:.9375rem;font-weight:600}
+.stones ul{padding-bottom:8px;font-size:.9375rem}
+.stones li li{display:flex;justify-content:space-between;gap:20px;padding-block:7px;border-top:1px solid #17150f1f}
+.stones li li span+span{font-variant-numeric:tabular-nums}
+
+/* Footer: one big line, then the site's own links */
+.footer{border:0;padding-top:clamp(64px,9vw,120px)}
+.hello{display:block;margin-bottom:clamp(48px,7vw,88px);padding-bottom:clamp(40px,6vw,72px);border-bottom:1px solid var(--rule);font-size:clamp(2rem,5.4vw,4.5rem);font-weight:800;line-height:1.05;letter-spacing:-.04em;color:var(--paper);text-wrap:balance}
+.hello span{color:var(--quiet);transition:color .25s}
+.hello:hover span{color:var(--amber)}
+.footer__links{margin-bottom:56px}
+.footer__col h2{margin-bottom:12px;font-size:.9375rem;font-weight:600;letter-spacing:0;color:var(--quiet)}
+.footer__col a{display:block;width:fit-content;padding:6px 0;font-size:.9375rem;color:var(--soft)}
+.footer__bottom p{color:var(--quiet)}
+
+@media(min-width:640px){.stones>li{grid-template-columns:minmax(0,13rem) minmax(0,1fr)}}
+/* Below this width the card itself is the picture */
+@media(max-width:899px){.js .media{display:none}}
+@media(min-width:900px){
+ article{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
+ .vessel .container,.raise .container{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+}
+/* Phones: the picked card comes to the middle of the hand and its neighbours peek out. */
+@media(max-width:767px){
+ .js .hand{--card:clamp(136px,44vw,180px);--step:calc(var(--card)*.56)}
+ .js .hand li{--at:var(--o,var(--k))}
+ .js .hand li:not(.on){transform:translate(calc(var(--at)*var(--step)),calc(var(--at)*var(--at)*7px)) rotate(calc(var(--at)*6deg)) scale(.92)}
+ .js .hand li.far{opacity:0;visibility:hidden}
+ html:not(.js) .hand{display:none}
+ .controls{gap:10px}
+ .ticks i{width:9px}
+}
+@media(prefers-reduced-motion:reduce){.hand li,.hand a,.ticks i{transition:none}.js .moved article.on .words,.js .moved article.on .media{animation:none}}
