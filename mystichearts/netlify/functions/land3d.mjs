@@ -13,6 +13,9 @@
 //   GET    /3dland/api/notes             → { notes }
 //   PUT    /3dland/api/notes/:id         { text, kind, status, room, roomName, point, on, view, made, edited, photo, deleted }
 //   PUT    /3dland/api/notes/:id/photo   (image/jpeg body)     GET the same address reads it back
+//   GET    /3dland/api/book?since=N      → { house, head, lines, more, me, owners, pv }     owners only
+//   PUT    /3dland/api/book/:batch       { house, lines: [1 to 20] } → { saved, refused, head }     owners only
+//   PUT    /3dland/api/book/blank/:seq   { id } → { ok, seq } | { refused }: take the typed words out of one line
 //
 // "Walking together" is a Supabase Realtime channel on HAND's project. Nothing is stored: the pages relay
 // camera poses to each other. This function never sends the service key to a browser. It hands a signed-in
@@ -26,6 +29,12 @@
 //   LAND3D_NOTES=1              notes are kept in command.land3d_notes (migration 071) through
 //   SUPABASE_SERVICE_ROLE_KEY   the service role. Unset: each browser keeps its own notes.
 //   LAND3D_NOTE_PHOTOS=1        note photos go to the private storage bucket `land3d-notes`
+//   LAND3D_BOOK=1               the record of choices and agreements is kept in command.land3d_book (migration 071).
+//                               On only when all of these are also set: LAND3D_OWNERS (emails, comma separated, at
+//                               least two, each also on MH_TODO_PEOPLE), LAND3D_PERSON_SECRET (32+ characters; NEVER
+//                               change it: it is what says who said yes), LAND3D_HOUSE (1 to 24 letters, digits or dashes).
+//   LAND3D_TZ                   the one time zone for every date shown (default America/Chicago)
+//   LAND3D_PV_MIN               optional: refuse writes from a page older than this version, as record/version.json does
 //   LAND3D_REALTIME_JWT_SECRET  optional harder lock: also sign a 10-minute token for a private channel
 //                               (needs the policy at the foot of migration 071; see the notes there)
 
@@ -33,6 +42,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SAY, checkLine, itemState, pickOf, precheck } from './lib/land3d-rules.mjs';
 
 export const config = { path: ['/3dland', '/3dland/*'] };
 
@@ -126,7 +136,7 @@ function signToken(secret, claims) {
   return `${head}.${crypto.createHmac('sha256', secret).update(head).digest('base64url')}`;
 }
 
-function together(email, now = Date.now()) {
+async function together(email, now = Date.now()) {
   const rt = realtime(), r = roomFor(now);
   let walk = null;
   if (rt && r) {
@@ -138,7 +148,12 @@ function together(email, now = Date.now()) {
       walk.tokenUntil = exp * 1000;
     }
   }
-  return json(200, { me: { name: nameOf(email) }, walk, notes: { saved: notesOn(), photos: notesOn() && process.env.LAND3D_NOTE_PHOTOS === '1' } });
+  const set = bookSet(), me = whoIs(email, set);
+  return json(200, {
+    me: { name: nameOf(email), ...(me.pk ? { pk: me.pk, role: me.role } : {}) }, walk,
+    notes: { saved: notesOn(), photos: notesOn() && process.env.LAND3D_NOTE_PHOTOS === '1' },
+    owners: set.owners.map(({ pk, name }) => ({ pk, name })), house: set.house, tz: set.tz, book: { on: set.on }, pv: { min: await pvMin() },
+  });
 }
 
 // --- notes on places -------------------------------------------------------------------------
@@ -243,6 +258,159 @@ async function notes(req, rest, email) {
   return json(200, { note: fromRow(saved[0] || row) });
 }
 
+// --- the book: choices, yeses and agreements -----------------------------------------------------
+// Lines are added and never changed (migration 071: the service role may read the table and call two
+// functions, nothing else). What a line may be and what the lines add up to is decided by one rules file,
+// lib/land3d-rules.mjs, which the page runs too. This function adds what a page must never set by itself:
+// the house, who is speaking, their role, and who has to agree.
+
+const HOUSE_RE = /^[A-Za-z0-9-]{1,24}$/;
+const team = () => String(process.env.MH_TODO_PEOPLE || '').split(',').map((entry) => {
+  const cut = entry.lastIndexOf(':');
+  return cut > 0 ? { name: entry.slice(0, cut).trim().slice(0, 40) || 'Guest', email: entry.slice(cut + 1).trim().toLowerCase() } : null;
+}).filter(Boolean);
+
+// A person in the record is an opaque key, never an email and never a first name: the email does not leave this
+// function, and a changed name orphans nothing.
+export function pkOf(email) {
+  const secret = process.env.LAND3D_PERSON_SECRET || '';
+  if (secret.length < 32) return null;
+  return crypto.createHmac('sha256', secret).update(`land3d-pk|${String(email).toLowerCase()}`).digest('hex').slice(0, 12);
+}
+
+// The record's settings. It is on only when every one of them is present and sound; a name in LAND3D_OWNERS
+// that is not on the team list switches it off instead of quietly shrinking who must agree.
+function bookSet() {
+  const house = HOUSE_RE.test(process.env.LAND3D_HOUSE || '') ? process.env.LAND3D_HOUSE : '';
+  const named = [...new Set(String(process.env.LAND3D_OWNERS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean))];
+  const people = team();
+  const owners = named.map((email) => people.find((p) => p.email === email)).filter(Boolean).map((p) => ({ pk: pkOf(p.email), name: p.name, email: p.email }));
+  const sound = owners.length >= 2 && owners.length === named.length && owners.every((o) => o.pk) && new Set(owners.map((o) => o.pk)).size === owners.length;
+  const on = process.env.LAND3D_BOOK === '1' && sound && !!house && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return { on, house, tz: process.env.LAND3D_TZ || 'America/Chicago', owners: sound ? owners : [] };
+}
+function whoIs(email, set = bookSet()) {
+  const mine = set.owners.find((o) => o.email === String(email).toLowerCase());
+  return { pk: mine ? mine.pk : pkOf(email), name: nameOf(email), role: mine ? 'owner' : 'member' };
+}
+
+// The oldest page version that may still write: from the published files (record/version.json, { "pv", "min" }),
+// or from LAND3D_PV_MIN, whichever is higher. 0: every page may.
+let pvFile;
+async function pvMin() {
+  pvFile ||= (async () => {
+    try { const dir = await root(); if (!dir) return 0; const j = JSON.parse(await fs.readFile(path.join(dir, 'record', 'version.json'), 'utf8')); return Number.isInteger(j.min) && j.min > 0 ? j.min : 0; } catch { return 0; }
+  })();
+  const env = Number(process.env.LAND3D_PV_MIN || 0);
+  return Math.max(await pvFile, Number.isInteger(env) && env > 0 ? env : 0);
+}
+const pvOf = (req) => { const v = Number(req.headers.get('x-land3d-pv') || 0); return Number.isInteger(v) && v >= 0 && v < 1e6 ? v : 0; };
+
+const lineOut = (r) => ({ seq: Number(r.seq), id: r.id, at: Date.parse(r.said_at), pk: r.pk, by: r.who, role: r.role, kind: r.kind, item: r.item, idea: r.idea, body: r.body || {}, walk: r.walk || '', phoneAt: r.phone_at ?? null, pv: r.pv || 0, build: r.build || '' });
+const q = encodeURIComponent;
+const bookRows = async (house, query) => (await sb(`/rest/v1/land3d_book?house=eq.${q(house)}&${query}`)).json();
+const BATCH_MAX = 20, BATCH_BYTES = 64 * 1024, PAGE = 500, TAKE_FOR = 6000, TRIES = 3;
+
+async function book(req, rest, email) {
+  const set = bookSet();
+  if (!set.on) throw fail(404, 'The record is not switched on for this page yet.');
+  const me = whoIs(email, set);
+  if (me.role !== 'owner') throw fail(403, SAY.role);
+  const owners = set.owners.map(({ pk, name }) => ({ pk, name })), who = { pk: me.pk, role: 'owner', owners: owners.map((o) => o.pk) };
+  const min = await pvMin();
+
+  if (req.method === 'GET') {
+    if (rest.length) throw fail(404, 'Nothing at this address.');
+    const raw = new URL(req.url).searchParams.get('since') || '0';
+    if (!/^\d{1,15}$/.test(raw)) throw fail(400, 'That could not be read.');
+    const since = Number(raw), rows = await bookRows(set.house, `select=*&seq=gt.${since}&order=seq.asc&limit=${PAGE}`);
+    const lines = rows.map(lineOut);
+    return json(200, { house: set.house, head: lines.length ? lines.at(-1).seq : since, lines, more: lines.length === PAGE, me: { name: me.name, pk: me.pk, role: me.role }, owners, pv: { min } });
+  }
+  if (req.method !== 'PUT') throw fail(405, 'Not that way.');
+  if (pvOf(req) < min) return json(409, { error: SAY.old, reload: true, pv: { min } });
+  const text = await req.text();
+  if (Buffer.byteLength(text) > BATCH_BYTES) throw fail(413, 'That is too much at once.');
+  let sent; try { sent = JSON.parse(text); } catch { throw fail(400, 'That did not arrive whole. Try again.'); }
+  if (!sent || typeof sent !== 'object' || Array.isArray(sent)) throw fail(400, 'That did not arrive whole. Try again.');
+  const stamp = { house: set.house, pk: me.pk, who: me.name, role: 'owner', pv: pvOf(req) };
+
+  if (rest[0] === 'blank') {
+    if (rest.length !== 2 || !/^\d{1,15}$/.test(rest[1]) || !UUID_RE.test(String(sent.id || ''))) throw fail(400, 'That could not be read.');
+    const seq = Number(rest[1]);
+    const again = await bookRows(set.house, `select=seq&id=eq.${sent.id}`);                 // asked twice (the first answer was lost): the same answer
+    if (again.length) return json(200, { ok: true, seq: Number(again[0].seq) });
+    const target = await bookRows(set.house, `select=seq,item&seq=eq.${seq}`);
+    if (!target.length) return json(200, { refused: 'nothing' });
+    const e = { ...stamp, id: sent.id, kind: 'blank', item: target[0].item, idea: '', body: { seq }, walk: '', phone_at: null, build: '' };
+    const got = await (await sb('/rest/v1/rpc/land3d_blank', { method: 'POST', body: { p_house: set.house, p_seq: seq, e } })).json();
+    return json(200, got && got.seq ? { ok: true, seq: Number(got.seq) } : { refused: 'nothing' });
+  }
+
+  if (rest.length !== 1 || !UUID_RE.test(rest[0])) throw fail(404, 'Nothing at this address.');
+  if (!Array.isArray(sent.lines) || sent.lines.length < 1 || sent.lines.length > BATCH_MAX) throw fail(400, 'That could not be read.');
+  const began = Date.now(), saved = [], refused = [], idOf = (l) => (l && typeof l.id === 'string' && UUID_RE.test(l.id) ? l.id : null);
+  const refuse = (l, code) => refused.push({ id: idOf(l), code, say: SAY[code] || SAY.shape });
+  if (sent.house !== set.house) { for (const l of sent.lines) refuse(l, 'house'); return json(200, { saved, refused, head: 0 }); }
+
+  // 0. Already kept? A line that was saved, whose answer was lost, must come back "saved", not be checked
+  //    against a world it has itself changed.
+  const ids = [...new Set(sent.lines.map(idOf).filter(Boolean))], kept = new Map();
+  if (ids.length) for (const r of await bookRows(set.house, `select=id,seq,said_at&id=in.(${ids.join(',')})`)) kept.set(r.id, { id: r.id, seq: Number(r.seq), at: Date.parse(r.said_at) });
+
+  // A thing is read once per batch and then kept up to date from the lines this batch saves.
+  const things = new Map(), picks = new Map();
+  const readThing = async (item) => {
+    const top = await bookRows(set.house, `select=seq&item=eq.${q(item)}&order=seq.desc&limit=1`);   // first, so anything that lands after it shows as "moved"
+    const lines = (await bookRows(set.house, `select=*&item=eq.${q(item)}&kind=neq.choice&order=seq.asc`)).map(lineOut);
+    let st = itemState(lines);
+    if (st.ask) {   // a proposal stands unless its asker has changed their own mind since
+      const theirs = (await bookRows(set.house, `select=*&item=eq.${q(item)}&kind=eq.choice&pk=eq.${q(st.ask.by)}&idea=eq.${st.ask.idea}&order=seq.desc&limit=1`)).map(lineOut);
+      if (theirs.length) { lines.push(theirs[0]); st = itemState(lines); }
+    }
+    const t = { expect: top.length ? Number(top[0].seq) : 0, lines, st }; things.set(item, t); return t;
+  };
+  const readPick = async (l) => {
+    const k = `${l.item}|${l.idea}|${l.body.key}`;
+    if (!picks.has(k)) picks.set(k, (await bookRows(set.house, `select=*&item=eq.${q(l.item)}&kind=eq.choice&pk=eq.${q(me.pk)}&idea=eq.${l.idea}&body->>key=eq.${q(l.body.key)}&order=seq.desc&limit=1`)).map(lineOut)[0] || null);
+    return picks.get(k);
+  };
+
+  for (const l of sent.lines) {
+    const id = idOf(l);
+    if (id && kept.has(id)) { saved.push(kept.get(id)); continue; }
+    if (Date.now() - began > TAKE_FOR) break;                       // not reached: in neither list, and still waiting on the phone
+    const bad = checkLine(l, 'owner');
+    if (bad) { refuse(l, bad.code); continue; }
+    const body = l.kind === 'propose' ? { ...l.body, owners: who.owners } : l.body;
+    const e = { ...stamp, id: l.id, kind: l.kind, item: l.item, idea: l.idea, body, walk: l.walk || '', phone_at: l.phoneAt ?? null, build: l.build || '' };
+    let done = false;
+    for (let tries = 0; tries < TRIES && !done; tries++) {
+      let t = null, pick;
+      if (l.kind !== 'flip') {
+        t = (tries === 0 && things.get(l.item)) || await readThing(l.item);
+        if (l.kind === 'choice') { if (tries > 0) picks.delete(`${l.item}|${l.idea}|${l.body.key}`); pick = pickOf(t.st, await readPick(l), l.body.key); }
+        const no = precheck(l, t.st, who, pick);
+        if (no) { refuse(l, no.code); done = true; break; }
+      }
+      const got = await (await sb('/rest/v1/rpc/land3d_append', { method: 'POST', body: { e, expect: t ? t.expect : null } })).json();
+      if (got && got.refused === 'moved') continue;                 // someone else's line landed first: read the thing again
+      if (!got || got.refused || !got.seq) { refuse(l, got && got.refused === 'rate' ? 'rate' : 'shape'); done = true; break; }
+      const seq = Number(got.seq), at = Date.parse(got.at), line = { seq, id: l.id, at, pk: me.pk, by: me.name, role: 'owner', kind: l.kind, item: l.item, idea: l.idea, body };
+      const out = { id: l.id, seq, at };
+      if (t) {
+        const before = t.st.agreed.length; t.expect = seq;
+        if (l.kind !== 'choice' || (t.st.ask && t.st.ask.by === me.pk && t.st.ask.idea === l.idea)) { t.lines.push(line); t.st = itemState(t.lines); }
+        if (l.kind === 'choice') picks.set(`${l.item}|${l.idea}|${l.body.key}`, line);
+        if (t.st.agreed.length > before) out.agreed = true;
+      }
+      saved.push(out); done = true;
+    }
+    if (!done) refuse(l, 'moved');
+  }
+  return json(200, { saved, refused, head: saved.reduce((m, s) => Math.max(m, s.seq), 0) });
+}
+
 async function api(req, rel, email) {
   try {
     const [head, ...rest] = rel.split('/');
@@ -252,7 +420,8 @@ async function api(req, rel, email) {
       if (origin && origin !== new URL(req.url).origin) throw fail(403, 'Not from here.');
       if (req.headers.get('sec-fetch-site') && req.headers.get('sec-fetch-site') !== 'same-origin') throw fail(403, 'Not from here.');
     }
-    if (head === 'together' && !rest.length && req.method === 'GET') return together(email);
+    if (head === 'together' && !rest.length && req.method === 'GET') return await together(email);
+    if (head === 'book') return await book(req, rest, email);
     if (head === 'notes') return await notes(req, rest, email);
     throw fail(404, 'Nothing at this address.');
   } catch (err) {
