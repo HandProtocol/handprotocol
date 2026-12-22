@@ -1,13 +1,17 @@
 "use client";
 
 import { motion, useReducedMotion, type Variants } from "framer-motion";
-import { ArrowUpRight, CalendarDays, Sparkles } from "lucide-react";
+import { CalendarDays, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { AlmanacSheet } from "./almanac-sheet";
 import { ComingSoon, StopRail, TheBook, useBeats } from "./book-stage";
 import type { Door } from "./contact-modal";
 import { HappeningSoon } from "./happening-soon";
+import { ReadingSections } from "./reading-sections";
+import { SiteBar } from "./site-bar";
+import { READABLE_SECTIONS } from "./site-flags";
+import { SiteFooter } from "./site-footer";
 import { CHAPTERS, chapterInfo, type ChapterKey } from "./copy";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -133,12 +137,13 @@ function HeroFireflies() {
 
 export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: ChapterKey | null } = {}) {
   const [door, setDoor] = useState<Door | null>(null);
-  const [chapter, setChapter] = useState<ChapterKey | null>(initialChapter);
+  const [chapter, setChapter] = useState<ChapterKey | null>(READABLE_SECTIONS ? null : initialChapter);
 
   // The address follows the open chapter (/the-land/ and so on), so a chapter can be shared and
   // the back of the sheet returns to the home address. Replace, not push: closing never needs
-  // a back press.
+  // a back press. On the readable page the bar keeps the address instead (site-bar.tsx).
   useEffect(() => {
+    if (READABLE_SECTIONS) return;
     const want = `${basePath}${chapter ? chapterInfo(chapter).path : "/"}`;
     if (window.location.pathname !== want) window.history.replaceState(window.history.state, "", want);
   }, [chapter]);
@@ -179,8 +184,13 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
   }, [still, sheetOpen, openBook]);
   const { beat, go } = useBeats(run, onArrive, sheetOpen);
 
+  // One h1 for each address: a chapter's own page has its title as the h1 (reading-sections.tsx).
+  const Headline = READABLE_SECTIONS && initialChapter ? "p" : "h1";
+
   return (
-    <main className="run" ref={run}>
+    <>
+    {/* without the ref useBeats does nothing: the readable page scrolls as any page does */}
+    <main className={READABLE_SECTIONS ? "read" : "run"} ref={READABLE_SECTIONS ? undefined : run}>
       <div className="stage" data-sheet={sheetOpen ? "open" : "closed"} data-beat={beat}>
         <HeroVideo />
         <div className="stage-shade" aria-hidden="true" />
@@ -207,10 +217,6 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
           </motion.a>
           <motion.div className="head-right" variants={rise} initial="hidden" animate="visible" custom={0.25}>
             <span className="brand-place">East Austin, Texas</span>
-            <button className="btn btn-glass btn-small" type="button" onClick={() => openDoor("hello")}>
-              Get in touch
-              <ArrowUpRight size={16} />
-            </button>
           </motion.div>
         </header>
 
@@ -221,9 +227,9 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
             </motion.p>
             {/* the h1 holds the words once; the glint copy and the stars sit beside it, outside the heading */}
             <motion.div className="headline" variants={rise} initial="hidden" animate="visible" custom={0.5}>
-              <h1 className="headline-text">
+              <Headline className="headline-text">
                 A divine dream, <em>made real</em> in East Austin.
-              </h1>
+              </Headline>
               {/* the same words again, stacked exactly on top, carrying only the travelling glint */}
               <span className="headline-glint" aria-hidden="true">
                 A divine dream, <em>made real</em> in East Austin.
@@ -251,6 +257,8 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
             </motion.div>
             <HappeningSoon onOpen={() => openDoor("whatson")} />
           </section>
+          {!READABLE_SECTIONS && (
+          <>
           <ComingSoon active={beat === 1} onNext={() => go(2)} />
           <TheBook
             active={beat === 2}
@@ -260,8 +268,12 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
             onDoor={(next) => openBook(() => openDoor(next))}
           onBack={() => go(0)}
           />
+          </>
+          )}
         </div>
 
+        {!READABLE_SECTIONS && (
+        <>
         <motion.nav className="stage-foot" aria-label="About the collective" variants={rise} initial="hidden" animate="visible" custom={1.15}>
           {CHAPTERS.map((item, index) => (
             // A real link (crawlers follow it to the chapter's own address); a click opens the sheet here.
@@ -286,15 +298,29 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
               </span>
             </a>
           ))}
+          <button type="button" className="chapter-link chapter-hello" onClick={() => openDoor("hello")} style={{ "--i": CHAPTERS.length } as CSSProperties}>
+            <span className="chapter-label">Say hello</span>
+          </button>
         </motion.nav>
         <StopRail beat={beat} go={go} />
+        </>
+        )}
       </div>
+      {READABLE_SECTIONS ? (
+        <>
+          <SiteBar onHello={() => openDoor("hello")} />
+          <ReadingSections lead={initialChapter} bookOpen={lifted} onDoor={openDoor} onBook={() => openBookAt("vision")} />
+        </>
+      ) : (
+        <>
       {/* the three stops the scroll settles on; the stage above stays pinned over them */}
       <div className="run-stops" aria-hidden="true">
         <i />
         <i />
         <i />
       </div>
+        </>
+      )}
 
       <AlmanacSheet
         chapter={chapter}
@@ -310,5 +336,7 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
         fallbackEmail={CONTACT_EMAIL}
       />
     </main>
+    <SiteFooter onDoor={openDoor} />
+    </>
   );
 }

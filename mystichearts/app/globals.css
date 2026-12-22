@@ -603,6 +603,8 @@ button, input, select, textarea { word-spacing: inherit; }
   animation: chapter-warm calc(var(--slot) * 4) linear calc(2.2s + var(--i, 0) * var(--slot)) infinite both;
 }
 .chapter-label { position: relative; display: inline-block; }
+/* Say hello is a button in the same row; the firefly's round stays with the four chapters */
+.chapter-hello { font-family: inherit; animation: none; }
 .firefly {
   position: absolute;
   inset: -0.5rem -0.85rem;
@@ -1001,6 +1003,8 @@ button, input, select, textarea { word-spacing: inherit; }
   cursor: pointer;
 }
 .soon-more:hover { color: var(--gold); }
+/* nothing on the calendar yet: the opening date, plainly, under the doors */
+.soon-none { margin: 1.5rem 0 0; max-width: 36ch; color: var(--cream); font-size: 1.02rem; line-height: 1.5; text-wrap: balance; text-shadow: 0 1px 14px rgba(18, 10, 15, 0.8); }
 .stage[data-sheet="open"] .soon { opacity: 0.12; filter: blur(8px); }
 .soon { transition: opacity 0.5s var(--ease), filter 0.5s var(--ease); }
 @media (prefers-reduced-motion: reduce) {
@@ -1391,7 +1395,7 @@ button, input, select, textarea { word-spacing: inherit; }
 
 /* --- one screen, every size (2026-11-10, koH: the four chapters and the Fairy Ball must all be
    in view without scrolling) ------------------------------------------------------------------ */
-/* the four chapters live in the foot row only; the header is the mark and Get in touch */
+/* the chapters and Say hello live in the foot row only; the header is the mark and the place */
 .stage-head { grid-template-columns: 1fr auto; }
 .head-right .btn, .brand-place { white-space: nowrap; }
 
@@ -1436,6 +1440,7 @@ button, input, select, textarea { word-spacing: inherit; }
     font-size: 0.7rem;
     letter-spacing: 0.14em;
   }
+  .chapter-hello { grid-column: 1 / -1; }
   .chapter-link + .chapter-link::before { content: none; }
 }
 /* short phones (an iPhone SE): the line under the headline gives way first */

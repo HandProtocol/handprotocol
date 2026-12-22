@@ -1,0 +1,78 @@
+/* The one navigation of the readable page (components/site-bar.tsx, 2026-12-21). */
+.bar {
+  --bar-h: 3.4rem;
+  --bar-gap: 1.5rem;
+  position: sticky;
+  top: 0.75rem;
+  z-index: 20;
+  height: var(--bar-h);
+  /* it takes no room of its own: it sits on the foot of the hero, then rides along the top */
+  margin: calc((var(--bar-h) + var(--bar-gap)) * -1) 0 var(--bar-gap);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+.bar ul {
+  list-style: none;
+  margin: 0;
+  padding: 0.3rem;
+  display: flex;
+  gap: 0.1rem;
+  border: 1px solid rgba(246, 236, 223, 0.22);
+  border-radius: 999px;
+  background: rgba(24, 13, 20, 0.93);
+  pointer-events: auto;
+}
+.bar li { display: flex; }
+.bar a,
+.bar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--cream);
+  font: inherit;
+  font-weight: 500;
+  font-size: 1rem;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.3s, background-color 0.3s;
+}
+.bar a:hover,
+.bar button:hover { color: var(--gold); }
+.bar a[aria-current] { color: var(--night); background: var(--gold); }
+.bar a:focus-visible,
+.bar button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+/* phones: the thumb bar */
+@media (max-width: 40rem) {
+  .bar {
+    --bar-h: 3.6rem;
+    position: fixed;
+    inset: auto 0 0;
+    height: auto;
+    margin: 0;
+  }
+  .bar ul {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    padding: 0.3rem 0.3rem calc(0.3rem + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    background: rgba(24, 13, 20, 0.97);
+  }
+  .bar a,
+  .bar button { width: 100%; min-height: 3rem; padding: 0 0.2rem; border-radius: 10px; font-size: clamp(0.8rem, 3.7vw, 0.95rem); white-space: normal; word-spacing: 0; }
+  /* the footer clears the bar */
+  .read ~ .foot { padding-bottom: calc(3.6rem + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar a, .bar button { transition: none; }
+}

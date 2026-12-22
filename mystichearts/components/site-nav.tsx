@@ -21,14 +21,18 @@ export function SiteNav({
   door,
   onChapter,
   onDoor,
+  show = "all",
 }: {
   chapter: ChapterKey | null;
   door: Door | null;
   onChapter: (key: ChapterKey) => void;
   onDoor: (key: Door) => void;
+  /** On the readable page only the row that belongs to what is open: the chapters or the doors. */
+  show?: "all" | "chapters" | "doors";
 }) {
   return (
-    <nav className="al-nav" aria-label="Mystic Hearts">
+    <nav className="al-nav" aria-label="Mystic Hearts" data-show={show}>
+      {show !== "chapters" && (
       <ul className="al-acts" aria-label="Come to the land">
         {DOORS.map((item) => (
           <li key={item.key}>
@@ -44,6 +48,8 @@ export function SiteNav({
           </li>
         ))}
       </ul>
+      )}
+      {show !== "doors" && (
       <ol className="al-ribbons" aria-label="The four chapters">
         {CHAPTERS.map((item, i) => (
           <li key={item.key}>
@@ -56,6 +62,7 @@ export function SiteNav({
           </li>
         ))}
       </ol>
+      )}
     </nav>
   );
 }

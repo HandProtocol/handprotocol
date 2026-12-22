@@ -89,6 +89,10 @@ export const LAND = {
   ] as const,
 };
 
+// The opening date is said once on the page, under the hero buttons; the rest of the calendar's
+// note stands alone further down.
+const CALENDAR_FILLS = "The calendar fills from bookings on the land.";
+
 export const GATHERINGS = {
   kicker: "Gatherings and offerings",
   title: "Spiritual and practical integration for real life",
@@ -106,7 +110,8 @@ export const GATHERINGS = {
     title: "Host a gathering on the land",
     body: "Request the Gathering Yurt, Healing House, or Event Lawn for your workshop, circle, or session. We confirm every request personally.",
   },
-  note: "First gatherings open fall 2027. The calendar fills from bookings on the land.",
+  note: `First gatherings open fall 2027. ${CALENDAR_FILLS}`,
+  fills: CALENDAR_FILLS,
 };
 
 // The two stops under the arrival on the landing page (2026-12-12; components/book-stage.tsx).
@@ -116,7 +121,7 @@ export const COMING_SOON = {
   kicker: "Coming soon",
   // koH's words (2026-12-12): "LAND UNDER DEVELOPMENT COME SEE US SOON!", "or some text like that"
   title: ["Land under development.", "Come see us soon!"],
-  body: "First gatherings open fall 2027. Until then, the story of the land is kept in an almanac. Scroll once more and it opens.",
+  body: "The story of the land is kept in an almanac. Scroll once more and it opens.",
   next: "On to the almanac",
 };
 

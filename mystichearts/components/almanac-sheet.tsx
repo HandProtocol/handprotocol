@@ -4,6 +4,7 @@ import { useState } from "react";
 import { DoorLeaf, type Door } from "./contact-modal";
 import { CHAPTERS, type ChapterKey } from "./copy";
 import { Sheet, type Turns } from "./sheet";
+import { READABLE_SECTIONS } from "./site-flags";
 import { SiteNav } from "./site-nav";
 import { ChapterLeaf } from "./story-sheet";
 
@@ -46,9 +47,12 @@ export function AlmanacSheet({
     if (to === "whatson" || to === "hello") onDoor(to);
     else onChapter(to);
   };
+  // On the readable page the book is the four chapters and a door is only a door: each carries its
+  // own row of the nav, and the pages turn inside the chapters.
+  const canTurn = (to: number) => to >= 0 && to < BOOK.length && (!READABLE_SECTIONS || (chapter !== null && to < CHAPTERS.length));
   const turns: Turns = {
-    prev: index > 0 ? { label: BOOK[index - 1].label, go: () => goTo(BOOK[index - 1].key) } : undefined,
-    next: index < BOOK.length - 1 ? { label: BOOK[index + 1].label, go: () => goTo(BOOK[index + 1].key) } : undefined,
+    prev: canTurn(index - 1) ? { label: BOOK[index - 1].label, go: () => goTo(BOOK[index - 1].key) } : undefined,
+    next: canTurn(index + 1) ? { label: BOOK[index + 1].label, go: () => goTo(BOOK[index + 1].key) } : undefined,
   };
 
   const close = () => {
@@ -69,7 +73,7 @@ export function AlmanacSheet({
       page={{ key, index }}
       turns={turns}
       onClose={close}
-      tabs={<SiteNav chapter={chapter} door={chapter ? null : door} onChapter={onChapter} onDoor={navDoor} />}
+      tabs={<SiteNav chapter={chapter} door={chapter ? null : door} onChapter={onChapter} onDoor={navDoor} show={READABLE_SECTIONS ? (chapter ? "chapters" : "doors") : "all"} />}
     >
       {chapter ? (
         <ChapterLeaf chapter={chapter} onDoor={onDoor} />

@@ -1,0 +1,157 @@
+/* The chapters as ordinary sections (components/reading-sections.tsx, 2026-12-21). Three grounds:
+   night and plum as on the stage, and paper (the almanac's own) for the land, so the ten acres
+   are the light part of the page. */
+.read { position: relative; --p: 0; }
+/* on a chapter's own address the headline is a plain line; it looks the same */
+.read p.headline-text { margin: 0; font: inherit; }
+
+.rs {
+  --rs-ink: rgba(246, 236, 223, 0.88);
+  --rs-strong: #fff;
+  --rs-accent: var(--gold);
+  --rs-rule: rgba(246, 236, 223, 0.18);
+  color: var(--rs-ink);
+  background: var(--night);
+  scroll-margin-top: 0;
+}
+.rs[data-tone="plum"] { background: #321122; }
+.rs[data-tone="paper"] {
+  --rs-ink: #4a2a39;
+  --rs-strong: #2b1621;
+  --rs-accent: var(--raspberry);
+  --rs-rule: rgba(43, 22, 33, 0.2);
+  background: #f1e5cf;
+}
+.rs-in {
+  max-width: 74rem;
+  margin: 0 auto;
+  padding: clamp(5.5rem, 11vw, 9rem) clamp(1.25rem, 5vw, 3rem) clamp(4rem, 9vw, 7.5rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.6rem, 3vw, 2.6rem) clamp(2.5rem, 6vw, 6rem);
+}
+.rs p { margin: 0; line-height: 1.65; text-wrap: pretty; }
+.rs ul { list-style: none; margin: 0; padding: 0; }
+.rs-title {
+  margin: 0;
+  max-width: 17ch;
+  font-family: var(--font-display), Georgia, serif;
+  font-weight: 400;
+  font-size: clamp(2.2rem, 4.6vw, 3.9rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: var(--rs-strong);
+  text-wrap: balance;
+}
+.rs-title:focus { outline: none; }
+.rs-title em { display: block; font-style: normal; color: var(--rs-accent); }
+.rs h3 { margin: 0; font-family: var(--font-display), Georgia, serif; font-weight: 400; font-size: 1.35rem; line-height: 1.25; color: var(--rs-strong); }
+.rs-lede { max-width: 58ch; font-size: clamp(1.12rem, 1.5vw, 1.28rem); }
+.rs .rs-small { font-size: 1rem; }
+/* the collective's own name for what follows */
+.rs-label { font-size: 1.1rem; color: var(--rs-accent); }
+.rs-vision .rs-label { grid-column: 1 / -1; margin-bottom: -0.8rem; }
+.rs-land .rs-label { padding-bottom: 0.9rem; border-bottom: 1px solid var(--rs-rule); }
+.rs-actions { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+
+/* our vision */
+.rs-prose { display: grid; gap: 1.2rem; max-width: 58ch; font-size: clamp(1.15rem, 1.5vw, 1.3rem); }
+.rs-quote {
+  margin: clamp(1rem, 3vw, 2.5rem) 0 0;
+  max-width: 24ch;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: clamp(1.7rem, 3.4vw, 2.8rem);
+  line-height: 1.2;
+  color: var(--gold);
+  text-wrap: balance;
+}
+.rs-tagline { align-self: end; display: grid; font-size: 1.15rem; }
+.rs-tagline li { padding: 0.75rem 0; border-top: 1px solid var(--rs-rule); color: var(--rs-strong); }
+
+/* how we live: nine, three by three */
+.rs-nine { display: grid; gap: 2rem clamp(1.8rem, 4vw, 3.6rem); }
+.rs-nine li { display: grid; align-content: start; gap: 0.45rem; }
+.rs-nine h3 { color: var(--gold); }
+.rs-nine p { font-size: 1.08rem; }
+
+/* the land */
+.rs-land-top { display: grid; gap: inherit; }
+.rs-land-head { display: grid; gap: 1.5rem; justify-items: start; align-content: start; }
+.rs-btn {
+  min-height: 3.1rem;
+  padding: 0.85rem 1.6rem;
+  border: 0;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--raspberry);
+  font: inherit;
+  font-weight: 500;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+.rs-btn:hover { background: var(--raspberry-band); }
+.rs-btn:focus-visible { outline: 2px solid var(--raspberry); outline-offset: 3px; }
+.rs-spaces li {
+  display: grid;
+  grid-template-columns: 2.6rem minmax(0, 1fr);
+  column-gap: 1.1rem;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--rs-rule);
+}
+.rs-spaces li:last-child { border-bottom: 0; }
+.rs-spaces svg { grid-row: 1 / 3; width: 2.6rem; height: 2.6rem; color: var(--raspberry); }
+.rs-spaces p { font-size: 1.08rem; }
+.rs-photos { display: grid; gap: 1.6rem 1.2rem; }
+.rs-photos figure { margin: 0; }
+.rs-photos img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; }
+.rs-photos figcaption { margin-top: 0.6rem; font-size: 1rem; }
+
+/* gatherings */
+.rs-kinds { display: flex; flex-wrap: wrap; gap: 0.5rem 2.2rem; }
+.rs-kinds li { font-family: var(--font-display), Georgia, serif; font-size: clamp(1.25rem, 2.2vw, 1.75rem); line-height: 1.35; color: var(--gold); }
+.rs-ways { margin-top: clamp(0.8rem, 2vw, 1.8rem); display: grid; gap: 2.4rem clamp(2.5rem, 6vw, 6rem); }
+.rs-ways > div { display: grid; gap: 1rem; justify-items: start; align-content: start; padding-top: 1.5rem; border-top: 1px solid var(--rs-rule); }
+.rs-ways p { max-width: 46ch; font-size: 1.1rem; }
+.rs-ways .btn { font-size: 1rem; }
+
+/* the almanac, an extra: --p 2 is the drawn book as it stands at the end of its arrival */
+.rs-book { --p: 2; overflow: hidden; }
+.rs-book .rs-in { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding-block: clamp(4rem, 8vw, 6.5rem); }
+.rs-book .tome { --th: clamp(13rem, 32vw, 21rem); margin-bottom: 1.6rem; }
+/* here the book can stand half out of the window, and Chromium then paints its cover only half
+   when the two edge planes cross it: they go, and the back board carries the page edge instead */
+.rs-book .tome-fore, .rs-book .tome-foot { display: none; }
+.rs-book .tome-back { background: linear-gradient(90deg, #cdb88f 0 93%, #f1e4c9 94%, #d9c59e 97%, #f1e4c9); }
+.rs-book .rs-title { margin-bottom: 1.6rem; }
+
+@media (min-width: 40rem) {
+  .rs-nine { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rs-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rs-photos li:first-child { grid-column: 1 / -1; }
+  .rs-photos li:first-child img { aspect-ratio: 16 / 8; }
+}
+@media (min-width: 60rem) {
+  .rs-vision .rs-in { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .rs-land-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+  /* the title stays beside the list of spaces while it is read */
+  .rs-land-head { position: sticky; top: 6.5rem; align-self: start; }
+  .rs-nine { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 2.8rem; }
+  .rs-ways { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rs-gatherings .rs-title { max-width: 22ch; }
+  .rs-book .rs-in { grid-template-columns: auto auto; justify-content: center; align-items: center; justify-items: start; text-align: left; gap: clamp(4rem, 9vw, 8rem); }
+}
+
+/* the hero on the readable page: anchored at the top on every screen, so what arrives under the
+   buttons never moves the words, and clear of the bar at its foot */
+.read .stage-center { padding-bottom: 6.5rem; }
+.read .lede { color: rgba(246, 236, 223, 0.92); }
+@media (max-width: 40rem) {
+  .read .stage { height: auto; min-height: 100svh; }
+  .read .stage-center { align-content: start; padding-top: clamp(1.5rem, 11svh, 7rem); }
+  .rs-in { padding-top: 4rem; padding-bottom: 4rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.read) { scroll-behavior: auto; }
+  .rs-btn { transition: none; }
+}

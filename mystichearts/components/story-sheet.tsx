@@ -12,7 +12,7 @@ const o = (order: number): CSSProperties => ({ order });
 
 const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"];
 const VOW_MARKS: Glyph[] = ["flameheart", "circle-of", "sunrise"];
-const SPACE_GLYPHS: Glyph[] = ["g-healing", "g-main", "g-yurt", "g-yurts", "g-pool", "g-bath", "g-lawn"];
+export const SPACE_GLYPHS: Glyph[] = ["g-healing", "g-main", "g-yurt", "g-yurts", "g-pool", "g-bath", "g-lawn"];
 
 // The first letter set apart as a capital, the rest of the word running on; the whole word
 // stays whole for screen readers.

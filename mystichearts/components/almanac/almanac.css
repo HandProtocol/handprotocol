@@ -1081,3 +1081,13 @@
   .sky-halo, .sky-wheel-next { animation: none; }
   .al-route, .al-route::after { transition: none; }
 }
+
+/* the readable page shows one row of the nav at a time (site-nav.tsx `show`, 2026-12-21): the
+   doors alone take the middle under the book, the chapters keep their place at its right */
+@media (min-width: 960px) {
+  .al-nav[data-show="doors"] { grid-template-columns: minmax(0, 1fr); }
+  .al-nav[data-show="doors"] .al-acts { width: min(100%, 36rem); margin-inline: auto !important; }
+}
+@media (max-width: 959px) {
+  .al-nav[data-show="doors"] { padding-top: 10px; }
+}
