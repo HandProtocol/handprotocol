@@ -12,7 +12,7 @@ const PAGES = [
   'discovery/index.html', 'discovery/skill-exchange-vision.html', 'discovery/skill-exchange-models.html',
   'discovery/impact-org-landscape.html', 'governance/index.html', 'fiscal/index.html',
   'sovereign-reciprocates/index.html', 'grants/index.html', 'fiscal/decision/index.html',
-  'mystichearts/airstreamstudio/index.html',
+  'mystichearts/airstreamstudio/index.html', 'p/index.html',
 ];
 const LINKS = ['/#about', '/academy/', '/#problem', '/discovery/', '/reciprocates/', '/sovereign-reciprocates/', '/governance/', '/fiscal/'];
 
