@@ -7,6 +7,7 @@
   margin: 0 auto;
   padding: clamp(3.5rem, 8vw, 6.5rem) clamp(1.25rem, 5vw, 3rem) clamp(1.6rem, 3vw, 2.4rem);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(2.5rem, 5vw, 4.5rem);
 }
 .foot-title {
@@ -22,7 +23,7 @@
 .foot-title em { display: block; font-style: normal; color: var(--gold); }
 .foot-note { margin: 0 0 1.8rem; max-width: 40ch; font-size: 1.1rem; line-height: 1.6; color: rgba(246, 236, 223, 0.86); }
 /* the newsletter keeps the shape it has on the night stage, set to the left */
-.foot-news .snl { margin: 0; width: 100%; max-width: 34rem; justify-items: start; text-align: left; }
+.foot-news .snl { grid-template-columns: minmax(0, 1fr); margin: 0; width: 100%; max-width: 34rem; justify-items: start; text-align: left; }
 .foot-news .snl-label { font-size: 0.95rem; letter-spacing: 0.12em; }
 .foot-news .snl-fine { font-size: 0.95rem; }
 .foot-news .snl-row { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(246, 236, 223, 0.06); border-color: rgba(246, 236, 223, 0.42); }

@@ -78,20 +78,18 @@ export function useBeats(run: RefObject<HTMLElement | null>, onBook: () => void,
       const now = performance.now();
       const coasting = now - lastWheel < 200;
       lastWheel = now;
-      // past the last stop is the footer: the page scrolls as any page does, down into it and
-      // back up out of it (the push that reached the stop never runs on into the footer)
-      const past = window.scrollY - el.offsetTop - range;
-      if (past > 2 || (past > -2 && e.deltaY > 0 && !coasting)) return;
       e.preventDefault();
       // a mouse wheel can report lines or pages instead of pixels
       const dy = e.deltaMode === 1 ? e.deltaY * 32 : e.deltaMode === 2 ? e.deltaY * window.innerHeight : e.deltaY;
       if (Math.abs(dy) < 4 || (lockedAt && (coasting || now - lockedAt < 650))) return;
-      const at = Math.round(((window.scrollY - el.offsetTop) / range) * 2);
-      const to = Math.min(2, Math.max(0, at + (dy > 0 ? 1 : -1)));
+      const past = window.scrollY - el.offsetTop - range > 2;
+      // the footer under the run is one more step: down into it from the last stop, back up out of it
+      const at = past ? 3 : Math.round(((window.scrollY - el.offsetTop) / range) * 2);
+      const to = Math.min(3, Math.max(0, at + (dy > 0 ? 1 : -1)));
       if (to === at) return;
       lockedAt = now;
       const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: el.offsetTop + (range * to) / 2, behavior: reduce ? "auto" : "smooth" });
+      window.scrollTo({ top: to === 3 ? document.documentElement.scrollHeight : el.offsetTop + (range * to) / 2, behavior: reduce ? "auto" : "smooth" });
     };
     window.addEventListener("wheel", onWheel, { passive: false });
     return () => {

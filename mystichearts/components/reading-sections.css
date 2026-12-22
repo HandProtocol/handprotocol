@@ -27,6 +27,7 @@
   margin: 0 auto;
   padding: clamp(5.5rem, 11vw, 9rem) clamp(1.25rem, 5vw, 3rem) clamp(4rem, 9vw, 7.5rem);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: clamp(1.6rem, 3vw, 2.6rem) clamp(2.5rem, 6vw, 6rem);
 }
 .rs p { margin: 0; line-height: 1.65; text-wrap: pretty; }
@@ -74,6 +75,7 @@
 .rs-nine p { font-size: 1.08rem; }
 
 /* the land */
+.rs-land-top { display: grid; gap: inherit; }
 .rs-land-head { display: grid; gap: 1.5rem; justify-items: start; align-content: start; }
 .rs-btn {
   min-height: 3.1rem;
@@ -100,7 +102,7 @@
 .rs-spaces li:last-child { border-bottom: 0; }
 .rs-spaces svg { grid-row: 1 / 3; width: 2.6rem; height: 2.6rem; color: var(--raspberry); }
 .rs-spaces p { font-size: 1.08rem; }
-.rs-photos { grid-column: 1 / -1; display: grid; gap: 1.6rem 1.2rem; }
+.rs-photos { display: grid; gap: 1.6rem 1.2rem; }
 .rs-photos figure { margin: 0; }
 .rs-photos img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 6px; }
 .rs-photos figcaption { margin-top: 0.6rem; font-size: 1rem; }
@@ -117,6 +119,10 @@
 .rs-book { --p: 2; overflow: hidden; }
 .rs-book .rs-in { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding-block: clamp(4rem, 8vw, 6.5rem); }
 .rs-book .tome { --th: clamp(13rem, 32vw, 21rem); margin-bottom: 1.6rem; }
+/* here the book can stand half out of the window, and Chromium then paints its cover only half
+   when the two edge planes cross it: they go, and the back board carries the page edge instead */
+.rs-book .tome-fore, .rs-book .tome-foot { display: none; }
+.rs-book .tome-back { background: linear-gradient(90deg, #cdb88f 0 93%, #f1e4c9 94%, #d9c59e 97%, #f1e4c9); }
 .rs-book .rs-title { margin-bottom: 1.6rem; }
 
 @media (min-width: 40rem) {
@@ -127,7 +133,7 @@
 }
 @media (min-width: 60rem) {
   .rs-vision .rs-in { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
-  .rs-land .rs-in { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+  .rs-land-top { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
   /* the title stays beside the list of spaces while it is read */
   .rs-land-head { position: sticky; top: 6.5rem; align-self: start; }
   .rs-nine { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 2.8rem; }

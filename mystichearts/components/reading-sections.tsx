@@ -88,6 +88,7 @@ export function ReadingSections({
       </Section>
 
       <Section chapter="land" tone="paper">
+        <div className="rs-land-top">
         <div className="rs-land-head">
           <Title chapter="land" lead={lead}>
             {LAND.title}
@@ -111,6 +112,7 @@ export function ReadingSections({
             </li>
           ))}
         </ul>
+        </div>
         </div>
         <LandGallery />
       </Section>
