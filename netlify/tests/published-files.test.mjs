@@ -26,6 +26,7 @@ const SERVED_ON_PURPOSE = [
   [/^\/academy\/review\/[^/]+\.json$/, 'read by the Learn review page'],
   [/^\/academy\/[^/]+\/nuggets\.json$/, 'read by the Learn app and Kohsi'],
   [/^\/start\/event\.json$/, 'the one event file, read by the /start/ page and start-signup.js'],
+  [/^\/version\.json$/, 'which build is live, read by the loop\'s fix worker'],
   [/^\/demos\/portfolio\.json$/, 'behind the demos login'],
   [/^\/demos\/[^/]+\/pitch\/img\/manifest\.json$/, 'behind the demos login'],
   [/^\/assets\/biz-samples\/manifest\.json$/, 'picture list for the demo builder'],
@@ -89,4 +90,11 @@ test('demo sites are kept out of search engines', () => {
   assert.doesNotMatch(read('web/sitemap.xml'), /\/demos\//);
   // A crawler barred by robots.txt never sees the header.
   assert.doesNotMatch(read('web/robots.txt'), /Disallow:\s*\/demos/);
+});
+
+test('version.json says which build is live and is never held in a cache', () => {
+  const version = JSON.parse(read('web/version.json'));
+  assert.match(version.build, /^(manual|loop-[1-9]\d*-[0-9a-f]{7}(-taken-back)?)$/);
+  const block = read('netlify.toml').split('[[headers]]').find((b) => /for = "\/version\.json"/.test(b));
+  assert.match(block, /Cache-Control = "public, max-age=0, must-revalidate"/);
 });
