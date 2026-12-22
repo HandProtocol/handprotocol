@@ -12,6 +12,7 @@ import { LEGACY_RETIRED, preSwitchRegistry } from './helpers/pre-switch.mjs';
 import { buildOutputs, checkOutputs, writeOutputs, stamp, parseHome } from '../build.mjs';
 import { loadRegistry, defaultCourse, moduleNumber, moduleName, numberedCount, moduleUrl, modulePagePath, builtCourses, courseHomePath } from '../lib/registry.mjs';
 import { LEGACY_REF, gitShow } from '../lib/legacy.mjs';
+import { LOOK_KEY, LOOK_BAR } from '../lib/templates.mjs';
 import { sliceArticle, COPY_FIXES } from '../scripts/extract-legacy.mjs';
 
 // The first course's pages, as built before the switch (helpers/pre-switch.mjs):
@@ -121,6 +122,8 @@ export const DECLARED_DIFFERENCES = [
     strip: /\n {4}<section class="lesson-wall[\s\S]*?\n {4}<\/section>| data-gated(?=>)/g },
   { what: 'home conversion (koH 2026-12-12): the passcode hint gives the rule up front; a lost passcode goes to hand@ (watched), not team@; sign-up lists "on my own" first',
     strip: /<p class="field__hint">Just for this course[^<]*<\/p>|\n[ \t]*Forgot your passcode\?[\s\S]*?(?=\n[ \t]*<\/p>)|\n[ \t]*<option value="(?:guided|solo)">[^<]*<\/option>/g },
+  { what: 'one look for all training (koH 2026-12-22): playful is the default look, so the theme-color meta holds its ground colour and sits above the head script, which sets it for the hand look',
+    strip: /\n {2}<meta name="theme-color" content="#[0-9A-Fa-f]{6}">/g },
 ];
 
 // The help switch (M2b): a promise of human help is in the page twice, the
@@ -413,4 +416,90 @@ test('every page quiets a skipped view transition before first paint, and only t
     assert.equal(prevented.length, 1, rel);
     assert.equal(doc.className, 'js', rel);
   }
+});
+
+// One look for all training (koH 2026-12-22): playful is the default and
+// needs no attribute; ?look=hand hands out the earlier HAND look, the choice
+// is remembered, and ?look=playful goes back. No picker on the page.
+describe('the look: playful by default, the hand look by link', () => {
+  const html = fs.readFileSync(path.join(REPO, 'web/academy/index.html'), 'utf8');
+  const head = html.slice(0, html.indexOf('</head>'));
+  const boot = /<script>(\(function\(d,w\)[^<]*)<\/script>/.exec(head);
+  // Runs the head script as a browser would: search is the URL's query,
+  // stored the saved choice (null: none), closed: localStorage throws.
+  const run = ({ search = '', stored = null, closed = false } = {}) => {
+    const attrs = {};
+    const bar = { content: LOOK_BAR.playful, setAttribute: (k, v) => { bar[k] = v; } };
+    const store = { [LOOK_KEY]: stored };
+    const doc = { className: 'no-js', setAttribute: (k, v) => { attrs[k] = v; },
+      querySelector: (sel) => (sel === 'meta[name="theme-color"]' ? bar : null) };
+    const win = { addEventListener: () => {}, location: { search } };
+    const ls = closed
+      ? { getItem: () => { throw new Error('closed'); }, setItem: () => { throw new Error('closed'); } }
+      : { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
+    new Function('document', 'window', 'localStorage', boot[1])({ documentElement: doc }, win, ls);
+    return { theme: attrs['data-theme'], bar: bar.content, saved: store[LOOK_KEY], className: doc.className };
+  };
+
+  test('the theme-color meta is the playful ground and sits above the head script', () => {
+    const meta = `<meta name="theme-color" content="${LOOK_BAR.playful}">`;
+    assert.equal(head.split('<meta name="theme-color"').length, 2, 'one theme-color meta');
+    assert.ok(head.includes(meta));
+    assert.ok(head.indexOf(meta) < head.indexOf(boot[0]), 'the script can reach it');
+    assert.equal(LOOK_BAR.playful, '#F3F6FF');
+    assert.equal(LOOK_BAR.hand, '#D97706');
+  });
+
+  test('no link and no saved choice: no data-theme (playful), nothing saved', () => {
+    assert.deepEqual(run(), { theme: undefined, bar: LOOK_BAR.playful, saved: null, className: 'js' });
+  });
+
+  test('?look=hand sets data-theme="hand" and the amber bar, and is remembered', () => {
+    assert.deepEqual(run({ search: '?look=hand' }), { theme: 'hand', bar: LOOK_BAR.hand, saved: 'hand', className: 'js' });
+    assert.deepEqual(run({ search: '?a=1&look=hand&b=2' }), { theme: 'hand', bar: LOOK_BAR.hand, saved: 'hand', className: 'js' });
+    assert.deepEqual(run({ stored: 'hand' }), { theme: 'hand', bar: LOOK_BAR.hand, saved: 'hand', className: 'js' });
+  });
+
+  test('?look=playful goes back, over a saved hand choice', () => {
+    assert.deepEqual(run({ search: '?look=playful', stored: 'hand' }), { theme: 'playful', bar: LOOK_BAR.playful, saved: 'playful', className: 'js' });
+  });
+
+  test('any other value, in the link or in storage, is ignored', () => {
+    for (const search of ['?look=night', '?look=handy', '?outlook=hand', '?look=HAND', '?look=']) {
+      assert.deepEqual(run({ search }), { theme: undefined, bar: LOOK_BAR.playful, saved: null, className: 'js' }, search);
+    }
+    assert.equal(run({ stored: '"><script>' }).theme, undefined);
+  });
+
+  test('with storage closed the link still sets the page, and the rest of the script runs', () => {
+    assert.deepEqual(run({ search: '?look=hand', closed: true }), { theme: 'hand', bar: LOOK_BAR.hand, saved: null, className: 'js' });
+    assert.equal(run({ closed: true }).theme, undefined);
+  });
+
+  test('the stylesheet: playful tokens at :root, the earlier values under html[data-theme="hand"], the shape kept off the hand look', () => {
+    const css = fs.readFileSync(path.join(REPO, 'web/academy/style.css'), 'utf8');
+    const block = (sel) => { const at = css.indexOf(`\n${sel} {\n`); assert.ok(at >= 0, sel); return css.slice(at, css.indexOf('\n}\n', at)); };
+    const names = (b) => [...b.matchAll(/^ {2}(--color-[a-z-]+):/gm)].map((m) => m[1]).sort();
+    const root = block(':root');
+    const hand = block('html[data-theme="hand"]');
+    assert.deepEqual(names(hand), names(root), 'the hand look sets every colour the default sets');
+    for (const [name, playful, was] of [['--color-ground', '#F3F6FF', '#FFFFFF'], ['--color-text', '#0E1430', '#111827'],
+      ['--color-accent-action', '#2C4BFF', '#B45309'], ['--color-accent-light', '#E4F9B5', '#FEF3C7'], ['--radius-lg', '20px', '16px']]) {
+      assert.ok(root.includes(`  ${name}: ${playful};`), `:root ${name}`);
+      assert.ok(hand.includes(`  ${name}: ${was};`), `hand ${name}`);
+    }
+    assert.match(root, /--font-display: 'Avenir Next', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;/);
+    assert.match(hand, /--font-display: var\(--font-sans\);/);
+    assert.match(css, /\nbody \{[^}]*background: var\(--color-ground\);/);
+    // Every rule after the shape block's opening comment is scoped off the hand look.
+    const shape = css.slice(css.indexOf('/* The playful shape'));
+    const selectors = [...shape.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?<=^|[{}])\s*([^{}@]+?)\s*\{[^{}]*\}/g)].map((m) => m[1]);
+    assert.ok(selectors.length > 20, 'the shape rules were read');
+    for (const list of selectors) {
+      // Top-level commas only: the scope becomes one mark, then bracketed lists fold away.
+      let flat = list.split(':where(html:not([data-theme="hand"]))').join('\u00a7');
+      while (/\([^()]*\)/.test(flat)) flat = flat.replace(/\([^()]*\)/g, '');
+      for (const sel of flat.split(',')) assert.ok(sel.trim().startsWith('\u00a7'), list);
+    }
+  });
 });

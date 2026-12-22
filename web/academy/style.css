@@ -1,12 +1,18 @@
 /* HAND Academy: course surface stylesheet.
-   Same warm-editorial family as the foundation campaign (see DESIGN.md):
-   light surfaces, near-black text, one amber accent at low coverage,
-   monospace eyebrows, Source Serif italic for contemplative moments.
+   Two looks, one set of token names:
+     playful (the default, :root): the look all training shares. Pale blue
+       ground, white cards, ink text, a blue accent with a lime tint, ink
+       borders, hard ink shadows and buttons that press.
+     hand (html[data-theme="hand"]): the earlier warm-editorial look of the
+       foundation campaign (see DESIGN.md), kept value for value. It is
+       handed out by link (?look=hand; ?look=playful goes back) and
+       remembered by the head script in learn/lib/templates.mjs.
    Every size, space, radius, shadow and focus ring comes from the tokens
-   below; status colours carry one meaning each:
-     amber  current or next, the selected choice, the primary action
-     teal   done (complete, tested out, known, right answer, copied)
-     rose   needs a person or is wrong (stuck, wrong answer, form error)
+   below; status colours carry one meaning each (the token names keep the
+   hand look's colour words):
+     accent (blue; amber in hand)  current or next, the selected choice, the primary action
+     teal (green in playful)       done (complete, tested out, known, right answer, copied)
+     rose (red in playful)         needs a person or is wrong (stuck, wrong answer, form error)
      neutral not started, skipped (dashed), quiet, guided, doors */
 
 /* The three families, served from /academy/fonts/ (no third-party request):
@@ -44,39 +50,44 @@
   size-adjust: 108.4%; ascent-override: 95.6%; descent-override: 30.9%; line-gap-override: 0%; }
 
 :root {
+  --color-ground: #F3F6FF;
   --color-bg: #FFFFFF;
-  --color-bg-alt: #F8F7F4;
-  --color-bg-warm: #FBF8F1;
-  --color-bg-cta: #0F172A;
-  --color-text: #111827;
-  --color-text-secondary: #4B5563;
-  --color-text-muted: #6B7280;
-  --color-text-on-dark: #F9FAFB;
-  --color-text-on-dark-secondary: #CBD5E1;
+  --color-bg-alt: #EEF2FF;
+  --color-bg-warm: #F2FBDC;
+  --color-bg-cta: #0E1430;
+  --color-text: #0E1430;
+  --color-text-secondary: #1B2347;
+  --color-text-muted: #4A5478;
+  --color-text-on-dark: #FFFFFF;
+  --color-text-on-dark-secondary: #CFD6F3;
   --color-on-accent: #FFFFFF;
-  --color-accent: #D97706;
-  --color-accent-hover: #B45309;
-  --color-accent-action: #B45309;
-  --color-accent-action-hover: #92400E;
-  --color-accent-light: #FEF3C7;
-  --color-teal: #0D9488;
-  --color-teal-light: #CCFBF1;
-  --color-teal-dark: #0F766E;
-  --color-teal-wash: #F6FBFA;
-  --color-rose: #BE185D;
-  --color-rose-light: #FCE7F3;
-  --color-rose-wash: #FDF7FA;
-  --color-border: #E5E7EB;
-  --color-border-light: #F3F4F6;
-  --color-border-strong: #D1D5DB;
-  --color-border-control: #858B95;
+  --color-accent: #2C4BFF;
+  --color-accent-hover: #1F3BE0;
+  --color-accent-action: #2C4BFF;
+  --color-accent-action-hover: #1F3BE0;
+  --color-accent-light: #E4F9B5;
+  --color-teal: #1A7F37;
+  --color-teal-light: #D3F2DA;
+  --color-teal-dark: #146C2E;
+  --color-teal-wash: #F1FAF3;
+  --color-teal-glow: rgba(20, 108, 46, 0.25);
+  --color-rose: #B3261A;
+  --color-rose-light: #FDE3DF;
+  --color-rose-wash: #FEF5F3;
+  --color-border: #DCE3F7;
+  --color-border-light: #E9EEFB;
+  --color-border-strong: #AAB5DC;
+  --color-border-control: #0E1430;
   --color-on-dark-fill: rgba(255, 255, 255, 0.1);
   --color-on-dark-fill-hover: rgba(255, 255, 255, 0.18);
-  --color-scrim: rgba(15, 23, 42, 0.45);
+  --color-scrim: rgba(14, 20, 48, 0.5);
+  --color-focus: #FF5A36;
 
   --font-sans: 'Inter', 'Inter Fallback', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-serif: 'Source Serif 4', 'Source Serif Fallback', Georgia, serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, monospace;
+  /* Headings: system faces only, the same stack as the playful look elsewhere. */
+  --font-display: 'Avenir Next', 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
 
   /* Type: nine steps. Weights: 400 text, 600 controls and labels,
      700 headings and strong, 800 display only. */
@@ -107,17 +118,17 @@
   --space-24: 6rem;
 
   /* Radius: four. --radius stays an alias of --radius-md. */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
   --radius-full: 9999px;
   --radius: var(--radius-md);
 
-  /* Elevation: two. */
-  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04), 0 4px 16px rgba(17, 24, 39, 0.05);
-  --shadow-float: 0 8px 28px rgba(15, 23, 42, 0.16);
+  /* Elevation: two, both hard ink edges. */
+  --shadow-card: 0 5px 0 #0E1430;
+  --shadow-float: 0 6px 0 #0E1430;
 
-  --focus-ring: 2px solid var(--color-accent-action);
+  --focus-ring: 3px solid var(--color-focus);
   --focus-offset: 2px;
 
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
@@ -128,6 +139,55 @@
   --container-doc: 760px;
   --tap: 44px;
   --dock: 56px;
+}
+
+/* The hand look: every value the page had before playful became the
+   default, under the same names. The playful shape rules at the end of this
+   file do not apply to it. */
+html[data-theme="hand"] {
+  --color-ground: #FFFFFF;
+  --color-bg: #FFFFFF;
+  --color-bg-alt: #F8F7F4;
+  --color-bg-warm: #FBF8F1;
+  --color-bg-cta: #0F172A;
+  --color-text: #111827;
+  --color-text-secondary: #4B5563;
+  --color-text-muted: #6B7280;
+  --color-text-on-dark: #F9FAFB;
+  --color-text-on-dark-secondary: #CBD5E1;
+  --color-on-accent: #FFFFFF;
+  --color-accent: #D97706;
+  --color-accent-hover: #B45309;
+  --color-accent-action: #B45309;
+  --color-accent-action-hover: #92400E;
+  --color-accent-light: #FEF3C7;
+  --color-teal: #0D9488;
+  --color-teal-light: #CCFBF1;
+  --color-teal-dark: #0F766E;
+  --color-teal-wash: #F6FBFA;
+  --color-rose: #BE185D;
+  --color-rose-light: #FCE7F3;
+  --color-rose-wash: #FDF7FA;
+  --color-border: #E5E7EB;
+  --color-border-light: #F3F4F6;
+  --color-border-strong: #D1D5DB;
+  --color-border-control: #858B95;
+  --color-on-dark-fill: rgba(255, 255, 255, 0.1);
+  --color-on-dark-fill-hover: rgba(255, 255, 255, 0.18);
+  --color-scrim: rgba(15, 23, 42, 0.45);
+  --color-teal-glow: rgba(15, 118, 110, 0.25);
+  --color-focus: #B45309;
+
+  --font-display: var(--font-sans);
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.04), 0 4px 16px rgba(17, 24, 39, 0.05);
+  --shadow-float: 0 8px 28px rgba(15, 23, 42, 0.16);
+
+  --focus-ring: 2px solid var(--color-accent-action);
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -142,7 +202,7 @@ html {
 body {
   font-family: var(--font-sans);
   font-size: var(--text-body);
-  background: var(--color-bg);
+  background: var(--color-ground);
   color: var(--color-text);
   line-height: var(--leading-ui);
   -webkit-font-smoothing: antialiased;
@@ -151,6 +211,7 @@ body {
 img { max-width: 100%; }
 strong, b { font-weight: 700; }
 h1, h2, h3, h4 { line-height: var(--leading-snug); }
+h1, h2, h3, h4 { font-family: var(--font-display); }
 
 /* The hidden attribute wins over any display a class sets (.btn is
    inline-flex, video is block): learn.js shows and hides with it. */
@@ -437,7 +498,7 @@ html.signed-in .hero__actions [data-hero-out], html.signed-in .hero__open-note {
   background: var(--color-border-light);
 }
 .lesson-figure__answer.is-right { border-color: var(--color-teal); background: var(--color-teal-light); color: var(--color-teal-dark); }
-.lesson-figure__answer.is-right::after { background: rgba(15, 118, 110, 0.25); }
+.lesson-figure__answer.is-right::after { background: var(--color-teal-glow); }
 .lesson-figure__answer svg { width: 14px; height: 14px; flex: none; }
 .lesson-figure__stuck {
   position: absolute; right: var(--space-4); bottom: var(--space-4);
@@ -1769,3 +1830,64 @@ html.signed-in .share-choice { display: block; }
 .about__sources li + li { margin-top: var(--space-2); }
 .about__log { padding-left: var(--space-6); font-size: var(--text-ui); max-width: var(--measure); }
 .about__log li + li { margin-top: var(--space-2); }
+
+/* The playful shape (the default look): ink borders, hard ink shadows and
+   buttons that press, on top of the playful tokens at :root. None of it
+   applies to the hand look: every selector starts from
+   :where(html:not([data-theme="hand"])), which adds no weight, so each rule
+   here wins over the plain rule it follows and still gives way to that
+   rule's states (hover, checked, right, wrong, disabled). Screen only: the
+   printed scorecard keeps its own thin rules. */
+@media screen {
+  :where(html:not([data-theme="hand"])) .nav { border-bottom: 3px solid var(--color-text); }
+  :where(html:not([data-theme="hand"])) .nav.is-scrolled,
+  :where(html:not([data-theme="hand"])).no-js .nav { border-bottom-color: var(--color-text); }
+
+  /* Buttons: a 3px ink edge, a hard shadow, and a press that takes it up. */
+  :where(html:not([data-theme="hand"])) .btn {
+    border-width: 3px; border-color: var(--color-text); border-radius: 18px;
+    box-shadow: var(--shadow-card); font-weight: 800;
+  }
+  :where(html:not([data-theme="hand"])) .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--color-text); }
+  :where(html:not([data-theme="hand"])) .btn--small { border-width: 2px; border-radius: var(--radius-md); box-shadow: 0 3px 0 var(--color-text); }
+  :where(html:not([data-theme="hand"])) .btn--small:hover { box-shadow: 0 3px 0 var(--color-text); }
+  :where(html:not([data-theme="hand"])) .btn--small:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--color-text); }
+  :where(html:not([data-theme="hand"])) .btn--done:hover { border-color: var(--color-text); }
+  :where(html:not([data-theme="hand"])) .btn--quiet { border-color: transparent; box-shadow: none; font-weight: 700; }
+  :where(html:not([data-theme="hand"])) .btn--quiet:hover { box-shadow: inset 0 0 0 2px var(--color-text); }
+  :where(html:not([data-theme="hand"])) .btn--quiet:active { transform: translateY(1px); box-shadow: none; }
+  :where(html:not([data-theme="hand"])) .btn[disabled],
+  :where(html:not([data-theme="hand"])) .btn[aria-disabled="true"] { transform: none; box-shadow: none; }
+  :where(html:not([data-theme="hand"])) .btn--done[disabled]:hover { border-color: var(--color-text); }
+
+  /* Cards: a 3px ink edge on everything that reads as a card. */
+  :where(html:not([data-theme="hand"])) :is(.auth-card, .empty-card, .coach-form, .coach-help, .checkpoint, .lesson-figure__page,
+    .module-card, .baseline__card, .door-picker__card, .agent-card, .lesson-wall__card, .try-it, .callout, .pin-item,
+    .scorecard__result, .modal) { border: 3px solid var(--color-text); }
+  :where(html:not([data-theme="hand"])) .module-card { border-radius: 18px; }
+  :where(html:not([data-theme="hand"])) .module-card:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--color-text); }
+  :where(html:not([data-theme="hand"])) .lesson-nav a { border: 3px solid var(--color-text); border-radius: 18px; background: var(--color-bg); }
+  :where(html:not([data-theme="hand"])) .try-it { background: var(--color-bg); }
+  :where(html:not([data-theme="hand"])) .lesson-nav a:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--color-text); }
+  :where(html:not([data-theme="hand"])) .checkpoint { background: var(--color-bg); }
+  :where(html:not([data-theme="hand"])) .checkpoint__head { border-bottom: 3px solid var(--color-text); }
+  :where(html:not([data-theme="hand"])) .try-it__head { border-bottom: 3px solid var(--color-text); }
+
+  /* Choices and fields: a 2px ink edge; the picked answer takes the lime tint.
+     A quiz item is a fieldset: its own browser-drawn edge goes. */
+  :where(html:not([data-theme="hand"])) .quiz-q { border: 0; min-width: 0; }
+  :where(html:not([data-theme="hand"])) :is(.quiz-q label, .check-list label) { border-width: 2px; border-color: var(--color-text); }
+  :where(html:not([data-theme="hand"])) .quiz-q label:has(input:checked) { border-color: var(--color-text); background: var(--color-accent-light); }
+  :where(html:not([data-theme="hand"])) :is(.scorecard__choices label, .door-picker__option, .agent-tab, .pin-btn) { border-width: 2px; border-color: var(--color-text); }
+  :where(html:not([data-theme="hand"])) :is(.field input, .field select, .field textarea) { border-width: 2px; }
+  :where(html:not([data-theme="hand"])) .course-progress__bar { height: 14px; border: 2px solid var(--color-text); }
+
+  /* The home page's emphasised words: the heading's own face, marked in lime. */
+  :where(html:not([data-theme="hand"])) .hero__title em {
+    font-family: inherit; font-style: normal; font-weight: inherit; color: var(--color-accent-hover);
+    background: linear-gradient(transparent 62%, var(--color-accent-light) 62%);
+  }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  :where(html:not([data-theme="hand"])) :is(.btn:active, .btn--small:active, .module-card:active, .lesson-nav a:active) { transform: none; }
+}
