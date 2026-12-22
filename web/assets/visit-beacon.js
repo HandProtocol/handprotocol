@@ -12,6 +12,7 @@
     '/deck/',
     '/governance/',
     '/sovereign-reciprocates/',
+    '/p/',
   ];
 
   function normalize(p) {
