@@ -2,7 +2,6 @@
 :root{--color-bg-dark:#0a0a0b;--ink:#17150f;--paper:#f3eee2;--soft:#c9c6bf;--quiet:#9b978e;--rule:#ffffff24;--amber:#f59e0b;--ease:cubic-bezier(.2,.8,.2,1)}
 body{background:var(--color-bg-dark);color:var(--paper)}
 .top p,.stage p,.vessel p,.raise p{color:inherit}
-.sprite{position:absolute;width:0;height:0}
 .top :focus-visible,.stage :focus-visible,.vessel :focus-visible,.raise :focus-visible,.footer :focus-visible{outline:3px solid var(--amber);outline-offset:4px;border-radius:4px}
 
 /* The bar stays dark on this black page once you scroll */
