@@ -27,7 +27,7 @@ for (const page of PAGES) {
     assert.match(html, /<script src="\/discovery\/nav\.js" defer><\/script>/);
     assert.ok(!html.includes('—'), 'no em dash');
     for (const [, href] of html.matchAll(/<link rel="stylesheet" href="([^":]+)"/g)) {
-      const file = path.resolve(ROOT, 'web', path.dirname(page), href.split('?')[0]);
+      const file = path.join(ROOT, 'web', href.startsWith('/') ? '' : path.dirname(page), href.split('?')[0]);
       assert.ok(existsSync(file), `stylesheet ${href} exists`);
     }
   });
