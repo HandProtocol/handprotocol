@@ -117,4 +117,12 @@ summary{display:list-item;width:fit-content;padding-block:10px;cursor:pointer;co
  .controls{gap:10px}
  .ticks i{width:9px}
 }
+/* Narrow screens: the "Ask HAND" button lifts above the controls, so leave it a strip of its own under the cards. */
+@media(max-width:520px){.js .controls{margin-top:56px}}
+/* Short phones: tighten the top so the card names end above that button. */
+@media(max-width:520px) and (max-height:700px){
+ .top{padding-top:80px}
+ .top .container p{margin-top:10px;font-size:.875rem;line-height:1.45}
+ .js .hand{--card:clamp(120px,22vh,160px);margin-top:12px}
+}
 @media(prefers-reduced-motion:reduce){.hand li,.hand a,.ticks i{transition:none}.js .moved article.on .words,.js .moved article.on .media{animation:none}}
