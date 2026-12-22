@@ -809,7 +809,7 @@ status = 301
 [[headers]]
   for = "/academy/*"
   [headers.values]
-    Content-Security-Policy = "default-src 'self'; img-src 'self' https://vconmgerblqbworcqkvr.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'sha256-MqTkUHJXJdeSMAwU4tXh+cLtOQvG3oUVkV8El1Iqcl8=' 'sha256-zix4Yto/38Cb4/FQKFViDT9AwuzCYzF4RVY9BgP9AN4='; connect-src 'self'; media-src 'self' https://vconmgerblqbworcqkvr.supabase.co; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self';"
+    Content-Security-Policy = "default-src 'self'; img-src 'self' https://vconmgerblqbworcqkvr.supabase.co; style-src 'self' 'unsafe-inline'; font-src 'self'; script-src 'self' 'sha256-42TO3Rh5z0tR6WyJflqEtmaee09aD40w1mUbGmk60/Y=' 'sha256-zix4Yto/38Cb4/FQKFViDT9AwuzCYzF4RVY9BgP9AN4='; connect-src 'self'; media-src 'self' https://vconmgerblqbworcqkvr.supabase.co; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self';"
 
 # Cache static assets aggressively, HTML lightly
 [[headers]]

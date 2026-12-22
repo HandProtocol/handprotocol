@@ -93,8 +93,21 @@ export function fitTitle(parts) {
 // or forward into the page cache), so that one rejection is also marked
 // handled. Nothing else is. The listeners must be in place before the first
 // paint, so they live here.
+// The look: playful is the default and needs no attribute. A link hands out
+// the other one: ?look=hand (the earlier HAND look) or ?look=playful (back).
+// The choice is kept in localStorage under LOOK_KEY and set as
+// html[data-theme] before first paint; where storage is closed the link
+// still sets that one page. The phone's bar colour (the theme-color meta,
+// which sits above this script in the head) follows the look. There is no
+// picker on the page. All of it sits in one try, so nothing here can stop
+// the listeners below.
+export const LOOK_KEY = 'hand_academy_look';
+export const LOOK_BAR = Object.freeze({ playful: '#F3F6FF', hand: '#D97706' });
 const BOOT_SCRIPT = '(function(d,w){d.className=d.className.replace(/\\bno-js\\b/,"js");try{var s=JSON.parse(localStorage.getItem("hand_learn_v2"));' +
   'if(s&&s.token&&s.learner)d.className+=" signed-in"}catch(_){}' +
+  'try{var m=/[?&]look=(hand|playful)(?:&|$)/.exec(w.location.search),t=m&&m[1];' +
+  `try{if(t)localStorage.setItem("${LOOK_KEY}",t);else t=localStorage.getItem("${LOOK_KEY}")}catch(_){}` +
+  `if(t==="hand"||t==="playful"){d.setAttribute("data-theme",t);if(t==="hand"){var c=d.querySelector('meta[name="theme-color"]');if(c)c.setAttribute("content","${LOOK_BAR.hand}")}}}catch(_){}` +
   'function q(e){var v=e&&e.viewTransition;if(v)[v.ready,v.finished,v.updateCallbackDone].forEach(function(p){if(p&&p.catch)p.catch(function(){})})}' +
   'if(w.addEventListener){w.addEventListener("pagereveal",q);w.addEventListener("pageswap",q);' +
   'w.addEventListener("unhandledrejection",function(e){var r=e.reason;if(r&&r.name==="AbortError"&&/Transition was skipped/.test(r.message))e.preventDefault()})}' +
@@ -109,6 +122,7 @@ function head({ title, description, stamps, path = '/academy/', extra = '' }) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="${LOOK_BAR.playful}">
   <script>${BOOT_SCRIPT}</script>
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(desc)}">
@@ -124,8 +138,7 @@ function head({ title, description, stamps, path = '/academy/', extra = '' }) {
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="${INTER_WOFF2}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="${asset(stamps, 'style.css')}">
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
-  <meta name="theme-color" content="#D97706">${extra}
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">${extra}
 </head>`;
 }
 
