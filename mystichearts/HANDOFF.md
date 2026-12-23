@@ -83,35 +83,214 @@ twice and the almanac opens.
   real phone (touch snapping, the address bar collapsing), Safari, Firefox, and a real newsletter sign-up
   from the new field (local dev has no Kohsi key).
 
-## 2026-12-22: /3dland/ can walk together and keep notes (branch `feat/3dland-together`, NOT live)
+## 2026-12-22: /3dland/ walks together and keeps shared notes (LIVE); the record of choices is built and OFF
 
-- `netlify/functions/land3d.mjs` gains routes under `/3dland/api/` for signed-in people only:
-  `together` (who you are, and today's room for the shared walk), `notes` and note photos. Tests:
-  `node --test mystichearts/netlify/tests/land3d.test.mjs` (10, run by hand; no CI job covers this folder).
-- Everything is off until its env is set on the mysticheartshealing Netlify project:
-  - `LAND3D_REALTIME_KEY` = the HAND Supabase project's anon key. Turns the walk on and adds the realtime
-    host (WebSocket only) to the page's `connect-src`. The room name changes daily and is an HMAC of the
-    session secret; the service key never reaches a browser.
-  - `LAND3D_NOTES=1` after applying `command/supabase/migrations/071_land3d_notes.sql` (not applied).
-  - `LAND3D_NOTE_PHOTOS=1` after making the private bucket (commented at the foot of 071).
-- The page side lives in the private 3D repo (branch `feat/together`); its notes say what travels.
+State on the evening of 2026-12-22. This repo is public. In this file say "the private page", "the owner
+page" and "the owners". Name settings, never their values. Nothing about what the page shows belongs
+here: the page's code and its own handoff are in a private repo. Line numbers below are for
+`netlify/functions/land3d.mjs` on main at `211a7c4dc`.
 
-## 2026-12-18: a private page at /3dland/
+**What is true now**
+- https://mysticheartshealing.com/3dland/ is live. `netlify/functions/land3d.mjs` (the gate) hands the
+  page and its files to signed-in people on the allow-list and to nobody else. Sign-in, where the files
+  live and how the page is kept out of search are in the 2026-12-18 section below; all of it still holds.
+- The gate code is on main: pull requests #119 (`feat/3dland-together`) and #120 (`feat/3dland-book`)
+  are merged (`211a7c4dc`).
+- Walking together is ON. Shared notes are ON. Note photos are OFF. The record of choices and agreements
+  is built and OFF.
+- Migration `command/supabase/migrations/071_land3d_notes.sql` is applied to the database. The comment at
+  the top of that file still says "NOT APPLIED when this file was written (2026-12-22)". That line is
+  history.
+- The page files that are live come from the private repo's `main` at commit `f64021a`. Two branches
+  there are built, tested and pushed but NOT published: `feat/gaps` (tip `7eccf6d`) and
+  `feat/mobile-audit` (tip `53559c1`, the phone test harness). That repo's handoff says what they hold.
+- An audit ran on 2026-12-22 (`AUDIT.md`, kept with the private page's documents, not in this repo). It
+  confirmed 30 findings: 3 blockers that are 2 faults, 22 to fix, 5 lowered to notes. 28 more notes were
+  not checked. None is fixed yet. Nothing blocks what is live today. The blockers bite when the record
+  is switched on. What that means for the gate is under "Before the record is switched on".
 
+**The settings** (environment variables of the `mysticheartshealing` Netlify project; "live" is as read
+on the evening of 2026-12-22)
+- `LAND3D_REALTIME_KEY`: the HAND Supabase project's public (anon) key. With `SUPABASE_URL` it turns the
+  walk on and adds the realtime host (WebSocket only) to the page's `connect-src`. Live: SET.
+- `LAND3D_NOTES`: `1` keeps notes in `command.land3d_notes` through the service role. Needs
+  `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and migration 071. Unset: `api/notes` answers 404 and each
+  browser keeps its own notes. Live: SET to `1`.
+- `LAND3D_NOTE_PHOTOS`: `1` sends note photos to the private storage bucket `land3d-notes`. Needs notes
+  on and the bucket made (commented at the foot of 071). Live: UNSET. Whether the bucket exists: not
+  checked.
+- `LAND3D_BOOK`: `1` keeps the record of choices and agreements in `command.land3d_book`. It is on only
+  when the next three are also set and sound, and the two Supabase settings are present. Live: UNSET.
+- `LAND3D_OWNERS`: emails, comma separated, at least two, each also on `MH_TODO_PEOPLE` as `Name:email`.
+  These are the people who must agree. Live: UNSET.
+- `LAND3D_PERSON_SECRET`: 32 characters or more. It turns an email into the opaque person key the record
+  stores, so no email is kept. NEVER change it once the record holds a line: it is what says who said
+  yes. It is used exactly as typed, so no space or line end around it. Live: UNSET.
+- `LAND3D_HOUSE`: 1 to 24 letters, digits or dashes. The label every line of the record is kept under.
+  Notes follow it too (line 200): unset, notes are kept under `home`. Live: UNSET.
+- `LAND3D_TZ`: the one time zone for every date shown. Default `America/Chicago`. Live: not checked.
+- `LAND3D_PV_MIN`: optional. The gate refuses record writes from a page older than this page version
+  (409 with `reload: true`). The published file `record/version.json` can ask the same; the higher of
+  the two wins. Live: not checked.
+- `LAND3D_REALTIME_JWT_SECRET`: optional harder lock, 32 characters or more. The gate then also signs a
+  10-minute token for the day's room. Needs the realtime policy commented at the foot of 071. Live: not
+  checked.
+- Read as well, already set for /todo: `MH_TODO_PEOPLE`, `MH_TODO_SESSION_SECRET`, `SUPABASE_URL`,
+  `SUPABASE_SERVICE_ROLE_KEY`.
+- Not Netlify settings: `LAND3D_DIR`, `LAND3D_SKIP` and `DRAFT` are read by the publish script on the
+  laptop. `LAND3D_TEST_PG` is read by one test file.
+- Live today the three owner settings are unset, so the gate counts nobody as an owner. One effect on
+  notes: only a note's writer can take its words out with Remove (line 284).
+
+**What the gate serves** (`netlify/functions/land3d.mjs`; the record's rules are in
+`netlify/functions/lib/land3d-rules.mjs`)
+- `/3dland` answers 308 to `/3dland/`. GET and HEAD everywhere, PUT only under `/3dland/api/`.
+- Not signed in: `/3dland/` answers 401 with the sign-in page, every other address answers 401 "Sign in
+  first". A person whose cookie is sound but who is no longer on the list gets 403 with `gone: true`
+  from the API.
+- Signed in: `/3dland/` is `home.html` from the bundled `land3d-files/`. Other files go out by name,
+  only the file types listed in `TYPES`. No files in the deploy: 503 "Not here yet".
+- Every answer carries `X-Robots-Tag: noindex, nofollow, noarchive`, `X-Frame-Options: DENY`,
+  `Referrer-Policy: no-referrer` and `nosniff`. Pages and files carry a Content-Security-Policy: scripts
+  run only from this site, plus two inline scripts named by their hash (the page's import map and the
+  sign-in script). Files are `Cache-Control: private`.
+- `GET /3dland/api/together`: the person's name from the allow-list (never the email), today's room for
+  the walk or `null`, whether notes and photos are kept, the owners, the house label, the time zone,
+  `book.on` and `pv.min`.
+- `GET /3dland/api/notes` and `PUT /3dland/api/notes/:id`: shared notes. The first writer's name stays
+  on a note. Two people changing one note: for a page that sends its version (header `x-land3d-pv`) the
+  gate's own clock decides, never a phone's. For an older page the newer edit wins (lines 285-298).
+- `PUT` and `GET /3dland/api/notes/:id/photo`: one JPEG per note, 1,500,000 bytes at most. 404 while
+  `LAND3D_NOTE_PHOTOS` is not `1`.
+- `GET /3dland/api/book?since=N`: the lines of the record after N, 500 at a time.
+- `PUT /3dland/api/book/:batch`: 1 to 20 new lines, 64 KB at most. Answers `{ saved, refused, head }`.
+  Lines are added and never changed.
+- `PUT /3dland/api/book/blank/:seq`: takes the typed words out of one line.
+- The three `api/book` routes are for owners only: 404 while the record is off, 403 for a signed-in
+  person who is not an owner.
+- Every PUT must come from the site's own page: `Origin` and `Sec-Fetch-Site` are checked (lines 459-464).
+- The walk stores nothing. The gate hands a signed-in person the public key and a room name. The name
+  changes every day at 10:00 UTC and is an HMAC keyed with `MH_TODO_SESSION_SECRET`. The service key
+  never reaches a browser.
+- Migration 071 makes `command.land3d_book` with its two functions (`land3d_append`, `land3d_blank`),
+  `command.land3d_notes`, and `command.land3d_passes` for a later wave (the gate does not read it yet).
+  The service role may read the record and call the two functions, nothing else.
+
+**Tests** (run by hand from the repo root; no CI job covers `mystichearts/netlify/tests/`)
+- `node --test mystichearts/netlify/tests/land3d.test.mjs`: 14 tests. The walk's room, what the page may
+  connect to, the note routes. A pretend Supabase, no network.
+- `node --test mystichearts/netlify/tests/land3d-book.test.mjs`: 18 tests. The record's routes against a
+  pretend database, no network.
+- `node --test mystichearts/netlify/tests/land3d-policy.test.mjs`: 3 tests. The policy header.
+- `LAND3D_TEST_PG=postgresql://user:pass@host:port/db node --test mystichearts/netlify/tests/land3d-sql.test.mjs`:
+  9 tests. Migration 071 itself. This is the only one that needs a scratch Postgres. It needs `psql` on
+  the path and an empty database. NEVER point it at the real one: it drops and remakes the schema
+  `command`. Without `LAND3D_TEST_PG` all 9 say "skipped". It reads `land3d-append-cases.json`.
+- All four at once: `node --test mystichearts/netlify/tests/land3d*.test.mjs`. Last run on the evening
+  of 2026-12-22 on main at `211a7c4dc`, with no scratch Postgres: 35 passed, 0 failed, 9 skipped.
+- `lib/land3d-rules.mjs` must stay the same bytes as the page's copy of it. The test that compares the
+  two is not in this folder.
+- The page's own suites are in the private repo. As last run there on `feat/gaps` they all passed (unit
+  244 of 244 and every browser run, with the record on and with it off). Not run again for this note.
+
+**How to publish** (the gate and the page files go out together; every publish replaces the whole site)
+1. Merge any gate change to main first. `scripts/publish-mhh.sh` refuses unless `mystichearts/` is clean
+   and HEAD is origin/main (`scripts/publish-guard.sh` at the repo root). `PUBLISH_ANYWAY=1` is for a
+   live outage only.
+2. In `mystichearts/`, run `git checkout -- next-env.d.ts` before EACH publish. A build rewrites that
+   tracked file, and the guard then refuses the next publish as an uncommitted change. A draft publish
+   builds too, so run it again before the live one.
+3. Draft first: `LAND3D_DIR=/path/to/viewer DRAFT=name ./scripts/publish-mhh.sh "what this is"`. It goes
+   to `name--mysticheartshealing.netlify.app` and leaves the live site alone.
+4. Then live: `git checkout -- next-env.d.ts`, then
+   `LAND3D_DIR=/path/to/viewer ./scripts/publish-mhh.sh "what this is"`.
+- `LAND3D_DIR` is the folder that holds the page's `home.html`: the `viewer` folder of a checkout of the
+  private repo, at the commit you mean to publish. The default is a git-ignored folder on the laptop,
+  written at line 33 of the script. It exists on the laptop; which commit it holds was not checked, so
+  name the folder yourself. The default is an absolute path, so the script also runs from a scratch
+  worktree.
+- The script prints `3dland: N files, SIZE, from FOLDER`. Read that line before trusting a publish.
+- **Every publish must carry the files**, or the page goes down. The script stops when the folder has no
+  `home.html`. `LAND3D_SKIP=1` publishes without the page on purpose (it then answers 503).
+- The script copies these file types only: html, css, js, json, glb, gltf, bin, jpg, png, webp, ttf,
+  woff2, txt, md. The gate would also serve .jpeg, .svg and .mjs, but the script does not copy them.
+- The deploy message ends `(main@<sha>)`. That is this repo's commit, not the page's. Put the page's
+  commit in the message text.
+- Not checked: which settings and which database a draft address uses, and signing in at a draft
+  address. Treat a draft as writing to the real database.
+
+**How to switch things off** (change the setting on the Netlify project, then publish again as above;
+whether a change takes hold without a publish was not checked)
+- The walk off: remove `LAND3D_REALTIME_KEY`. `api/together` then answers `walk: null` and the realtime
+  host leaves `connect-src`. Notes are not touched.
+- The record off: remove `LAND3D_BOOK` (anything but `1` is off). This is how it stands today. The three
+  `api/book` routes answer 404 and `api/together` says `book.on: false`. Nothing is deleted from
+  `command.land3d_book`. Leave `LAND3D_PERSON_SECRET` alone.
+- Shared notes off: remove `LAND3D_NOTES`. `api/notes` answers 404 and each browser keeps its own notes.
+  The kept notes stay in `command.land3d_notes`.
+
+**Before the record is switched on**
+- It needs `LAND3D_BOOK=1`, `LAND3D_OWNERS`, `LAND3D_PERSON_SECRET` and `LAND3D_HOUSE`, all sound. If one
+  is wrong the record stays off and nothing says which one (lines 325-332). Check signed in as an owner:
+  `GET /3dland/api/together` must show `book.on: true`, the house label and two owners.
+- Setting `LAND3D_HOUSE` also moves notes (lines 200, 253, 259). With a label set, the gate stops listing
+  the notes kept so far under `home` and answers 404 for their ids. The audit counts this as a blocker
+  (L1 and G2). It needs a decision first, see "Open decisions".
+- Two known faults in the gate itself, both from the audit, neither fixed. The audit counts the first
+  (G1) as a blocker to fix before the record is switched on, and the second (G4) as "should fix".
+  1. `readThing` (lines 405-414) folds a thing from its lines without its `choice` lines (line 407 asks
+     for `kind=neq.choice`). It reads the asker's later choice only while an ask still stands (lines
+     409-411). So the gate can count a thing as agreed when one owner has changed their mind. Audit G1.
+  2. `sb()` (lines 192-194) turns every refusal from the database into a 500, and the append call at line
+     438 does not catch it. One line the database refuses makes the whole batch answer 500. The page takes
+     a 500 as the site being away and holds back everything else waiting on that phone. Audit G4.
+
+**Never done by anyone**
+- A look at the signed-in live page.
+- Any real phone. The two-phone rehearsal has not been held; it is not a builder's job.
+- The gate with the real database for the record. `land3d-book.test.mjs` uses a pretend database, and a
+  run of `land3d-sql.test.mjs` on a scratch Postgres was not confirmed for this note.
+
+**Open decisions (not a builder's to make)**
+- Switching the record on.
+- Whether notes follow the house label (audit L1): either notes stop following `LAND3D_HOUSE` at the
+  gate, or the page keeps notes per label as well.
+- The open point in the page's spec, 11.2 item 1. The page is built on the default answer.
+- The owners' own choices files for the first evening. The practice runs used invented ones.
+
+**The laptop**
+- It hard-froze twice on 2026-12-22 and once left empty git objects in the private repo. The repair that
+  worked there: `find .git/objects -type f -empty`, delete what it lists, `git update-ref` the branch to
+  the last commit on origin, then `git reset`.
+- Port 8098 on the laptop belongs to another program. A test server must never use it. The gate's tests
+  in this repo start no server.
+
+**History of this section**
+- Until the evening of 2026-12-22 this section was headed "(branch `feat/3dland-together`, NOT live)".
+  It said that 071 was not applied, that `land3d.test.mjs` had 10 tests, and that the page side lived on
+  the private repo's branch `feat/together`. All four are history: the branch is merged (#119) and
+  published, 071 is applied, the file has 14 tests, and the page is published from that repo's `main`.
+- 2026-12-22, `ff7a57d4a`: the gate gained `api/together`, `api/notes` and note photos.
+- 2026-12-22, `964b85fc3` and `ca2e0d7c6` (#120): the gate gained the record under `api/book`, off behind
+  `LAND3D_BOOK`.
+- 2026-12-22: the first wave of the shared design was published from the private repo at `f64021a`, with
+  walking together and shared notes switched on.
+
+## 2026-12-18: a private page at /3dland/ (the first day; what is below still holds)
+
+- The page was first made on this day (`8e58a2477`): the gate, the sign-in and the publish step. What it
+  has gained since, and how to publish it now, is in the 2026-12-22 section above.
 - https://mysticheartshealing.com/3dland/ is private: the same sign-in as /todo (emailed one-time link,
   the `mh_todo` cookie, the allow-list in env `MH_TODO_PEOPLE`). Anyone else sees only a sign-in page.
   To let someone else in, add `Name:email` to `MH_TODO_PEOPLE` and republish; that also lets them into /todo.
-- `netlify/functions/land3d.mjs` serves it. The page's files are **not in git and not in the public site
-  folder**: `scripts/publish-mhh.sh` copies them from `LAND3D_DIR` (default
-  `~/Documents/handprotocol/mystichearts/barndo/viewer`, a git-ignored folder) into the deploy as
-  `land3d-files/`, bundled with that one function. Nothing under `/land3d-files/` is reachable.
-- **Every publish must carry the files**, or the page goes down. The script stops when the folder is
-  missing; `LAND3D_SKIP=1` publishes without the page on purpose. Publishing from a scratch worktree works
-  because the default path is absolute.
+- `netlify/functions/land3d.mjs` serves it. The page's files are **not in git here and not in the public
+  site folder**: `scripts/publish-mhh.sh` copies them from `LAND3D_DIR` into the deploy as `land3d-files/`,
+  bundled with that one function. Nothing under `/land3d-files/` is reachable.
 - Not in the sitemap, `Disallow` in robots.txt, `X-Robots-Tag: noindex` on every answer, no link to it
   from any page. The sign-in mail for it says "private page" (`next: '3dland'` on `/api/todo/auth/request`).
-- `DRAFT=name ./scripts/publish-mhh.sh` makes a test deploy at `name--mysticheartshealing.netlify.app`
-  and leaves the live site alone.
+- Moved up to "How to publish" in the 2026-12-22 section, all still true: every publish must carry the
+  files, `LAND3D_SKIP=1`, the default folder for `LAND3D_DIR`, publishing from a scratch worktree, and
+  `DRAFT=name`.
 
 ## 2026-12-09: a Content-Security-Policy header; publishes now name their commit (LIVE)
 
