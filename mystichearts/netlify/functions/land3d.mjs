@@ -400,17 +400,18 @@ async function book(req, rest, email) {
   const ids = [...new Set(sent.lines.map(idOf).filter(Boolean))], kept = new Map();
   if (ids.length) for (const r of await bookRows(set.house, `select=id,seq,said_at&id=in.(${ids.join(',')})`)) kept.set(r.id, { id: r.id, seq: Number(r.seq), at: Date.parse(r.said_at) });
 
-  // A thing is read once per batch and then kept up to date from the lines this batch saves.
+  // A thing is read once per batch and then kept up to date from the lines this batch saves. Every line of it is
+  // read, choices too, and folded in order by the shared rules: a choice by the asker after their ask ends that ask,
+  // and which ask a later line meets depends on exactly where that choice fell.
   const things = new Map(), picks = new Map();
   const readThing = async (item) => {
     const top = await bookRows(set.house, `select=seq&item=eq.${q(item)}&order=seq.desc&limit=1`);   // first, so anything that lands after it shows as "moved"
-    const lines = (await bookRows(set.house, `select=*&item=eq.${q(item)}&kind=neq.choice&order=seq.asc`)).map(lineOut);
-    let st = itemState(lines);
-    if (st.ask) {   // a proposal stands unless its asker has changed their own mind since
-      const theirs = (await bookRows(set.house, `select=*&item=eq.${q(item)}&kind=eq.choice&pk=eq.${q(st.ask.by)}&idea=eq.${st.ask.idea}&order=seq.desc&limit=1`)).map(lineOut);
-      if (theirs.length) { lines.push(theirs[0]); st = itemState(lines); }
+    const lines = [];
+    for (let after = 0; ;) {   // a page at a time, so a thing with many lines is never cut short by the database's row limit
+      const some = (await bookRows(set.house, `select=*&item=eq.${q(item)}&seq=gt.${after}&order=seq.asc&limit=${PAGE}`)).map(lineOut);
+      lines.push(...some); if (some.length < PAGE) break; after = some.at(-1).seq;
     }
-    const t = { expect: top.length ? Number(top[0].seq) : 0, lines, st }; things.set(item, t); return t;
+    const t = { expect: top.length ? Number(top[0].seq) : 0, lines, st: itemState(lines) }; things.set(item, t); return t;
   };
   const readPick = async (l) => {
     const k = `${l.item}|${l.idea}|${l.body.key}`;
@@ -442,7 +443,7 @@ async function book(req, rest, email) {
       const out = { id: l.id, seq, at };
       if (t) {
         const before = t.st.agreed.length; t.expect = seq;
-        if (l.kind !== 'choice' || (t.st.ask && t.st.ask.by === me.pk && t.st.ask.idea === l.idea)) { t.lines.push(line); t.st = itemState(t.lines); }
+        t.lines.push(line); t.st = itemState(t.lines);
         if (l.kind === 'choice') picks.set(`${l.item}|${l.idea}|${l.body.key}`, line);
         if (t.st.agreed.length > before) out.agreed = true;
       }

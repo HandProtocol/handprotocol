@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { outOf, SAY } from '../functions/lib/land3d-rules.mjs';
+import { itemState, outOf, SAY } from '../functions/lib/land3d-rules.mjs';
 
 const SECRET = 'test-secret-test-secret-test-secret-0001';
 const BASE = {
@@ -53,7 +53,7 @@ function pretend() {
         else return out(400, { message: `unknown filter ${k}=${v}` });
       }
       rows.sort((a, b) => (P.get('order') === 'seq.desc' ? b.seq - a.seq : a.seq - b.seq));
-      if (P.get('limit')) rows = rows.slice(0, Number(P.get('limit')));
+      rows = rows.slice(0, Math.min(Number(P.get('limit') || Infinity), 1000));   // like the database, never more than 1000 rows to one read
       return out(200, rows.map((r) => structuredClone(r)));
     }
     if (u.pathname === '/rest/v1/rpc/land3d_append' && method === 'POST') { const { e, expect } = JSON.parse(init.body); if (db.beforeAppend) db.beforeAppend(e, expect); return out(200, append(e, expect)); }
@@ -226,7 +226,7 @@ test('twenty choices on one thing in one batch read that thing once', async () =
   try {
     const lines = Array.from({ length: 20 }, (_, i) => choice('k' + i, i));
     const r = await put(lines); assert.equal(r.saved.length, 20); assert.deepEqual(r.saved.map((s) => s.seq), Array.from({ length: 20 }, (_, i) => i + 1)); assert.equal(r.head, 20);
-    assert.equal(db.reads(/select=seq&item=eq\.fx:t1:wall&order=seq\.desc/), 1, 'the newest line of the thing is read once'); assert.equal(db.reads(/kind=neq\.choice/), 1);
+    assert.equal(db.reads(/select=seq&item=eq\.fx:t1:wall&order=seq\.desc/), 1, 'the newest line of the thing is read once'); assert.equal(db.reads(/select=\*&item=eq\.fx:t1:wall&seq=gt\.0&order=seq\.asc/), 1, 'and its lines once');
     const two = await put([choice('k0', 'x', { was: 0 }), choice('k0', 'y', { was: 'x' })]); assert.equal(two.saved.length, 2, 'two unsent changes to one spot, sent in order, both pass');
   } finally { db.stop(); }
 });
@@ -269,5 +269,84 @@ test('taking the typed words out of a line: on the record, the same answer when 
     assert.deepEqual(await (await b(1, { id }, 'ben@example.org')).json(), { ok: true, seq: 2 }); assert.equal(db.lines.length, 2);
     assert.deepEqual(await (await b(1, { id: uid() })).json(), { refused: 'nothing' }); assert.deepEqual(await (await b(77, { id: uid() })).json(), { refused: 'nothing' });
     assert.equal((await b(1, { id: 'x' })).status, 400); assert.equal((await b(1, { id: uid() }, 'cy@example.org')).status, 403);
+  } finally { db.stop(); }
+});
+
+// --- added after the audit of 2026-12-22: the gate reads every line of a thing in order, as the shared rules do
+
+const WHITE = { wall: 'white' }, BEN_AT = { as: 'ben@example.org' };
+// What the page would draw from the lines the database holds: the same rules file, every line, in order.
+const drawn = (db, item = T) => itemState(db.lines.filter((r) => r.house === 'dev' && r.item === item).map((r) => ({ seq: r.seq, id: r.id, at: Date.parse(r.said_at), pk: r.pk, kind: r.kind, item: r.item, idea: r.idea, body: r.body })));
+const codes = (r) => r.refused.map((x) => x.code);
+
+test('one owner asks, picks something else, then the other asks for the same: asked by the other only, and the thing goes on', async () => {
+  env(); const db = pretend();
+  try {
+    const p1 = propose(T, WHITE); assert.equal((await put([p1])).saved.length, 1);
+    assert.equal((await put([choice('wall', 'grey')])).saved.length, 1);                      // the asker changes their own mind
+    const p3 = propose(T, WHITE); let r = await put([p3], BEN_AT); assert.equal(r.saved.length, 1); assert.equal(r.saved[0].agreed, undefined);
+    const st = drawn(db); assert.deepEqual([st.state, st.ask.d, st.ask.by, st.ask.yes, st.agreed.length], ['asked', p3.id, BEN, [BEN], 0]);
+    r = await put([yes(p1)]); assert.deepEqual(codes(r), ['noask'], 'the first ask is over');
+    r = await put([choice('wall', 'white', { was: 'grey' })]); assert.deepEqual(codes(r), [], 'a new choice is not told "agreed"'); assert.equal(r.saved.length, 1);
+    r = await put([yes(p3)]); assert.deepEqual(codes(r), []); assert.equal(r.saved[0].agreed, true, 'the first owner says yes to the second ask: now it is agreed');
+    assert.deepEqual([drawn(db).state, drawn(db).agreed.at(-1).d], ['agreed', p3.id]);
+    r = await put([choice('wall', 'grey', { was: 'white' })]); assert.deepEqual(codes(r), ['agreed']);
+    r = await put([{ id: uid(), kind: 'reopen', item: T, idea: '', body: { d: p3.id, text: 'again' } }]); assert.deepEqual(codes(r), []); assert.equal(drawn(db).state, 'open');
+  } finally { db.stop(); }
+});
+
+test('after that same sequence the second asker can take the ask back, and a new ask starts over', async () => {
+  env(); const db = pretend();
+  try {
+    const p1 = propose(T, WHITE); await put([p1]); await put([choice('wall', 'grey')]); const p3 = propose(T, WHITE); await put([p3], BEN_AT);
+    let r = await put([{ id: uid(), kind: 'withdraw', item: T, idea: '', body: { d: p3.id } }], BEN_AT); assert.deepEqual(codes(r), []); assert.equal(r.saved.length, 1);
+    r = await put([yes(p3)]); assert.deepEqual(codes(r), ['noask']);
+    const p5 = propose(T, { wall: 'grey' }); r = await put([p5]); assert.equal(r.saved.length, 1); assert.equal(r.saved[0].agreed, undefined);
+    const st = drawn(db); assert.deepEqual([st.state, st.ask.d, st.ask.by, st.ask.yes], ['asked', p5.id, ANA, [ANA]]);
+    r = await put([yes(p5)], BEN_AT); assert.equal(r.saved[0].agreed, true);
+  } finally { db.stop(); }
+});
+
+test('the neighbours where the first ask still stands: the other asking for the same is the second yes', async () => {
+  const before = async () => { await put([choice('wall', 'grey')]); const p1 = propose(T, WHITE); await put([p1]); };                  // picked before asking
+  const otherIdea = async () => { await put([propose(T, WHITE)]); await put([choice('wall', 'grey', {}, T, 'B')]); };                  // picked in the other idea
+  const theirs = async () => { await put([propose(T, WHITE)]); await put([choice('wall', 'grey')], BEN_AT); };                         // the other one picked, not the asker
+  for (const [name, lead] of Object.entries({ before, otherIdea, theirs })) {
+    env(); const db = pretend();
+    try {
+      await lead(); const r = await put([propose(T, WHITE)], BEN_AT); assert.deepEqual(codes(r), [], name); assert.equal(r.saved[0].agreed, true, name);
+      const st = drawn(db); assert.deepEqual([st.state, st.agreed.at(-1).by], ['agreed', [ANA, BEN]], name);
+      assert.deepEqual(codes(await put([choice('wall', 'blue', { was: name === 'theirs' ? undefined : 'white' })])), ['agreed'], name);
+    } finally { db.stop(); }
+  }
+});
+
+test('the asker asks again for the same after changing their mind: the new ask is the one a yes answers', async () => {
+  env(); const db = pretend();
+  try {
+    const p1 = propose(T, WHITE); await put([p1]); await put([choice('wall', 'grey')]); const p3 = propose(T, WHITE); await put([p3]);
+    const st = drawn(db); assert.deepEqual([st.state, st.ask.d, st.ask.by, st.ask.yes], ['asked', p3.id, ANA, [ANA]]);
+    assert.deepEqual(codes(await put([yes(p1)], BEN_AT)), ['noask']);
+    const r = await put([yes(p3)], BEN_AT); assert.deepEqual(codes(r), []); assert.equal(r.saved[0].agreed, true);
+  } finally { db.stop(); }
+});
+
+test('the same sequence when the ask and the change of mind come in one batch, and the yes comes with a choice before it', async () => {
+  env(); const db = pretend();
+  try {
+    const p1 = propose(T, WHITE); let r = await put([p1, choice('wall', 'grey')]); assert.equal(r.saved.length, 2);
+    const p3 = propose(T, WHITE); r = await put([p3], BEN_AT); assert.equal(r.saved[0].agreed, undefined); assert.deepEqual([drawn(db).state, drawn(db).ask.by], ['asked', BEN]);
+    r = await put([choice('wall', 'white', { was: 'grey' }), yes(p3)]); assert.deepEqual(codes(r), []); assert.deepEqual(r.saved.map((s) => s.agreed), [undefined, true]);
+  } finally { db.stop(); }
+});
+
+test('a thing with more lines than one read carries is still read whole, in order', async () => {
+  env(); const db = pretend();
+  try {
+    const p1 = propose(T, WHITE); await put([p1]);
+    for (let i = 0; i < 1100; i++) db.add({ id: uid(), pk: BEN, kind: 'choice', item: T, idea: 'B', body: { key: 'k', v: i } });
+    await put([choice('wall', 'grey')]);                                                        // line 1102, past what one read gives back: the asker changes their mind
+    const p3 = propose(T, WHITE), r = await put([p3], BEN_AT); assert.equal(r.saved.length, 1); assert.equal(r.saved[0].agreed, undefined);
+    assert.deepEqual(codes(await put([yes(p1)])), ['noask']); assert.equal((await put([yes(p3)])).saved[0].agreed, true);
   } finally { db.stop(); }
 });
