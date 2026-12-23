@@ -10,7 +10,7 @@ const BASE = {
   MH_TODO_PEOPLE: 'Ana:ana@example.org,Ben:ben@example.org', MH_TODO_SESSION_SECRET: SECRET,
   SUPABASE_URL: 'https://proj.example.test', SUPABASE_SERVICE_ROLE_KEY: 'service-key-never-leaves',
 };
-const KEYS = [...Object.keys(BASE), 'LAND3D_REALTIME_KEY', 'LAND3D_NOTES', 'LAND3D_NOTE_PHOTOS', 'LAND3D_REALTIME_JWT_SECRET'];
+const KEYS = [...Object.keys(BASE), 'LAND3D_REALTIME_KEY', 'LAND3D_NOTES', 'LAND3D_NOTE_PHOTOS', 'LAND3D_REALTIME_JWT_SECRET', 'LAND3D_VOICE', 'LAND3D_TRANSCRIBE_URL', 'LAND3D_TRANSCRIBE_SECRET'];
 function env(extra = {}) { for (const k of KEYS) delete process.env[k]; Object.assign(process.env, BASE, extra); }
 const { default: handler, roomFor, csp } = await import('../functions/land3d.mjs');
 
@@ -66,7 +66,7 @@ test('nobody signed in gets nothing from the api; someone taken off the list is 
 test('together: off until the key is set, then a room, the public key and a first name, never an email or the service key', async () => {
   env();
   let j = await (await ask('api/together')).json();
-  assert.equal(j.walk, null); assert.deepEqual(j.me, { name: 'Ana' }); assert.deepEqual(j.notes, { saved: false, photos: false });
+  assert.equal(j.walk, null); assert.deepEqual(j.me, { name: 'Ana' }); assert.deepEqual(j.notes, { saved: false, photos: false, voice: false });
   env({ LAND3D_REALTIME_KEY: 'anon-key' });
   const res = await ask('api/together'), raw = await res.text(); j = JSON.parse(raw);
   assert.equal(res.headers.get('cache-control'), 'no-store');

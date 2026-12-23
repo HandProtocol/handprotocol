@@ -15,6 +15,7 @@
 //   PUT    /3dland/api/notes/:id         { text, kind, status, room, roomName, point, on, view, made, edited, photo, deleted }
 //   PUT    /3dland/api/notes/:id/photo   (image/jpeg body)     GET the same address reads it back
 //          a note id that belongs to another house: 404 { error, house: true } on these three; every other 404 has no `house`
+//   PUT    /3dland/api/voice             (audio/webm or audio/mp4 body, 3 MB at most) → { text }: speech to words; nothing is kept
 //   GET    /3dland/api/book?since=N      → { house, head, lines, more, me, owners, pv }     owners only
 //   PUT    /3dland/api/book/:batch       { house, lines: [1 to 20] } → { saved, refused, head }     owners only
 //   PUT    /3dland/api/book/blank/:seq   { id } → { ok, seq } | { refused }: take the typed words out of one line
@@ -31,6 +32,9 @@
 //   LAND3D_NOTES=1              notes are kept in command.land3d_notes (migration 071) through
 //   SUPABASE_SERVICE_ROLE_KEY   the service role. Unset: each browser keeps its own notes.
 //   LAND3D_NOTE_PHOTOS=1        note photos go to the private storage bucket `land3d-notes`
+//   LAND3D_VOICE=1              speaking a note: the sound goes to HAND's own transcriber, through its door, and only the
+//   LAND3D_TRANSCRIBE_URL       words come back (English only for now). On only when notes are on and all three are set:
+//   LAND3D_TRANSCRIBE_SECRET    the door's full https address, and the bearer secret it was given.
 //   LAND3D_BOOK=1               the record of choices and agreements is kept in command.land3d_book (migration 071).
 //                               On only when all of these are also set: LAND3D_OWNERS (emails, comma separated, at
 //                               least two, each also on MH_TODO_PEOPLE), LAND3D_PERSON_SECRET (32+ characters; NEVER
@@ -162,7 +166,7 @@ async function together(email, now = Date.now()) {
   const set = bookSet(), me = whoIs(email, set);
   return json(200, {
     me: { name: nameOf(email), ...(me.pk ? { pk: me.pk, role: me.role } : {}) }, walk,
-    notes: { saved: notesOn(), photos: notesOn() && process.env.LAND3D_NOTE_PHOTOS === '1' },
+    notes: { saved: notesOn(), photos: notesOn() && process.env.LAND3D_NOTE_PHOTOS === '1', voice: voiceOn() },
     owners: set.owners.map(({ pk, name }) => ({ pk, name })), house: set.house, tz: set.tz, book: { on: set.on, ...(set.wrong.length ? { wrong: set.wrong } : {}) }, pv: { min: await pvMin() },
   });
 }
@@ -495,6 +499,50 @@ async function book(req, rest, email) {
   return json(200, { saved, refused, head: saved.reduce((m, s) => Math.max(m, s.seq), 0) });
 }
 
+// --- speaking a note -------------------------------------------------------------------------
+// The sound goes to HAND's own transcriber and to no other service. It is in memory for this one call; neither it
+// nor the words are kept or logged here.
+
+const MAX_VOICE = 3 * 1024 * 1024;
+// A Netlify function may run 60 seconds. The door answers within about 33 (8 waiting for its turn, 25 at work).
+const VOICE_WAIT = 40000;
+const VOICE_TYPE = /^audio\/(?:webm|mp4)\s*(?:;|$)/i;
+const voiceDoor = () => ({ url: String(process.env.LAND3D_TRANSCRIBE_URL || '').trim(), secret: String(process.env.LAND3D_TRANSCRIBE_SECRET || '').trim() });
+function voiceOn() { const door = voiceDoor(); return notesOn() && process.env.LAND3D_VOICE === '1' && !!door.url && !!door.secret; }
+
+async function voice(req) {
+  if (!voiceOn()) return json(404, { error: 'Speaking a note is not switched on.' });
+  if (req.method !== 'PUT') throw fail(405, 'Not that way.');
+  const type = req.headers.get('content-type') || '';
+  if (!VOICE_TYPE.test(type)) throw fail(415, 'This kind of recording does not work here. Type your note.');
+  const long = () => fail(413, 'That was too long. Try a shorter one.');
+  if (Number(req.headers.get('content-length')) > MAX_VOICE) throw long();
+  const bytes = new Uint8Array(await req.arrayBuffer());
+  if (bytes.length > MAX_VOICE) throw long();
+  if (!bytes.length) return json(200, { text: '' });
+  const door = voiceDoor();
+  let status = 0, said = null;
+  try {
+    const res = await fetch(door.url, { method: 'POST', body: bytes, redirect: 'error', signal: AbortSignal.timeout(VOICE_WAIT), headers: { Authorization: `Bearer ${door.secret}`, 'Content-Type': type } });
+    status = res.status;
+    if (status === 429) {
+      const wait = Math.min(Math.max(Math.ceil(Number(res.headers.get('retry-after'))) || 15, 1), 300);
+      return json(429, { error: 'Too busy right now. Try again in a moment.', retryAfter: wait });
+    }
+    if (status === 413) throw long();
+    if (status === 200) said = await res.json();
+  } catch (err) {
+    if (err.status === 413) throw err;
+    said = null;   // cut off, not JSON, no answer in time: all the same to the person
+  }
+  if (typeof said?.text !== 'string') {
+    // The status only (0: no answer at all). The answer itself could hold words that were said.
+    console.error('[3dland voice] the door did not give words, status', status);
+    return json(502, { error: 'We could not turn that into words. Try again, or type it.' });
+  }
+  return json(200, { text: said.text });
+}
+
 async function api(req, rel, email) {
   try {
     const [head, ...rest] = rel.split('/');
@@ -507,6 +555,7 @@ async function api(req, rel, email) {
     if (head === 'together' && !rest.length && req.method === 'GET') return await together(email);
     if (head === 'book') return await book(req, rest, email);
     if (head === 'notes') return await notes(req, rest, email);
+    if (head === 'voice' && !rest.length) return await voice(req);
     throw fail(404, 'Nothing at this address.');
   } catch (err) {
     if (err.status && err.status < 500) return json(err.status, { error: err.message, ...(err.house === true ? { house: true } : {}) });
