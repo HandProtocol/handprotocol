@@ -13,6 +13,7 @@
 //   GET    /3dland/api/notes             → { notes }
 //   PUT    /3dland/api/notes/:id         { text, kind, status, room, roomName, point, on, view, made, edited, photo, deleted }
 //   PUT    /3dland/api/notes/:id/photo   (image/jpeg body)     GET the same address reads it back
+//          a note id that belongs to another house: 404 { error, house: true } on these three; every other 404 has no `house`
 //   GET    /3dland/api/book?since=N      → { house, head, lines, more, me, owners, pv }     owners only
 //   PUT    /3dland/api/book/:batch       { house, lines: [1 to 20] } → { saved, refused, head }     owners only
 //   PUT    /3dland/api/book/blank/:seq   { id } → { ok, seq } | { refused }: take the typed words out of one line
@@ -263,8 +264,10 @@ async function notes(req, rest, email) {
   }
   if (!UUID_RE.test(id) || extra !== undefined) throw fail(404, 'No such note.');
   // A note is found by its id alone, then checked: an id that belongs to another house is "no such note" here,
-  // so a save can never land on another house's row.
-  const one = async () => { const r = (await (await sb(`/rest/v1/land3d_notes?select=*&id=eq.${id}`)).json())[0] || null; if (r && (r.house || 'home') !== noteHouse()) throw fail(404, 'No such note.'); return r; };
+  // so a save can never land on another house's row. That 404 alone carries `house: true` (for the note and for its
+  // photo), so a page can tell "this one note is of the other house: set it aside and go on" from "notes are not
+  // taken here now: wait". A note that exists nowhere, and notes or photos switched off, answer without it.
+  const one = async () => { const r = (await (await sb(`/rest/v1/land3d_notes?select=*&id=eq.${id}`)).json())[0] || null; if (r && (r.house || 'home') !== noteHouse()) throw Object.assign(fail(404, 'No such note.'), { house: true }); return r; };
 
   if (leaf === 'photo') {
     if (process.env.LAND3D_NOTE_PHOTOS !== '1') return json(404, { error: 'Photos stay on each device for now.' });
@@ -491,7 +494,7 @@ async function api(req, rel, email) {
     if (head === 'notes') return await notes(req, rest, email);
     throw fail(404, 'Nothing at this address.');
   } catch (err) {
-    if (err.status && err.status < 500) return json(err.status, { error: err.message });
+    if (err.status && err.status < 500) return json(err.status, { error: err.message, ...(err.house === true ? { house: true } : {}) });
     console.error('[3dland api]', err && (err.stack || err.message));
     return json(500, { error: 'Something went wrong. Try again in a moment.' });
   }

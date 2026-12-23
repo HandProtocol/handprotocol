@@ -242,3 +242,28 @@ test('a note the database refuses as data is refused by itself (400); a fault th
     db.fault = null; r = await putNote(NOTE, { id: ID.replace(/5$/, '7') }); assert.equal(r.status, 200, 'the next note is taken');
   } finally { console.error = hush; db.done(); }
 });
+
+test('a note that exists in another house: the 404 says so with house: true, on the note and on its photo; no other 404 does', async () => {
+  env({ LAND3D_NOTES: '1', LAND3D_NOTE_PHOTOS: '1', LAND3D_HOUSE: 'dev' }); const db = pretend(), jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2]);
+  const said = async (path, opts) => { const r = await ask(path, opts); return [r.status, await r.json()]; };
+  try {
+    assert.equal((await putNote(NOTE)).status, 200); assert.equal((await ask(`api/notes/${ID}/photo`, { method: 'PUT', body: jpeg })).status, 200);
+    const other = { error: 'No such note.', house: true }, nowhere = ID.replace(/5$/, '9');
+    for (const house of ['practice', undefined]) {   // another named house, and no house set (which is the house "home")
+      if (house) process.env.LAND3D_HOUSE = house; else delete process.env.LAND3D_HOUSE;
+      assert.deepEqual(await said('api/notes/' + ID, { method: 'PUT', body: { ...NOTE, text: 'white' }, headers: NEW }), [404, other], 'a save');
+      assert.deepEqual(await said('api/notes/' + ID, { method: 'PUT', body: { ...NOTE, deleted: true } }), [404, other], 'a removal, from an older page');
+      assert.deepEqual(await said(`api/notes/${ID}/photo`, { method: 'PUT', body: jpeg }), [404, other], 'its photo, sent');
+      assert.deepEqual(await said(`api/notes/${ID}/photo`), [404, other], 'its photo, read');
+      assert.equal(db.rows.get(ID).body, NOTE.text); assert.equal(db.rows.get(ID).house, 'dev', 'the note stays where it was, as it was');
+      // a note that exists nowhere is answered as before, with no such field
+      for (const [path, opts] of [[`api/notes/${nowhere}/photo`, { method: 'PUT', body: jpeg }], [`api/notes/${nowhere}/photo`, {}], ['api/notes/not-an-id', { method: 'PUT', body: NOTE }], [`api/notes/${ID}/photo/more`, {}]]) {
+        const [status, body] = await said(path, opts); assert.equal(status, 404, path); assert.deepEqual(Object.keys(body), ['error'], path);
+      }
+    }
+    process.env.LAND3D_HOUSE = 'dev'; assert.equal((await putNote({ ...NOTE, text: 'grey', edited: Date.now() })).status, 200, 'in its own house it is saved as ever');
+    process.env.LAND3D_HOUSE = 'practice'; delete process.env.LAND3D_NOTE_PHOTOS;
+    assert.deepEqual(Object.keys((await said(`api/notes/${ID}/photo`))[1]), ['error'], 'photos switched off: the plain answer, the note is not looked up');
+    delete process.env.LAND3D_NOTES; assert.deepEqual(Object.keys((await said('api/notes/' + ID, { method: 'PUT', body: NOTE }))[1]), ['error'], 'notes switched off: no such field');
+  } finally { db.done(); }
+});
