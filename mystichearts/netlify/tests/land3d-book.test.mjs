@@ -102,7 +102,7 @@ test('the record is off unless every setting is sound; a member is refused; a si
   const db = pretend();
   try {
     for (const off of [{ LAND3D_BOOK: '' }, { LAND3D_OWNERS: 'ana@example.org' }, { LAND3D_OWNERS: 'ana@example.org,nobody@example.org' }, { LAND3D_PERSON_SECRET: 'short' }, { LAND3D_HOUSE: 'two words' }, { LAND3D_HOUSE: '' }]) {
-      env(off); assert.deepEqual((await (await ask('api/together')).json()).book, { on: false }, JSON.stringify(off));
+      env(off); assert.equal((await (await ask('api/together')).json()).book.on, false, JSON.stringify(off));
       assert.equal((await ask('api/book?since=0')).status, 404); assert.equal((await put([choice('tap', 'x')])).status, 404);
     }
     env(); assert.equal((await ask('api/book?since=0', { as: 'cy@example.org' })).status, 403);
@@ -398,4 +398,32 @@ test('a fault that is not about the line (the key, a missing function, the datab
       db.fault = () => said; const r = await put([choice('wall', 'white')]); assert.equal(r.status, 500, JSON.stringify(said)); assert.equal(r.refused, undefined); assert.equal(db.lines.length, 0);
     }
   } finally { console.error = hush; db.stop(); }
+});
+
+// --- a setting that keeps the record off is named (same audit)
+
+test('together names the setting that keeps the record off, by name only, to a signed-in person; never a value', async () => {
+  const db = pretend();
+  try {
+    const bookOf = async (extra, as) => { env(extra); const r = await ask('api/together', as ? { as } : {}), raw = await r.text(); return { status: r.status, raw, book: r.status === 200 ? JSON.parse(raw).book : null }; };
+    assert.deepEqual((await bookOf({})).book, { on: true }, 'all sound: on, and nothing named');
+    assert.deepEqual((await bookOf({ LAND3D_BOOK: '' })).book, { on: false }, 'not asked for: off, and nothing named');
+    const cases = [
+      [{ LAND3D_BOOK: 'yes' }, ['LAND3D_BOOK']],
+      [{ LAND3D_OWNERS: '' }, ['LAND3D_OWNERS']], [{ LAND3D_OWNERS: 'ana@example.org' }, ['LAND3D_OWNERS']],
+      [{ LAND3D_OWNERS: 'ana@example.org,nobody@example.org' }, ['LAND3D_OWNERS']], [{ LAND3D_OWNERS: 'Ana:ana@example.org,Ben:ben@example.org' }, ['LAND3D_OWNERS']],
+      [{ MH_TODO_PEOPLE: 'Ana:ana@example.org,ben@example.org,Cy:cy@example.org' }, ['MH_TODO_PEOPLE']],   // an owner on the list with no name
+      [{ LAND3D_PERSON_SECRET: 'short-value' }, ['LAND3D_PERSON_SECRET']], [{ LAND3D_PERSON_SECRET: '' }, ['LAND3D_PERSON_SECRET']],
+      [{ LAND3D_HOUSE: 'two words' }, ['LAND3D_HOUSE']], [{ LAND3D_HOUSE: '' }, ['LAND3D_HOUSE']],
+      [{ SUPABASE_URL: '' }, ['SUPABASE_URL']], [{ SUPABASE_SERVICE_ROLE_KEY: '' }, ['SUPABASE_SERVICE_ROLE_KEY']],
+      [{ LAND3D_HOUSE: 'two words', LAND3D_PERSON_SECRET: 'short-value', LAND3D_OWNERS: 'ana@example.org' }, ['LAND3D_OWNERS', 'LAND3D_PERSON_SECRET', 'LAND3D_HOUSE']],
+    ];
+    for (const [extra, wrong] of cases) {
+      const got = await bookOf(extra); assert.deepEqual(got.book, { on: false, wrong }, JSON.stringify(extra));
+      for (const value of [...Object.values(extra).filter(Boolean), BASE.LAND3D_PERSON_SECRET, BASE.SUPABASE_SERVICE_ROLE_KEY, SECRET, '@']) assert.ok(!got.raw.includes(value), `no value in the answer: ${JSON.stringify(extra)}`);
+    }
+    assert.deepEqual((await bookOf({ LAND3D_HOUSE: '' }, 'cy@example.org')).book, { on: false, wrong: ['LAND3D_HOUSE'] }, 'anyone signed in is told');
+    env({ LAND3D_HOUSE: '' }); const out = await ask('api/together', { as: null }); assert.equal(out.status, 401); assert.ok(!(await out.text()).includes('LAND3D'), 'nobody signed out is told anything');
+    assert.equal((await ask('api/book?since=0')).status, 404, 'and the record itself is still off');
+  } finally { db.stop(); }
 });

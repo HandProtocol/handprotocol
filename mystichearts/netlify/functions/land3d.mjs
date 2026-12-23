@@ -9,7 +9,8 @@
 // Env: MH_TODO_PEOPLE, MH_TODO_SESSION_SECRET (both read exactly as todo.mjs reads them).
 //
 // Under the page, for signed-in people only (JSON; anything that changes data must come from this site):
-//   GET    /3dland/api/together          → { me, walk, notes }: who you are, and how to join the shared walk
+//   GET    /3dland/api/together          → { me, walk, notes, book, … }: who you are, and how to join the shared walk
+//          book: { on } and, when LAND3D_BOOK asks for the record but a setting keeps it off, wrong: [names of those settings]
 //   GET    /3dland/api/notes             → { notes }
 //   PUT    /3dland/api/notes/:id         { text, kind, status, room, roomName, point, on, view, made, edited, photo, deleted }
 //   PUT    /3dland/api/notes/:id/photo   (image/jpeg body)     GET the same address reads it back
@@ -162,7 +163,7 @@ async function together(email, now = Date.now()) {
   return json(200, {
     me: { name: nameOf(email), ...(me.pk ? { pk: me.pk, role: me.role } : {}) }, walk,
     notes: { saved: notesOn(), photos: notesOn() && process.env.LAND3D_NOTE_PHOTOS === '1' },
-    owners: set.owners.map(({ pk, name }) => ({ pk, name })), house: set.house, tz: set.tz, book: { on: set.on }, pv: { min: await pvMin() },
+    owners: set.owners.map(({ pk, name }) => ({ pk, name })), house: set.house, tz: set.tz, book: { on: set.on, ...(set.wrong.length ? { wrong: set.wrong } : {}) }, pv: { min: await pvMin() },
   });
 }
 
@@ -345,7 +346,18 @@ function bookSet() {
   const owners = named.map((email) => people.find((p) => p.email === email)).filter(Boolean).map((p) => ({ pk: pkOf(p.email), name: p.name, email: p.email }));
   const sound = owners.length >= 2 && owners.length === named.length && owners.every((o) => o.pk) && new Set(owners.map((o) => o.pk)).size === owners.length;
   const on = process.env.LAND3D_BOOK === '1' && sound && !!house && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
-  return { on, house, tz: process.env.LAND3D_TZ || 'America/Chicago', owners: sound ? owners : [] };
+  // LAND3D_BOOK asks for the record and it is off: which settings keep it off, by NAME only, never a value. GET
+  // api/together hands the names to a signed-in person, so a wrong setting does not just leave the page as it was.
+  const wrong = [];
+  if (process.env.LAND3D_BOOK && !on) {
+    if (process.env.LAND3D_BOOK !== '1') wrong.push('LAND3D_BOOK');
+    if (named.length < 2 || named.some((email) => !allowed(email))) wrong.push('LAND3D_OWNERS');                               // fewer than two, or one who is not on the team list
+    if (named.some((email) => allowed(email) && !people.some((p) => p.email === email))) wrong.push('MH_TODO_PEOPLE');         // an owner is on the team list without a name
+    if (String(process.env.LAND3D_PERSON_SECRET || '').length < 32) wrong.push('LAND3D_PERSON_SECRET');
+    if (!house) wrong.push('LAND3D_HOUSE');
+    for (const name of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) if (!process.env[name]) wrong.push(name);
+  }
+  return { on, wrong, house, tz: process.env.LAND3D_TZ || 'America/Chicago', owners: sound ? owners : [] };
 }
 function whoIs(email, set = bookSet()) {
   const mine = set.owners.find((o) => o.email === String(email).toLowerCase());
