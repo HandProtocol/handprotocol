@@ -11,6 +11,8 @@ body{background:var(--color-bg-dark);color:var(--paper)}
 .nav--scrolled .nav__left,.nav--scrolled .nav__toggle{--pill-bg:#1b1b1de6;--pill-border:#ffffff2e;--pill-shadow:none}
 .nav--scrolled .nav__logo,.nav--scrolled .nav__link,.nav--scrolled .nav__link:hover{color:var(--paper)}
 .nav--scrolled .nav__toggle span{background:var(--paper)}
+/* The bar is solid here, so the skip link has to sit above it to be seen. */
+.skip-link:focus{z-index:1001}
 
 /* The hand */
 .top{padding-top:clamp(96px,13vh,124px);overflow:clip;text-align:center}
