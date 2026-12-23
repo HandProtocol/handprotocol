@@ -15,7 +15,8 @@ body{background:var(--color-bg-dark);color:var(--paper)}
 .skip-link:focus{z-index:1001}
 
 /* The hand */
-.top{padding-top:clamp(96px,13vh,124px);overflow:clip;text-align:center}
+/* The bar grows with the reader's text size, so the space above the title does too. */
+.top{padding-top:max(clamp(96px,13vh,124px),6rem);overflow:clip;text-align:center}
 .top h1{font-size:clamp(2.5rem,6.2vw,5.25rem);font-weight:800;line-height:1;letter-spacing:-.045em;text-wrap:balance}
 .top h1 span{color:var(--amber)}
 .top .container p{max-width:36em;margin:clamp(14px,2vh,22px) auto 0;font-size:clamp(1rem,1.3vw,1.125rem);color:var(--soft);text-wrap:balance}
@@ -133,7 +134,7 @@ summary{display:list-item;width:fit-content;padding-block:10px;cursor:pointer;co
 @media(max-width:520px){.js .controls{margin-top:56px}}
 /* Short phones: tighten the top so the card names end above that button. */
 @media(max-width:520px) and (max-height:700px){
- .top{padding-top:80px}
+ .top{padding-top:max(80px,5rem)}
  .top .container p{margin-top:10px;font-size:.875rem;line-height:1.45}
  .js .hand{--card:clamp(120px,22vh,160px);margin-top:12px}
 }
