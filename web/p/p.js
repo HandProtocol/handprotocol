@@ -52,7 +52,15 @@
     e.preventDefault();
     pick(i);
     const head = projects[i].querySelector('h2').getBoundingClientRect();
-    if (head.bottom > innerHeight) projects[i].scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' });
+    if (head.bottom > innerHeight) {
+      projects[i].scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' });
+      // A key press (not a tap or a mouse click) moved the page off the card: take focus to the project it opened.
+      if (!e.detail) {
+        const name = projects[i].querySelector('h2');
+        name.tabIndex = -1;
+        name.focus({ preventScroll: true });
+      }
+    }
   }));
   document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => move(+b.dataset.go)));
   document.addEventListener('keydown', (e) => {
