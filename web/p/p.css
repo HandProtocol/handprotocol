@@ -108,7 +108,7 @@ summary{display:list-item;width:fit-content;padding-block:10px;cursor:pointer;co
 .footer__bottom p{color:var(--quiet)}
 
 /* Fingers: each footer link is 44px tall. */
-@media(pointer:coarse){.footer__col a{padding-block:10px}}
+@media(pointer:coarse){.footer__col a{min-width:44px;padding-block:10px}}
 @media(min-width:640px){.stones>li{grid-template-columns:minmax(0,13rem) minmax(0,1fr)}}
 /* One column below this width: each project's picture sits above its words. */
 @media(max-width:899px){
