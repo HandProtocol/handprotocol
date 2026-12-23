@@ -6,7 +6,7 @@
 // owner is escaped here or by the caller with e().
 
 import { config, siteName } from './config.mjs';
-import { e, instagramUrl, jsonForScript, paragraphs, smsHref, telHref } from './html.mjs';
+import { e, faviconLink, instagramUrl, jsonForScript, paragraphs, smsHref, telHref } from './html.mjs';
 
 export { e, paragraphs, telHref, smsHref, instagramUrl, jsonForScript };
 export { config };
@@ -43,54 +43,104 @@ export function fontLinks(fonts) {
 
 // --- head ------------------------------------------------------------------
 
-// Everything inside <head> except the renderer's own extras. `origin` is the
-// request origin (canonical + og:url); falls back to config.productionUrl.
-// `theme` / `fonts` override config's for this render (runtime theme pick);
-// `content.seo.google_verification`, when the pack has that field, becomes
-// the Search Console meta tag so the owner verifies from the editor.
-export function headTags({ content, featured, origin = '', title, description, extra = '', theme, fonts }) {
-  const base = origin || config.productionUrl;
-  const t = title || (content.seo && content.seo.title) || (content.brand && content.brand.name) || siteName();
-  const d = description || (content.seo && content.seo.description) || '';
-  const ogImage = featured ? new URL(featured.full, base).href : '';
-  const gsv = String((content.seo && content.seo.google_verification) || '').trim();
-  const verification = /^[A-Za-z0-9_-]{10,120}$/.test(gsv) ? `<meta name="google-site-verification" content="${e(gsv)}">\n` : '';
+// The address search engines should credit: always config.productionUrl, so
+// a deploy preview, the old *.netlify.app alias or a local preview never
+// names itself as the page to index. Asset URLs keep using the request origin.
+export function canonicalBase() {
+  return config.productionUrl;
+}
+
+export function pageUrl(path = '/') {
+  return `${canonicalBase()}${path === '/' ? '/' : path}`;
+}
+
+// The link-preview image: a 1200×630 JPEG cut from the featured photo by the
+// Image CDN (the source file name stays in the URL). SVGs and static previews
+// (no CDN) fall back to the photo itself, without dimensions.
+export function shareImage(featured, base = canonicalBase()) {
+  if (!featured) return null;
+  if (!featured.srcset || !featured.original) return { url: new URL(featured.full, base).href, width: null, height: null, alt: featured.alt || '' };
+  const pos = config.seo.ogPosition;
+  const q = `url=${encodeURIComponent(featured.original)}&w=1200&h=630&fit=cover${pos === 'center' ? '' : `&position=${pos}`}&fm=jpg&q=80`;
+  return { url: new URL(`/.netlify/images?${q}`, base).href, width: 1200, height: 630, alt: featured.alt || '' };
+}
+
+// +1 512 555 0100 from "(512) 555-0100"; other shapes pass through untouched.
+export function e164(phone) {
+  const raw = String(phone || '').trim();
+  const d = raw.replace(/\D/g, '');
+  if (/^\d{10}$/.test(d) && !raw.startsWith('+')) return `+1-${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+  if (/^1\d{10}$/.test(d)) return `+1-${d.slice(1, 4)}-${d.slice(4, 7)}-${d.slice(7)}`;
+  return raw;
+}
+
+const VERIFY_RE = /^[A-Za-z0-9_-]{10,120}$/;
+
+// Everything inside <head> except the renderer's own extras. `path` is the
+// route this page answers (canonical + og:url). `origin` (the request origin)
+// is no longer used for the canonical; it stays in the signature for packs.
+// `theme` / `fonts` override config's for this render (runtime theme pick).
+// `content.seo.google_verification` / `bing_verification` become the Search
+// Console / Bing meta tags so the owner verifies from the editor. A tag the
+// pack already passes in `extra` (og:site_name, og:image:alt …) is not
+// emitted twice.
+export function headTags({ content, featured, origin = '', path = '/', title, description, extra = '', theme, fonts }) {
+  const seo = content.seo || {};
+  const url = pageUrl(path);
+  const t = title || seo.title || (content.brand && content.brand.name) || siteName();
+  const d = description || seo.description || '';
+  const img = shareImage(featured);
+  const has = (attr, key) => new RegExp(`${attr}=["']${key.replace(/[.:]/g, '\\$&')}["']`).test(extra);
+  const meta = (attr, key, value) => (value === '' || value == null || has(attr, key) ? '' : `<meta ${attr}="${key}" content="${e(value)}">\n`);
+  const gsv = String(seo.google_verification || '').trim();
+  const bsv = String(seo.bing_verification || '').trim();
   const bg = (theme && theme.bg) || config.theme.bg;
+  const hold = config.seo.indexing === 'hold';
   return `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${e(t)}</title>
-<meta name="description" content="${e(d)}">
-<link rel="canonical" href="${e(base)}/">
-<meta property="og:title" content="${e(t)}">
-<meta property="og:description" content="${e(d)}">
-<meta property="og:type" content="website">
-<meta property="og:url" content="${e(base)}/">
-${ogImage ? `<meta property="og:image" content="${e(ogImage)}">` : ''}
-<meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="${e(bg)}">
-${verification}<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+${meta('name', 'description', d)}${hold ? '<meta name="robots" content="noindex">\n' : ''}<link rel="canonical" href="${e(url)}">
+${meta('property', 'og:title', t)}${meta('property', 'og:description', d)}${meta('property', 'og:type', 'website')}${meta('property', 'og:url', url)}${meta('property', 'og:site_name', (content.brand && content.brand.name) || siteName())}${meta('property', 'og:locale', config.seo.locale)}${img ? meta('property', 'og:image', img.url) + meta('property', 'og:image:width', img.width) + meta('property', 'og:image:height', img.height) + meta('property', 'og:image:alt', img.alt) : ''}<meta name="twitter:card" content="summary_large_image">
+${meta('name', 'twitter:title', t)}${meta('name', 'twitter:description', d)}${img ? meta('name', 'twitter:image', img.url) : ''}<meta name="theme-color" content="${e(bg)}">
+${VERIFY_RE.test(gsv) ? `<meta name="google-site-verification" content="${e(gsv)}">\n` : ''}${VERIFY_RE.test(bsv) ? `<meta name="msvalidate.01" content="${e(bsv)}">\n` : ''}${faviconLink(config.favicon)}
 ${fontLinks(fonts)}
 ${themeStyle(theme, fonts)}
 <link rel="stylesheet" href="/assets/site.css?v=${e(config.assetVersion)}">
 ${extra}`;
 }
 
+// The business and the site as one JSON-LD @graph. Facts come from the
+// content (name, description, phone, email, Instagram) and from config.seo
+// (type, area, address, hours …); a key is emitted only when its source is
+// set. `overrides` are applied last to the business node, so a pack's keys
+// win. `origin` is kept in the signature for packs; URLs use productionUrl.
 export function jsonLd(content, origin, featured, overrides = {}) {
-  const base = origin || config.productionUrl;
+  const base = canonicalBase();
   const c = content.contact || {};
-  const data = {
-    '@context': 'https://schema.org',
-    '@type': 'LocalBusiness',
-    name: content.brand && content.brand.name,
-    description: content.seo && content.seo.description,
+  const s = config.seo;
+  const name = (content.brand && content.brand.name) || siteName();
+  const img = featured ? new URL(featured.full, base).href : undefined;
+  const sameAs = [instagramUrl(c.instagram), ...s.sameAs].filter(Boolean);
+  const business = {
+    '@type': s.type || 'LocalBusiness',
+    '@id': `${base}/#business`,
+    name,
+    description: (content.seo && content.seo.description) || undefined,
     url: `${base}/`,
-    telephone: c.phone || undefined,
+    telephone: c.phone ? e164(c.phone) : undefined,
     email: c.email || undefined,
-    image: featured ? new URL(featured.full, base).href : undefined,
-    sameAs: instagramUrl(c.instagram) || undefined,
+    image: img,
+    logo: s.logo ? new URL(s.logo, base).href : undefined,
+    address: s.address || undefined,
+    geo: s.geo ? { '@type': 'GeoCoordinates', ...s.geo } : undefined,
+    areaServed: s.areaServed.length ? s.areaServed.map((n) => ({ '@type': 'Place', name: n })) : undefined,
+    openingHoursSpecification: s.hours.length ? s.hours.map((h) => ({ '@type': 'OpeningHoursSpecification', ...h })) : undefined,
+    priceRange: s.priceRange || undefined,
+    sameAs: sameAs.length ? sameAs : undefined,
     ...overrides,
   };
-  return `<script type="application/ld+json">${jsonForScript(data)}</script>`;
+  const website = { '@type': 'WebSite', '@id': `${base}/#website`, name, url: `${base}/`, publisher: { '@id': `${base}/#business` } };
+  return `<script type="application/ld+json">${jsonForScript({ '@context': 'https://schema.org', '@graph': [website, business] })}</script>`;
 }
 
 // --- calls to action -------------------------------------------------------
@@ -177,7 +227,8 @@ export function footerLinks() {
   const made = config.madeBy.label
     ? `<a href="${e(config.madeBy.href)}" rel="noopener">${e(config.madeBy.label)}</a>`
     : '';
-  return `<p class="foot__links">${made}<a href="/admin/">Owner sign in</a></p>`;
+  // nofollow: the editor is noindex and blocked in robots.txt; no reason to send crawlers there.
+  return `<p class="foot__links">${made}<a href="/admin/" rel="nofollow">Owner sign in</a></p>`;
 }
 
 // Sticky mobile action bar (site.css shows it under 860px once past the hero).

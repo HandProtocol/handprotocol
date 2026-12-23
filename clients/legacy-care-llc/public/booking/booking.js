@@ -4,6 +4,46 @@
    the page's <html lang> (the site's EN / ES switch sets it). No deps. */
 (function () {
   'use strict';
+
+  /* ---- month helpers: pure, also read by the engine tests (window.HandBookingCal) ---- */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(y, m, day) { return y + '-' + pad(m) + '-' + pad(day); }
+  function shiftMonth(ym, n) {
+    var y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)) - 1 + n;
+    var dt = new Date(Date.UTC(y, m, 1));
+    return dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1);
+  }
+  function addDays(date, n) {
+    var dt = new Date(Date.UTC(Number(date.slice(0, 4)), Number(date.slice(5, 7)) - 1, Number(date.slice(8)) + n));
+    return dt.toISOString().slice(0, 10);
+  }
+  function lastOfMonth(ym) { var y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)); return ymd(y, m, new Date(Date.UTC(y, m, 0)).getUTCDate()); }
+  // The month of the first open day (days come sorted, open days only), else `fallback`.
+  function firstOpenMonth(days, fallback) {
+    for (var i = 0; i < (days || []).length; i++) if (days[i] && days[i].date) return days[i].date.slice(0, 7);
+    return fallback;
+  }
+  // The months, from today's on, that a call answered through `fetchedEnd` covers whole
+  // (up to the horizon `last`); a month cut off by the server's range cap is left out.
+  function coveredMonths(today, last, fetchedEnd) {
+    var out = [];
+    for (var ym = today.slice(0, 7); ym <= last.slice(0, 7); ym = shiftMonth(ym, 1)) {
+      var need = lastOfMonth(ym) < last ? lastOfMonth(ym) : last;
+      if (need > fetchedEnd) break;
+      out.push(ym);
+    }
+    return out;
+  }
+  // A loaded month with no open day: { key, next } for "Nothing open in <month>" (+ "See <next>").
+  function emptyNote(open, view, canNext) {
+    if (!open) return null;
+    for (var k in open) if (k.slice(0, 7) === view && open[k] && open[k].length) return null;
+    return { key: canNext ? 'none_month' : 'none_left', next: canNext ? shiftMonth(view, 1) : '' };
+  }
+  function fill(tpl, month) { return String(tpl || '').replace('{month}', month); }
+  window.HandBookingCal = { firstOpenMonth: firstOpenMonth, coveredMonths: coveredMonths, emptyNote: emptyNote, fill: fill, shiftMonth: shiftMonth };
+
+  var MAX_RANGE_DAYS = 62; // the days API answers at most this many days per call
   var d = document, root = d.documentElement;
   var form = d.querySelector('[data-booking]');
   if (!form || !window.fetch) return;
@@ -20,8 +60,7 @@
   function lang() { return root.lang === 'es' ? 'es' : 'en'; }
   function str(k) { return (cfg.strings[lang()] || cfg.strings.en)[k] || ''; }
   function locale() { return lang() === 'es' ? 'es-MX' : 'en-US'; }
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function ymd(y, m, day) { return y + '-' + pad(m) + '-' + pad(day); }
+  function monthName(ym) { return new Intl.DateTimeFormat(locale(), { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)) - 1, 1))); }
   function el(tag, attrs, kids) {
     var n = d.createElement(tag);
     Object.keys(attrs || {}).forEach(function (k) {
@@ -62,10 +101,24 @@
       .catch(function () { delete pending[ym]; return {}; });
     return pending[ym];
   }
-  function shiftMonth(ym, n) {
-    var y = Number(ym.slice(0, 4)), m = Number(ym.slice(5, 7)) - 1 + n;
-    var dt = new Date(Date.UTC(y, m, 1));
-    return dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1);
+  // First paint: one call from today to the horizon (capped by the API), then open
+  // on the first month that has an open day, not on a dead end-of-month.
+  function start() {
+    renderCal();
+    var from = cfg.today, to = cfg.last;
+    fetch('/api/booking/days?from=' + from + '&to=' + to, { credentials: 'same-origin' })
+      .then(function (res) { return res.json(); })
+      .then(function (data) {
+        if (data && data.today) { cfg.today = data.today; if (data.last) cfg.last = data.last; } // the page itself may be a cached copy
+        var days = (data && data.days) || [];
+        var end = addDays(cfg.today, MAX_RANGE_DAYS);
+        if (end > cfg.last) end = cfg.last;
+        coveredMonths(cfg.today, cfg.last, end).forEach(function (ym) { months[ym] = {}; });
+        days.forEach(function (day) { var ym = day.date.slice(0, 7); if (months[ym]) months[ym][day.date] = day.times; });
+        view = firstOpenMonth(days, cfg.today.slice(0, 7));
+        refresh();
+      })
+      .catch(function () { refresh(); });
   }
 
   /* ---- calendar ---- */
@@ -93,6 +146,11 @@
     }
     cal.appendChild(grid);
     if (!open) cal.appendChild(el('p', { class: 'booking__hint', text: str('loading') }));
+    var note = emptyNote(open, view, canNext);
+    if (note) cal.appendChild(el('div', { class: 'booking__empty', role: 'status' }, [
+      el('p', { class: 'booking__hint', text: fill(str(note.key), monthName(view)) }),
+      note.next ? el('button', { type: 'button', class: 'booking__see', onclick: function () { view = note.next; refresh(); } }, [fill(str('see_month'), monthName(note.next))]) : null,
+    ]));
   }
   function refresh() { renderCal(); load(view).then(renderCal); }
 
@@ -156,5 +214,5 @@
       .catch(function (err) { fail(err.message || str('failed')); });
   });
 
-  refresh(); renderTimes();
+  start(); renderTimes();
 })();

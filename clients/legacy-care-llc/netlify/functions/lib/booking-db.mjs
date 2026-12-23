@@ -32,8 +32,11 @@ export async function bookingByActHash(hash) {
   return rows && rows[0] ? rows[0] : null;
 }
 
-export async function updateBooking(id, patch) {
-  const rows = await sb(`/{bookings}?id=eq.${enc(id)}`, {
+// `ifStatus`: write only while the row still has the status the caller read
+// (two actions at once must not both win). Returns the stored row, or null
+// when zero rows matched: with `ifStatus` that means someone got there first.
+export async function updateBooking(id, patch, { ifStatus = '' } = {}) {
+  const rows = await sb(`/{bookings}?id=eq.${enc(id)}${ifStatus ? `&status=eq.${enc(ifStatus)}` : ''}`, {
     method: 'PATCH',
     prefer: 'return=representation',
     body: { ...patch, updated_at: new Date().toISOString() },

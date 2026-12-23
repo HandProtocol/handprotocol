@@ -167,6 +167,16 @@ export async function takeMailBudget(kind = 'customer') {
   return { ok: true };
 }
 
+// The PostgREST filter that finds an editor by address, for sign-in and for
+// adding an editor. ilike keeps a mixed-case row matching, but PostgREST reads
+// * and % (and _) in its value as wildcards, so "*@*.io" would match the first
+// editor. Escape _ (common in real emails) and refuse the rest: null means
+// "no such editor".
+export function emailFilter(email) {
+  if (/[*%\\]/.test(email)) return null;
+  return `ilike.${encodeURIComponent(email.replace(/_/g, '\\_'))}`;
+}
+
 // One Resend call. Never throws: { ok, id } or { ok:false, reason }.
 // Customer-typed names land in subjects: one line, no control characters.
 export function oneLine(value, max = 200) {

@@ -4,8 +4,9 @@
 //   POST /api/booking                                    → store a request, email the owner + the customer
 //   GET  /api/booking/manage?t=                          → the customer's booking as JSON
 //   POST /api/booking/manage?t=  { action: cancel | rebook }
-//   GET  /booking/manage?t=[&sent=1]                     → the customer's manage page (HTML)
-//   GET  /api/booking/act?t=&do=confirm|decline          → owner one-tap link from the email (lib/booking-act.mjs)
+//   GET  /booking/manage?t=[&sent=1|&ok=1]               → the customer's manage page (HTML)
+//   GET  /api/booking/act?t=&do=confirm|decline          → owner one-tap page from the email: asks, acts on nothing
+//   POST /api/booking/act?t=&do=confirm|decline          → that page's button: acts, shows the result (lib/booking-act.mjs)
 //   GET  /calendar.ics?t=                                → the owner's feed of confirmed bookings (subscribe from the phone)
 //
 // Honeypot (bot-field), same-origin on POST, per-IP rate limit, every value
@@ -25,16 +26,13 @@ import { bookingIcs, icsCalendarFor } from './lib/booking-email.mjs';
 import { listBookings } from './lib/booking-db.mjs';
 import { addDays, zonedParts, zonedToUtc } from './lib/booking.mjs';
 import { hashToken } from './lib/session.mjs';
-import { clientIp, handleError, json, readJson, sameOrigin } from './lib/http.mjs';
-import { ownerAct } from './lib/booking-act.mjs';
+import { clientIp, handleError, html, json, readJson, sameOrigin } from './lib/http.mjs';
+import { ownerActPage, ownerActPost } from './lib/booking-act.mjs';
+import { loadStripeKeys } from './lib/stripe.mjs';
 
 const MAX_PER_IP_PER_HOUR = 6;
 const ACT_DAYS = 7;
 const TOKEN_RE = /^[A-Za-z0-9_-]{20,100}$/;
-
-function html(status, body, extra = {}) {
-  return new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', ...extra } });
-}
 
 // JSON or a classic form post (the no-JS path) → a plain object.
 async function readBody(req) {
@@ -95,14 +93,15 @@ async function create(req, url) {
   const actToken = actTokenFor(id, createdAt);
   const others = await activeBookingsBetween(booking.starts_at, booking.ends_at).catch(() => []);
   const overlap = overlapSummary([...others.filter((o) => o.id !== booking.id), booking])[booking.id] || { requested: 0, confirmed: [] };
-  const [owner, customer] = await Promise.all([
-    sendBookingEmail('owner_new', {
-      booking, origin, intake, settings, overlap,
-      links: { confirm: `${origin}/api/booking/act?t=${actToken}&do=confirm`, decline: `${origin}/api/booking/act?t=${actToken}&do=decline`, open: `${origin}/admin/#bookings` },
-    }),
-    sendBookingEmail('received', { booking, origin, intake, settings, manageUrl, confirmWithin: settings.confirmWithin[booking.lang] || settings.confirmWithin.en }),
-  ]);
-  console.log(`[${site.slug} booking] new ${booking.id}: owner=${owner.ok ? 'sent' : owner.reason} customer=${customer.ok ? 'sent' : customer.reason}`);
+  // The owner notice first and alone (with retries inside): it is the mail
+  // that matters, and the shared sender's rate limit must not make the two
+  // race. Then the customer's copy.
+  const owner = await sendBookingEmail('owner_new', {
+    booking, origin, intake, settings, overlap,
+    links: { confirm: `${origin}/api/booking/act?t=${actToken}&do=confirm`, decline: `${origin}/api/booking/act?t=${actToken}&do=decline`, open: `${origin}/admin/#bookings` },
+  });
+  const customer = await sendBookingEmail('received', { booking, origin, intake, settings, manageUrl, confirmWithin: settings.confirmWithin[booking.lang] || settings.confirmWithin.en });
+  console.log(`[${site.slug} booking] new ${booking.id}: owner=${owner.ok ? 'sent' : owner.reason} (tries ${owner.tries || 1}) customer=${customer.ok ? 'sent' : customer.reason}`);
   if (wantsHtml(req)) return new Response(null, { status: 303, headers: { Location: `${manageUrl}&sent=1` } });
   return json(200, {
     ok: true,
@@ -122,10 +121,21 @@ async function manageLookup(url) {
   return { token, booking: await bookingByManageHash(hashToken(token)) };
 }
 
+const MANAGE_ERROR = 'Something went wrong on our side. Try again in a minute, or call us.';
+// The manage page's own error state: a broken database never shows as raw JSON.
+function managePageError(err) {
+  console.error(`[${site.slug}] manage page:`, err && (err.stack || err.message));
+  return html(500, renderManagePage({ booking: null, error: MANAGE_ERROR }));
+}
+
 async function managePage(req, url) {
-  const { token, booking } = await manageLookup(url);
-  const { content } = booking ? await loadSite() : { content: null };
-  return html(booking ? 200 : 404, renderManagePage({ booking, token, intake: content ? intakeFor(content) : [], settings: content ? settingsFrom(content) : null, sent: url.searchParams.get('sent') === '1' }));
+  try {
+    const { token, booking } = await manageLookup(url);
+    const { content } = booking ? await loadSite() : { content: null };
+    return html(booking ? 200 : 404, renderManagePage({ booking, token, intake: content ? intakeFor(content) : [], settings: content ? settingsFrom(content) : null, sent: url.searchParams.get('sent') === '1', works: url.searchParams.get('ok') === '1' }));
+  } catch (err) {
+    return managePageError(err);
+  }
 }
 
 async function manageJson(url) {
@@ -147,18 +157,21 @@ async function manageAct(req, url) {
   if (!['cancel', 'rebook'].includes(action)) return json(400, { ok: false, error: 'Unknown action' });
   const { content } = await loadSite();
   const intake = intakeFor(content), settings = settingsFrom(content);
-  let updated = booking;
+  let updated = booking, emailed = false;
   if (active) {
-    updated = (await updateBooking(booking.id, { status: 'cancelled' })) || { ...booking, status: 'cancelled' };
+    updated = await updateBooking(booking.id, { status: 'cancelled' }, { ifStatus: booking.status });
+    if (!updated) {
+      // the owner acted between our read and our write: say so, mail nobody
+      const now = (await bookingByManageHash(hashToken(token))) || booking;
+      return wantsHtml(req) ? html(409, renderManagePage({ booking: now, token, intake, settings })) : json(409, { ok: false, error: 'This booking changed a moment ago. Reload the page.', status: now.status });
+    }
     const origin = `${url.protocol}//${url.host}`;
-    await Promise.all([
-      sendBookingEmail('owner_cancelled', { booking: updated, origin, intake, settings, links: { open: `${origin}/admin/#bookings` } }),
-      sendBookingEmail('cancelled', { booking: updated, origin, intake, settings }),
-    ]);
+    await sendBookingEmail('owner_cancelled', { booking: updated, origin, intake, settings, links: { open: `${origin}/admin/#bookings` } });
+    emailed = Boolean((await sendBookingEmail('cancelled', { booking: updated, origin, intake, settings })).ok);
   }
   if (action === 'rebook') return new Response(null, { status: 303, headers: { Location: '/#book' } });
   if (wantsHtml(req)) return html(200, renderManagePage({ booking: updated, token, intake, settings, justCancelled: active }));
-  return json(200, { ok: true, status: updated.status });
+  return json(200, { ok: true, status: updated.status, emailed });
 }
 
 // --- the owner's calendar feed ------------------------------------------------------
@@ -184,14 +197,16 @@ export default async (req) => {
   const url = new URL(req.url);
   const m = req.method;
   try {
+    await loadStripeKeys(); // env keys, or the ones the owner connected in /admin/ → Payments
     if (url.pathname === '/booking/manage') return m === 'GET' ? await managePage(req, url) : json(405, { ok: false, error: 'GET only' });
     if (url.pathname === '/calendar.ics') return m === 'GET' ? await feed(url) : json(405, { ok: false, error: 'GET only' });
     const sub = url.pathname.replace(/^\/api\/booking\/?/, '').replace(/\/$/, '');
     if (sub === 'days' && m === 'GET') return await days(url);
     if (sub === '' && m === 'POST') return await create(req, url);
     if (sub === 'manage' && m === 'GET') return await manageJson(url);
-    if (sub === 'manage' && m === 'POST') return await manageAct(req, url);
-    if (sub === 'act' && m === 'GET') return await ownerAct(req, url);
+    if (sub === 'manage' && m === 'POST') return await manageAct(req, url).catch((err) => (wantsHtml(req) ? managePageError(err) : handleError(err)));
+    if (sub === 'act' && m === 'GET') return await ownerActPage(req, url);
+    if (sub === 'act' && m === 'POST') return await ownerActPost(req, url);
     return json(404, { ok: false, error: 'Unknown endpoint' });
   } catch (err) {
     return handleError(err);
