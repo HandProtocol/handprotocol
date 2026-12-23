@@ -90,3 +90,26 @@ test('notes keep their house and the fields the gate does not know; the anon key
   assert.equal(asRole(`select house || '|' || (extra->'thing'->>'id') from command.land3d_notes`), 'home|t1');
   assert.match((() => { try { admin('set role anon; select count(*) from command.land3d_notes'); return ''; } catch (e) { return String(e.stderr); } })(), /permission denied/);
 });
+
+// --- added after the audit of 2026-12-22: what the rules file allows and the table does not. The gate refuses these by
+// itself before it asks (a thing's id over 120 characters, a body over 16,000 bytes as JSON, text that is not whole), and
+// answers any other refusal of class 22 or 23 as a refusal of that one line. This is where those classes are seen for real.
+const codeOf = (sql) => { try { execFileSync('psql', [PG, '-X', '-q', '-At', '-v', 'ON_ERROR_STOP=1', '-v', 'VERBOSITY=verbose', '-c', `set role service_role; ${sql}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); return null; } catch (e) { return (String(e.stderr || e.message).match(/ERROR:\s+([0-9A-Z]{5}):/) || [])[1] || 'unknown'; } };
+const appendCode = (e) => codeOf(`select command.land3d_append(${lit(e)}, null)`);
+const jsonBytes = (v) => Buffer.byteLength(JSON.stringify(v));
+
+test('the table refuses a long thing id, a large body and text that is not whole, each with an error of class 22 or 23', { skip }, () => {
+  fresh();
+  assert.equal(append(line({ item: 'a'.repeat(120) })).seq, 1); assert.equal(appendCode(line({ item: 'a'.repeat(121) })), '23514');
+  const words = (bytes) => ({ t: Array.from({ length: 2400 }, (_, i) => `w${i * 7919}`).join(' ').slice(0, bytes) });
+  assert.ok(jsonBytes(words(15800)) < 16000); assert.ok(append(line({ body: words(15800) })).seq, 'words just under the limit are kept');
+  assert.ok(jsonBytes(words(16100)) > 16000); assert.equal(appendCode(line({ body: words(16100) })), '23514');
+  assert.equal(appendCode(line({ body: { t: 'x'.repeat(20000) } })), '23514', 'the size is counted before any squeezing: one letter 20,000 times is refused too');
+  const numbers = { a: Array.from({ length: 1500 }, () => 1) }; assert.ok(jsonBytes(numbers) < 4000);
+  assert.equal(appendCode(line({ body: numbers })), '23514', 'many small numbers take far more room in the table than as JSON: the gate\'s own count lets this by, its catch does not');
+  assert.equal(appendCode(line({ body: { key: 'k', v: 'a', t: 'abc\ud83d' } })), '22P02', 'half of a two-part character');
+  assert.equal(appendCode(line({ body: { key: 'k', v: 'a', t: 'abc\u0000' } })), '22P05', 'a zero character');
+  assert.equal(asRole('select count(*) from command.land3d_book'), '2');
+  const extra = { big: words(4040).t }; assert.ok(jsonBytes(extra) < 4096, 'the gate\'s own limit for a note\'s other fields is a little over the table\'s');
+  assert.equal(codeOf(`insert into command.land3d_notes (id, body, created_by, edited_by, extra) values ('${uid()}', 'words', 'Ana', 'Ana', ${lit(extra)})`), '23514');
+});

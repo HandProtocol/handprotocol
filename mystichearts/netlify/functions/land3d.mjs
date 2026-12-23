@@ -191,10 +191,18 @@ async function sb(path, { method = 'GET', body, headers = {} } = {}) {
   });
   if (!res.ok && !(method === 'GET' && res.status === 404)) {
     const detail = await res.text().catch(() => '');
-    throw fail(500, `supabase ${method} ${path.split('?')[0]} → ${res.status}: ${detail.slice(0, 200)}`);
+    let code = ''; try { code = String(JSON.parse(detail).code || ''); } catch { /* not JSON: only the status is known */ }
+    // Still a 500 to whoever does not catch it. The database's own status and error code ride along, so a caller can
+    // tell "this one thing was refused" from "the database could not be asked".
+    throw Object.assign(fail(500, `supabase ${method} ${path.split('?')[0]} → ${res.status}: ${detail.slice(0, 200)}`), { db: res.status, dbCode: code });
   }
   return res;
 }
+// A refusal that is about the data handed over: a check of the table, text the database cannot hold, something too
+// large (error classes 22, 23 and 54, or a body the REST layer could not read). Anything else (this function's key or
+// rights, a missing table or function, too many requests, the database away) is not about the data: that stays a 500,
+// so a phone keeps what it sent and tries again instead of throwing it away.
+const dataFault = (err) => !!err && err.db >= 400 && err.db < 500 && /^(22|23|54)|^PGRST102$/.test(err.dbCode || '');
 
 // Notes belong to one house (LAND3D_HOUSE, or "home" when it is not set, which is the column's default).
 const noteHouse = () => (/^[A-Za-z0-9-]{1,24}$/.test(process.env.LAND3D_HOUSE || '') ? process.env.LAND3D_HOUSE : 'home');
@@ -296,7 +304,9 @@ async function notes(req, rest, email) {
     // An older page: the newer edit wins; an older one gets the note as it stands, so that page catches up.
     return json(200, { note: fromRow(had), kept: 'theirs' });
   }
-  const saved = await (await sb('/rest/v1/land3d_notes?on_conflict=id', { method: 'POST', body: row, headers: { Prefer: 'resolution=merge-duplicates,return=representation' } })).json();
+  let saved;
+  try { saved = await (await sb('/rest/v1/land3d_notes?on_conflict=id', { method: 'POST', body: row, headers: { Prefer: 'resolution=merge-duplicates,return=representation' } })).json(); }
+  catch (err) { if (dataFault(err)) throw fail(400, 'That note could not be kept as it is.'); throw err; }   // this note is refused; the ones after it go on
   return json(200, { note: fromRow(saved[0] || row) });
 }
 
@@ -352,6 +362,12 @@ const lineOut = (r) => ({ seq: Number(r.seq), id: r.id, at: Date.parse(r.said_at
 const q = encodeURIComponent;
 const bookRows = async (house, query) => (await sb(`/rest/v1/land3d_book?house=eq.${q(house)}&${query}`)).json();
 const BATCH_MAX = 20, BATCH_BYTES = 64 * 1024, PAGE = 500, TAKE_FOR = 6000, TRIES = 3;
+// What the table holds (migration 071) where the rules file allows a little more: a thing's id of 120 characters and a
+// body of 16,000 bytes. And no text with half of a two-part character or a zero character in it, which the database
+// cannot store. A line outside these is refused by itself, as a line that cannot be read, before the database is asked.
+const ITEM_MAX = 120, BODY_MAX = 16000, UNSOUND = /\u0000|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+const sound = (v) => (typeof v === 'string' ? !UNSOUND.test(v) : !v || typeof v !== 'object' || Object.entries(v).every(([k, x]) => !UNSOUND.test(k) && sound(x)));
+const fits = (e) => e.item.length <= ITEM_MAX && Buffer.byteLength(JSON.stringify(e.body)) <= BODY_MAX && sound(e);
 
 async function book(req, rest, email) {
   const set = bookSet();
@@ -427,6 +443,7 @@ async function book(req, rest, email) {
     if (bad) { refuse(l, bad.code); continue; }
     const body = l.kind === 'propose' ? { ...l.body, owners: who.owners } : l.body;
     const e = { ...stamp, id: l.id, kind: l.kind, item: l.item, idea: l.idea, body, walk: l.walk || '', phone_at: l.phoneAt ?? null, build: l.build || '' };
+    if (!fits(e)) { refuse(l, 'shape'); continue; }
     let done = false;
     for (let tries = 0; tries < TRIES && !done; tries++) {
       let t = null, pick;
@@ -436,7 +453,13 @@ async function book(req, rest, email) {
         const no = precheck(l, t.st, who, pick);
         if (no) { refuse(l, no.code); done = true; break; }
       }
-      const got = await (await sb('/rest/v1/rpc/land3d_append', { method: 'POST', body: { e, expect: t ? t.expect : null } })).json();
+      let got;
+      try { got = await (await sb('/rest/v1/rpc/land3d_append', { method: 'POST', body: { e, expect: t ? t.expect : null } })).json(); } catch (err) {
+        if (!dataFault(err)) throw err;
+        // The database refused this one line as data. It is told as a line that could not be read, and the batch goes on.
+        console.warn(`[3dland book] the database refused one ${l.kind} line: ${err.db} ${err.dbCode}`);
+        refuse(l, 'shape'); done = true; break;
+      }
       if (got && got.refused === 'moved') continue;                 // someone else's line landed first: read the thing again
       if (!got || got.refused || !got.seq) { refuse(l, got && got.refused === 'rate' ? 'rate' : 'shape'); done = true; break; }
       const seq = Number(got.seq), at = Date.parse(got.at), line = { seq, id: l.id, at, pk: me.pk, by: me.name, role: 'owner', kind: l.kind, item: l.item, idea: l.idea, body };

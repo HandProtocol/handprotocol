@@ -25,7 +25,7 @@ const ask = (path, { as = 'ana@example.org', method = 'GET', body, headers = {} 
 
 // A pretend Supabase: the one table and the one bucket, and a list of every call made to it.
 function pretend() {
-  const rows = new Map(), files = new Map(), calls = [];
+  const rows = new Map(), files = new Map(), calls = [], box = { fault: null };
   const real = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     const u = new URL(url), method = init.method || 'GET'; calls.push({ method, path: u.pathname + u.search, headers: init.headers || {} });
@@ -35,7 +35,7 @@ function pretend() {
       const id = (u.searchParams.get('id') || '').replace('eq.', '');
       const house = (u.searchParams.get('house') || '').replace('eq.', '');
       if (method === 'GET') return out(200, id ? [rows.get(id)].filter(Boolean) : [...rows.values()].filter((r) => !house || (r.house || 'home') === house));
-      if (method === 'POST') { const r = JSON.parse(init.body); rows.set(r.id, r); return out(201, [r]); }
+      if (method === 'POST') { if (box.fault) return out(...box.fault); const r = JSON.parse(init.body); rows.set(r.id, r); return out(201, [r]); }
       if (method === 'PATCH') { Object.assign(rows.get(id), JSON.parse(init.body)); return out(204, null); }
     }
     const m = u.pathname.match(/^\/storage\/v1\/object\/land3d-notes\/(.+)$/);
@@ -43,7 +43,7 @@ function pretend() {
     if (m && method === 'GET') return files.has(m[1]) ? new Response(files.get(m[1]), { status: 200 }) : out(404, { message: 'not found' });
     return out(400, { message: 'the pretend Supabase does not know this call' });
   };
-  return { rows, files, calls, done: () => { globalThis.fetch = real; } };
+  return Object.assign(box, { rows, files, calls, done: () => { globalThis.fetch = real; } });
 }
 const ID = '11111111-2222-4333-8444-555555555555';
 const NOTE = { text: 'Move the hose bib 2 ft left', kind: 'Plumbing', status: 'open', room: 'kitchen', roomName: 'Kitchen', point: [120.5, 300, 36], on: 'wall', view: { p: [1, 1.6, -3], q: [0, 0, 0, 1], f: 70 }, made: 1000, edited: 2000 };
@@ -229,4 +229,16 @@ test('removing a note takes its words out when its writer or an owner removes it
     await putNote(later, { id: ids[1], as: 'di@example.org' }); assert.equal(db.rows.get(ids[1]).body, NOTE.text, 'a team member who did not write it'); assert.equal(db.rows.get(ids[1]).deleted, true);
     await putNote(later, { id: ids[2], as: 'ben@example.org' }); assert.equal(db.rows.get(ids[2]).body, '', 'an owner');
   } finally { db.done(); }
+});
+
+// --- added after the audit of 2026-12-22
+
+test('a note the database refuses as data is refused by itself (400); a fault that is not about the note stays a 500', async () => {
+  env({ LAND3D_NOTES: '1' }); const db = pretend(), hush = console.error; console.error = () => {};
+  try {
+    db.fault = [400, { code: '23514', message: 'check' }]; let r = await putNote(NOTE); assert.equal(r.status, 400); assert.equal(typeof r.error, 'string'); assert.equal(db.rows.size, 0);
+    db.fault = [400, { code: '22P05', message: 'text' }]; assert.equal((await putNote(NOTE)).status, 400);
+    for (const said of [[401, { message: 'no' }], [403, { code: '42501', message: 'denied' }], [404, { code: '42P01', message: 'no table' }], [503, { message: 'away' }]]) { db.fault = said; assert.equal((await putNote(NOTE)).status, 500, JSON.stringify(said)); }
+    db.fault = null; r = await putNote(NOTE, { id: ID.replace(/5$/, '7') }); assert.equal(r.status, 200, 'the next note is taken');
+  } finally { console.error = hush; db.done(); }
 });

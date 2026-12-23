@@ -28,7 +28,7 @@ const ask = (path, { as = 'ana@example.org', method = 'GET', body, headers = {} 
 
 // The pretend database: the one table and the two functions of migration 071, behaving as the SQL does.
 function pretend() {
-  const db = { lines: [], calls: [], seq: 0, rate: false, beforeAppend: null, clock: Date.parse('2026-01-01T00:00:00Z') };
+  const db = { lines: [], calls: [], seq: 0, rate: false, beforeAppend: null, fault: null, clock: Date.parse('2026-01-01T00:00:00Z') };
   const real = globalThis.fetch;
   const append = (e, expect) => {
     const dup = db.lines.find((r) => r.house === e.house && r.id === e.id); if (dup) return { seq: dup.seq, at: dup.said_at, dup: true };
@@ -56,7 +56,14 @@ function pretend() {
       rows = rows.slice(0, Math.min(Number(P.get('limit') || Infinity), 1000));   // like the database, never more than 1000 rows to one read
       return out(200, rows.map((r) => structuredClone(r)));
     }
-    if (u.pathname === '/rest/v1/rpc/land3d_append' && method === 'POST') { const { e, expect } = JSON.parse(init.body); if (db.beforeAppend) db.beforeAppend(e, expect); return out(200, append(e, expect)); }
+    if (u.pathname === '/rest/v1/rpc/land3d_append' && method === 'POST') {
+      const { e, expect } = JSON.parse(init.body); if (db.beforeAppend) db.beforeAppend(e, expect);
+      const said = db.fault && db.fault(e); if (said) return out(said[0], said[1]);   // a test's own refusal: [status, body]
+      // the table's own checks (migration 071), answered as the REST layer answers a broken check or unreadable text
+      if ([...(e.item || '')].length > 120 || Buffer.byteLength(JSON.stringify(e.body || {})) > 16000) return out(400, { code: '23514', details: null, hint: null, message: 'new row violates a check constraint' });
+      if (/\\ud[89a-f][0-9a-f]{2}/i.test(init.body.replace(/\\ud[89ab][0-9a-f]{2}\\ud[c-f][0-9a-f]{2}/gi, ''))) return out(400, { code: '22P02', details: null, hint: null, message: 'invalid input syntax for type json' });
+      return out(200, append(e, expect));
+    }
     if (u.pathname === '/rest/v1/rpc/land3d_blank' && method === 'POST') {
       const { p_house, p_seq, e } = JSON.parse(init.body), dup = db.lines.find((r) => r.house === p_house && r.id === e.id); if (dup) return out(200, { seq: dup.seq, at: dup.said_at, dup: true });
       const row = db.lines.find((r) => r.house === p_house && r.seq === p_seq && ('text' in r.body || 'typed' in r.body)); if (!row) return out(200, { refused: 'nothing' });
@@ -349,4 +356,46 @@ test('a thing with more lines than one read carries is still read whole, in orde
     const p3 = propose(T, WHITE), r = await put([p3], BEN_AT); assert.equal(r.saved.length, 1); assert.equal(r.saved[0].agreed, undefined);
     assert.deepEqual(codes(await put([yes(p1)])), ['noask']); assert.equal((await put([yes(p3)])).saved[0].agreed, true);
   } finally { db.stop(); }
+});
+
+// --- one thing the database cannot hold must not stop the rest (same audit)
+
+const LONG = (n) => `sheet:${'a'.repeat(40)}:${'b'.repeat(40)}:${'c'.repeat(n - 88)}`;                  // a thing id the rules allow, n characters long
+const bigAsk = (item = T) => { const p = propose(item, WHITE), f = p.body.frozen; f.lines = Array.from({ length: 40 }, () => 'x'.repeat(200)); f.nums = Array.from({ length: 45 }, (_, i) => ({ id: 'n' + i, what: 'y'.repeat(200), v: 1, unit: 'in', src: 'drawn' })); f.out = outOf(item, f); return p; };
+const cutAsk = (item = T) => propose(item, WHITE, 'a'.repeat(139) + '\ud83d');                            // the words end in half of a two-part character
+const appends = (db) => db.calls.filter((c) => c.method === 'POST' && c.path.endsWith('/land3d_append')).length;
+
+test('a line the table cannot hold is refused as shape before the database is asked, and the rest of the batch is kept', async () => {
+  env(); const db = pretend();
+  try {
+    assert.equal(LONG(121).length, 121); assert.ok(Buffer.byteLength(JSON.stringify(bigAsk().body)) > 16000);
+    const long = choice('wall', 'white', {}, LONG(121)), big = bigAsk(), cut = cutAsk(), ok = choice('wall', 'white'), fits = choice('wall', 'white', {}, LONG(120));
+    const r = await put([long, big, cut, ok, fits]); assert.equal(r.status, 200);
+    assert.deepEqual(r.refused.map((x) => [x.id, x.code, x.say]), [long, big, cut].map((l) => [l.id, 'shape', SAY.shape]));
+    assert.deepEqual(r.saved.map((s) => s.id), [ok.id, fits.id]); assert.equal(appends(db), 2, 'the three were never sent to the database');
+    assert.deepEqual(db.lines.map((l) => l.id), [ok.id, fits.id]);
+    const whole = propose('fx:t2', WHITE, 'a'.repeat(138) + '\ud83d\ude00'); assert.equal((await put([whole])).saved.length, 1, 'a whole two-part character is fine');
+  } finally { db.stop(); }
+});
+
+test('a line the database itself refuses as data is a refusal of that line only: the batch and later sends go on', async () => {
+  env(); const db = pretend();
+  try {
+    const a = choice('k1', 'white'), bad = choice('k2', 'white'), c = choice('k3', 'white');
+    for (const said of [[400, { code: '23514', message: 'check' }], [400, { code: '22P05', message: 'text' }], [413, { code: '54000', message: 'limit' }], [400, { code: 'PGRST102', message: 'body' }]]) {
+      db.fault = (e) => (e.id === bad.id ? said : null); db.lines.length = 0; db.seq = 0;
+      const r = await put([a, bad, c]); assert.equal(r.status, 200, said[1].code); assert.deepEqual(r.refused.map((x) => [x.id, x.code]), [[bad.id, 'shape']], said[1].code);
+      assert.deepEqual(r.saved.map((s) => s.id), [a.id, c.id], said[1].code);
+    }
+    assert.equal((await put([choice('k4', 'white')])).saved.length, 1, 'the next send is taken');
+  } finally { db.stop(); }
+});
+
+test('a fault that is not about the line (the key, a missing function, the database away) stays a 500: the phone keeps the line', async () => {
+  env(); const db = pretend(), hush = console.error; console.error = () => {};
+  try {
+    for (const said of [[401, { message: 'no' }], [403, { code: '42501', message: 'permission denied' }], [404, { code: 'PGRST202', message: 'no such function' }], [400, { code: '42703', message: 'no such column' }], [429, { message: 'slow down' }], [503, { message: 'away' }]]) {
+      db.fault = () => said; const r = await put([choice('wall', 'white')]); assert.equal(r.status, 500, JSON.stringify(said)); assert.equal(r.refused, undefined); assert.equal(db.lines.length, 0);
+    }
+  } finally { console.error = hush; db.stop(); }
 });
