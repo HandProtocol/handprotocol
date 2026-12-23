@@ -7,7 +7,7 @@ export default {
     "projectRef": "vconmgerblqbworcqkvr",
     "schema": "command"
   },
-  "assetVersion": "20261216a",
+  "assetVersion": "20261222a",
   // The link preview is cut to 1200 by 630. From the top it keeps the flyer's
   // name and headline whole; from the middle it cuts through them.
   "seo": { "ogPosition": "top" },
@@ -144,5 +144,10 @@ export default {
   "madeBy": {
     "label": "Made by HAND",
     "href": "https://handprotocol.org"
+  },
+  // The generated netlify.toml forces a 301 from legacy-care-llc.netlify.app
+  // to productionUrl, so the old address is never a second copy of the site.
+  "netlify": {
+    "siteName": "legacy-care-llc"
   }
 };

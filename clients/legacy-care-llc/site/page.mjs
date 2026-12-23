@@ -1,6 +1,6 @@
 import * as B from '../netlify/functions/lib/blocks.mjs';
 import { toView } from '../netlify/functions/lib/content.mjs';
-import { config } from '../netlify/functions/lib/config.mjs';
+import { config, seedMedia } from '../netlify/functions/lib/config.mjs';
 
 const svg = (body, attrs = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"') => `<svg viewBox="0 0 24 24" ${attrs} aria-hidden="true">${body}</svg>`;
 const HEART_PATH = '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path>';
@@ -25,7 +25,7 @@ export function renderPage({ content, media, origin = '' }) {
   const why = (k.why || []).filter((w) => w.label);
   const copy = (value) => String(value || '')
     .replaceAll('{phone}', c.contact.phone || '')
-    .replaceAll('{year}', '2026')
+    .replaceAll('{year}', String(new Date().getFullYear()))
     .replaceAll('{business}', config.name);
   const views = media.map(toView);
   const social = c.social || {};
@@ -51,13 +51,22 @@ export function renderPage({ content, media, origin = '' }) {
       </ul>
     </div>`;
   };
+  // The layout has five photo places (hero, two in services, about, contact),
+  // each filled by the photo whose file carries that name. The owner can
+  // remove that photo in the editor; the place then shows the photo the site
+  // shipped with (config.media.seed) instead of an empty frame.
+  const named = (list, name) => {
+    const file = (m) => (m.original || m.src || '').toLowerCase();
+    return list.find((m) => file(m).endsWith('/' + name + '.webp')) || list.find((m) => file(m).includes('/' + name + '.'));
+  };
+  const shipped = seedMedia().map(toView);
   const image = (name, options = {}) => {
     if (name === 'mark') return config.logo;
-    const view = views.find((m) => (m.original || m.src || '').toLowerCase().endsWith('/' + name.toLowerCase() + '.webp')) || views.find((m) => (m.original || m.src || '').toLowerCase().includes('/' + name.toLowerCase() + '.'));
+    const view = named(views, name.toLowerCase()) || named(shipped, name.toLowerCase());
     return B.img(view, { sizes: '100vw', ...options });
   };
   return `<!DOCTYPE html><html lang="en"><head>${B.headTags({ content: c, featured: views.find((m) => m.featured), origin })}
-${B.jsonLd(c, origin, views.find((m) => m.featured), { telephone: c.contact.phone, email: c.contact.email, sameAs: profiles.length ? profiles.map((link) => link.href) : undefined })}</head><body>
+${B.jsonLd(c, origin, views.find((m) => m.featured), profiles.length ? { sameAs: profiles.map((link) => link.href) } : {})}</head><body>
 
 
 <a class="skip" href="#main"><span data-es="${B.e(c.brand.copy_1_es)}">${B.e(c.brand.copy_1)}</span></a>
@@ -131,7 +140,7 @@ ${B.jsonLd(c, origin, views.find((m) => m.featured), { telephone: c.contact.phon
 
         <div class="hero__media reveal in" data-delay="1">
           <div class="hero__photo">
-            ${image('hero', { eager: true })}
+            ${image('hero', { eager: true, sizes: '(max-width: 860px) 92vw, 440px' })}
           </div>
           <div class="badge" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg>
@@ -209,8 +218,8 @@ ${B.jsonLd(c, origin, views.find((m) => m.featured), { telephone: c.contact.phon
 
         <div class="svc__side">
           <div class="svc__photos">
-            <figure class="p1">${image('meal')}</figure>
-            <figure class="p2">${image('hands')}</figure>
+            <figure class="p1">${image('meal', { sizes: '(max-width: 700px) 62vw, 290px' })}</figure>
+            <figure class="p2">${image('hands', { sizes: '(max-width: 700px) 42vw, 220px' })}</figure>
           </div>
           <div class="svc__foot">
             <p data-es="${B.e(c.services.copy_24_es)}">${B.e(c.services.copy_24)}</p>
@@ -277,7 +286,7 @@ ${B.jsonLd(c, origin, views.find((m) => m.featured), { telephone: c.contact.phon
     <div class="wrap about__grid">
       <div class="about__media reveal">
         <div class="about__photo">
-          ${image('walk')}
+          ${image('walk', { sizes: '(max-width: 860px) 92vw, 470px' })}
         </div>
         <div class="mission">
           <span class="eyebrow" data-es="${B.e(c.about.copy_1_es)}">${B.e(c.about.copy_1)}</span>
@@ -376,7 +385,7 @@ ${B.jsonLd(c, origin, views.find((m) => m.featured), { telephone: c.contact.phon
           ${socialLinks('contact-social-title')}
         </div>
         <div class="contact__photo">
-          ${image('hero', { eager: true })}
+          ${image('hero', { sizes: '(max-width: 860px) 92vw, 500px' })}
         </div>
       </div>
     </div>

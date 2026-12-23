@@ -18,6 +18,19 @@
 [images]
   remote_images = ["https://vconmgerblqbworcqkvr\\.supabase\\.co/storage/v1/object/public/legacy-care-llc/.*"]
 
+# The old Netlify address sends everyone to the domain (one address per page).
+[[redirects]]
+  from = "https://legacy-care-llc.netlify.app/*"
+  to = "https://legacycare.llc/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://legacy-care-llc.netlify.app/*"
+  to = "https://legacycare.llc/:splat"
+  status = 301
+  force = true
+
 
 [[headers]]
   for = "/assets/*"
