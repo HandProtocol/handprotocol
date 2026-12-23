@@ -20,8 +20,9 @@ body{background:var(--color-bg-dark);color:var(--paper)}
 .top h1{font-size:clamp(2.5rem,6.2vw,5.25rem);font-weight:800;line-height:1;letter-spacing:-.045em;text-wrap:balance}
 .top h1 span{color:var(--amber)}
 .top .container p{max-width:36em;margin:clamp(14px,2vh,22px) auto 0;font-size:clamp(1rem,1.3vw,1.125rem);color:var(--soft);text-wrap:balance}
-.hand{--card:clamp(116px,13.4vw,190px);--step:calc((min(100vw - 96px,1120px) - var(--card))/6);position:relative;height:calc(var(--card)*1.4 + 56px);margin-top:clamp(20px,3.4vh,36px);list-style:none;touch-action:pan-y}
-.hand li{--at:var(--k);position:absolute;left:50%;top:26px;width:var(--card);margin-left:calc(var(--card)/-2);z-index:var(--z,1);transform-origin:50% 100%;transform:translate(calc(var(--at)*var(--step)),calc(var(--at)*var(--at)*3.4px)) rotate(calc(var(--at)*2.6deg));transition:transform .5s var(--ease),opacity .3s,visibility .3s}
+/* --n is the number of cards (set on the list). The hand keeps one shape however many it holds. */
+.hand{--n:7;--h:calc((var(--n) - 1)/2);--card:clamp(116px,13.4vw,190px);--step:calc((min(100vw - 96px,1120px) - var(--card))/(var(--n) - 1));position:relative;height:calc(var(--card)*1.4 + 56px);margin-top:clamp(20px,3.4vh,36px);list-style:none;touch-action:pan-y}
+.hand li{--at:var(--k);position:absolute;left:50%;top:26px;width:var(--card);margin-left:calc(var(--card)/-2);z-index:var(--z,1);transform-origin:50% 100%;transform:translate(calc(var(--at)*var(--step)),calc(var(--at)*var(--at)*30.6px/(var(--h)*var(--h)))) rotate(calc(var(--at)*7.8deg/var(--h)));transition:transform .5s var(--ease),opacity .3s,visibility .3s}
 .hand li.on{z-index:20;transform:translate(calc(var(--at)*var(--step)),-18px) scale(1.07)}
 .hand a{display:flex;flex-direction:column;aspect-ratio:5/7;padding:5px;border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1px #0006,0 10px 24px #0008;transition:translate .3s var(--ease)}
 .hand li:not(.on) a:hover{translate:0 -12px}
@@ -117,6 +118,13 @@ summary{display:list-item;width:fit-content;padding-block:10px;cursor:pointer;co
  .stage:has(#food-truck.on) article:not(.on){display:none}
 }
 @media(min-width:600px) and (max-width:899px){.media{aspect-ratio:16/9}}
+/* The whole hand, side by side: a card's name keeps to the strip its neighbour leaves showing. */
+@media(min-width:768px){
+ .hand li:not(.on) b{max-width:calc(var(--step) - 2px)}
+ .hand li.on~li b{align-self:flex-end}
+}
+/* Tablets: the strip is narrow, so a name may take three lines. */
+@media(min-width:768px) and (max-width:1023px){.hand b{height:4.3em}}
 @media(min-width:900px){
  article{grid-template-columns:minmax(0,1fr) minmax(0,1.12fr)}
  .vessel .container,.raise .container{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
@@ -132,6 +140,8 @@ summary{display:list-item;width:fit-content;padding-block:10px;cursor:pointer;co
  .controls{gap:10px}
  .ticks i{width:9px}
 }
+/* Small phones: slimmer place marks, so the arrows and Pause fit on one line however many cards there are. */
+@media(max-width:400px){.ticks{gap:3px}.ticks i{width:6px}}
 /* Narrow screens: the "Ask HAND" button lifts above the controls, so leave it a strip of its own under the cards. */
 @media(max-width:520px){.js .controls{margin-top:56px}}
 /* Short phones: tighten the top so the card names end above that button. */
