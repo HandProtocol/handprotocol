@@ -24,6 +24,9 @@ const ask = (path, { as = 'ana@example.org', method = 'GET', body, headers = {} 
 }));
 
 // A pretend Supabase: the one table and the one bucket, and a list of every call made to it.
+// Like Postgres, it gives a JSON column back with its keys in its own order (shorter names first), not as they were sent.
+const pgKeys = (v) => (Array.isArray(v) ? v.map(pgKeys) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort((a, b) => a.length - b.length || (a < b ? -1 : 1)).map((k) => [k, pgKeys(v[k])])) : v);
+const asStored = (r) => ({ ...r, point: pgKeys(r.point), view: pgKeys(r.view), extra: pgKeys(r.extra) });
 function pretend() {
   const rows = new Map(), files = new Map(), calls = [], box = { fault: null };
   const real = globalThis.fetch;
@@ -34,8 +37,8 @@ function pretend() {
     if (u.pathname === '/rest/v1/land3d_notes') {
       const id = (u.searchParams.get('id') || '').replace('eq.', '');
       const house = (u.searchParams.get('house') || '').replace('eq.', '');
-      if (method === 'GET') return out(200, id ? [rows.get(id)].filter(Boolean) : [...rows.values()].filter((r) => !house || (r.house || 'home') === house));
-      if (method === 'POST') { if (box.fault) return out(...box.fault); const r = JSON.parse(init.body); rows.set(r.id, r); return out(201, [r]); }
+      if (method === 'GET') return out(200, (id ? [rows.get(id)].filter(Boolean) : [...rows.values()].filter((r) => !house || (r.house || 'home') === house)).map(asStored));
+      if (method === 'POST') { if (box.fault) return out(...box.fault); const r = JSON.parse(init.body); rows.set(r.id, r); return out(201, [asStored(r)]); }
       if (method === 'PATCH') { Object.assign(rows.get(id), JSON.parse(init.body)); return out(204, null); }
     }
     const m = u.pathname.match(/^\/storage\/v1\/object\/land3d-notes\/(.+)$/);
@@ -265,5 +268,18 @@ test('a note that exists in another house: the 404 says so with house: true, on 
     process.env.LAND3D_HOUSE = 'practice'; delete process.env.LAND3D_NOTE_PHOTOS;
     assert.deepEqual(Object.keys((await said(`api/notes/${ID}/photo`))[1]), ['error'], 'photos switched off: the plain answer, the note is not looked up');
     delete process.env.LAND3D_NOTES; assert.deepEqual(Object.keys((await said('api/notes/' + ID, { method: 'PUT', body: NOTE }))[1]), ['error'], 'notes switched off: no such field');
+  } finally { db.done(); }
+});
+
+test('nothing changed on a note is judged by content: a save with a view, sent again after a lost answer, is not a clash', async () => {
+  env({ LAND3D_NOTES: '1' }); const db = pretend();
+  try {
+    const note = { ...NOTE, point: [1, -0, 2.5], thing: { id: 'item-1', area: 'fx', at: { z: 1, a: 2 } } };
+    const a = await putNote(note, { headers: NEW }); assert.equal(a.status, 200); assert.equal(a.kept, undefined);
+    assert.notEqual(JSON.stringify(a.note.view), JSON.stringify(note.view), 'the stored view comes back with its keys in another order');
+    const again = await putNote({ ...note, edited: 1 }, { as: 'ben@example.org', headers: NEW }); assert.equal(again.kept, undefined, 'the same content, no base: saved, not a clash'); assert.equal(again.note.edited, a.note.edited); assert.equal(db.rows.get(ID).edited_by, 'Ana', 'and nothing was written');
+    const turned = await putNote({ ...note, view: { f: 70, q: [0, 0, 0, 1], p: [1, 1.6, -3] }, thing: { at: { a: 2, z: 1 }, area: 'fx', id: 'item-1' } }, { headers: NEW }); assert.equal(turned.kept, undefined, 'keys sent in any order');
+    for (const changed of [{ view: { ...NOTE.view, f: 71 } }, { view: { ...NOTE.view, q: [0, 0, 1, 0] } }, { thing: { ...note.thing, at: { z: 1, a: 3 } } }, { view: null }, { point: [2.5, 0, 1] }])
+      assert.equal((await putNote({ ...note, ...changed }, { headers: NEW })).kept, 'theirs', 'a real change with no base is still a clash: ' + JSON.stringify(changed));
   } finally { db.done(); }
 });

@@ -216,7 +216,10 @@ function extraOf(n) {
   return x;
 }
 const NOTE_SAME = ['body', 'kind', 'status', 'room_id', 'room_name', 'point', 'surface', 'view', 'has_photo', 'deleted', 'extra'];
-const sameNote = (a, b) => NOTE_SAME.every((k) => JSON.stringify(a[k] ?? null) === JSON.stringify(b[k] ?? null));
+// "Nothing changed" is judged by content: the database gives a JSON column back with its keys in its own order, so the
+// keys are put in one order on both sides before the two are compared.
+const keyed = (v) => (Array.isArray(v) ? v.map(keyed) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, keyed(v[k])])) : v);
+const sameNote = (a, b) => NOTE_SAME.every((k) => JSON.stringify(keyed(a[k] ?? null)) === JSON.stringify(keyed(b[k] ?? null)));
 
 // What the page sends → a row. Throws a 400 with a plain line if it cannot be a note.
 function toRow(id, n, who, had) {
