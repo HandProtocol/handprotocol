@@ -24,6 +24,13 @@ export function servicesFor(content, booking = BOOKING) {
     .map((s) => (s && typeof s === 'object' ? { key: String(s.key || ''), label: String(s.label || ''), label_es: String(s.label_es || '') } : null))
     .filter((s) => s && KEY_RE.test(s.key) && s.label && !seen.has(s.key) && seen.add(s.key));
 }
+// "What to expect" for one booking, in its language: the service's own `expect` /
+// `expect_es` (config.booking.services) when it has one, else the site's setting.
+export function expectFor(b, content, settings, booking = BOOKING) {
+  const own = booking ? resolveList(booking.services, content).find((s) => s && s.key === b.service_key) : null;
+  const pick = (en, es) => String((b.lang === 'es' && es) || en || '').trim();
+  return pick(own && own.expect, own && own.expect_es) || pick(settings.expect.en, settings.expect.es);
+}
 export function citiesFor(content, booking = BOOKING) {
   return booking ? [...new Set(resolveList(booking.location.cities, content).map((c) => String(c || '').trim()).filter(Boolean))] : [];
 }
@@ -96,8 +103,8 @@ export function bookingBlock({ content, now = new Date(), success, success_es, n
   const cfg = {
     tz, today, last, mode: settings.mode,
     strings: {
-      en: { loading: 'Loading…', none: 'Nothing open that day. Pick another.', pick_day: 'Pick a day first.', prev: 'Previous month', next: 'Next month', today: 'Today', sending: 'Sending…', failed: 'That did not send. Try again, or call us.', choose_service: 'Pick a service first.', choose_time: 'Pick a time.', asked: 'You asked for' },
-      es: { loading: 'Cargando…', none: 'No hay nada libre ese día. Elige otro.', pick_day: 'Elige un día primero.', prev: 'Mes anterior', next: 'Mes siguiente', today: 'Hoy', sending: 'Enviando…', failed: 'No se pudo enviar. Intenta de nuevo o llámanos.', choose_service: 'Elige un servicio primero.', choose_time: 'Elige una hora.', asked: 'Pediste' },
+      en: { loading: 'Loading…', none: 'Nothing open that day. Pick another.', pick_day: 'Pick a day first.', prev: 'Previous month', next: 'Next month', today: 'Today', sending: 'Sending…', failed: 'That did not send. Try again, or call us.', choose_service: 'Pick a service first.', choose_time: 'Pick a time.', asked: 'You asked for', none_month: 'Nothing open in {month}.', none_left: 'Nothing open in {month}. Call us to find a time.', see_month: 'See {month}' },
+      es: { loading: 'Cargando…', none: 'No hay nada libre ese día. Elige otro.', pick_day: 'Elige un día primero.', prev: 'Mes anterior', next: 'Mes siguiente', today: 'Hoy', sending: 'Enviando…', failed: 'No se pudo enviar. Intenta de nuevo o llámanos.', choose_service: 'Elige un servicio primero.', choose_time: 'Elige una hora.', asked: 'Pediste', none_month: 'No hay nada libre en {month}.', none_left: 'No hay nada libre en {month}. Llámanos para buscar una hora.', see_month: 'Ver {month}' },
     },
   };
 

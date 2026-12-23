@@ -33,6 +33,20 @@ test('the shipped config is valid and seeds media in row shape', () => {
   assert.match(rows[0].mime, /^image\//);
 });
 
+test('netlify, favicon and render options default, validate, and reach the generated files', () => {
+  const base = { slug: 'x-y', name: 'X', theme: { bg: '#000', ink: '#fff', accent: '#f00' } };
+  const c = normalizeConfig(base);
+  assert.deepEqual(c.netlify, { publish: 'public', managed: true });
+  assert.equal(c.favicon, '/favicon.svg');
+  assert.deepEqual(c.render, { fallback: '503' });
+  const d = normalizeConfig({ ...base, netlify: { publish: 'site', managed: false }, favicon: '/favicon.ico', render: { fallback: 'defaults' } });
+  assert.deepEqual(d.netlify, { publish: 'site', managed: false });
+  assert.equal(d.favicon, '/favicon.ico');
+  assert.deepEqual(d.render, { fallback: 'defaults' });
+  assert.deepEqual(normalizeConfig({ ...base, render: { fallback: 'nope' } }).render, { fallback: '503' });
+  assert.throws(() => normalizeConfig({ ...base, netlify: { publish: '../x' } }), /netlify\.publish/);
+});
+
 // --- themes (the Looks picker) ---------------------------------------------
 import { normalizeThemes } from '../netlify/functions/lib/config.mjs';
 

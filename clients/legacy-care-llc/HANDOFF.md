@@ -7,6 +7,60 @@ photos. Built from `clients/_template` with the `hand-client-site` skill on
 
 **Status:** LIVE at https://legacycare.llc since 2026-09-11 (provisioned by provision.mjs).
 
+## Empty photo frames and SEO fixes ready on a branch, NOT live (2026-12-22)
+
+Branch `fix/legacy-care-seo-photos`. It holds the engine update below (`campaign/w10-engine-legacy`) and adds the
+fixes here. One merge and one deploy publish both; the publish order below is unchanged.
+
+Found on the live site on 2026-12-22:
+
+- **Three photo frames are empty: the hero, the two service photos and the contact panel.** They have been empty since
+  2026-10-16. That day the owner signed in, removed the hero, meal and hands photos, and uploaded five flyer images. The
+  layout finds each photo by its file name (`image('hero')` in `site/page.mjs`), so a removed photo left a blank frame,
+  and her uploads show nowhere on the page (one is the share image, because she marked it featured).
+- SEO audit of the live site: 92 of 100, launch gate blocked. `legacy-care-llc.netlify.app` answers as a second copy of
+  the site that names itself as the page to index.
+
+What this branch changes:
+
+- A photo place whose photo was removed shows the photo the site shipped with (`config.media.seed`). No frame can be
+  empty. Test added in `tests/page.test.mjs`.
+- `netlify.siteName` is set, so the generated `netlify.toml` sends `legacy-care-llc.netlify.app` to the domain (301).
+- `public/robots.txt` is deleted. The engine's own robots.txt carries the `Sitemap:` line.
+- The footer year is the current year. It was the fixed text `2026`.
+- Each photo asks for a size that fits its frame, and only the hero photo is fetched first.
+- The phone number in the search facts is in `+1` form (the engine writes it).
+
+Checked: 240 tests, 228 pass, 12 skipped, 0 fail. The branch rendered with the live copy and the live photo rows fills
+all five frames at 1440 and 390 wide. SEO audit of the local build: 98 of 100, gate passes. Not checked: a draft deploy.
+
+Still open after this ships:
+
+- The city or service area. The page, the title and the search facts name none, and nobody has asked the owner yet.
+  Record her answer with `seo.mjs facts legacy-care-llc set locality=… areaServed=…`, then change the title and
+  description through the editor (the stored copy wins over the defaults).
+- Her five uploads still show nowhere. She needs a way to put a photo in a place; see the plan.
+- The contact panel stretches the hero photo into a tall frame, and it is soft at that size.
+- Plan for the site and for booking: `docs/closed/PLAN-2026-12-22-legacy-care.md` (not in git).
+
+## Engine update ready on a branch, NOT live (2026-12-16)
+
+Branch `campaign/w10-engine-legacy`: 77 engine items brought up to `clients/_template` with `sync-engine.mjs`. The page
+looks the same. What else changes:
+
+- `productionUrl` is now `https://legacycare.llc`. The new engine names this address to search engines instead of the
+  one in the request; with the old value it would have sent Google to `legacy-care-llc.netlify.app`.
+- Link previews get a 1200 by 630 picture cut from the top of the featured photo (`seo.ogPosition`).
+- The business facts for search sit in one `@graph`; `tests/page.test.mjs` reads them there.
+- `/admin/` has a side menu and an optional password next to the email link. Customer mail replies to the owner, mail has
+  a daily cap, sign-in links no longer reach the logs.
+
+To publish, in this order:
+1. Apply `command/supabase/migrations/073_legacy_care_llc_editor_passwords.sql` (adds columns only; the live site keeps
+   working with it). Without it nobody can sign in to the new editor.
+2. Merge to `main`, then deploy from a clean `main` as in README.
+3. Sign in once at `/admin/`. Way back: publish deploy `6adb7ce6715b0ac2efcd6afc` again in Netlify.
+
 ## Babysitting & childcare (2026-10-23, LIVE)
 
 New `#babysitting` section between Senior care and About, styled from the

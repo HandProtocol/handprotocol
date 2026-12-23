@@ -196,7 +196,7 @@ test('the one-tap page says when a link is used, expired, not valid, or the requ
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 function widgetHelpers() {
-  const src = readFileSync(new URL('../public/booking/booking.js', import.meta.url), 'utf8');
+  const src = readFileSync(new URL(`../${config.netlify.publish}/booking/booking.js`, import.meta.url), 'utf8');
   const win = {};
   vm.runInNewContext(src, { window: win, document: { querySelector: () => null, documentElement: {} } });
   return win.HandBookingCal;

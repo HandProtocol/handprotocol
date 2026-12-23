@@ -91,6 +91,7 @@ tests/html.test.mjs
 tests/migration.test.mjs
 tests/sanitize.test.mjs
 tests/auth-password.test.mjs
+tests/auth-signin.test.mjs
 tests/session.test.mjs
 tests/payments.test.mjs
 tests/keys.test.mjs

@@ -41,8 +41,9 @@ test('themeVars emits every token plus rgb triplets for hex values', () => {
 
 test('headTags carries canonical, og, theme-color, fonts and the theme style', () => {
   const html = B.headTags({ content: base(), featured: null, origin: 'https://example.test' });
-  assert.match(html, /<link rel="canonical" href="https:\/\/example\.test\/">/);
-  assert.match(html, /property="og:url" content="https:\/\/example\.test\/"/);
+  // The canonical is the production address whatever host served the page.
+  assert.ok(html.includes(`<link rel="canonical" href="${config.productionUrl}/">`));
+  assert.ok(html.includes(`property="og:url" content="${config.productionUrl}/"`));
   assert.ok(html.includes(`name="theme-color" content="${config.theme.bg}"`));
   assert.match(html, /<style id="theme">:root\{/);
   if (config.fonts.googleCss) assert.match(html, /fonts\.googleapis\.com/);
@@ -57,7 +58,9 @@ test('img renders srcset for uploads and none for local files', () => {
 });
 
 test('footerLinks respects white-label', () => {
-  assert.match(B.footerLinks(), /Made by HAND/);
+  // The maker credit follows the pack's madeBy; a white-label pack (label '') carries only the owner sign-in.
+  if (config.madeBy.label) assert.match(B.footerLinks(), new RegExp(config.madeBy.label));
+  else assert.equal(B.footerLinks().includes('handprotocol'), false);
   assert.match(B.footerLinks(), /Owner sign in/);
 });
 

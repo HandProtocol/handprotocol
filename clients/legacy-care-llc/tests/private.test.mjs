@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BOOKING, seedMedia } from '../netlify/functions/lib/config.mjs';
-import { DEFAULT_CONTENT, SECTIONS, renderPage, sanitize } from '../netlify/functions/lib/site.mjs';
+import { DEFAULT_CONTENT, ROUTES, SECTIONS, renderPage, sanitize } from '../netlify/functions/lib/site.mjs';
 import { publicContent } from '../netlify/functions/lib/sanitize.mjs';
 
 // `private: true` strips a field from the public GET /api/content, and from
@@ -42,7 +42,7 @@ function plant(sections, base, paths) {
   return doc;
 }
 
-test('a private field never reaches the cached page HTML, only the editor', () => {
+test('a private field never reaches the cached page HTML, only the editor', async () => {
   const paths = privateTextPaths(SECTIONS);
   if (BOOKING) assert.ok(paths.some((p) => p.section === 'calendar' && p.field === 'blackouts' && p.column === 'note'), 'a calendar site has the private day-off note');
   const stored = sanitize(plant(SECTIONS, DEFAULT_CONTENT, paths));
@@ -51,9 +51,12 @@ test('a private field never reaches the cached page HTML, only the editor', () =
     const v = stored[p.section][p.field];
     assert.equal(p.column ? v[0][p.column] : v, SENTINEL, `planted ${p.section}.${p.field}${p.column ? `[].${p.column}` : ''}`);
   }
-  const html = renderPage({ content: stored, media: seedMedia(), origin: 'https://site.test' });
-  assert.ok(html.length > 1000, 'the page rendered');
-  assert.equal(html.includes(SENTINEL), false, 'a template read a private field: it would be published to every visitor');
+  for (const route of ROUTES) {
+    const out = await renderPage({ content: stored, media: seedMedia(), origin: 'https://site.test', url: new URL(`https://site.test${route}`), route });
+    const html = out instanceof Response ? await out.text() : String(out);
+    assert.ok(html.length > 1000, `the page rendered: ${route}`);
+    assert.equal(html.includes(SENTINEL), false, `a template read a private field on ${route}: it would be published to every visitor`);
+  }
   assert.equal(JSON.stringify(publicContent(SECTIONS, stored)).includes(SENTINEL), false);
   if (paths.length) assert.equal(JSON.stringify(stored).includes(SENTINEL), true, 'the editor still has it');
 });

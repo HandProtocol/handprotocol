@@ -10,7 +10,7 @@ import { renderAdminPage } from '../netlify/functions/lib/admin-page.mjs';
 
 const TZ = 'America/Chicago';
 const SETTINGS = settingsFrom({ [SECTION_KEY]: ENGINE_DEFAULTS });
-const REQ = { id: '11111111-1111-4111-8111-111111111111', status: 'requested', service_key: 'brakes', service_label: 'Brakes', starts_at: '2026-09-21T13:00:00Z', ends_at: '2026-09-21T17:00:00Z', tz: TZ, window: 'Morning', requested_starts_at: '2026-09-21T13:00:00Z', requested_ends_at: '2026-09-21T17:00:00Z', name: 'Ana', phone: '5125550101', email: 'ana@example.com', lang: 'en', contact_pref: 'text', address: '1 Main', city: 'Kyle', intake: {}, notes: '', owner_note: '', decline_reason: '', created_at: '2026-09-16T15:00:00Z', updated_at: '2026-09-16T15:00:00Z', act_expires_at: '2026-09-23T15:00:00Z' };
+const REQ = { id: '11111111-1111-4111-8111-111111111111', status: 'requested', service_key: 'brakes', service_label: 'Brakes', starts_at: '2026-09-21T13:00:00Z', ends_at: '2026-09-21T17:00:00Z', tz: TZ, window: 'Morning', requested_starts_at: '2026-09-21T13:00:00Z', requested_ends_at: '2026-09-21T17:00:00Z', name: 'Ana', phone: '5125550101', email: 'ana@example.com', lang: 'en', contact_pref: 'text', address: '1 Main', city: 'Kyle', intake: {}, notes: '', owner_note: '', decline_reason: '', created_at: '2026-09-16T15:00:00Z', updated_at: '2026-09-16T15:00:00Z', act_expires_at: '2099-09-23T15:00:00Z' };
 
 test('tokens derive from the id (+ created_at for act) and hash like login tokens', () => {
   assert.equal(manageToken('a'), manageToken('a'));
@@ -77,13 +77,38 @@ test('applyPaths replaces a list whole from an array and refuses scalars for lis
   assert.throws(() => applyPaths(sections, base, { 'cal.off': 'nope' }), /takes a list/);
 });
 
-test('the admin page carries the Bookings tab and panel exactly when the site has a calendar', () => {
+test('the admin page carries the Bookings place and panel exactly when the site has a calendar', () => {
   const html = renderAdminPage();
-  assert.equal(html.includes('data-tab="bookings"'), Boolean(BOOKING));
+  assert.equal(html.includes('data-go="bookings"'), Boolean(BOOKING));
+  assert.equal(html.includes('data-badge="bookingcount"'), Boolean(BOOKING));
   assert.equal(html.includes('id="panel-bookings"'), Boolean(BOOKING));
   if (BOOKING) {
-    for (const id of ['bkadd', 'bkblock', 'bkstrip', 'bkrequested', 'bkconfirmed', 'bkpast', 'bkclosed', 'bookingcount']) assert.ok(html.includes(`id="${id}"`), id);
+    for (const id of ['bknotify', 'bkadd', 'bkblock', 'bkstrip', 'bkrequested', 'bkconfirmed', 'bkpast', 'bkclosed']) assert.ok(html.includes(`id="${id}"`), id);
     assert.match(html, /<option value="09:00">9:00 AM<\/option>/);
+  }
+});
+
+test('every status write is conditional on the status read; zero rows is a 409 before any mail', async () => {
+  const calls = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), method: init.method || 'GET' });
+    return { ok: true, status: 200, json: async () => [], text: async () => '' }; // the row moved on: zero rows
+  };
+  process.env.SUPABASE_URL = 'https://db.test'; process.env.SUPABASE_SERVICE_ROLE_KEY = 'k'; process.env.RESEND_API_KEY = 'r'; process.env.EMAIL_FROM = 'S <s@x.io>';
+  try {
+    await assert.rejects(applyAction({ booking: { ...REQ }, action: 'confirm', content: {}, origin: 'https://site.test' }), (err) => err.status === 409 && /changed/.test(err.message));
+    const patch = calls.find((c) => c.method === 'PATCH');
+    assert.match(patch.url, new RegExp(`/${config.tables.bookings}\\?id=eq\\.${REQ.id}&status=eq\\.requested$`));
+    assert.equal(calls.some((c) => c.url.startsWith('https://api.resend.com/')), false, 'no mail after a lost race');
+    // a note is not a status write: no condition, and an empty answer is not a conflict
+    calls.length = 0;
+    const r = await applyAction({ booking: { ...REQ, status: 'declined' }, action: 'note', opts: { note: 'x' }, content: {} });
+    assert.equal(r.booking.owner_note, 'x');
+    assert.equal(/status=eq/.test(calls.find((c) => c.method === 'PATCH').url), false);
+  } finally {
+    globalThis.fetch = realFetch;
+    for (const k of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'RESEND_API_KEY', 'EMAIL_FROM']) delete process.env[k];
   }
 });
 
@@ -106,7 +131,15 @@ function fakeBackend(rows) {
     if (path.startsWith(`/${T.editors}`)) return { ok: true, status: 200, json: async () => [{ id: 'ed-1', email: 'hand@handprotocol.org', role: 'owner' }] };
     if (path.startsWith(`/${T.bookings}`)) {
       if (init.method === 'POST') { const row = { created_at: '2026-09-16T15:00:00Z', updated_at: '2026-09-16T15:00:00Z', ...JSON.parse(init.body) }; rows.push(row); return { ok: true, status: 201, json: async () => [row] }; }
-      if (init.method === 'PATCH') { const id = decodeURIComponent(/id=eq\.([^&]+)/.exec(path)[1]); const row = rows.find((r) => r.id === id); Object.assign(row, JSON.parse(init.body)); return { ok: true, status: 200, json: async () => [row] }; }
+      if (init.method === 'PATCH') {
+        // honors the conditional write: ?id=eq.X&status=eq.Y touches zero rows when the status moved on
+        const id = decodeURIComponent(/[?&]id=eq\.([^&]+)/.exec(path)[1]);
+        const want = /[?&]status=eq\.([^&]+)/.exec(path);
+        const row = rows.find((r) => r.id === id && (!want || r.status === decodeURIComponent(want[1])));
+        if (!row) return { ok: true, status: 200, json: async () => [] };
+        Object.assign(row, JSON.parse(init.body));
+        return { ok: true, status: 200, json: async () => [row] };
+      }
       const eq = (col) => { const m = new RegExp(`${col}=eq\\.([^&]+)`).exec(path); return m ? decodeURIComponent(m[1]) : null; };
       if (eq('id')) return { ok: true, status: 200, json: async () => rows.filter((r) => r.id === eq('id')) };
       if (eq('act_token_hash')) return { ok: true, status: 200, json: async () => rows.filter((r) => r.act_token_hash === eq('act_token_hash')) };
@@ -142,13 +175,17 @@ test('applyAction stores the patch and emails the customer per action', { skip: 
     assert.equal(r2.booking.requested_starts_at, REQ.requested_starts_at);
     assert.match(be.calls.mail[1].subject, /^New time proposed: /);
     assert.match(be.calls.mail[1].html, /the time you asked for \(Monday, September 21 · Morning/);
+    const rc = await applyAction({ booking: { ...rows[0] }, action: 'cancel', opts: { reason: 'Truck broke down' }, origin: 'https://site.test' });
+    assert.equal(rc.booking.status, 'cancelled');
+    assert.match(be.calls.mail.at(-1).html, /Reason: Truck broke down/);
+    rows[0].status = 'confirmed'; be.calls.mail.pop();
     const r3 = await applyAction({ booking: rows[0], action: 'complete' });
     assert.equal(r3.booking.status, 'completed');
     assert.equal(be.calls.mail.length, 2);
   } finally { be.restore(); }
 });
 
-test('admin routes: list, summary, add by hand, PATCH actions, .ics; one-tap act links act once and redirect', { skip: !BOOKING && 'no calendar on this site' }, async () => {
+test('admin routes: list, summary, add by hand, PATCH actions, .ics; one-tap links ask on GET and act once on POST', { skip: !BOOKING && 'no calendar on this site' }, async () => {
   const rows = [];
   const be = fakeBackend(rows);
   rows.push(
@@ -168,8 +205,10 @@ test('admin routes: list, summary, add by hand, PATCH actions, .ics; one-tap act
     assert.deepEqual(list.counts['2026-09-21'], { requested: 2, confirmed: 1 });
     assert.ok(Array.isArray(list.services) && Array.isArray(list.intake));
     assert.equal(list.settings.mode, settingsFrom({}).mode);
+    assert.deepEqual(list.notify, ['owner@handprotocol.org'], 'the tab shows who gets the request mails');
     const sum = await (await adminHandler(areq('/api/admin/bookings/summary'))).json();
-    assert.deepEqual(sum, { ok: true, requested: 2, upcoming: 1, self_test: true });
+    assert.deepEqual({ ...sum, next: undefined }, { ok: true, requested: 2, upcoming: 1, self_test: true, tz: BOOKING.tz, next: undefined });
+    assert.deepEqual(Object.keys(sum.next).sort(), ['ends_at', 'id', 'name', 'service_label', 'starts_at', 'window'], 'Home shows the next confirmed job');
     // add by hand → confirmed, source owner, customer emailed when an email is given
     const svc = list.services[0];
     const add = await (await adminHandler(areq('/api/admin/bookings', { method: 'POST', body: { service: svc.key, date: '2026-09-23', time: '14:00', duration: 90, name: 'Walk In', phone: '512', email: 'walkin@handprotocol.org', address: '9 Elm', city: list.cities[0] || 'Austin' } }))).json();
@@ -191,20 +230,71 @@ test('admin routes: list, summary, add by hand, PATCH actions, .ics; one-tap act
     const ics = await adminHandler(areq(`/api/admin/bookings/${rows[2].id}.ics`));
     assert.equal(ics.headers.get('content-type'), 'text/calendar; charset=utf-8');
     assert.match(await ics.text(), /SUMMARY:Cal · Brakes/);
-    // one-tap confirm from the email: acts, clears the token, redirects with a toast; second use is 'link-used'
+    // one-tap from the email: the GET only asks (a mail scanner opening it changes nothing), the POST acts
     const tok = actToken(REQ.id, REQ.created_at);
-    const act = await handler(new Request(`https://site.test/api/booking/act?t=${tok}&do=confirm`));
-    assert.equal(act.status, 303);
-    assert.equal(act.headers.get('location'), `https://site.test/admin/?toast=confirmed&booking=${REQ.id}#bookings`);
+    const mailsBefore = be.calls.mail.length;
+    const ask = await handler(new Request(`https://site.test/api/booking/act?t=${tok}&do=confirm`));
+    assert.equal(ask.status, 200);
+    assert.match(ask.headers.get('content-type'), /^text\/html/);
+    assert.equal(ask.headers.get('cache-control'), 'no-store');
+    assert.match(await ask.text(), /<form method="POST" action="\/api\/booking\/act\?t=[A-Za-z0-9_-]+&amp;do=confirm"/);
+    assert.equal(rows[0].status, 'requested');
+    assert.equal(be.calls.mail.length, mailsBefore);
+    const post = (path, body = '', origin = 'https://site.test') => handler(new Request(`https://site.test${path}`, { method: 'POST', headers: { origin, 'content-type': 'application/x-www-form-urlencoded' }, body }));
+    assert.equal((await post(`/api/booking/act?t=${tok}&do=confirm`, '', 'https://evil.test')).status, 403);
+    assert.equal(rows[0].status, 'requested');
+    const done = await post(`/api/booking/act?t=${tok}&do=confirm`);
+    assert.equal(done.status, 200);
+    assert.match(await done.text(), /Confirmed\. Ana has been emailed\./);
     assert.equal(rows[0].status, 'confirmed');
     assert.equal(rows[0].act_token_hash, null);
     assert.match(be.calls.mail.at(-1).subject, /^Confirmed: /);
-    const again = await handler(new Request(`https://site.test/api/booking/act?t=${tok}&do=decline`));
-    assert.equal(again.headers.get('location'), 'https://site.test/admin/?toast=link-used#bookings');
-    assert.equal((await handler(new Request('https://site.test/api/booking/act?t=short&do=confirm'))).headers.get('location'), 'https://site.test/admin/?toast=link-invalid#bookings');
+    // a used link says so on GET and on POST, and changes nothing
+    assert.match(await (await handler(new Request(`https://site.test/api/booking/act?t=${tok}&do=decline`))).text(), /This link was already used\./);
+    const mailsAfter = be.calls.mail.length;
+    assert.match(await (await post(`/api/booking/act?t=${tok}&do=decline`, 'reason=x')).text(), /This link was already used\./);
+    assert.equal(rows[0].status, 'confirmed');
+    assert.equal(be.calls.mail.length, mailsAfter);
+    assert.match(await (await handler(new Request('https://site.test/api/booking/act?t=short&do=confirm'))).text(), /This link is not valid\./);
+    // a phone-only customer: Decline with a reason; the page says to text, never "emailed"
+    rows.push({ ...REQ, id: '55555555-5555-4555-8555-555555555555', name: 'Dee', email: '', act_token_hash: actHash('5', 'y') });
+    const deeHtml = await (await post(`/api/booking/act?t=${actToken('5', 'y')}&do=decline`, 'reason=Out+of+town')).text();
+    assert.match(deeHtml, /Declined\. Dee has no email: send a text\./);
+    assert.match(deeHtml, /href="sms:5125550101\?&amp;body=[^"]*Out%20of%20town"/);
+    assert.equal(deeHtml.includes('has been emailed'), false);
+    assert.equal(rows.at(-1).status, 'declined');
+    assert.equal(rows.at(-1).decline_reason, 'Out of town');
+    assert.equal(be.calls.mail.length, mailsAfter);
     // expired link
     rows.push({ ...REQ, id: '44444444-4444-4444-8444-444444444444', act_token_hash: actHash('4', 'x'), act_expires_at: '2020-01-01T00:00:00Z' });
     const exp = await handler(new Request(`https://site.test/api/booking/act?t=${actToken('4', 'x')}&do=confirm`));
-    assert.equal(exp.headers.get('location'), 'https://site.test/admin/?toast=link-expired&booking=44444444-4444-4444-8444-444444444444#bookings');
+    assert.match(await exp.text(), /This link expired\./);
+    assert.equal(rows.at(-1).status, 'requested');
+  } finally { delete process.env[`${config.envPrefix}_BOOKING_NOTIFY`]; be.restore(); }
+});
+
+test('two actions at once: the customer cancels while the owner taps Confirm; a double tap of the one-tap button; one wins, one mail', { skip: !BOOKING && 'no calendar on this site' }, async () => {
+  const rows = [];
+  const be = fakeBackend(rows);
+  rows.push({ ...REQ, manage_token_hash: manageHash(REQ.id), act_token_hash: actHash(REQ.id, REQ.created_at) });
+  process.env[`${config.envPrefix}_BOOKING_NOTIFY`] = 'owner@handprotocol.org';
+  try {
+    const stale = { ...rows[0] }; // what the owner's tab read
+    rows[0].status = 'cancelled'; // the customer cancelled since
+    const res = await adminHandler(areq(`/api/admin/bookings/${REQ.id}`, { method: 'PATCH', body: { action: 'confirm' } }));
+    // the admin route reads fresh, so this is the state machine's 409
+    assert.equal(res.status, 409);
+    await assert.rejects(applyAction({ booking: stale, action: 'confirm', origin: 'https://site.test' }), (err) => err.status === 409);
+    assert.equal(rows[0].status, 'cancelled');
+    assert.equal(be.calls.mail.length, 0);
+    // the one-tap button pressed twice (two POSTs in flight)
+    rows[0].status = 'requested';
+    const tok = actToken(REQ.id, REQ.created_at);
+    const post = () => handler(new Request(`https://site.test/api/booking/act?t=${tok}&do=confirm`, { method: 'POST', headers: { origin: 'https://site.test', 'content-type': 'application/x-www-form-urlencoded' }, body: '' }));
+    const pages = await Promise.all([post(), post()]);
+    const texts = await Promise.all(pages.map((p) => p.text()));
+    assert.equal(texts.filter((t) => /Confirmed\. Ana has been emailed\./.test(t)).length, 1, 'exactly one acted');
+    assert.equal(texts.filter((t) => /already confirmed|already used/.test(t)).length, 1, 'the other says so');
+    assert.equal(be.calls.mail.filter((m) => /^Confirmed: /.test(m.subject)).length, 1, 'one confirmation mail');
   } finally { delete process.env[`${config.envPrefix}_BOOKING_NOTIFY`]; be.restore(); }
 });

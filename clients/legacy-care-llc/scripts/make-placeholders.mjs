@@ -66,7 +66,7 @@ export function placeholderSvg({ width, height, index, palette, bg, ink, seedKey
 }
 
 export function writePlaceholders() {
-  const outDir = join(root, 'public', 'img', 'placeholder');
+  const outDir = join(root, config.netlify.publish, 'img', 'placeholder');
   mkdirSync(outDir, { recursive: true });
   const seeds = config.media.seed.filter((m) => m.placeholder);
   let n = 0;
@@ -81,12 +81,12 @@ export function writePlaceholders() {
       ink: config.theme.ink,
       seedKey: config.slug,
     });
-    writeFileSync(join(root, 'public', m.path), svg);
+    writeFileSync(join(root, config.netlify.publish, m.path), svg);
     n++;
   });
   return n;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  console.log(`wrote ${writePlaceholders()} placeholder images to public/img/placeholder/`);
+  console.log(`wrote ${writePlaceholders()} placeholder images to ${config.netlify.publish}/img/placeholder/`);
 }

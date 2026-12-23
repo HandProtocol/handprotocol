@@ -10,5 +10,8 @@
     "placeholders": "node scripts/make-placeholders.mjs",
     "migration": "node scripts/gen-migration.mjs",
     "toml": "node scripts/gen-netlify-toml.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.127.0"
   }
 }
