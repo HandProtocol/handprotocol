@@ -70,3 +70,9 @@ test('the projects page counts, under either way of writing its path', async () 
   await ping({ path: '/p/' });
   assert.deepEqual(rows().map((r) => [r.page_path, r.page_label]), [['/p/', 'Projects (proposal)'], ['/p/', 'Projects (proposal)']]);
 });
+
+test('the second projects proposal counts under its own label', async () => {
+  await ping({ path: '/p/2' });
+  await ping({ path: '/p/2/' });
+  assert.deepEqual(rows().map((r) => [r.page_path, r.page_label]), [['/p/2/', 'Projects (proposal 2)'], ['/p/2/', 'Projects (proposal 2)']]);
+});

@@ -13,6 +13,7 @@
     '/governance/',
     '/sovereign-reciprocates/',
     '/p/',
+    '/p/2/',
   ];
 
   function normalize(p) {

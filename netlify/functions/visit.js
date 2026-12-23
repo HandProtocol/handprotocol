@@ -22,6 +22,7 @@ const ALLOWED_PATHS = new Set([
   '/governance/',
   '/sovereign-reciprocates/',
   '/p/',
+  '/p/2/',
 ]);
 
 const PAGE_LABELS = {
@@ -31,6 +32,7 @@ const PAGE_LABELS = {
   '/governance/': 'Governance',
   '/sovereign-reciprocates/': 'Sovereign Reciprocates',
   '/p/': 'Projects (proposal)',
+  '/p/2/': 'Projects (proposal 2)',
 };
 
 // HAND Academy (koH 2026-12-12: "make sure the alert system of visits to learn is deployed"): the
