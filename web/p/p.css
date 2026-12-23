@@ -120,6 +120,7 @@ summary{display:list-item;width:fit-content;padding-block:10px;cursor:pointer;co
 @media(max-width:767px){
  .js .hand{--card:clamp(136px,44vw,180px);--step:calc(var(--card)*.56)}
  .js .hand li{--at:var(--o,var(--k))}
+ .js .hand li:not(.on){z-index:var(--zo,1)}
  .js .hand li:not(.on){transform:translate(calc(var(--at)*var(--step)),calc(var(--at)*var(--at)*7px)) rotate(calc(var(--at)*6deg)) scale(.92)}
  .js .hand li.far{opacity:0;visibility:hidden}
  html:not(.js) .hand{display:none}

@@ -24,6 +24,7 @@
       const o = wrap(i - n + half) - half; // place around the picked card, for the phone layout
       card.style.setProperty('--o', o);
       card.style.setProperty('--z', 10 - Math.abs(i - n));
+      card.style.setProperty('--zo', 10 - Math.abs(o)); // on phones the cards wrap round, so stack them by where they sit
       card.classList.toggle('far', Math.abs(o) === half);
       card.classList.toggle('on', i === n);
       if (i === n) card.firstElementChild.setAttribute('aria-current', 'true');
