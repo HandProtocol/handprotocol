@@ -138,4 +138,11 @@ summary{display:list-item;width:fit-content;padding-block:10px;cursor:pointer;co
  .top .container p{margin-top:10px;font-size:.875rem;line-height:1.45}
  .js .hand{--card:clamp(120px,22vh,160px);margin-top:12px}
 }
+/* Forced colours (Windows contrast themes) drop backgrounds and shadows: give the cards and buttons an edge, and keep the place marker. */
+@media(forced-colors:active){
+ .hand a,.go,.media--drawn{border:1px solid CanvasText}
+ .hand li.on a{border-width:3px}
+ .ticks i{forced-color-adjust:none;background:GrayText}
+ .ticks i.on{background:Highlight}
+}
 @media(prefers-reduced-motion:reduce){.hand li,.hand a,.ticks i{transition:none}.js .moved article.on .words,.js .moved article.on .media{animation:none}}
