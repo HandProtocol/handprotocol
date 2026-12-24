@@ -41,7 +41,7 @@ export function makeStudio({ sb, allowed, isHost, nameOf, json, fail, safe, hous
     none: () => no(404, 'That is not here.'), theirs: () => no(403, 'That belongs to someone else.'), gone: () => no(409, 'That picture was removed.', { ended: true }),
     ended: () => no(409, 'That one is finished and does not change any more.', { ended: true }), open: () => no(409, 'They are still changing it. Try again when they are done.'),
     moved: (r) => no(409, 'Someone kept another version just now.', { moved: true, head: r.head ?? null }), loop: () => no(400, 'That version cannot rest on itself.'),
-    full: () => no(429, 'There is no more room. Remove some pictures first.'), many: () => no(429, 'You have used your share of the room for now.'),
+    full: () => no(429, 'There is no more room. Remove some pictures first.', { full: true }), many: () => no(429, 'You have used your share of the room for now.', { full: true }),
     active: () => no(429, 'You already have two on the way. Wait for one to finish.'), day: () => no(429, 'That is ten in one day. Try again tomorrow.'), queue: () => no(429, 'Many are waiting already. Try again later.'),
     parts: () => no(409, 'Not all of it arrived. Try again.', { parts: true }),
   };
