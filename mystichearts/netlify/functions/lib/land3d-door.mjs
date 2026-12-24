@@ -11,6 +11,9 @@
 // `mh_todo`, so it opens nothing on /todo even when copied into that cookie. It names a version (of a host's code) or
 // an invite; when that is replaced, the sign-ins made with it end.
 //
+// AN INVITE ENDS BY ITSELF after 30 days (migration 075), and with the host who made it when they leave the list.
+// Everyone it let in is out with it, and the walk moves to another room.
+//
 // Codes are made by the page, never chosen by a person. A host's code is kept only as a salted scrypt hash and shown once. The share code
 // is not kept: it is worked out from the invite's id and MH_TODO_SESSION_SECRET (changing that secret ends every
 // sign-in and changes the share code). Tables and limits: migration 075.
@@ -62,7 +65,7 @@ function claimsOf(req) {
 
 // `sb` is the gate's own way to the database, `allowed(email)` the team list, `fail` its plain refusals.
 export function makeDoor({ sb, allowed, nameOf, json, fail }) {
-  const rpc = async (name, body = {}) => (await sb(`/rest/v1/rpc/${name}`, { method: 'POST', body })).json().catch(() => null);
+  const rpc = async (name, body = {}, within) => (await sb(`/rest/v1/rpc/${name}`, { method: 'POST', body, within })).json().catch(() => null);
   const isHost = (email) => {
     if (!allowed(email)) return false;
     const named = String(process.env.LAND3D_OWNERS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
@@ -76,13 +79,16 @@ export function makeDoor({ sb, allowed, nameOf, json, fail }) {
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
     if (!fresh && last && Date.now() - last.at < 15000) return last.door;
     const ask = async () => {
-      let door; try { door = await rpc('land3d_door'); } catch (err) { if (err.db !== 404) throw err; door = null; last = { at: Date.now(), door }; return door; }   // 404: migration 075 is not there, so there are no codes
+      let door; try { door = await rpc('land3d_door', {}, 5000); } catch (err) { if (err.db !== 404) throw err; door = null; last = { at: Date.now(), door }; return door; }   // 404: migration 075 is not there, so there are no codes
       if (!door || !Array.isArray(door.codes)) throw new Error('the door gave no answer'); last = { at: Date.now(), door }; return door;
     };
     if (fresh) return ask();
     try { return await (asking ||= ask().finally(() => { asking = null; })); }
     catch (err) { if (last && Date.now() - last.at < 600000) return last.door; throw err; }
   }
+
+  // The invite that lets people in now, or null. The last answer may be minutes old, so its end is looked at here too.
+  const inviteOf = (door) => { const i = door?.invite; return i && isHost(i.by) && !(Date.parse(i.until) <= Date.now()) ? i : null; };
 
   // -> { role: 'host', email } | { role: 'guest', id, name } | null
   // A sound cookie that the last answer does not know may be newer than that answer (this copy of the function asked just
@@ -96,13 +102,13 @@ export function makeDoor({ sb, allowed, nameOf, json, fail }) {
   function judge(c, door) {
     if (!door) return null;
     if (c.k === 'h') return isHost(c.e) && door.codes.some((k) => k.email === c.e && k.ver === c.v) ? { role: 'host', email: c.e } : null;
-    if (c.k !== 'g' || !door.invite || door.invite.id !== c.i) return null;
+    if (c.k !== 'g' || !c.i || inviteOf(door)?.id !== c.i) return null;
     const g = door.guests.find((x) => x.id === c.g); return g ? { role: 'guest', id: g.id, name: `Guest ${g.n}` } : null;
   }
 
   // For the walk's room. When the database cannot be asked the last answer will do; with none there is no guessing, since
   // a wrong room is a walk alone: the caller answers 500 and the page asks again.
-  const now = async () => { let door; try { door = await read(true); } catch (err) { if (!last) throw err; door = last.door; } return { open: !!door, invite: door?.invite?.id || '' }; };
+  const now = async () => { let door; try { door = await read(true); } catch (err) { if (!last) throw err; door = last.door; } const i = inviteOf(door); return { open: !!door, invite: i?.id || '', until: Date.parse(i?.until) || Infinity }; };
 
   // The address a try comes from, as a keyed hash. A home's IPv6 addresses share their first half, so that half is counted.
   function from(req, what = 'from') {
@@ -120,7 +126,7 @@ export function makeDoor({ sb, allowed, nameOf, json, fail }) {
     if (!code) throw fail(400, guest ? 'Enter the share code.' : 'Enter your code.');
     // Only an invite that exists has a count of its own. A host's code has none: it cannot be guessed, and a count would let a stranger lock the hosts out.
     const door = await read(true); if (!door) throw fail(404, 'Codes are not switched on for this page yet.');
-    const real = !!invite && door.invite?.id === invite;
+    const real = !!invite && inviteOf(door)?.id === invite;
     const n = await rpc('land3d_door_try', { p_door: real ? invite : guest ? 'guest' : 'host', p_who: from(req), p_who_max: WHO_MAX, p_door_max: real ? INVITE_MAX : null });
     if (!n) throw fail(429, TOO_MANY);
     if (guest) {
@@ -140,7 +146,7 @@ export function makeDoor({ sb, allowed, nameOf, json, fail }) {
   }
 
   // /3dland/api/door, for hosts only.
-  //   GET                 → { invite: { id, code, at, by } | null, guests, mine: { at } | null }
+  //   GET                 → { invite: { id, code, at, by, until } | null, guests, mine: { at } | null }
   //   PUT …/invite {old}  a new invite; the old link, its share code and the guests it let in are out
   //   PUT …/guest {email} on the list. Nothing is sent and nothing is opened by it
   //   PUT …/forget {id}   off the list, and signed out
@@ -151,9 +157,9 @@ export function makeDoor({ sb, allowed, nameOf, json, fail }) {
     const [act, more] = rest; if (more !== undefined) throw fail(404, 'Nothing at this address.');
     const show = async (extra = {}, cookies) => {
       const d = await read(true); if (!d) throw fail(404, 'Codes are not switched on for this page yet.');
-      const mine = d.codes.find((k) => k.email === email), on = d.invite;
+      const mine = d.codes.find((k) => k.email === email), on = inviteOf(d);
       return json(200, {
-        invite: on ? { id: on.id, code: shareCode(on.id), at: Date.parse(on.at), by: nameOf(on.by) } : null,
+        invite: on ? { id: on.id, code: shareCode(on.id), at: Date.parse(on.at), by: nameOf(on.by), until: Date.parse(on.until) } : null,
         guests: d.guests.map((g) => ({ id: g.id, name: `Guest ${g.n}`, email: g.email, by: g.by ? nameOf(g.by) : '', joined: g.joined ? Date.parse(g.joined) : null, inside: !!on && g.invite === on.id })),
         mine: mine ? { at: Date.parse(mine.at) } : null, ...extra,
       }, cookies);
@@ -161,7 +167,10 @@ export function makeDoor({ sb, allowed, nameOf, json, fail }) {
     if (req.method === 'GET') { if (act) throw fail(405, 'Not that way.'); return show(); }
     if (req.method !== 'PUT') throw fail(405, 'Not that way.');
     const sent = await body(req);
-    if (act === 'invite') { await rpc('land3d_door_invite', { p_by: email, p_old: UUID_RE.test(String(sent.old)) ? sent.old : null }); return show(); }
+    if (act === 'invite') {
+      const now = (await read(true))?.invite, dead = now && !isHost(now.by);   // its maker left: nobody is shown it, so nobody can name it
+      await rpc('land3d_door_invite', { p_by: email, p_old: dead ? now.id : UUID_RE.test(String(sent.old)) ? sent.old : null }); return show();
+    }
     if (act === 'guest') {
       const add = String(sent.email ?? '').trim().toLowerCase(); if (!EMAIL_RE.test(add) || add.length > 254) throw fail(400, 'That does not look like an email.');
       if (!await rpc('land3d_door_add', { p_email: add, p_by: email })) throw fail(400, 'The list is full. Remove someone first.');

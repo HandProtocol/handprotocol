@@ -9,10 +9,11 @@ import { shareCode, newCode, bare } from '../functions/lib/land3d-door.mjs';
 import todo from '../functions/todo.mjs';
 
 const SECRET = 'test-secret-test-secret-test-secret-0001', ANA = 'ana@example.org', BEN = 'ben@example.org';
-const db = makeDoorStandin(), box = { down: false, missing: false };
+const clock = { shift: 0 }, db = makeDoorStandin({ now: () => Date.now() - clock.shift }), box = { down: false, missing: false };
 globalThis.fetch = async (url, init = {}) => {
   const u = new URL(url), out = (status, body) => new Response(JSON.stringify(body), { status }), name = u.pathname.split('/').pop();
   assert.equal(u.host, 'proj.example.test', 'nothing goes anywhere else');
+  if (box.hang) return new Promise((ok, no) => init.signal?.addEventListener('abort', () => no(init.signal.reason)));
   if (box.down) return out(503, {});
   if (box.missing) return out(404, { code: 'PGRST202' });
   if (db.has(name)) return out(200, db.call(name, JSON.parse(init.body)));
@@ -23,7 +24,7 @@ let gate;   // a fresh gate for each test: it keeps its last answer in memory, a
 async function fresh(extra = {}) {
   for (const k of Object.keys(process.env)) if (/^(LAND3D_|MH_TODO_|SUPABASE_)/.test(k)) delete process.env[k];
   Object.assign(process.env, { MH_TODO_PEOPLE: `Ana:${ANA},Ben:${BEN}`, MH_TODO_SESSION_SECRET: SECRET, SUPABASE_URL: 'https://proj.example.test', SUPABASE_SERVICE_ROLE_KEY: 'service', LAND3D_REALTIME_KEY: 'anon', LAND3D_NOTES: '1', ...extra });
-  db.reset(); box.down = box.missing = false; gate = (await import(`../functions/land3d.mjs?${crypto.randomUUID()}`)).default;
+  db.reset(); box.down = box.missing = box.hang = false; clock.shift = 0; gate = (await import(`../functions/land3d.mjs?${crypto.randomUUID()}`)).default;
 }
 const mailed = (email) => { const p = Buffer.from(`${email}|${Math.floor(Date.now() / 1000) + 86400}`).toString('base64url'); return `mh_todo=${encodeURIComponent(`${p}.${crypto.createHmac('sha256', SECRET).update(p).digest('base64url')}`)}`; };
 const ask = async (path, { as, body, ip = '203.0.113.7', headers = {}, method = body ? 'PUT' : 'GET' } = {}) => {
@@ -126,4 +127,16 @@ test('someone who has just come in is not turned away by a copy of the function 
 test('one address cannot fill the guest list, and people already on it still come in', async () => {
   await fresh(); const inv = await makeInvite(), got = []; for (let i = 0; i < 42; i++) got.push((await guestIn(inv, `g${i}@example.net`)).status);
   assert.deepEqual([got.filter((s) => s === 200).length, got.at(-1)], [40, 429]); assert.equal((await guestIn(inv, 'g3@example.net')).status, 200); assert.equal((await guestIn(inv, 'new@example.net', { ip: '203.0.113.50' })).status, 200);
+});
+test('an invite ends by itself after 30 days, the walk moves at that moment, and a new one can be made', async () => {
+  await fresh(); clock.shift = 30 * 86400000 - 1500; const inv = await makeInvite(), g = (await guestIn(inv)).cookie, t = (await ask('api/together', { as: g })).j; assert.equal(inv.until, inv.at + 30 * 86400000); assert.equal(t.walk.until, inv.until);
+  await new Promise((ok) => setTimeout(ok, 1600)); assert.equal((await ask('app.js', { as: g })).status, 401, 'the remembered answer has an end too'); assert.equal((await ask('api/together', { as: g })).status, 401); assert.equal((await guestIn(inv)).status, 403); assert.equal((await ask('api/door', { as: mailed(ANA) })).j.invite, null);
+  assert.notEqual((await ask('api/together', { as: mailed(ANA) })).j.walk.room, t.walk.room); clock.shift = 0; const next = await makeInvite(); assert.notEqual(next.id, inv.id); assert.equal((await guestIn(next)).status, 200);
+});
+test('a host who leaves the list takes their invite along; the other host can make a new one', async () => {
+  await fresh(); const inv = await makeInvite(mailed(BEN)), g = (await guestIn(inv)).cookie; process.env.MH_TODO_PEOPLE = `Ana:${ANA}`; assert.equal((await ask('api/together', { as: g })).status, 401); assert.equal((await guestIn(inv)).status, 403, 'nor can the one who left come in as a guest');
+  assert.equal((await ask('api/door', { as: mailed(ANA) })).j.invite, null); const next = await makeInvite(); assert.notEqual(next.id, inv.id); assert.equal((await guestIn(next)).status, 200);
+});
+test('a database that never answers holds the sign-in page up for seconds, not for ever', async () => {
+  await fresh(); box.hang = true; const awake = setTimeout(() => {}, 20000), p = await ask(''); assert.equal(p.status, 401); assert.ok(p.text.includes('id="mail"')); assert.equal((await ask('api/notes', { as: 'none=1' })).status, 401); clearTimeout(awake);
 });

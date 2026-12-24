@@ -168,7 +168,7 @@ async function together(me, now = Date.now()) {
   const { email } = me, rt = realtime(), at = await door.now(), r = roomFor(now, practice ? `practice|${at.invite}` : at.invite);   // a practice walk never meets the real one
   let walk = null;
   if (rt && r) {
-    walk = { url: rt.url, key: rt.key, room: r.room, until: r.until };
+    walk = { url: rt.url, key: rt.key, room: r.room, until: Math.min(r.until, at.until) };   // an invite that ends moves everybody to the next room at one moment
     const secret = process.env.LAND3D_REALTIME_JWT_SECRET || '';
     if (secret.length >= 32) {
       const exp = Math.floor(now / 1000) + 600;
@@ -210,7 +210,7 @@ async function readPractice() {
 }
 
 // Supabase with the service role, from this function only. `path` starts with /rest/v1 or /storage/v1.
-async function sb(path, { method = 'GET', body, headers = {} } = {}) {
+async function sb(path, { method = 'GET', body, headers = {}, within } = {}) {   // within: give up after so many milliseconds
   if (practice) return practice.sb(path, { method, body });   // a practice preview never reaches Supabase
   const url = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
@@ -219,6 +219,7 @@ async function sb(path, { method = 'GET', body, headers = {} } = {}) {
     method,
     headers: { apikey: key, Authorization: `Bearer ${key}`, 'Accept-Profile': 'command', 'Content-Profile': 'command', ...(raw ? {} : { 'Content-Type': 'application/json' }), ...headers },
     body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
+    ...(within ? { signal: AbortSignal.timeout(within) } : {}),
   });
   if (!res.ok && !(method === 'GET' && res.status === 404)) {
     const detail = await res.text().catch(() => '');

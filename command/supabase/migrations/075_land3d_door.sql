@@ -18,6 +18,7 @@ create table if not exists command.land3d_door_invites (
   id        uuid primary key default gen_random_uuid(),
   made_at   timestamptz not null default now(),
   made_by   text not null check (char_length(made_by) <= 254),
+  until_at  timestamptz not null default now() + interval '30 days',         -- it ends by itself, so a code passed around does not work for ever
   ended_at  timestamptz
 );
 create unique index if not exists land3d_door_one_invite on command.land3d_door_invites ((true)) where ended_at is null;
@@ -50,7 +51,7 @@ create or replace function command.land3d_door() returns jsonb
 language sql stable security definer set search_path = command, pg_temp as $$
   select jsonb_build_object(
     'codes',  coalesce((select jsonb_agg(jsonb_build_object('email', email, 'hash', hash, 'ver', ver, 'at', made_at)) from land3d_door_codes), '[]'::jsonb),
-    'invite', (select jsonb_build_object('id', id, 'at', made_at, 'by', made_by) from land3d_door_invites where ended_at is null),
+    'invite', (select jsonb_build_object('id', id, 'at', made_at, 'by', made_by, 'until', until_at) from land3d_door_invites where ended_at is null and until_at > now()),
     'guests', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'n', n, 'email', email, 'by', added_by, 'at', made_at, 'invite', invite, 'joined', joined_at) order by n) from land3d_door_guests), '[]'::jsonb));
 $$;
 
@@ -84,7 +85,7 @@ language plpgsql security definer set search_path = command, pg_temp as $$
 declare r uuid;
 begin
   perform pg_advisory_xact_lock(hashtext('land3d-door-invite'));
-  select id into r from land3d_door_invites where ended_at is null;
+  select id into r from land3d_door_invites where ended_at is null and until_at > now();
   if r is distinct from p_old then
     if r is not null then return r; end if;
   end if;
@@ -100,7 +101,7 @@ language plpgsql security definer set search_path = command, pg_temp as $$
 declare r uuid;
 begin
   perform pg_advisory_xact_lock(hashtext('land3d-door-invite'));
-  if not exists (select from land3d_door_invites where id = p_invite and ended_at is null) then return '{"no":"ended"}'; end if;
+  if not exists (select from land3d_door_invites where id = p_invite and ended_at is null and until_at > now()) then return '{"no":"ended"}'; end if;
   update land3d_door_guests set invite = p_invite, joined_at = now() where email = lower(p_email) returning id into r;
   if r is not null then return jsonb_build_object('id', r); end if;
   if (select count(*) from land3d_door_guests) >= 2000 then return '{"no":"full"}'; end if;

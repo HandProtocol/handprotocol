@@ -33,3 +33,7 @@ test('forty tries sent at once: ten are taken; a right one is given back; old on
   const got = (await Promise.all(Array.from({ length: 40 }, one))).filter(Boolean); assert.equal(got.length, 10); as(`land3d_door_right(${got[0]})`); assert.ok(await one()); assert.equal(await one(), '');
   admin("update command.land3d_door_tries set at = now() - interval '2 days'"); assert.ok(await one()); assert.equal(admin('select count(*) from command.land3d_door_tries'), '1'); assert.equal(as("land3d_door_try('d', 'other', 10, 1)"), '', 'the door\'s own count'); assert.ok(as("land3d_door_try('host', 'w', 1, null)"), 'another door is counted apart');
 });
+test('an invite ends by itself after 30 days, and a new one can be made with nothing named', { skip }, () => {
+  fresh(); const i = as("land3d_door_invite('ana', null)"); admin("update command.land3d_door_invites set until_at = until_at - interval '30 days 1 second'"); assert.equal(JSON.parse(as('land3d_door()')).invite, null); assert.equal(JSON.parse(as(`land3d_door_join('${i}', 'g@example.net', 'w')`)).no, 'ended');
+  const j = as("land3d_door_invite('ana', null)"); assert.notEqual(j, i); assert.ok(Date.parse(JSON.parse(as('land3d_door()')).invite.until) > Date.now() + 29 * 86400000);
+});
