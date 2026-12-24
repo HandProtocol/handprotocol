@@ -39,6 +39,8 @@
 //   LAND3D_NOTES=1              notes are kept in command.land3d_notes (migration 071) through
 //   SUPABASE_SERVICE_ROLE_KEY   the service role. Unset: each browser keeps its own notes.
 //   LAND3D_NOTE_PHOTOS=1        note photos go to the private storage bucket `land3d-notes`
+//   LAND3D_OWNERS               emails, comma separated, each also on MH_TODO_PEOPLE: the hosts, the only ones who may
+//                               invite people or have a code of their own. Unset: nobody can. Set it before migration 075.
 //   LAND3D_BOOK=1               the record of choices and agreements is kept in command.land3d_book (migration 071).
 //                               On only when all of these are also set: LAND3D_OWNERS (emails, comma separated, at
 //                               least two, each also on MH_TODO_PEOPLE), LAND3D_PERSON_SECRET (32+ characters; NEVER
@@ -367,12 +369,14 @@ export function pkOf(email) {
   return crypto.createHmac('sha256', secret).update(`land3d-pk|${String(email).toLowerCase()}`).digest('hex').slice(0, 12);
 }
 
+// LAND3D_OWNERS: who may invite (lib/land3d-door.mjs), and who must agree in the record.
+const ownersNamed = () => [...new Set(String(process.env.LAND3D_OWNERS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean))];
+
 // The record's settings. It is on only when every one of them is present and sound; a name in LAND3D_OWNERS
 // that is not on the team list switches it off instead of quietly shrinking who must agree.
 function bookSet() {
   const house = HOUSE_RE.test(process.env.LAND3D_HOUSE || '') ? process.env.LAND3D_HOUSE : '';
-  const named = [...new Set(String(process.env.LAND3D_OWNERS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean))];
-  const people = team();
+  const named = ownersNamed(), people = team();
   const owners = named.map((email) => people.find((p) => p.email === email)).filter(Boolean).map((p) => ({ pk: pkOf(p.email), name: p.name, email: p.email }));
   const sound = owners.length >= 2 && owners.length === named.length && owners.every((o) => o.pk) && new Set(owners.map((o) => o.pk)).size === owners.length;
   const on = !practice && process.env.LAND3D_BOOK === '1' && sound && !!house && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -526,7 +530,7 @@ async function book(req, rest, email) {
 }
 
 // The codes, the invite and the guest list.
-const door = makeDoor({ sb, allowed, nameOf, json, fail });
+const door = makeDoor({ sb, allowed, hosts: () => (practice ? practice.owners : ownersNamed()), nameOf, json, fail });
 
 // Saves of the design, pictures and renders (lib/land3d-studio.mjs, migration 076).
 const studioOn = () => (practice ? practice.studio : process.env.LAND3D_STUDIO === '1') && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;

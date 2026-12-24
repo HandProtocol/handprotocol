@@ -1,7 +1,8 @@
 // Who may come in to the private 3D page (/3dland/), and as what. The codes, the invite, the guest list.
 //
-//   host   someone on the team list (MH_TODO_PEOPLE; when LAND3D_OWNERS is set, only those named there). Comes in with
-//          their own code, or as before with the emailed link of the team list.
+//   host   named in LAND3D_OWNERS and on the team list (MH_TODO_PEOPLE). Only hosts invite, keep the guest list and have
+//          a code of their own. While LAND3D_OWNERS is unset NOBODY is a host. Comes in with that code, or as before with the
+//          emailed link of the team list. Anyone else on the team list comes in by that link and can do none of this.
 //   guest  came in with the invite's link and share code. Sees the house and may join the walk. Nothing else.
 //
 // THE CODE DECIDES, NEVER THE TYPED EMAIL. A guest types an email; it goes on the list for the hosts to read and is
@@ -63,14 +64,10 @@ function claimsOf(req) {
   } catch { return null; }
 }
 
-// `sb` is the gate's own way to the database, `allowed(email)` the team list, `fail` its plain refusals.
-export function makeDoor({ sb, allowed, nameOf, json, fail }) {
+// `sb` is the gate's own way to the database, `allowed(email)` the team list, `hosts()` the emails named as hosts, `fail` its plain refusals.
+export function makeDoor({ sb, allowed, hosts, nameOf, json, fail }) {
   const rpc = async (name, body = {}, within) => (await sb(`/rest/v1/rpc/${name}`, { method: 'POST', body, within })).json().catch(() => null);
-  const isHost = (email) => {
-    if (!allowed(email)) return false;
-    const named = String(process.env.LAND3D_OWNERS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
-    return !named.length || named.includes(String(email).toLowerCase());
-  };
+  const isHost = (email) => allowed(email) && hosts().includes(String(email).toLowerCase());   // nobody named: nobody is one
 
   // What the door knows. A page is a hundred files, so for files an answer up to 15 seconds old will do; anything
   // under /api/ asks afresh. When the database cannot be asked, the last answer holds for ten minutes, for files only.

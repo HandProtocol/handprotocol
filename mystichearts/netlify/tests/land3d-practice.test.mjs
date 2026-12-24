@@ -22,7 +22,8 @@ registerHooks({ resolve: (name, ctx, next) => (name === '@netlify/blobs' ? { url
 const SECRET = 'test-secret-test-secret-test-secret-0001', ANA = 'ana@example.org', KEY = 'practice-key-practice-key-practice-key';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'land3d-practice-')), FILE = path.join(dir, 'land3d-practice.json'); process.chdir(dir); process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
 let calls = 0; globalThis.fetch = async () => { calls++; return new Response('{}', { status: 404 }); };   // a Supabase without any of the tables
-async function fresh(set = { studio: true, renderKey: KEY }, env = {}) {
+const TWO = [ANA, 'ben@example.org'];
+async function fresh(set = { studio: true, renderKey: KEY, owners: TWO }, env = {}) {
   for (const k of Object.keys(process.env)) if (/^(LAND3D_|MH_TODO_|SUPABASE_)/.test(k)) delete process.env[k];
   Object.assign(process.env, { MH_TODO_PEOPLE: `Ana:${ANA},Ben:ben@example.org`, MH_TODO_SESSION_SECRET: SECRET, SUPABASE_URL: 'https://proj.example.test', SUPABASE_SERVICE_ROLE_KEY: 'service', LAND3D_REALTIME_KEY: 'anon', LAND3D_NOTES: '1', LAND3D_NOTE_PHOTOS: '1', LAND3D_OWNERS: `${ANA},ben@example.org`, LAND3D_PERSON_SECRET: 'p'.repeat(32), LAND3D_HOUSE: 'one', LAND3D_BOOK: '1', ...env });
   if (set === null) fs.rmSync(FILE, { force: true }); else fs.writeFileSync(FILE, typeof set === 'string' ? set : JSON.stringify(set));
@@ -78,17 +79,24 @@ test('the publish script: the live site never gets anything of practice, whateve
     const tool = (at, body) => fs.writeFileSync(at, `#!/bin/bash\n${body}\n`, { mode: 0o755 }); tool(`${top}/scripts/publish-guard.sh`, 'exit 0'); tool(`${bin}/npx`, 'mkdir -p out; echo hi > out/index.html'); tool(`${bin}/npm`, 'exit 0'); tool(`${bin}/git`, `[ "$2" = --short ] && echo abc || echo "${top}"`); tool(`${bin}/netlify`, `cp -r . "${sent}"; echo "$*" > "${sent}/args"`);
     const run = (env = {}, settings = '') => { fs.rmSync(sent, { recursive: true, force: true }); fs.writeFileSync(`${site}/.env.production`, settings); let bad = ''; try { execFileSync('bash', [`${site}/scripts/publish-mhh.sh`], { env: { PATH: `${bin}:${process.env.PATH}`, HOME: top, LAND3D_DIR: `${top}/viewer`, NETLIFY_AUTH_TOKEN: 'none', ...env }, stdio: 'pipe' }); } catch (e) { bad = String(e.stderr) || 'stopped'; }
       const read = (f) => { try { return fs.readFileSync(`${sent}/${f}`, 'utf8'); } catch { return ''; } }; return { bad, args: read('args'), on: /^export const PRACTICE = true;$/m.test(read('functions/lib/practice/on.mjs')), file: read('land3d-practice.json') }; };
+    const own = `${top}/.local/state/land3d/owners.txt`, none = run({ PRACTICE: '1', DRAFT: 'try-1' }); assert.match(none.bad, /nobody could invite/); assert.equal(none.args, '', 'no owners, nothing sent'); fs.writeFileSync(own, 'ana@example.org\nben@example.org\n');
     const live = run(); assert.equal(live.bad, ''); assert.match(live.args, /--prod/); assert.equal(live.on, false); assert.equal(live.file, '');
-    const p = run({ PRACTICE: '1', DRAFT: 'try-1' }); assert.equal(p.bad, ''); assert.match(p.args, /--alias try-1/); assert.doesNotMatch(p.args, /--prod/); assert.equal(p.on, true); assert.equal(JSON.parse(p.file).studio, true);
+    const p = run({ PRACTICE: '1', DRAFT: 'try-1' }); assert.equal(p.bad, ''); assert.match(p.args, /--alias try-1/); assert.doesNotMatch(p.args, /--prod/); assert.equal(p.on, true); assert.equal(JSON.parse(p.file).studio, true); assert.deepEqual(JSON.parse(p.file).owners, TWO);
     const draft = run({ DRAFT: 'try-1' }); assert.equal(draft.on, false); assert.equal(draft.file, '');
     for (const [env, settings] of [[{}, 'PRACTICE=1\n'], [{ DRAFT: 'try-1', PRACTICE: '1' }, 'DRAFT=\n'], [{ DRAFT: '--prod' }, '']]) { const r = run(env, settings); assert.notEqual(r.bad, '', settings); assert.equal(r.args, '', 'nothing was sent'); }
     fs.writeFileSync(`${top}/viewer/land3d-practice.json`, '{}'); const s = run(); assert.match(s.bad, /practice preview is in this publish/); assert.equal(s.args, '');
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
 test('the guest list a preview begins with is on it, stays, can be taken off, and lets nobody in', async () => {
-  const g = await fresh({ studio: true, renderKey: KEY, guests: ['Guest@Example.org'] }), list = async (x) => (await ask(x, 'api/door')).j.guests.map((y) => y.email);
+  const g = await fresh({ studio: true, renderKey: KEY, owners: TWO, guests: ['Guest@Example.org'] }), list = async (x) => (await ask(x, 'api/door')).j.guests.map((y) => y.email);
   assert.deepEqual(await list(g), ['guest@example.org']); const one = (await ask(g, 'api/door')).j.guests[0]; assert.equal(one.inside, false); assert.equal(one.joined, null);
   assert.equal((await ask(g, 'api/door/guest', { put: { email: 'two@example.org' } })).status, 200); const g2 = await again(); assert.deepEqual(await list(g2), ['guest@example.org', 'two@example.org']); assert.equal((await ask(g2, 'api/door')).j.guests[0].id, one.id);
   assert.equal((await ask(g2, 'api/door', { as: 'guest@example.org' })).status, 403); assert.equal((await ask(g2, 'api/notes', { as: 'guest@example.org' })).status, 403);
   assert.equal((await ask(g2, 'api/door/forget', { put: { id: one.id } })).status, 200); assert.deepEqual(await list(await again()), ['two@example.org']); assert.equal(calls, 0);
+});
+test('who can invite on a preview comes from its own file, never from the live settings', async () => {
+  const CY = 'cy@example.org', people = { MH_TODO_PEOPLE: `Ana:${ANA},Ben:ben@example.org,Cy:${CY}` }, put = { code: 'ABCD-EFGH-JKMN' };
+  const g = await fresh(undefined, { ...people, LAND3D_OWNERS: CY }); for (const as of TWO) assert.equal((await ask(g, 'api/door', { as })).status, 200, as);
+  assert.equal((await ask(g, 'api/door', { as: CY })).status, 403); assert.equal((await ask(g, 'api/door/invite', { as: CY, put: { old: null } })).status, 403); assert.equal((await ask(g, 'api/door/code', { as: CY, put })).status, 403);
+  const n = await fresh({ studio: true, renderKey: KEY }, people); assert.equal((await ask(n, 'api/door')).status, 403, 'nobody named'); assert.equal(calls, 0);
 });

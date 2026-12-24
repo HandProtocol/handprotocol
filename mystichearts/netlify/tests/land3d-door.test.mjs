@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
 import { makeDoorStandin } from './land3d-door-standin.mjs';
-import { shareCode, newCode, bare } from '../functions/lib/land3d-door.mjs';
+import { shareCode, newCode, bare, hashCode } from '../functions/lib/land3d-door.mjs';
 import todo from '../functions/todo.mjs';
 
 const SECRET = 'test-secret-test-secret-test-secret-0001', ANA = 'ana@example.org', BEN = 'ben@example.org';
@@ -23,7 +23,7 @@ globalThis.fetch = async (url, init = {}) => {
 let gate;   // a fresh gate for each test: it keeps its last answer in memory, as a running function does
 async function fresh(extra = {}) {
   for (const k of Object.keys(process.env)) if (/^(LAND3D_|MH_TODO_|SUPABASE_)/.test(k)) delete process.env[k];
-  Object.assign(process.env, { MH_TODO_PEOPLE: `Ana:${ANA},Ben:${BEN}`, MH_TODO_SESSION_SECRET: SECRET, SUPABASE_URL: 'https://proj.example.test', SUPABASE_SERVICE_ROLE_KEY: 'service', LAND3D_REALTIME_KEY: 'anon', LAND3D_NOTES: '1', ...extra });
+  Object.assign(process.env, { MH_TODO_PEOPLE: `Ana:${ANA},Ben:${BEN}`, MH_TODO_SESSION_SECRET: SECRET, SUPABASE_URL: 'https://proj.example.test', SUPABASE_SERVICE_ROLE_KEY: 'service', LAND3D_REALTIME_KEY: 'anon', LAND3D_NOTES: '1', LAND3D_OWNERS: `${ANA},${BEN}`, ...extra });
   db.reset(); box.down = box.missing = box.hang = false; clock.shift = 0; gate = (await import(`../functions/land3d.mjs?${crypto.randomUUID()}`)).default;
 }
 const mailed = (email) => { const p = Buffer.from(`${email}|${Math.floor(Date.now() / 1000) + 86400}`).toString('base64url'); return `mh_todo=${encodeURIComponent(`${p}.${crypto.createHmac('sha256', SECRET).update(p).digest('base64url')}`)}`; };
@@ -104,6 +104,18 @@ test('a cookie that was changed, is old, or names someone off the list opens not
   const past = Buffer.from(JSON.stringify({ k: 'h', e: BEN, v: db.state.codes[0].ver, x: 1000 })).toString('base64url'); assert.equal((await ask('api/together', { as: `mh_3d=${past}.${crypto.createHmac('sha256', SECRET).update(`land3d-door|${past}`).digest('base64url')}` })).status, 401);
   process.env.LAND3D_OWNERS = ANA; assert.equal((await ask('api/together', { as: c })).status, 401); assert.equal((await ask('api/door', { as: mailed(BEN) })).status, 403);
   delete process.env.LAND3D_OWNERS; process.env.MH_TODO_PEOPLE = `Ana:${ANA}`; const gone = await ask('api/together', { as: c }); assert.equal(gone.status, 403); assert.equal(gone.j.gone, true, 'taken off the list: the phone is told to clear what it holds');
+});
+test('only the two named can invite: a team member who is not one of them can do nothing at the door, and with nobody named nobody can', async () => {
+  const CY = 'cy@example.org', team = `Ana:${ANA},Ben:${BEN},Cy:${CY}`, id = crypto.randomUUID();
+  const refused = async (email) => {
+    const as = mailed(email), before = JSON.stringify(db.state); assert.equal((await ask('api/door', { as })).status, 403);
+    for (const [act, body] of [['invite', { old: null }], ['guest', { email: 'x@example.net' }], ['forget', { id }], ['code', { code: newCode() }]]) assert.equal((await ask(`api/door/${act}`, { as, body })).status, 403, `${email} ${act}`);
+    assert.equal(JSON.stringify(db.state), before, 'nothing was written'); const t = await ask('api/together', { as }); assert.equal(t.status, 200, 'still comes in as before'); assert.equal(t.j.me.host, undefined);
+  };
+  await fresh({ MH_TODO_PEOPLE: team, LAND3D_OWNERS: ` ${ANA.toUpperCase()} , ${BEN}` }); await refused(CY); for (const e of [ANA, BEN]) { assert.equal((await ask('api/together', { as: mailed(e) })).j.me.host, true); await makeCode(e); } assert.ok((await makeInvite()).id);
+  const code = newCode(); db.call('land3d_door_code', { p_email: CY, p_hash: await hashCode(code) }); assert.equal((await ask('api/enter', { body: { code } })).status, 403, 'a code from before is worth nothing');
+  await fresh({ MH_TODO_PEOPLE: team, LAND3D_OWNERS: '' }); for (const e of [ANA, BEN, CY]) await refused(e);
+  await fresh({ LAND3D_OWNERS: `${ANA},${CY}` }); assert.equal((await ask('api/door', { as: mailed(CY) })).status, 403, 'named, and not on the team list');
 });
 test('from another site nothing is taken', async () => {
   await fresh(); const inv = await makeInvite();

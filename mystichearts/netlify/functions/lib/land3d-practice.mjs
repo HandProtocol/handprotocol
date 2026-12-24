@@ -9,8 +9,8 @@
 // How: the stand-ins of the tests (lib/practice/) hold the rules. Their state is one JSON blob each, read, changed and
 // written back only if nobody else wrote meanwhile; otherwise it is read and done again. A picture is a blob of its own.
 //
-// land3d-practice.json: { studio: true, renderKey: "…", guests: ["…"] }. All hold in practice only. The first two stand in
-// for the env settings; `guests` are the emails a new, still empty preview begins its guest list with. As for every guest,
+// land3d-practice.json: { studio: true, renderKey: "…", owners: ["…"], guests: ["…"] }. All hold in practice only. The first
+// three stand in for the env settings (`owners` for LAND3D_OWNERS: none named, nobody can invite); `guests` are the emails a new, still empty preview begins its guest list with. As for every guest,
 // an email on the list opens nothing and is sent nothing.
 
 import fs from 'node:fs/promises';
@@ -26,7 +26,8 @@ const TRIES = 12, BUCKETS = ['land3d-notes', 'land3d-studio'];
 export async function findPractice(dirs) {
   for (const dir of dirs) {
     let raw; try { raw = await fs.readFile(path.join(dir, 'land3d-practice.json'), 'utf8'); } catch (err) { if (err.code === 'ENOENT' || err.code === 'ENOTDIR') continue; throw err; }
-    const set = JSON.parse(raw); return { studio: set.studio === true, renderKey: typeof set.renderKey === 'string' ? set.renderKey : '', guests: (Array.isArray(set.guests) ? set.guests : []).filter((e) => typeof e === 'string') };
+    const set = JSON.parse(raw), emails = (v) => (Array.isArray(v) ? v : []).filter((e) => typeof e === 'string');
+    return { studio: set.studio === true, renderKey: typeof set.renderKey === 'string' ? set.renderKey : '', owners: emails(set.owners).map((e) => e.trim().toLowerCase()), guests: emails(set.guests) };
   }
   return null;
 }

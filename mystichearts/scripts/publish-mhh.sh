@@ -51,11 +51,13 @@ if [ -n "${PRACTICE:-}" ]; then
   # The render machine's key for this preview only: made now, ridden along with the function, and kept on this computer.
   KEY_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/land3d/practice-$(printf %s "$DRAFT" | tr -c 'A-Za-z0-9-' _).key"
   (umask 077; mkdir -p "$(dirname "$KEY_FILE")"; rm -f "$KEY_FILE"; node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("base64url"))' > "$KEY_FILE")
-  # Emails every new preview has on its guest list from the start, one a line, kept on this computer and never in the repo.
-  GUEST_FILE="$(dirname "$KEY_FILE")/guests.txt"
-  node -e 'const fs = require("fs"), [key, guests, out] = process.argv.slice(1), list = fs.existsSync(guests) ? fs.readFileSync(guests, "utf8").split("\n").map((l) => l.trim()).filter(Boolean) : [], bad = list.filter((l) => !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(l)).length;
-    if (bad) { console.error(`3dland: ${bad} line(s) of the guest file are no email; stop`); process.exit(1); }
-    fs.writeFileSync(out, JSON.stringify({ studio: true, renderKey: fs.readFileSync(key, "utf8"), guests: list })); console.log(`3dland: ${list.length} on the guest list from the start`);' "$KEY_FILE" "$GUEST_FILE" "$STAGE/land3d-practice.json"
+  # Two lists of emails, one a line, kept on this computer and never in the repo. owners.txt: who may invite people on the
+  # preview, as LAND3D_OWNERS does on the live site; without it nothing is sent. guests.txt: on the guest list from the start.
+  OWNER_FILE="$(dirname "$KEY_FILE")/owners.txt" GUEST_FILE="$(dirname "$KEY_FILE")/guests.txt"
+  node -e 'const fs = require("fs"), [key, owners, guests, out] = process.argv.slice(1);
+    const list = (file, what) => { const all = fs.existsSync(file) ? fs.readFileSync(file, "utf8").split("\n").map((l) => l.trim()).filter(Boolean) : [], bad = all.filter((l) => !/^[^\s@,]+@[^\s@,]+\.[^\s@,]{2,}$/.test(l)).length; if (bad) { console.error(`3dland: ${bad} line(s) of the ${what} file are no email; stop`); process.exit(1); } return all; };
+    const own = list(owners, "owner"), first = list(guests, "guest"); if (!own.length) { console.error(`3dland: ${owners} names nobody, so nobody could invite; stop`); process.exit(1); }
+    fs.writeFileSync(out, JSON.stringify({ studio: true, renderKey: fs.readFileSync(key, "utf8"), owners: own, guests: first })); console.log(`3dland: ${own.length} can invite, ${first.length} on the guest list from the start`);' "$KEY_FILE" "$OWNER_FILE" "$GUEST_FILE" "$STAGE/land3d-practice.json"
   sed -i 's/^export const PRACTICE = false;$/export const PRACTICE = true;/' "$STAGE/functions/lib/practice/on.mjs"
   grep -qx 'export const PRACTICE = true;' "$STAGE/functions/lib/practice/on.mjs" || { echo "the practice switch could not be set; stop" >&2; exit 1; }
   printf '{ "private": true }\n' > "$STAGE/package.json"
