@@ -85,3 +85,10 @@ test('the publish script: the live site never gets anything of practice, whateve
     fs.writeFileSync(`${top}/viewer/land3d-practice.json`, '{}'); const s = run(); assert.match(s.bad, /practice preview is in this publish/); assert.equal(s.args, '');
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
+test('the guest list a preview begins with is on it, stays, can be taken off, and lets nobody in', async () => {
+  const g = await fresh({ studio: true, renderKey: KEY, guests: ['Guest@Example.org'] }), list = async (x) => (await ask(x, 'api/door')).j.guests.map((y) => y.email);
+  assert.deepEqual(await list(g), ['guest@example.org']); const one = (await ask(g, 'api/door')).j.guests[0]; assert.equal(one.inside, false); assert.equal(one.joined, null);
+  assert.equal((await ask(g, 'api/door/guest', { put: { email: 'two@example.org' } })).status, 200); const g2 = await again(); assert.deepEqual(await list(g2), ['guest@example.org', 'two@example.org']); assert.equal((await ask(g2, 'api/door')).j.guests[0].id, one.id);
+  assert.equal((await ask(g2, 'api/door', { as: 'guest@example.org' })).status, 403); assert.equal((await ask(g2, 'api/notes', { as: 'guest@example.org' })).status, 403);
+  assert.equal((await ask(g2, 'api/door/forget', { put: { id: one.id } })).status, 200); assert.deepEqual(await list(await again()), ['two@example.org']); assert.equal(calls, 0);
+});

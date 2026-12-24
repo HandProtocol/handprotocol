@@ -9,7 +9,9 @@
 // How: the stand-ins of the tests (lib/practice/) hold the rules. Their state is one JSON blob each, read, changed and
 // written back only if nobody else wrote meanwhile; otherwise it is read and done again. A picture is a blob of its own.
 //
-// land3d-practice.json: { studio: true, renderKey: "…" }. Both hold in practice only, in place of the env settings.
+// land3d-practice.json: { studio: true, renderKey: "…", guests: ["…"] }. All hold in practice only. The first two stand in
+// for the env settings; `guests` are the emails a new, still empty preview begins its guest list with. As for every guest,
+// an email on the list opens nothing and is sent nothing.
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -24,15 +26,16 @@ const TRIES = 12, BUCKETS = ['land3d-notes', 'land3d-studio'];
 export async function findPractice(dirs) {
   for (const dir of dirs) {
     let raw; try { raw = await fs.readFile(path.join(dir, 'land3d-practice.json'), 'utf8'); } catch (err) { if (err.code === 'ENOENT' || err.code === 'ENOTDIR') continue; throw err; }
-    const set = JSON.parse(raw); return { studio: set.studio === true, renderKey: typeof set.renderKey === 'string' ? set.renderKey : '' };
+    const set = JSON.parse(raw); return { studio: set.studio === true, renderKey: typeof set.renderKey === 'string' ? set.renderKey : '', guests: (Array.isArray(set.guests) ? set.guests : []).filter((e) => typeof e === 'string') };
   }
   return null;
 }
 
 // `blobs` is the package @netlify/blobs: put into the preview's bundle by the publish script, asked for only here.
-export function makePractice({ refuse }) {
+export function makePractice({ refuse, guests = [] }) {
   let ready; const store = () => (ready ||= import('@netlify/blobs').then((m) => m.getDeployStore({ name: 'land3d-practice', consistency: 'strong' })).catch((err) => { ready = null; throw err; }));
   const twins = [makeDoorStandin, makeStudioStandin, makeNotesStandin].map((make, i) => ({ make, key: `state/${['door', 'studio', 'notes'][i]}`, has: make().has }));
+  const first = (twin) => { const it = twin.make({}); if (it.has('land3d_door_add')) for (const email of guests) it.call('land3d_door_add', { p_email: email, p_by: null }); return structuredClone(it.state); };   // what a preview nobody has used yet begins with
 
   // A state and its version. When the store gives the content without a version, the version is asked for first and the
   // content after it: if someone writes between the two, the version is the old one and the write below is refused.
@@ -52,7 +55,7 @@ export function makePractice({ refuse }) {
     const twin = twins.find((t) => t.has(name)); if (!twin) throw refuse(404, 'PGRST202', `practice has no ${name}`);
     const s = await store();
     for (let i = 0; i < TRIES; i++) {
-      const had = await read(s, twin.key), before = JSON.stringify(had?.data ?? null), it = twin.make({ state: had?.data });
+      const had = await read(s, twin.key), before = JSON.stringify(had?.data ?? null), it = twin.make({ state: had?.data ?? first(twin) });
       let out; try { out = it.call(name, args); } catch (err) { if (err.code) throw refuse(400, err.code, err.message); throw err; }
       const after = JSON.stringify(it.state); if (after === before) return out;
       if (await write(s, twin.key, after, had)) return out;

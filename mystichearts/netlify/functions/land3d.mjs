@@ -206,7 +206,7 @@ let practice = null, practiceReady = null;
 async function readPractice() {
   const set = await findPractice(places());
   if (!!set !== PRACTICE) throw new Error(set ? 'a practice file, and this was not published as practice' : 'published as practice, and its file is not here');
-  if (set) practice = { ...set, sb: makePractice({ refuse: (db, dbCode, say) => Object.assign(fail(500, say), { db, dbCode }) }).sb };
+  if (set) practice = { ...set, sb: makePractice({ guests: set.guests, refuse: (db, dbCode, say) => Object.assign(fail(500, say), { db, dbCode }) }).sb };
 }
 
 // Supabase with the service role, from this function only. `path` starts with /rest/v1 or /storage/v1.
