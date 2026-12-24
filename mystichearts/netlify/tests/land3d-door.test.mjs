@@ -31,7 +31,7 @@ const ask = async (path, { as, body, ip = '203.0.113.7', headers = {}, method = 
   const text = await r.text(); let j = null; try { j = JSON.parse(text); } catch { /* a page */ }
   return { status: r.status, j, text, set: r.headers.getSetCookie(), cookie: r.headers.getSetCookie()[0]?.split(';')[0] };
 };
-const makeCode = async (email) => (await ask('api/door/code', { as: mailed(email), body: {} })).j.code;
+const makeCode = async (email) => { const code = newCode(); assert.equal((await ask('api/door/code', { as: mailed(email), body: { code } })).status, 200); return code; };
 const makeInvite = async (as = mailed(ANA), old = null) => (await ask('api/door/invite', { as, body: { old } })).j.invite;
 const guestIn = (inv, email = 'guest@example.net', more = {}) => ask('api/enter', { body: { invite: inv.id, code: inv.code, email }, ...more });
 
@@ -46,7 +46,7 @@ test('a host makes a code once signed in by email, then comes in with it as them
 });
 test('each host has their own code; a new one ends the old one and the phones that used it, but not the other host', async () => {
   await fresh(); const a = await makeCode(ANA), b = await makeCode(BEN), A = (await ask('api/enter', { body: { code: a } })).cookie, B = (await ask('api/enter', { body: { code: b } })).cookie;
-  const n = await ask('api/door/code', { as: A, body: {} });
+  const n = await ask('api/door/code', { as: A, body: { code: newCode() } }); for (const code of ['AAAAAAAAAAAA', 'SHORT', 'ABCD-EFGH-JK0O', undefined]) assert.equal((await ask('api/door/code', { as: B, body: { code } })).status, 400);
   assert.equal((await ask('api/enter', { body: { code: a } })).status, 403); assert.equal((await ask('api/together', { as: A })).status, 401);
   assert.equal((await ask('api/together', { as: n.cookie })).j.me.name, 'Ana', 'the phone that asked stays in'); assert.equal((await ask('api/together', { as: B })).j.me.name, 'Ben');
 });
@@ -74,6 +74,7 @@ test('wrong tries are counted: ten from one address, and for an invite sixty fro
   await fresh(); const code = await makeCode(ANA), inv = await makeInvite(), wrong = (ip) => ask('api/enter', { ip, body: { invite: inv.id, code: 'AAAA-AAAA', email: 'g@example.net' } });
   const many = await Promise.all(Array.from({ length: 25 }, () => wrong('198.51.100.1'))); assert.equal(many.filter((r) => r.status === 403).length, 10, 'sent all at once'); assert.equal(many.filter((r) => r.status === 429).length, 15);
   assert.equal((await guestIn(inv, undefined, { ip: '198.51.100.1' })).status, 429, 'then even the right code waits'); assert.equal((await guestIn(inv)).status, 200, 'and others do not');
+  assert.equal((await ask('api/enter', { ip: '198.51.100.1', body: { code } })).status, 200, 'a host on the same wifi comes in');
   for (let i = 0; i < 12; i++) await ask('api/enter', { ip: `2001:db8:1:2::${i + 1}`, body: { code: 'WRONG' } }); assert.equal((await ask('api/enter', { ip: '2001:db8:1:2:ffff::9', body: { code: 'WRONG' } })).status, 429, 'one home of IPv6 is one address');
   for (let i = 0; i < 60; i++) await wrong(`192.0.2.${i}`); assert.equal((await guestIn(inv, undefined, { ip: '203.0.113.99' })).status, 429);
   assert.equal((await ask('api/enter', { ip: '203.0.113.99', body: { code } })).status, 200); assert.ok(!JSON.stringify(db.state.tries).includes('198.51'), 'addresses are kept only as a keyed hash');
@@ -101,7 +102,7 @@ test('a cookie that was changed, is old, or names someone off the list opens not
   for (const bad of [`mh_3d=${forged}.${sig}`, `mh_3d=${body}.`, `mh_3d=${body}`, 'mh_3d=.', `mh_3d=${mailed(ANA).slice(8)}`]) assert.equal((await ask('api/together', { as: bad })).status, 401, bad);
   const past = Buffer.from(JSON.stringify({ k: 'h', e: BEN, v: db.state.codes[0].ver, x: 1000 })).toString('base64url'); assert.equal((await ask('api/together', { as: `mh_3d=${past}.${crypto.createHmac('sha256', SECRET).update(`land3d-door|${past}`).digest('base64url')}` })).status, 401);
   process.env.LAND3D_OWNERS = ANA; assert.equal((await ask('api/together', { as: c })).status, 401); assert.equal((await ask('api/door', { as: mailed(BEN) })).status, 403);
-  delete process.env.LAND3D_OWNERS; process.env.MH_TODO_PEOPLE = `Ana:${ANA}`; assert.equal((await ask('api/together', { as: c })).status, 401);
+  delete process.env.LAND3D_OWNERS; process.env.MH_TODO_PEOPLE = `Ana:${ANA}`; const gone = await ask('api/together', { as: c }); assert.equal(gone.status, 403); assert.equal(gone.j.gone, true, 'taken off the list: the phone is told to clear what it holds');
 });
 test('from another site nothing is taken', async () => {
   await fresh(); const inv = await makeInvite();
@@ -116,4 +117,13 @@ test('without migration 075 the page is as it was: the emailed link, no codes, n
 test('the sign-in page\'s script reads, and codes are spread evenly over their letters', async () => {
   await fresh(); const p = await ask(''); new vm.Script(p.text.match(/<script>([\s\S]*)<\/script>/)[1]);
   assert.equal(shareCode('a'), shareCode('a')); assert.notEqual(shareCode('a'), shareCode('b')); const all = Array.from({ length: 500 }, newCode); assert.equal(new Set(all).size, 500); assert.equal(new Set(all.join('').replaceAll('-', '')).size, 31);
+});
+test('someone who has just come in is not turned away by a copy of the function that asked a moment before', async () => {
+  await fresh(); const inv = await makeInvite(), other = (await import(`../functions/land3d.mjs?${crypto.randomUUID()}`)).default;
+  const at = (as) => other(new Request('https://site.example.test/3dland/app.js', { headers: { cookie: as } })); assert.equal((await at('mh_3d=a.b')).status, 401); await other(new Request('https://site.example.test/3dland/'));   // it asks, and remembers
+  const g = (await guestIn(inv)).cookie; assert.notEqual((await at(g)).status, 401);
+});
+test('one address cannot fill the guest list, and people already on it still come in', async () => {
+  await fresh(); const inv = await makeInvite(), got = []; for (let i = 0; i < 42; i++) got.push((await guestIn(inv, `g${i}@example.net`)).status);
+  assert.deepEqual([got.filter((s) => s === 200).length, got.at(-1)], [40, 429]); assert.equal((await guestIn(inv, 'g3@example.net')).status, 200); assert.equal((await guestIn(inv, 'new@example.net', { ip: '203.0.113.50' })).status, 200);
 });

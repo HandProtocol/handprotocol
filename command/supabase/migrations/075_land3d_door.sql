@@ -55,6 +55,7 @@ language sql stable security definer set search_path = command, pg_temp as $$
 $$;
 
 -- Ask to try a code. Counted BEFORE the code is looked at, under a lock, so many tries sent at once cannot slip past.
+-- Counted apart for hosts and for each invite, so guests who mistype on the house wifi do not shut a host out.
 -- Returns the try's number, or null for "too many". A right code takes its own try away again (land3d_door_right).
 create or replace function command.land3d_door_try(p_door text, p_who text, p_who_max integer, p_door_max integer) returns bigint
 language plpgsql security definer set search_path = command, pg_temp as $$
@@ -62,7 +63,7 @@ declare r bigint;
 begin
   perform pg_advisory_xact_lock(hashtext('land3d-door-try'));
   delete from land3d_door_tries where at < now() - interval '1 day';
-  if (select count(*) from land3d_door_tries where who = p_who and at > now() - interval '15 minutes') >= p_who_max then return null; end if;
+  if (select count(*) from land3d_door_tries where who = p_who and door = p_door and at > now() - interval '15 minutes') >= p_who_max then return null; end if;
   if p_door_max is not null and (select count(*) from land3d_door_tries where door = p_door and at > now() - interval '1 hour') >= p_door_max then return null; end if;
   insert into land3d_door_tries (door, who) values (p_door, p_who) returning id into r;
   return r;
@@ -92,18 +93,21 @@ begin
   return r;
 end $$;
 
--- A guest comes in. Null when the invite has ended meanwhile, or when the list is full.
-create or replace function command.land3d_door_join(p_invite uuid, p_email text) returns uuid
+-- A guest comes in: { id }, or { no } = 'ended' (the invite, meanwhile), 'full' (2000 on the list), or 'many' (one address
+-- has put 40 new emails on the list in a day: a person with a share code must not be able to fill it).
+create or replace function command.land3d_door_join(p_invite uuid, p_email text, p_who text) returns jsonb
 language plpgsql security definer set search_path = command, pg_temp as $$
 declare r uuid;
 begin
   perform pg_advisory_xact_lock(hashtext('land3d-door-invite'));
-  if not exists (select from land3d_door_invites where id = p_invite and ended_at is null) then return null; end if;
+  if not exists (select from land3d_door_invites where id = p_invite and ended_at is null) then return '{"no":"ended"}'; end if;
   update land3d_door_guests set invite = p_invite, joined_at = now() where email = lower(p_email) returning id into r;
-  if r is not null then return r; end if;
-  if (select count(*) from land3d_door_guests) >= 300 then return null; end if;
+  if r is not null then return jsonb_build_object('id', r); end if;
+  if (select count(*) from land3d_door_guests) >= 2000 then return '{"no":"full"}'; end if;
+  if (select count(*) from land3d_door_tries where door = 'join' and who = p_who and at > now() - interval '1 day') >= 40 then return '{"no":"many"}'; end if;
+  insert into land3d_door_tries (door, who) values ('join', p_who);
   insert into land3d_door_guests (email, invite, joined_at) values (lower(p_email), p_invite, now()) returning id into r;
-  return r;
+  return jsonb_build_object('id', r);
 end $$;
 
 create or replace function command.land3d_door_add(p_email text, p_by text) returns boolean
@@ -111,7 +115,7 @@ language plpgsql security definer set search_path = command, pg_temp as $$
 begin
   perform pg_advisory_xact_lock(hashtext('land3d-door-invite'));
   if exists (select from land3d_door_guests where email = lower(p_email)) then return true; end if;
-  if (select count(*) from land3d_door_guests) >= 300 then return false; end if;
+  if (select count(*) from land3d_door_guests) >= 2000 then return false; end if;
   insert into land3d_door_guests (email, added_by) values (lower(p_email), p_by); return true;
 end $$;
 create or replace function command.land3d_door_forget(p_id uuid) returns void
@@ -119,7 +123,7 @@ language sql security definer set search_path = command, pg_temp as $$ delete fr
 
 do $$ declare f text; begin
   foreach f in array array['land3d_door()', 'land3d_door_try(text, text, integer, integer)', 'land3d_door_right(bigint)', 'land3d_door_code(text, text)',
-    'land3d_door_invite(text, uuid)', 'land3d_door_join(uuid, text)', 'land3d_door_add(text, text)', 'land3d_door_forget(uuid)'] loop
+    'land3d_door_invite(text, uuid)', 'land3d_door_join(uuid, text, text)', 'land3d_door_add(text, text)', 'land3d_door_forget(uuid)'] loop
     execute format('revoke all on function command.%s from public, anon, authenticated', f);
     execute format('grant execute on function command.%s to service_role', f);
   end loop;

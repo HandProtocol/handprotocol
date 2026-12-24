@@ -617,7 +617,7 @@ const on = (id, busy, ask, done) => { if ($(id)) $(id).addEventListener('submit'
   ev.preventDefault(); const b = $(id).querySelector('button'); b.disabled = true; note.textContent = busy;
   ask().then((r) => { b.disabled = false; if (r.ok) return done(); note.textContent = r.body.error || 'Something went wrong. Try again in a moment.'; }).catch(() => { b.disabled = false; note.textContent = LOST; });
 }); };
-const goIn = () => location.replace(location.pathname);
+const goIn = () => { if (invite || !location.hash) return location.replace(location.pathname); history.replaceState(null, '', location.pathname + location.hash); location.reload(); };   // a link to a view keeps its place
 on('host', 'Opening…', () => send('/3dland/api/enter', 'PUT', { code: $('c').value }), goIn);
 on('guest', 'Opening…', () => send('/3dland/api/enter', 'PUT', { invite, code: $('s').value, email: $('g').value }), goIn);
 on('mail', 'Sending…', () => send('/api/todo/auth/request', 'POST', { email: $('e').value, next: '3dland' }), () => { note.textContent = 'If that address is on the list, a sign-in link is on its way. It works once and lasts 20 minutes.'; });
@@ -698,7 +698,7 @@ export default async function handler(req) {
     if (!me && url.pathname === '/3dland/api/enter') return await api(req, 'enter', null);
     if (!me) {
       // Signed in once, taken off the list since: the page is told, so it can clear what this phone holds.
-      if (isApi && cookieEmail(req)) return json(403, { error: 'You are no longer on the list for this page.', gone: true });
+      if (isApi && (cookieEmail(req) || door.wasHost(req))) return json(403, { error: 'You are no longer on the list for this page.', gone: true });
       // The page itself asks for sign-in; any file under it just says no.
       if (rel === '') return page(401, 'Private page', '', FORMS(await door.open()));
       return new Response('Sign in first', { status: 401, headers: { ...SAFE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
