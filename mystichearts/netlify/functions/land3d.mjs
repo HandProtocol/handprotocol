@@ -531,7 +531,7 @@ const door = makeDoor({ sb, allowed, nameOf, json, fail });
 // Saves of the design, pictures and renders (lib/land3d-studio.mjs, migration 076).
 const studioOn = () => (practice ? practice.studio : process.env.LAND3D_STUDIO === '1') && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 const renderKey = () => (practice ? practice.renderKey : process.env.LAND3D_RENDER_KEY || '');
-const studio = makeStudio({ sb, isHost: door.isHost, nameOf, json, fail, safe: SAFE, house: noteHouse, on: studioOn, renderKey, from: door.from });
+const studio = makeStudio({ sb, allowed, isHost: door.isHost, nameOf, json, fail, safe: SAFE, house: noteHouse, on: studioOn, renderKey, from: door.from });
 
 // Who is asking: { role: 'host' | 'team' | 'guest', email?, name? } or null. A code outranks the emailed sign-in.
 async function whoAsks(req, fresh) {

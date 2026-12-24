@@ -2,7 +2,7 @@
 // stand-in server, and for a practice preview (lib/land3d-practice.mjs), which keeps `state` between calls. So `state`
 // is plain JSON. tests/land3d-studio-sql.test.mjs runs the same steps against this and against the real SQL.
 const MIN = 60000, DAY = 86400000;
-export const LIMITS = { saves: 2000, savesDay: 100, shots: 200, shotsEach: 120, bytes: 500e6, bytesEach: 300e6, active: 2, rendersDay: 10, queue: 12 };
+export const LIMITS = { saves: 2000, savesDay: 100, shots: 200, shotsEach: 120, bytes: 400e6, bytesEach: 240e6, flight: 268435456, active: 2, rendersDay: 10, queue: 12 };
 const empty = () => ({ n: 0, saves: {}, heads: {}, shots: {}, renders: {}, tries: [], trash: [] });
 
 export function makeStudioStandin({ now = Date.now, state } = {}) {
@@ -17,7 +17,7 @@ export function makeStudioStandin({ now = Date.now, state } = {}) {
   const above = (house, from, id, seen = new Set()) => { const todo = [from]; while (todo.length) { const x = todo.pop(); if (!x || seen.has(x)) continue; if (x === id) return true; seen.add(x); const v = one('saves', house, x); if (v) todo.push(v.parent, v.parent2); } return false; };
 
   // --- pictures
-  const shotOut = (h) => ({ id: h.id, by: h.by, at: h.made, label: h.label, w: h.w, h: h.h, kind: h.kind, link: h.link && (!h.until || age(h.until) < 0) ? { id: h.link, hash: h.hash, until: h.until } : null });
+  const shotOut = (h) => ({ id: h.id, by: h.by, at: h.made, label: h.label, w: h.w, h: h.h, kind: h.kind, link: h.link && (!h.until || age(h.until) < 0) ? { id: h.link, hash: h.hash, until: h.until, by: h.link_by } : null });
   const live = (house) => all('shots', house).filter((h) => !h.gone);
   const shotPath = (house, id) => `${house}/shots/${id}.jpg`;
 
@@ -25,7 +25,7 @@ export function makeStudioStandin({ now = Date.now, state } = {}) {
   const ACTIVE = ['waiting', 'working'], partsOf = (r) => Object.keys(r.got).map((n) => `${r.house}/renders/${r.id}/${n}`);
   const end = (r, state, say = '') => { toss(...partsOf(r)); Object.assign(r, { state, say, got: {}, touched: iso() }); };
   const line = (house) => all('renders', house).filter((r) => ACTIVE.includes(r.state)).sort((a, b) => (a.state === 'working' ? 0 : 1) - (b.state === 'working' ? 0 : 1) || a.sent - b.sent);
-  const tidy = (house) => { for (const r of all('renders', house)) if (r.state === 'sending' && age(r.touched) > DAY) end(r, 'cancelled'); };
+  const tidy = (house) => { for (const r of all('renders', house)) if (r.state === 'sending' && age(r.touched) > 60 * MIN) end(r, 'cancelled'); };
 
   const fns = {
     land3d_studio_saves: ({ p_house: house }) => { const head = s.heads[house] ?? null, list = all('saves', house).sort((a, b) => b.n - a.n), top = list.slice(0, 299); const h = head && one('saves', house, head); if (h && !top.includes(h)) top.push(h); return { head, saves: top.map((v) => saveOut(v)) }; },
@@ -63,7 +63,7 @@ export function makeStudioStandin({ now = Date.now, state } = {}) {
       if (p_act === 'restore') { if (v.state === 'discarded') v.state = 'previous'; return { ok: true }; }
       if (v.by !== p_who) return no('theirs');
       if (p_act === 'discard') { if (v.state === 'kept') return no('ended', { state: v.state }); v.state = 'discarded'; return { ok: true }; }
-      if (v.thumb && ['kept', 'discarded'].includes(v.state)) return no('ended', { state: v.state });   // thumb, thumbed
+      if (v.thumb && ['kept', 'discarded'].includes(v.state)) return { ok: true, had: true };   // thumb, thumbed
       if (p_act === 'thumbed') v.thumb = true; return { ok: true };
     },
 
@@ -81,27 +81,28 @@ export function makeStudioStandin({ now = Date.now, state } = {}) {
     },
     land3d_studio_shot_file: ({ p_house, p_id, p_who, p_bytes, p_done }) => {
       const h = one('shots', p_house, p_id); if (!h) return no('none'); if (h.gone) return no('gone'); if (h.by !== p_who || h.kind !== 'photo') return no('theirs');
-      if (p_done) { h.ready = true; return { ok: true }; }
+      s.trash = s.trash.filter((p) => p !== shotPath(p_house, p_id));
+      if (p_done) { h.ready = true; h.bytes = Math.max(h.bytes, p_bytes); return { ok: true }; }
       const rest = live(p_house).filter((o) => o !== h), sum = (l) => l.reduce((t, o) => t + o.bytes, 0);
       if (sum(rest) + p_bytes > LIMITS.bytes) return no('full'); if (sum(rest.filter((o) => o.by === p_who)) + p_bytes > LIMITS.bytesEach) return no('many');
       h.bytes = p_bytes; return { ok: true };
     },
-    land3d_studio_shot_link: ({ p_house, p_id, p_who, p_host, p_on, p_days, p_link, p_hash }) => {
+    land3d_studio_shot_link: ({ p_house, p_id, p_who, p_host, p_on, p_days, p_link, p_hash, p_dead }) => {
       const h = one('shots', p_house, p_id); if (!h || h.gone || !h.ready) return no('none'); if (h.by !== p_who && !p_host) return no('theirs');
-      if (!p_on) { Object.assign(h, { link: null, hash: null, until: null }); return { ok: true }; }
-      if (!shotOut(h).link) Object.assign(h, { link: p_link, hash: p_hash });
+      if (!p_on) { Object.assign(h, { link: null, hash: null, until: null, link_by: null }); return { ok: true }; }
+      h.link_by = p_who; if (!shotOut(h).link || h.link === p_dead) Object.assign(h, { link: p_link, hash: p_hash });
       h.until = p_days ? new Date(now() + p_days * DAY).toISOString() : null; return { link: h.link, hash: h.hash, until: h.until };
     },
     land3d_studio_shot_forget: ({ p_house, p_id, p_who, p_host }) => {
       const h = one('shots', p_house, p_id); if (!h) return no('none'); if (h.gone) return { ok: true }; if (h.by !== p_who && !p_host) return no('theirs');
-      toss(shotPath(p_house, p_id)); Object.assign(h, { gone: true, ready: false, label: '', bytes: 0, save: null, link: null, hash: null, until: null });
+      toss(shotPath(p_house, p_id)); Object.assign(h, { gone: true, ready: false, label: '', bytes: 0, save: null, link: null, hash: null, until: null, link_by: null });
       if (s.renders[p_id]) s.renders[p_id].shot = null; return { ok: true };
     },
     land3d_studio_shared: ({ p_house, p_hash, p_who, p_max }) => {
       s.tries = s.tries.filter((t) => now() - t.at < DAY);
       if (s.tries.filter((t) => t.who === p_who && now() - t.at < 15 * MIN).length >= p_max) return { many: true };
       s.tries.push({ at: now(), who: p_who });
-      const h = live(p_house).find((o) => o.ready && o.hash === p_hash), out = h && shotOut(h); return out?.link ? { id: h.id, link: h.link } : null;
+      const h = live(p_house).find((o) => o.ready && o.hash === p_hash), out = h && shotOut(h); return out?.link ? { id: h.id, link: h.link, by: h.link_by } : null;
     },
 
     land3d_studio_renders: ({ p_house }) => {
@@ -118,6 +119,9 @@ export function makeStudioStandin({ now = Date.now, state } = {}) {
         if (mine.filter((o) => [...ACTIVE, 'sending'].includes(o.state)).length >= LIMITS.active) return no('active');
         if (mine.filter((o) => age(o.made) < DAY).length >= LIMITS.rendersDay) return no('day');
         if (line(p_house).length >= LIMITS.queue) return no('queue');
+      }
+      if (all('renders', p_house).filter((o) => o !== r && [...ACTIVE, 'sending'].includes(o.state)).reduce((t, o) => t + o.bytes, 0) + p_bytes > LIMITS.flight) return no('queue');
+      if (!r) {
         r = s.renders[p_id] = { id: p_id, house: p_house, by: p_who, n: ++s.n, state: 'sending', got: {}, progress: 0, say: '', shot: null, tries: 0, sent: null, made: iso() };
       }
       Object.assign(r, { label: p_label, size: p_size, parts: p_parts, bytes: p_bytes, scene: p_scene, touched: iso() }); return { ok: true };

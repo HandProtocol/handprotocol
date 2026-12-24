@@ -54,6 +54,7 @@ create table if not exists command.land3d_studio_shots (
   ready    boolean not null default false,                                    -- the file has arrived
   gone     boolean not null default false,                                    -- forgotten; the id stays, so a late copy cannot bring it back
   link     uuid, hash text unique check (char_length(hash) = 64), until_at timestamptz,
+  link_by  text check (char_length(link_by) <= 254),                          -- who switched it on: the function opens it only while they are on the team list
   made_at  timestamptz not null default now()
 );
 create index if not exists land3d_studio_shots_house on command.land3d_studio_shots (house, n desc);
@@ -192,7 +193,7 @@ begin
     if v.state = 'kept' then return land3d_studio_no('ended') || jsonb_build_object('state', v.state); end if;
     update land3d_studio_saves set state = 'discarded' where id = p_id; return ok;
   end if;
-  if v.thumb and v.state in ('kept', 'discarded') then return land3d_studio_no('ended') || jsonb_build_object('state', v.state); end if;
+  if v.thumb and v.state in ('kept', 'discarded') then return '{"ok": true, "had": true}'; end if;   -- it has one and keeps it: a picture sent twice is no fault, and the one that is there must stay
   if p_act = 'thumbed' then update land3d_studio_saves set thumb = true where id = p_id; end if;
   return ok;
 end $$;
@@ -201,7 +202,7 @@ end $$;
 create or replace function command.land3d_studio_shot_out(h command.land3d_studio_shots) returns jsonb
 language sql stable set search_path = command, pg_temp as $$
   select jsonb_build_object('id', h.id, 'by', h.by_email, 'at', h.made_at, 'label', h.label, 'w', h.w, 'h', h.h, 'kind', h.kind,
-    'link', case when h.link is not null and (h.until_at is null or h.until_at > now()) then jsonb_build_object('id', h.link, 'hash', h.hash, 'until', h.until_at) end);
+    'link', case when h.link is not null and (h.until_at is null or h.until_at > now()) then jsonb_build_object('id', h.link, 'hash', h.hash, 'until', h.until_at, 'by', h.link_by) end);
 $$;
 create or replace function command.land3d_studio_toss(p_path text) returns void
 language sql set search_path = command, pg_temp as $$ insert into land3d_studio_trash (path) values (p_path) on conflict do nothing; $$;
@@ -241,24 +242,26 @@ begin
   select * into s from land3d_studio_shots where id = p_id and house = p_house; if not found then return land3d_studio_no('none'); end if;
   if s.gone then return land3d_studio_no('gone'); end if;
   if s.by_email <> p_who or s.kind <> 'photo' then return land3d_studio_no('theirs'); end if;
-  if p_done then update land3d_studio_shots set ready = true where id = p_id; return '{"ok": true}'; end if;
+  delete from land3d_studio_trash where path = p_house || '/shots/' || p_id || '.jpg';   -- begun long ago and given up, and now it comes after all
+  if p_done then update land3d_studio_shots set ready = true, bytes = greatest(bytes, p_bytes) where id = p_id; return '{"ok": true}'; end if;   -- greatest: two sizes sent at once count as the larger
   select coalesce(sum(bytes), 0), coalesce(sum(bytes) filter (where by_email = p_who), 0) into total, mine from land3d_studio_shots where house = p_house and not gone and id <> p_id;
-  if total + p_bytes > 500000000 then return land3d_studio_no('full'); end if;
-  if mine + p_bytes > 300000000 then return land3d_studio_no('many'); end if;
+  if total + p_bytes > 400000000 then return land3d_studio_no('full'); end if;
+  if mine + p_bytes > 240000000 then return land3d_studio_no('many'); end if;
   update land3d_studio_shots set bytes = p_bytes where id = p_id; return '{"ok": true}';
 end $$;
 
--- On: the link it has goes on, with the new end; with none, p_link and p_hash become it. Off: gone for good.
-create or replace function command.land3d_studio_shot_link(p_house text, p_id uuid, p_who text, p_host boolean, p_on boolean, p_days integer, p_link uuid, p_hash text) returns jsonb
+-- On: the link it has goes on, with the new end; with none, p_link and p_hash become it. p_dead: a link the function
+-- found to open nothing any more; it is replaced too. Off: gone for good.
+create or replace function command.land3d_studio_shot_link(p_house text, p_id uuid, p_who text, p_host boolean, p_on boolean, p_days integer, p_link uuid, p_hash text, p_dead uuid) returns jsonb
 language plpgsql security definer set search_path = command, pg_temp as $$
 declare s land3d_studio_shots;
 begin
   perform land3d_studio_lock(p_house);
   select * into s from land3d_studio_shots where id = p_id and house = p_house and ready and not gone; if not found then return land3d_studio_no('none'); end if;
   if s.by_email <> p_who and not p_host then return land3d_studio_no('theirs'); end if;
-  if not p_on then update land3d_studio_shots set link = null, hash = null, until_at = null where id = p_id; return '{"ok": true}'; end if;
-  if s.link is null or s.until_at <= now() then s.link := p_link; s.hash := p_hash; end if;
-  update land3d_studio_shots set link = s.link, hash = s.hash, until_at = now() + p_days * interval '1 day' where id = p_id returning * into s;   -- p_days null: no end
+  if not p_on then update land3d_studio_shots set link = null, hash = null, until_at = null, link_by = null where id = p_id; return '{"ok": true}'; end if;
+  if s.link is null or s.link = p_dead or s.until_at <= now() then s.link := p_link; s.hash := p_hash; end if;
+  update land3d_studio_shots set link = s.link, hash = s.hash, until_at = now() + p_days * interval '1 day', link_by = p_who where id = p_id returning * into s;   -- p_days null: no end
   return jsonb_build_object('link', s.link, 'hash', s.hash, 'until', s.until_at);
 end $$;
 
@@ -271,7 +274,7 @@ begin
   if s.gone then return '{"ok": true}'; end if;
   if s.by_email <> p_who and not p_host then return land3d_studio_no('theirs'); end if;
   perform land3d_studio_toss(p_house || '/shots/' || p_id || '.jpg');
-  update land3d_studio_shots set gone = true, ready = false, label = '', bytes = 0, save = null, link = null, hash = null, until_at = null where id = p_id;
+  update land3d_studio_shots set gone = true, ready = false, label = '', bytes = 0, save = null, link = null, hash = null, until_at = null, link_by = null where id = p_id;
   update land3d_studio_renders set shot = null where id = p_id;
   return '{"ok": true}';
 end $$;
@@ -284,7 +287,7 @@ begin
   delete from land3d_studio_tries where at < now() - interval '1 day';
   if (select count(*) from land3d_studio_tries where who = p_who and at > now() - interval '15 minutes') >= p_max then return '{"many": true}'; end if;
   insert into land3d_studio_tries (who) values (p_who);
-  return (select jsonb_build_object('id', id, 'link', link) from land3d_studio_shots where house = p_house and hash = p_hash and ready and not gone and (until_at is null or until_at > now()));
+  return (select jsonb_build_object('id', id, 'link', link, 'by', link_by) from land3d_studio_shots where house = p_house and hash = p_hash and ready and not gone and (until_at is null or until_at > now()));
 end $$;
 
 -- ---- renders ------------------------------------------------------------------------------------------------------
@@ -296,7 +299,7 @@ begin
   update land3d_studio_renders set state = p_state, say = p_say, got = '{}', touched_at = now() where id = p_id;
 end $$;
 create or replace function command.land3d_studio_render_tidy(p_house text) returns void
-language sql set search_path = command, pg_temp as $$ select land3d_studio_render_end(id, 'cancelled', '') from land3d_studio_renders where house = p_house and state = 'sending' and touched_at < now() - interval '1 day'; $$;
+language sql set search_path = command, pg_temp as $$ select land3d_studio_render_end(id, 'cancelled', '') from land3d_studio_renders where house = p_house and state = 'sending' and touched_at < now() - interval '1 hour'; $$;
 
 create or replace function command.land3d_studio_renders(p_house text) returns jsonb
 language plpgsql security definer set search_path = command, pg_temp as $$
@@ -325,6 +328,10 @@ begin
     if (select count(*) from land3d_studio_renders where house = p_house and by_email = p_who and state in ('sending', 'waiting', 'working')) >= 2 then return land3d_studio_no('active'); end if;
     if (select count(*) from land3d_studio_renders where house = p_house and by_email = p_who and made_at > now() - interval '1 day') >= 10 then return land3d_studio_no('day'); end if;
     if (select count(*) from land3d_studio_renders where house = p_house and state in ('waiting', 'working')) >= 12 then return land3d_studio_no('queue'); end if;
+  end if;
+  -- the pieces of all the jobs under way: 256 MB together
+  if (select coalesce(sum(bytes), 0) from land3d_studio_renders where house = p_house and state in ('sending', 'waiting', 'working') and id <> p_id) + p_bytes > 268435456 then return land3d_studio_no('queue'); end if;
+  if r.id is null then
     insert into land3d_studio_renders (id, house, by_email, label, size, parts, bytes, scene) values (p_id, p_house, p_who, p_label, p_size, p_parts, p_bytes, p_scene);
   else
     update land3d_studio_renders set label = p_label, size = p_size, parts = p_parts, bytes = p_bytes, scene = p_scene, touched_at = now() where id = p_id;

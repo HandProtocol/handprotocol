@@ -8,6 +8,7 @@
 // Env: LAND3D_STUDIO=1 switches it on. LAND3D_RENDER_KEY (32 characters or more) lets the render machine in; without
 // it nobody can ask for a render. A shared link's token is worked out from the link's own random id and
 // MH_TODO_SESSION_SECRET, and only its sha256 is kept: whoever reads the tables cannot open a picture with them.
+// A link works while the person who switched it on is on the team list.
 
 import crypto from 'node:crypto';
 
@@ -33,7 +34,7 @@ export function jpegSize(b) {
   return { w: 0, h: 0 };
 }
 
-export function makeStudio({ sb, isHost, nameOf, json, fail, safe, house, on, renderKey, from }) {
+export function makeStudio({ sb, allowed, isHost, nameOf, json, fail, safe, house, on, renderKey, from }) {
   const no = (status, message, more = {}) => Object.assign(fail(status, message), { more });
   const OFF = () => no(404, 'This is not switched on for this page yet.', { off: true });
   const REFUSED = {
@@ -120,7 +121,7 @@ export function makeStudio({ sb, isHost, nameOf, json, fail, safe, house, on, re
 
   // --- pictures ---
   const tokenOf = (link) => { const s = process.env.MH_TODO_SESSION_SECRET || ''; if (s.length < 32) throw new Error('MH_TODO_SESSION_SECRET is not set'); return crypto.createHmac('sha256', s).update(`land3d-link|${link}`).digest('base64url'); };
-  const linkOut = (req, l) => { if (!l) return null; const t = tokenOf(l.id); return sha(t) === l.hash ? { url: `${new URL(req.url).origin}/3dland/s#${t}`, until: when(l.until) } : null; };   // a changed secret ends every link, as it ends every sign-in
+  const linkOut = (req, l) => { if (!l || !allowed(l.by)) return null; const t = tokenOf(l.id); return sha(t) === l.hash ? { url: `${new URL(req.url).origin}/3dland/s#${t}`, until: when(l.until) } : null; };   // a changed secret ends every link, as it ends every sign-in
   const shotPath = (id) => `${house()}/shots/${id}.jpg`;
   async function shots(req, [id, act, more], me) {
     if (id === undefined) { only(req, 'GET'); return json(200, { shots: (await at('shots')).map((h) => ({ ...h, by: nameOf(h.by), mine: h.by === me, at: when(h.at), link: linkOut(req, h.link) })) }); }
@@ -137,11 +138,10 @@ export function makeStudio({ sb, isHost, nameOf, json, fail, safe, house, on, re
     }
     if (act === 'link') {
       if (typeof n.on !== 'boolean' || (n.on && ![1, 7, 30, null].includes(n.days))) throw no(400, 'That could not be read.');
-      const set = (p_on) => { const link = crypto.randomUUID(); return at('shot_link', { ...mine, p_host: isHost(me), p_on, p_days: p_on ? n.days : null, p_link: link, p_hash: sha(tokenOf(link)) }); };
-      let r = await set(n.on); if (!n.on) return json(200, { ok: true });
-      const out = () => linkOut(req, { id: r.link, hash: r.hash, until: r.until });
-      let l = out(); if (!l) { await set(false); r = await set(true); l = out(); }   // the one it had was made under another secret and opens nothing
-      return json(200, l);
+      // A link it has that opens nothing (made under another secret, or by someone who left) does not come back to life: it is replaced.
+      const had = n.on ? (await at('shot', { p_id: id }))?.link : null, dead = had && !linkOut(req, had) ? had.id : null, link = crypto.randomUUID();
+      const r = await at('shot_link', { ...mine, p_host: isHost(me), p_on: n.on, p_days: n.on ? n.days : null, p_link: link, p_hash: sha(tokenOf(link)), p_dead: dead });
+      return json(200, n.on ? linkOut(req, { id: r.link, hash: r.hash, until: r.until, by: me }) : { ok: true });
     }
     if (act === 'forget') { await at('shot_forget', { ...mine, p_host: isHost(me) }); await sweep(); return json(200, { ok: true }); }
     throw nothing();
@@ -207,7 +207,7 @@ export function makeStudio({ sb, isHost, nameOf, json, fail, safe, house, on, re
     if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw no(404, GONE);
     const r = await at('shared', { p_hash: sha(token), p_who: from(req, 'shared'), p_max: OPENS });
     if (r?.many) throw no(429, 'Too many tries. Wait a while, then try again.');
-    if (!r || tokenOf(r.link) !== token) throw no(404, GONE);
+    if (!r || !allowed(r.by) || tokenOf(r.link) !== token) throw no(404, GONE);
     return give(shotPath(r.id), 'image/jpeg');
   }
 

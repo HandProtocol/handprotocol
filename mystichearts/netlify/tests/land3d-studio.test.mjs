@@ -17,7 +17,7 @@ globalThis.fetch = async (url, init = {}) => {
     try { return out(200, db.call(name, JSON.parse(init.body))); } catch (e) { return out(400, { code: e.code, message: e.message }); }
   }
   const f = u.pathname.match(/^\/storage\/v1\/object\/land3d-studio\/([\w./-]+)$/)?.[1]; if (!f) return out(404, {});
-  if (method === 'POST') { files.set(f, Buffer.from(init.body)); return out(200, {}); }
+  if (method === 'POST') { await box.onPost?.(f); files.set(f, Buffer.from(init.body)); return out(200, {}); }
   if (method === 'DELETE' && box.stuck) return out(500, {});
   if (!files.has(f)) return out(400, { statusCode: '404', error: 'not_found', message: 'Object not found' });   // as the real store says it
   if (method === 'DELETE') { files.delete(f); return out(200, {}); }
@@ -27,7 +27,7 @@ let gate;
 async function fresh(extra = {}) {
   for (const k of Object.keys(process.env)) if (/^(LAND3D_|MH_TODO_|SUPABASE_)/.test(k)) delete process.env[k];
   Object.assign(process.env, { MH_TODO_PEOPLE: `Ana:${ANA},Ben:${BEN},Sam:${SAM}`, MH_TODO_SESSION_SECRET: SECRET, SUPABASE_URL: 'https://proj.example.test', SUPABASE_SERVICE_ROLE_KEY: 'service', LAND3D_STUDIO: '1', LAND3D_RENDER_KEY: KEY, LAND3D_OWNERS: `${ANA},${BEN}`, LAND3D_HOUSE: 'one', ...extra });
-  db.reset(); codes.reset(); files.clear(); clock.shift = 0; box.missing = box.stuck = false; gate = (await import(`../functions/land3d.mjs?${crypto.randomUUID()}`)).default;
+  db.reset(); codes.reset(); files.clear(); clock.shift = 0; box.missing = box.stuck = false; box.onPost = null; gate = (await import(`../functions/land3d.mjs?${crypto.randomUUID()}`)).default;
 }
 const mailed = (email) => { const p = Buffer.from(`${email}|${Math.floor(Date.now() / 1000) + 86400}`).toString('base64url'); return `mh_todo=${encodeURIComponent(`${p}.${crypto.createHmac('sha256', SECRET).update(p).digest('base64url')}`)}`; };
 const ask = async (path, { as, cookie, put, bytes, headers = {}, method } = {}) => {
@@ -70,7 +70,7 @@ test('a save that cannot be one is refused, and so is a tree that bites its tail
 test('a small picture on a save: checked, and not replaced once the save has ended', async () => {
   await fresh(); const a = id(); await ask(`api/saves/${a}`, { as: ANA, put: save() }); assert.equal((await ask(`api/saves/${a}/thumb`, { as: ANA })).status, 404);
   assert.equal((await ask(`api/saves/${a}/thumb`, { as: ANA, bytes: Buffer.from('not a picture') })).status, 400); assert.equal((await ask(`api/saves/${a}/thumb`, { as: ANA, bytes: jpg(9, 9, 41000) })).status, 413); assert.equal((await ask(`api/saves/${a}/thumb`, { as: BEN, bytes: jpg() })).status, 403);
-  await ask(`api/saves/${a}/keep`, { as: ANA, put: { expect: null } }); assert.equal((await ask(`api/saves/${a}/thumb`, { as: ANA, bytes: jpg() })).status, 200, 'one that was still on its way'); assert.equal((await ask(`api/saves/${a}/thumb`, { as: ANA, bytes: jpg(9, 9) })).status, 409);
+  await ask(`api/saves/${a}/keep`, { as: ANA, put: { expect: null } }); assert.equal((await ask(`api/saves/${a}/thumb`, { as: ANA, bytes: jpg() })).status, 200, 'one that was still on its way'); assert.equal((await ask(`api/saves/${a}/thumb`, { as: ANA, bytes: jpg(9, 9) })).status, 200, 'sent twice is no fault');
   const r = await ask(`api/saves/${a}/thumb`, { as: BEN }); assert.equal(r.headers.get('content-type'), 'image/jpeg'); assert.deepEqual(r.raw, jpg()); assert.equal((await ask('api/saves', { as: BEN })).j.saves[0].thumb, true);
 });
 test('pictures: listed when the file is there, forgotten by their maker or a host, file and all', async () => {
@@ -141,4 +141,26 @@ test('guests and strangers get nothing; another house sees nothing; before the s
   assert.equal((await ask('api/saves', { as: ANA, method: 'POST', bytes: Buffer.from('{}') })).status, 405);
   process.env.LAND3D_HOUSE = 'two'; assert.deepEqual((await ask('api/saves', { as: ANA })).j, { head: null, saves: [] }); assert.equal((await ask(`api/saves/${a}`, { as: ANA })).status, 404); assert.equal((await ask(`api/saves/${a}`, { as: ANA, put: save({ rev: 9 }) })).status, 404); assert.equal((await ask(`api/shots/${s}/file`, { as: ANA })).status, 404);
   process.env.LAND3D_HOUSE = 'one'; box.missing = true; const off = await ask('api/saves', { as: ANA }); assert.equal(off.status, 404); assert.equal(off.j.off, true); await fresh({ LAND3D_STUDIO: '0' }); assert.equal((await ask('api/shots', { as: ANA })).j.off, true);
+});
+test('a small picture sent twice at the same moment, after its save was kept, is still there', async () => {
+  await fresh(); const a = id(), put = () => ask(`api/saves/${a}/thumb`, { as: ANA, bytes: jpg() }); await ask(`api/saves/${a}`, { as: ANA, put: save() }); await ask(`api/saves/${a}/keep`, { as: ANA, put: { expect: null } });
+  let go; const held = new Promise((ok) => { go = ok; }); let n = 0; box.onPost = () => (++n === 1 ? held : null); const slow = put(); while (!n) await new Promise((ok) => setTimeout(ok, 1)); assert.equal((await put()).status, 200); go(); assert.equal((await slow).status, 200);
+  assert.equal((await ask(`api/saves/${a}/thumb`, { as: ANA })).status, 200);
+});
+test('a shared link ends when the person who switched it on leaves the team, and does not come back to life', async () => {
+  await fresh(); const s = await shot(SAM), open = (url) => ask('api/shared', { put: { token: url.split('#')[1] } }).then((r) => r.status), on = (as) => ask(`api/shots/${s}/link`, { as, put: { on: true, days: null } }).then((r) => r.j.url);
+  const first = await on(SAM); assert.equal(await open(first), 200); assert.equal(await on(SAM), first, 'the same address while it lives'); assert.ok(!JSON.stringify((await ask('api/shots', { as: ANA })).j).includes('@'));
+  process.env.MH_TODO_PEOPLE = `Ana:${ANA},Ben:${BEN}`; assert.equal(await open(first), 404); assert.equal((await ask('api/shots', { as: ANA })).j.shots[0].link, null);
+  const [x, y] = await Promise.all([on(ANA), on(BEN)]); assert.equal(x, y, 'two hosts at once get one address'); assert.notEqual(x, first); assert.equal(await open(x), 200); assert.equal(await open(first), 404);
+  process.env.MH_TODO_PEOPLE = `Ana:${ANA},Ben:${BEN},Sam:${SAM}`; assert.equal(await open(first), 404, 'nor when they are back');
+});
+test('a picture begun, given up after a day, and sent after all is not swept away', async () => {
+  await fresh(); const late = id(), begin = () => ask(`api/shots/${late}`, { as: SAM, put: { label: '', w: 1, h: 1 } }); await begin(); clock.shift = 90000000; const other = await shot(ANA); assert.equal(db.state.trash.length, 1);
+  await begin(); assert.equal((await ask(`api/shots/${late}/file`, { as: SAM, bytes: jpg() })).status, 200); await ask(`api/shots/${other}/forget`, { as: ANA, put: {} }); assert.equal((await ask(`api/shots/${late}/file`, { as: SAM })).status, 200);
+});
+test('room is counted by the larger of two files sent at once, and the pieces of renders have a limit together', async () => {
+  await fresh(); const s = id(), a = { p_house: 'one', p_id: s, p_who: ANA }, file = (p_bytes, p_done) => db.call('land3d_studio_shot_file', { ...a, p_bytes, p_done }); db.call('land3d_studio_shot_put', { ...a, p_label: '', p_w: 1, p_h: 1, p_save: null });
+  file(4e6, false); file(10, false); file(4e6, true); file(10, true); assert.equal(db.state.shots[s].bytes, 4e6);
+  const put = (p_who, p_id = id(), p_bytes = 64 * 1048576) => db.call('land3d_studio_render_put', { p_house: 'one', p_id, p_who, p_label: '', p_size: 'hd', p_parts: 16, p_bytes, p_scene: {} }).refused, small = id();
+  assert.equal(put(ANA), undefined); assert.equal(put(ANA), undefined); assert.equal(put(BEN), undefined); assert.equal(put(BEN, small, 20), undefined); assert.equal(put(BEN, small), undefined, 'four of 64 MB'); assert.equal(put(SAM, id(), 20), 'queue');
 });
