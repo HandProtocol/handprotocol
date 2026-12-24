@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import vm from 'node:vm';
 import { makeDoorStandin } from './land3d-door-standin.mjs';
-import { shareCode, newCode, bare, hashCode } from '../functions/lib/land3d-door.mjs';
+import { shareCode, bare, hashCode } from '../functions/lib/land3d-door.mjs';
+const newCode = () => Array.from({ length: 12 }, () => '23456789ABCDEFGHJKMNPQRSTUVWXYZ'[crypto.randomInt(31)]).join('').replace(/(.{4})(?=.)/g, '$1-');   // as the page makes one
 import todo from '../functions/todo.mjs';
 
 const SECRET = 'test-secret-test-secret-test-secret-0001', ANA = 'ana@example.org', BEN = 'ben@example.org';

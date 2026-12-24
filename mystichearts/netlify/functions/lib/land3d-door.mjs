@@ -34,8 +34,7 @@ const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(Strin
 const inFours = (s) => s.match(/.{1,4}/g).join('-');
 export const bare = (code) => String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');   // spaces, dashes and small letters do not matter
 
-// 12 letters of 31, about 59 bits.
-export const newCode = () => inFours(Array.from({ length: 12 }, () => LETTERS[crypto.randomInt(LETTERS.length)]).join(''));
+// A host's code is 12 of these, about 59 bits; the page makes it (viewer/door/invite.js).
 // 8 letters, about 39 bits, and useless without the link, which carries the invite's own random id.
 export function shareCode(invite) {
   let n = BigInt(`0x${mac(`land3d-share|${invite}`).digest('hex')}`), s = '';
