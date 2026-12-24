@@ -11,7 +11,7 @@
 // `mh_todo`, so it opens nothing on /todo even when copied into that cookie. It names a version (of a host's code) or
 // an invite; when that is replaced, the sign-ins made with it end.
 //
-// Codes are made here, never chosen. A host's code is kept only as a salted scrypt hash and shown once. The share code
+// Codes are made by the page, never chosen by a person. A host's code is kept only as a salted scrypt hash and shown once. The share code
 // is not kept: it is worked out from the invite's id and MH_TODO_SESSION_SECRET (changing that secret ends every
 // sign-in and changes the share code). Tables and limits: migration 075.
 
@@ -85,10 +85,16 @@ export function makeDoor({ sb, allowed, nameOf, json, fail }) {
   }
 
   // -> { role: 'host', email } | { role: 'guest', id, name } | null
+  // A sound cookie that the last answer does not know may be newer than that answer (this copy of the function asked just
+  // before the person came in), so it is asked once more before anybody is turned away.
   async function who(req, fresh) {
-    const c = claimsOf(req); if (!c) return null;
-    if (c.k === 'h' && !allowed(c.e)) return null;
-    const door = await read(fresh); if (!door) return null;
+    const c = claimsOf(req); if (!c || (c.k === 'h' && !allowed(c.e))) return null;
+    return judge(c, await read(fresh)) || (fresh ? null : judge(c, await read(true)));
+  }
+  // Came in with a code once, off the team list since: the page is told, so it can clear what this phone holds.
+  const wasHost = (req) => { const c = claimsOf(req); return !!c && c.k === 'h' && !allowed(c.e); };
+  function judge(c, door) {
+    if (!door) return null;
     if (c.k === 'h') return isHost(c.e) && door.codes.some((k) => k.email === c.e && k.ver === c.v) ? { role: 'host', email: c.e } : null;
     if (c.k !== 'g' || !door.invite || door.invite.id !== c.i) return null;
     const g = door.guests.find((x) => x.id === c.g); return g ? { role: 'guest', id: g.id, name: `Guest ${g.n}` } : null;
@@ -119,7 +125,9 @@ export function makeDoor({ sb, allowed, nameOf, json, fail }) {
     if (!n) throw fail(429, TOO_MANY);
     if (guest) {
       if (!real || !same(code, bare(shareCode(invite)))) throw fail(403, 'That link and code do not go together. Check the code, or ask for a new invite.');
-      const id = await rpc('land3d_door_join', { p_invite: invite, p_email: email });
+      const { id, no } = await rpc('land3d_door_join', { p_invite: invite, p_email: email, p_who: from(req) }) || {};
+      if (no === 'many') throw fail(429, TOO_MANY);
+      if (no === 'full') throw fail(403, 'The guest list is full. Ask your host to remove someone.');
       if (!id) throw fail(403, 'This invite has just ended. Ask for a new one.');
       await rpc('land3d_door_right', { p_id: n }); last = null;
       return json(200, { ok: true }, [sign({ k: 'g', g: id, i: invite }, GUEST_DAYS)]);
@@ -136,7 +144,8 @@ export function makeDoor({ sb, allowed, nameOf, json, fail }) {
   //   PUT …/invite {old}  a new invite; the old link, its share code and the guests it let in are out
   //   PUT …/guest {email} on the list. Nothing is sent and nothing is opened by it
   //   PUT …/forget {id}   off the list, and signed out
-  //   PUT …/code          a new code for the person asking, in this answer and never again
+  //   PUT …/code {code}   a new code for the person asking, made on their phone (viewer/door/invite.js). An answer lost on a
+  //                       weak signal is no harm: the phone still has the code and sends it again
   async function manage(req, rest, email) {
     if (!email || !isHost(email)) throw fail(403, 'Only the hosts of this page can invite people.');
     const [act, more] = rest; if (more !== undefined) throw fail(404, 'Nothing at this address.');
@@ -160,9 +169,10 @@ export function makeDoor({ sb, allowed, nameOf, json, fail }) {
     }
     if (act === 'forget') { if (!UUID_RE.test(String(sent.id))) throw fail(400, 'That could not be read.'); await rpc('land3d_door_forget', { p_id: sent.id }); return show(); }
     if (act === 'code') {
-      const code = newCode(), ver = await rpc('land3d_door_code', { p_email: email, p_hash: await hashCode(code) });
+      const code = bare(sent.code); if (code.length !== 12 || [...code].some((x) => !LETTERS.includes(x)) || new Set(code).size < 5) throw fail(400, 'That could not be read.');
+      const ver = await rpc('land3d_door_code', { p_email: email, p_hash: await hashCode(code) });
       if (!ver) throw new Error('the code was not kept');
-      return show({ code }, [sign({ k: 'h', e: email, v: ver }, HOST_DAYS)]);   // this phone stays in; others that used the old code are out
+      return json(200, { ok: true }, [sign({ k: 'h', e: email, v: ver }, HOST_DAYS)]);   // nothing is read again: kept is kept, and it is said. This phone stays in; others that used the old code are out
     }
     throw fail(404, 'Nothing at this address.');
   }
@@ -173,5 +183,5 @@ export function makeDoor({ sb, allowed, nameOf, json, fail }) {
     throw fail(400, 'That did not arrive whole. Try again.');
   }
   const open = async () => { try { return !!await read(); } catch { return false; } };   // are codes switched on (migration 075 applied, database there)
-  return { open, who, enter, manage, isHost, now, forgetCache() { last = null; } };
+  return { open, who, wasHost, enter, manage, isHost, now, forgetCache() { last = null; } };
 }

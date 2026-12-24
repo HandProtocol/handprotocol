@@ -672,7 +672,7 @@ export default async function handler(req) {
     if (!me && url.pathname === '/3dland/api/enter') return await api(req, 'enter', null);
     if (!me) {
       // Signed in once, taken off the list since: the page is told, so it can clear what this phone holds.
-      if (isApi && cookieEmail(req)) return json(403, { error: 'You are no longer on the list for this page.', gone: true });
+      if (isApi && (cookieEmail(req) || door.wasHost(req))) return json(403, { error: 'You are no longer on the list for this page.', gone: true });
       // The page itself asks for sign-in; any file under it just says no.
       if (rel === '') return page(401, 'Private page', '', FORMS(await door.open()));
       return new Response('Sign in first', { status: 401, headers: { ...SAFE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });

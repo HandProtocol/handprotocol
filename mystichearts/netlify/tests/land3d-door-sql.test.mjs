@@ -21,14 +21,15 @@ test('applies twice; nobody reads a table, only the service role calls the funct
 });
 test('codes, invites and guests behave as the stand-in does', { skip }, () => {
   fresh(); const v = as("land3d_door_code('Ana@Example.org', 'xxxxxxxxxxxxxxxxxxxxxxxx')"); assert.notEqual(as("land3d_door_code('ana@example.org', 'yyyyyyyyyyyyyyyyyyyyyyyy')"), v); assert.equal(JSON.parse(as('land3d_door()')).codes.length, 1);
-  const i = as("land3d_door_invite('ana', null)"); assert.equal(as("land3d_door_invite('ben', null)"), i, 'one was made meanwhile: it stands'); const g = as(`land3d_door_join('${i}', 'G@example.net')`); assert.equal(as(`land3d_door_join('${i}', 'g@example.net')`), g);
-  const j = as(`land3d_door_invite('ben', '${i}')`); assert.notEqual(j, i); assert.equal(as(`land3d_door_join('${i}', 'h@example.net')`), ''); assert.equal(as("land3d_door_add('H@example.net', 'ana')"), 't'); assert.equal(as("land3d_door_add('h@example.net', 'ana')"), 't');
+  const i = as("land3d_door_invite('ana', null)"); assert.equal(as("land3d_door_invite('ben', null)"), i, 'one was made meanwhile: it stands'); const join = (inv, email, who = 'w') => { const r = JSON.parse(as(`land3d_door_join('${inv}', '${email}', '${who}')`)); return r.id || r.no; }, g = join(i, 'G@example.net'); assert.equal(join(i, 'g@example.net'), g);
+  const j = as(`land3d_door_invite('ben', '${i}')`); assert.notEqual(j, i); assert.equal(join(i, 'h@example.net'), 'ended'); assert.equal(as("land3d_door_add('H@example.net', 'ana')"), 't'); assert.equal(as("land3d_door_add('h@example.net', 'ana')"), 't');
   let d = JSON.parse(as('land3d_door()')); assert.equal(d.invite.id, j); assert.deepEqual(d.guests.map((x) => [x.n, x.email, x.by, x.invite]), [[1, 'g@example.net', null, i], [2, 'h@example.net', 'ana', null]]);
   as(`land3d_door_forget('${g}')`); d = JSON.parse(as('land3d_door()')); assert.equal(d.guests.length, 1);
-  admin("insert into command.land3d_door_guests (email) select 'x' || i || '@example.net' from generate_series(1, 299) i"); assert.equal(as("land3d_door_add('late@example.net', 'ana')"), 'f'); assert.equal(as(`land3d_door_join('${j}', 'late@example.net')`), '');
+  admin("insert into command.land3d_door_guests (email) select 'x' || i || '@example.net' from generate_series(1, 1999) i"); assert.equal(as("land3d_door_add('late@example.net', 'ana')"), 'f'); assert.equal(join(j, 'late@example.net'), 'full');
+  admin("delete from command.land3d_door_guests; insert into command.land3d_door_tries (door, who) select 'join', 'busy' from generate_series(1, 40)"); assert.equal(join(j, 'a@example.net', 'busy'), 'many'); assert.match(join(j, 'a@example.net', 'calm'), /-/);
 });
 test('forty tries sent at once: ten are taken; a right one is given back; old ones are swept', { skip }, async () => {
   fresh(); const one = () => new Promise((ok, bad) => execFile('psql', args("set role service_role; select command.land3d_door_try('d', 'w', 10, 60)"), { encoding: 'utf8' }, (e, out) => (e ? bad(e) : ok(out.trim()))));
   const got = (await Promise.all(Array.from({ length: 40 }, one))).filter(Boolean); assert.equal(got.length, 10); as(`land3d_door_right(${got[0]})`); assert.ok(await one()); assert.equal(await one(), '');
-  admin("update command.land3d_door_tries set at = now() - interval '2 days'"); assert.ok(await one()); assert.equal(admin('select count(*) from command.land3d_door_tries'), '1'); assert.equal(as("land3d_door_try('d', 'other', 10, 1)"), '', 'the door\'s own count');
+  admin("update command.land3d_door_tries set at = now() - interval '2 days'"); assert.ok(await one()); assert.equal(admin('select count(*) from command.land3d_door_tries'), '1'); assert.equal(as("land3d_door_try('d', 'other', 10, 1)"), '', 'the door\'s own count'); assert.ok(as("land3d_door_try('host', 'w', 1, null)"), 'another door is counted apart');
 });
