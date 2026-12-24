@@ -8,7 +8,10 @@
 # Refuses unless this folder is clean and HEAD is origin/main (scripts/publish-guard.sh at the
 # repo root), so a feature branch or a parked worktree can never go live. PUBLISH_ANYWAY=1 is
 # the emergency override; merge the published state to main right after.
+# PRACTICE=1, only together with DRAFT=name: the test deploy's private page keeps everything it is given in that one
+# deploy's own store and never touches the real records (netlify/functions/lib/land3d-practice.mjs).
 set -euo pipefail
+if [ -n "${PRACTICE:-}" ] && { [ "$PRACTICE" != 1 ] || [ -z "${DRAFT:-}" ]; }; then echo "PRACTICE=1 goes with DRAFT=name, never with the live site; stop" >&2; exit 1; fi
 cd "$(dirname "$0")/.."
 "$(git rev-parse --show-toplevel)/scripts/publish-guard.sh" .
 # The live-vs-main health check reads the commit from the deploy message (main@<sha>).
@@ -40,6 +43,17 @@ elif [ "${LAND3D_SKIP:-}" = 1 ]; then
   echo "3dland: LAND3D_SKIP=1, publishing WITHOUT the private page (it will answer 'not published yet')" >&2
 else
   echo "3dland: no files at $LAND3D_DIR. Set LAND3D_DIR to the viewer folder, or LAND3D_SKIP=1 to publish without the private page; stop" >&2; exit 1
+fi
+if [ -n "${PRACTICE:-}" ]; then
+  [ -d "$STAGE/land3d-files" ] || { echo "PRACTICE=1 needs the private page's files; stop" >&2; exit 1; }
+  # The render machine's key for this preview only: made now, ridden along with the function, and kept on this computer.
+  KEY_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/land3d/practice-$(printf %s "$DRAFT" | tr -c 'A-Za-z0-9-' _).key"
+  (umask 077; mkdir -p "$(dirname "$KEY_FILE")"; rm -f "$KEY_FILE"; node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("base64url"))' > "$KEY_FILE")
+  node -e 'const fs = require("fs"); fs.writeFileSync(process.argv[2], JSON.stringify({ studio: true, renderKey: fs.readFileSync(process.argv[1], "utf8") }))' "$KEY_FILE" "$STAGE/land3d-practice.json"
+  printf '{ "private": true }\n' > "$STAGE/package.json"
+  (cd "$STAGE" && npm install --no-audit --no-fund --ignore-scripts --silent @netlify/blobs@10.7.0)
+  printf '[functions."land3d"]\n  included_files = ["land3d-files/**", "land3d-practice.json"]\n' > "$STAGE/netlify.toml"
+  echo "3dland: PRACTICE, nothing here touches the real records. The render machine's key for it: $KEY_FILE"
 fi
 if [ -n "$(find "$STAGE/site" -ipath '*3dland*' -print -quit)" ]; then echo "something named 3dland is in the public site folder; stop" >&2; exit 1; fi
 # DRAFT=name makes a test deploy at its own address (name--mysticheartshealing.netlify.app) and leaves the live site alone.

@@ -57,6 +57,7 @@ import { fileURLToPath } from 'node:url';
 import { SAY, checkLine, itemState, pickOf, precheck } from './lib/land3d-rules.mjs';
 import { makeDoor } from './lib/land3d-door.mjs';
 import { makeStudio } from './lib/land3d-studio.mjs';
+import { findPractice, makePractice } from './lib/land3d-practice.mjs';
 
 export const config = { path: ['/3dland', '/3dland/*'] };
 
@@ -161,7 +162,7 @@ function signToken(secret, claims) {
 }
 
 async function together(me, now = Date.now()) {
-  const { email } = me, rt = realtime(), at = await door.now(), r = roomFor(now, at.invite);
+  const { email } = me, rt = realtime(), at = await door.now(), r = roomFor(now, practice ? `practice|${at.invite}` : at.invite);   // a practice walk never meets the real one
   let walk = null;
   if (rt && r) {
     walk = { url: rt.url, key: rt.key, room: r.room, until: r.until };
@@ -172,10 +173,10 @@ async function together(me, now = Date.now()) {
       walk.tokenUntil = exp * 1000;
     }
   }
-  if (me.role === 'guest') return json(200, { me: { name: me.name, role: 'guest' }, walk, notes: { saved: false, photos: false }, book: { on: false }, tz: bookSet().tz, pv: { min: await pvMin() } });
+  if (me.role === 'guest') return json(200, { me: { name: me.name, role: 'guest' }, walk, ...(practice ? { practice: true } : {}), notes: { saved: false, photos: false }, book: { on: false }, tz: bookSet().tz, pv: { min: await pvMin() } });
   const set = bookSet(), mine = whoIs(email, set);
   return json(200, {
-    me: { name: nameOf(email), ...(mine.pk ? { pk: mine.pk, role: mine.role } : {}), ...(at.open && door.isHost(email) ? { host: true } : {}) }, walk,
+    me: { name: nameOf(email), ...(mine.pk ? { pk: mine.pk, role: mine.role } : {}), ...(at.open && door.isHost(email) ? { host: true } : {}) }, walk, ...(practice ? { practice: true } : {}),
     notes: { saved: notesOn(), photos: notesOn() && process.env.LAND3D_NOTE_PHOTOS === '1' },
     owners: set.owners.map(({ pk, name }) => ({ pk, name })), house: set.house, tz: set.tz, book: { on: set.on, ...(set.wrong.length ? { wrong: set.wrong } : {}) }, pv: { min: await pvMin() },
   });
@@ -195,8 +196,16 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 const nums = (a, n) => Array.isArray(a) && a.length === n && a.every((v) => Number.isFinite(v));
 const text = (v, max) => String(v ?? '').trimEnd().slice(0, max);
 
+// A practice preview (lib/land3d-practice.mjs): set before anything is answered, null everywhere else.
+let practice = null, practiceReady = null;
+async function readPractice() {
+  const set = await findPractice(places());
+  if (set) practice = { ...set, sb: makePractice({ refuse: (db, dbCode, say) => Object.assign(fail(500, say), { db, dbCode }) }).sb };
+}
+
 // Supabase with the service role, from this function only. `path` starts with /rest/v1 or /storage/v1.
 async function sb(path, { method = 'GET', body, headers = {} } = {}) {
+  if (practice) return practice.sb(path, { method, body });   // a practice preview never reaches Supabase
   const url = String(process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
   const raw = body instanceof Uint8Array;
@@ -359,11 +368,11 @@ function bookSet() {
   const people = team();
   const owners = named.map((email) => people.find((p) => p.email === email)).filter(Boolean).map((p) => ({ pk: pkOf(p.email), name: p.name, email: p.email }));
   const sound = owners.length >= 2 && owners.length === named.length && owners.every((o) => o.pk) && new Set(owners.map((o) => o.pk)).size === owners.length;
-  const on = process.env.LAND3D_BOOK === '1' && sound && !!house && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const on = !practice && process.env.LAND3D_BOOK === '1' && sound && !!house && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
   // LAND3D_BOOK asks for the record and it is off: which settings keep it off, by NAME only, never a value. GET
   // api/together hands the names to a signed-in person, so a wrong setting does not just leave the page as it was.
   const wrong = [];
-  if (process.env.LAND3D_BOOK && !on) {
+  if (process.env.LAND3D_BOOK && !on && !practice) {
     if (process.env.LAND3D_BOOK !== '1') wrong.push('LAND3D_BOOK');
     if (named.length < 2 || named.some((email) => !allowed(email))) wrong.push('LAND3D_OWNERS');                               // fewer than two, or one who is not on the team list
     if (named.some((email) => allowed(email) && !people.some((p) => p.email === email))) wrong.push('MH_TODO_PEOPLE');         // an owner is on the team list without a name
@@ -513,8 +522,8 @@ async function book(req, rest, email) {
 const door = makeDoor({ sb, allowed, nameOf, json, fail });
 
 // Saves of the design, pictures and renders (lib/land3d-studio.mjs, migration 076).
-const studioOn = () => process.env.LAND3D_STUDIO === '1' && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
-const renderKey = () => process.env.LAND3D_RENDER_KEY || '';
+const studioOn = () => (practice ? practice.studio : process.env.LAND3D_STUDIO === '1') && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+const renderKey = () => (practice ? practice.renderKey : process.env.LAND3D_RENDER_KEY || '');
 const studio = makeStudio({ sb, isHost: door.isHost, nameOf, json, fail, safe: SAFE, house: noteHouse, on: studioOn, renderKey, from: door.from });
 
 // Who is asking: { role: 'host' | 'team' | 'guest', email?, name? } or null. A code outranks the emailed sign-in.
@@ -554,13 +563,13 @@ async function api(req, rel, me) {
 
 // --- the files -----------------------------------------------------------------------------
 
+// Where the files that ride along with this function may lie.
+const here = path.dirname(fileURLToPath(import.meta.url));
+const places = () => [process.cwd(), process.env.LAMBDA_TASK_ROOT, here, path.join(here, '..'), path.join(here, '../..')].filter(Boolean);
 let rootPromise;
 function root() {
   rootPromise ||= (async () => {
-    const here = path.dirname(fileURLToPath(import.meta.url));
-    const tries = [process.cwd(), process.env.LAMBDA_TASK_ROOT, here, path.join(here, '..'), path.join(here, '../..')]
-      .filter(Boolean).map((d) => path.resolve(d, 'land3d-files'));
-    for (const dir of tries) {
+    for (const dir of places().map((d) => path.resolve(d, 'land3d-files'))) {
       try { if ((await fs.stat(path.join(dir, 'home.html'))).isFile()) return dir; } catch { /* next */ }
     }
     return null;
@@ -672,6 +681,7 @@ ${form ? `${form}
 export default async function handler(req) {
   try {
     await (mapReady ||= readMapHash());
+    await (practiceReady ||= readPractice().catch((err) => { practiceReady = null; throw err; }));   // unreadable: nothing is answered
     const url = new URL(req.url);
     const isApi = url.pathname.startsWith('/3dland/api/');
     if (req.method !== 'GET' && req.method !== 'HEAD' && !(isApi && req.method === 'PUT')) return new Response('GET only', { status: 405, headers: { ...SAFE, Allow: 'GET, HEAD' } });
