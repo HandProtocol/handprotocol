@@ -22,6 +22,9 @@
 //          a note id that belongs to another house: 404 { error, house: true } on these three; every other 404 has no `house`
 //   GET    /3dland/api/book?since=N      → { house, head, lines, more, me, owners, pv }     owners only
 //   PUT    /3dland/api/book/:batch       { house, lines: [1 to 20] } → { saved, refused, head }     owners only
+//   *      /3dland/api/saves|shots|renders/…   versions, pictures and renders: see lib/land3d-studio.mjs
+//   PUT    /3dland/api/shared, * /3dland/api/render-work/…   not signed in: a shared picture's token, the render machine's key
+//   GET    /3dland/s                     the page of a shared picture (its token follows a #)
 //   PUT    /3dland/api/book/blank/:seq   { id } → { ok, seq } | { refused }: take the typed words out of one line
 //
 // "Walking together" is a Supabase Realtime channel on HAND's project. Nothing is stored: the pages relay
@@ -40,6 +43,8 @@
 //                               On only when all of these are also set: LAND3D_OWNERS (emails, comma separated, at
 //                               least two, each also on MH_TODO_PEOPLE), LAND3D_PERSON_SECRET (32+ characters; NEVER
 //                               change it: it is what says who said yes), LAND3D_HOUSE (1 to 24 letters, digits or dashes).
+//   LAND3D_STUDIO=1             saves, pictures and renders are kept (migration 076, private bucket `land3d-studio`)
+//   LAND3D_RENDER_KEY           32+ characters: the render machine's own key. Unset: nobody can ask for a render.
 //   LAND3D_TZ                   the one time zone for every date shown (default America/Chicago)
 //   LAND3D_PV_MIN               optional: refuse writes from a page older than this version, as record/version.json does
 //   LAND3D_REALTIME_JWT_SECRET  optional harder lock: also sign a 10-minute token for a private channel
@@ -51,6 +56,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SAY, checkLine, itemState, pickOf, precheck } from './lib/land3d-rules.mjs';
 import { makeDoor } from './lib/land3d-door.mjs';
+import { makeStudio } from './lib/land3d-studio.mjs';
 
 export const config = { path: ['/3dland', '/3dland/*'] };
 
@@ -506,6 +512,11 @@ async function book(req, rest, email) {
 // The codes, the invite and the guest list.
 const door = makeDoor({ sb, allowed, nameOf, json, fail });
 
+// Saves of the design, pictures and renders (lib/land3d-studio.mjs, migration 076).
+const studioOn = () => process.env.LAND3D_STUDIO === '1' && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+const renderKey = () => process.env.LAND3D_RENDER_KEY || '';
+const studio = makeStudio({ sb, isHost: door.isHost, nameOf, json, fail, safe: SAFE, house: noteHouse, on: studioOn, renderKey, from: door.from });
+
 // Who is asking: { role: 'host' | 'team' | 'guest', email?, name? } or null. A code outranks the emailed sign-in.
 async function whoAsks(req, fresh) {
   let by = null, trouble = null; try { by = await door.who(req, fresh); } catch (err) { trouble = err; }
@@ -524,6 +535,7 @@ async function api(req, rel, me) {
       if (req.headers.get('sec-fetch-site') && req.headers.get('sec-fetch-site') !== 'same-origin') throw fail(403, 'Not from here.');
     }
     if (rel === 'enter' && req.method === 'PUT') return await door.enter(req);
+    if (Object.hasOwn(studio.open, head)) return await studio.open[head](req, rest);   // a shared picture, and the render machine with its key
     if (!me) throw fail(401, 'Sign in first.');
     if (head === 'together' && !rest.length && req.method === 'GET') return await together(me);
     if (me.role === 'guest') throw fail(403, 'Guests can look around and join the walk.');
@@ -531,9 +543,10 @@ async function api(req, rel, me) {
     if (head === 'door') return await door.manage(req, rest, email);
     if (head === 'book') return await book(req, rest, email);
     if (head === 'notes') return await notes(req, rest, email);
+    if (studio.has(head)) return await studio.handle(head, req, rest, email);
     throw fail(404, 'Nothing at this address.');
   } catch (err) {
-    if (err.status && err.status < 500) return json(err.status, { error: err.message, ...(err.house === true ? { house: true } : {}) });
+    if (err.status && err.status < 500) return json(err.status, { error: err.message, ...(err.house === true ? { house: true } : {}), ...(err.more || {}) });
     console.error('[3dland api]', err && (err.stack || err.message));
     return json(500, { error: 'Something went wrong. Try again in a moment.' });
   }
@@ -664,6 +677,9 @@ export default async function handler(req) {
     if (req.method !== 'GET' && req.method !== 'HEAD' && !(isApi && req.method === 'PUT')) return new Response('GET only', { status: 405, headers: { ...SAFE, Allow: 'GET, HEAD' } });
     if (url.pathname === '/3dland') return new Response(null, { status: 308, headers: { ...SAFE, Location: `/3dland/${url.search}` } });
     const rel = url.pathname.slice('/3dland/'.length);
+    // Not signed in, and not asked to: the page of a shared picture, and the two calls that carry their own key.
+    if (rel === 's' && studioOn()) return studio.page();
+    if (isApi && Object.hasOwn(studio.open, rel.split('/')[1])) return await api(req, rel.slice('api/'.length), null);
     let me;
     try { me = await whoAsks(req, isApi); } catch (err) {   // a code's sign-in, and the database cannot be asked: not let in, and not told to sign in again either
       console.error('[3dland door]', err && (err.stack || err.message));

@@ -99,10 +99,10 @@ export function makeDoor({ sb, allowed, nameOf, json, fail }) {
   const now = async () => { let door; try { door = await read(true); } catch (err) { if (!last) throw err; door = last.door; } return { open: !!door, invite: door?.invite?.id || '' }; };
 
   // The address a try comes from, as a keyed hash. A home's IPv6 addresses share their first half, so that half is counted.
-  function from(req) {
+  function from(req, what = 'from') {
     let ip = req.headers.get('x-nf-client-connection-ip') || 'unknown';
     if (ip.includes(':')) { const [a, b] = ip.toLowerCase().split('::'), left = a.split(':').filter(Boolean); ip = (b === undefined ? left : [...left, ...Array(8).fill('0')]).slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':'); }
-    return mac(`land3d-from|${ip}`).digest('hex').slice(0, 32);
+    return mac(`land3d-${what}|${ip}`).digest('hex').slice(0, 32);
   }
   const TOO_MANY = 'Too many tries. Wait a while, then try again.';
 
@@ -173,5 +173,5 @@ export function makeDoor({ sb, allowed, nameOf, json, fail }) {
     throw fail(400, 'That did not arrive whole. Try again.');
   }
   const open = async () => { try { return !!await read(); } catch { return false; } };   // are codes switched on (migration 075 applied, database there)
-  return { open, who, enter, manage, isHost, now, forgetCache() { last = null; } };
+  return { open, who, enter, manage, isHost, now, from, forgetCache() { last = null; } };
 }
