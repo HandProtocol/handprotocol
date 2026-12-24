@@ -60,6 +60,7 @@ import { SAY, checkLine, itemState, pickOf, precheck } from './lib/land3d-rules.
 import { makeDoor } from './lib/land3d-door.mjs';
 import { makeStudio } from './lib/land3d-studio.mjs';
 import { findPractice, makePractice } from './lib/land3d-practice.mjs';
+import { PRACTICE } from './lib/practice/on.mjs';
 
 export const config = { path: ['/3dland', '/3dland/*'] };
 
@@ -198,10 +199,13 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 const nums = (a, n) => Array.isArray(a) && a.length === n && a.every((v) => Number.isFinite(v));
 const text = (v, max) => String(v ?? '').trimEnd().slice(0, max);
 
-// A practice preview (lib/land3d-practice.mjs): set before anything is answered, null everywhere else.
+// A practice preview (lib/land3d-practice.mjs): set before anything is answered, null everywhere else. It answers only at
+// a test deploy's own address (name--site.netlify.app): put on the live address by hand, it answers nothing.
+const PREVIEW = /^[a-z0-9-]+--[a-z0-9-]+\.netlify\.app$/;
 let practice = null, practiceReady = null;
 async function readPractice() {
   const set = await findPractice(places());
+  if (!!set !== PRACTICE) throw new Error(set ? 'a practice file, and this was not published as practice' : 'published as practice, and its file is not here');
   if (set) practice = { ...set, sb: makePractice({ refuse: (db, dbCode, say) => Object.assign(fail(500, say), { db, dbCode }) }).sb };
 }
 
@@ -707,6 +711,7 @@ export default async function handler(req) {
     await (mapReady ||= readMapHash());
     await (practiceReady ||= readPractice().catch((err) => { practiceReady = null; throw err; }));   // unreadable: nothing is answered
     const url = new URL(req.url);
+    if (practice && !PREVIEW.test(url.hostname)) throw new Error(`practice, asked for at ${url.hostname}`);
     const isApi = url.pathname.startsWith('/3dland/api/');
     if (req.method !== 'GET' && req.method !== 'HEAD' && !(isApi && req.method === 'PUT')) return new Response('GET only', { status: 405, headers: { ...SAFE, Allow: 'GET, HEAD' } });
     if (url.pathname === '/3dland') return new Response(null, { status: 308, headers: { ...SAFE, Location: `/3dland/${url.search}` } });

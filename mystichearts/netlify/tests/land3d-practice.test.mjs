@@ -16,7 +16,8 @@ export function getDeployStore(o) { box.asked.push(o); if (!box.stores.has(o.nam
   const read = async (d, type) => type === 'json' ? JSON.parse(await d.text()) : type === 'arrayBuffer' ? d.arrayBuffer() : d.text();
   return { async getWithMetadata(k, { type }) { up(); const v = m.get(k); await new Promise((ok) => setTimeout(ok, 1)); return v ? { data: await read(v.d, type), etag: v.etag, metadata: {} } : null; }, async get(k, { type } = {}) { up(); const v = m.get(k); return v ? read(v.d, type) : null; }, async delete(k) { up(); m.delete(k); },
     async set(k, d, c = {}) { up(); const v = m.get(k); if ((c.onlyIfNew && v) || (c.onlyIfMatch !== undefined && v?.etag !== c.onlyIfMatch)) { box.clashes++; return { modified: false }; } if (box.fail > 0 && c.onlyIfMatch) { box.fail--; return { modified: true, etag: '' }; } const etag = '"' + ++n + '"'; m.set(k, { d: new Blob([d]), etag }); return { modified: true, etag }; } }; }`;
-registerHooks({ resolve: (name, ctx, next) => (name === '@netlify/blobs' ? { url: `data:text/javascript,${encodeURIComponent(FAKE)}`, shortCircuit: true } : next(name, ctx)) });
+registerHooks({ resolve: (name, ctx, next) => (name === '@netlify/blobs' ? { url: `data:text/javascript,${encodeURIComponent(FAKE)}`, shortCircuit: true }
+  : name.endsWith('/practice/on.mjs') ? { url: `data:text/javascript,export const PRACTICE = ${box.on}; // ${crypto.randomUUID()}`, shortCircuit: true } : next(name, ctx)) });   // as the publish script leaves it
 
 const SECRET = 'test-secret-test-secret-test-secret-0001', ANA = 'ana@example.org', KEY = 'practice-key-practice-key-practice-key';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'land3d-practice-')), FILE = path.join(dir, 'land3d-practice.json'); process.chdir(dir); process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
@@ -25,11 +26,11 @@ async function fresh(set = { studio: true, renderKey: KEY }, env = {}) {
   for (const k of Object.keys(process.env)) if (/^(LAND3D_|MH_TODO_|SUPABASE_)/.test(k)) delete process.env[k];
   Object.assign(process.env, { MH_TODO_PEOPLE: `Ana:${ANA},Ben:ben@example.org`, MH_TODO_SESSION_SECRET: SECRET, SUPABASE_URL: 'https://proj.example.test', SUPABASE_SERVICE_ROLE_KEY: 'service', LAND3D_REALTIME_KEY: 'anon', LAND3D_NOTES: '1', LAND3D_NOTE_PHOTOS: '1', LAND3D_OWNERS: `${ANA},ben@example.org`, LAND3D_PERSON_SECRET: 'p'.repeat(32), LAND3D_HOUSE: 'one', LAND3D_BOOK: '1', ...env });
   if (set === null) fs.rmSync(FILE, { force: true }); else fs.writeFileSync(FILE, typeof set === 'string' ? set : JSON.stringify(set));
-  box.stores.clear(); box.asked = []; box.clashes = 0; box.down = false; calls = 0; return again();
+  box.on = env.on ?? set !== null; delete process.env.on; box.stores.clear(); box.asked = []; box.clashes = 0; box.down = false; calls = 0; return again();
 }
 const again = async () => (await import(`../functions/land3d.mjs?${crypto.randomUUID()}`));   // another running copy of the function: nothing in memory
 const mailed = (email) => { const p = Buffer.from(`${email}|${Math.floor(Date.now() / 1000) + 86400}`).toString('base64url'); return `mh_todo=${encodeURIComponent(`${p}.${crypto.createHmac('sha256', SECRET).update(p).digest('base64url')}`)}`; };
-const ask = async (gate, where, { as = ANA, cookie, put, bytes, headers = {} } = {}) => { const r = await gate.default(new Request(`https://site.example.test/3dland/${where}`, { method: put || bytes ? 'PUT' : 'GET', headers: { ...(cookie || as ? { cookie: cookie || mailed(as) } : {}), ...headers }, body: bytes || (put && JSON.stringify(put)) })); const raw = Buffer.from(await r.arrayBuffer()); let j = null; try { j = JSON.parse(raw); } catch { /* a file */ } return { status: r.status, j, raw, cookie: r.headers.getSetCookie()[0]?.split(';')[0] }; };
+const ask = async (gate, where, { as = ANA, cookie, put, bytes, headers = {} } = {}) => { const r = await gate.default(new Request(`https://${box.host || 'try--site.netlify.app'}/3dland/${where}`, { method: put || bytes ? 'PUT' : 'GET', headers: { ...(cookie || as ? { cookie: cookie || mailed(as) } : {}), ...headers }, body: bytes || (put && JSON.stringify(put)) })); const raw = Buffer.from(await r.arrayBuffer()); let j = null; try { j = JSON.parse(raw); } catch { /* a file */ } return { status: r.status, j, raw, cookie: r.headers.getSetCookie()[0]?.split(';')[0] }; };
 const id = () => crypto.randomUUID(), jpg = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0, 11, 8, 0, 9, 0, 16, 1, 1, 0x11, 0, 0xff, 0xd9]), save = { parent: null, rev: 1, device: 'd', data: { a: 1 }, count: 1, says: [] };
 
 test('notes, photos, codes, saves, pictures and renders all work and stay, and Supabase is never asked', async () => {
@@ -62,4 +63,25 @@ test('a practice that cannot be read, or a store that is away, is an error and n
 });
 test('publishing refuses practice without a draft', () => {
   const run = (env) => { try { execFileSync('bash', [new URL('../../scripts/publish-mhh.sh', import.meta.url).pathname], { env: { PATH: process.env.PATH, ...env }, stdio: 'pipe' }); return ''; } catch (e) { return `${e.status} ${e.stderr}`; } }; assert.match(run({ PRACTICE: '1' }), /^1 PRACTICE=1 goes with DRAFT/); assert.match(run({ PRACTICE: 'yes', DRAFT: 'x' }), /^1 PRACTICE=1 goes with DRAFT/);
+});
+test('practice is never on for the live site, and a preview that lost its settings never writes to the real records', async () => {
+  const stray = await fresh({ studio: true, renderKey: KEY }, { on: false }); for (const p of ['', 'api/notes', 'api/together']) assert.equal((await ask(stray, p)).status, 500, 'a stray file'); assert.equal(calls, 0); assert.equal(box.asked.length, 0);
+  const lost = await fresh(null, { on: true }); assert.equal((await ask(lost, `api/notes/${id()}`, { put: { text: 'Hello', made: 1, edited: 2 } })).status, 500); assert.equal(calls, 0, 'published as practice, its file left out');
+  const g = await fresh(); for (box.host of ['mysticheartshealing.com', 'mysticheartshealing.netlify.app', 'mhh.handprotocol.org']) assert.equal((await ask(g, 'api/notes')).status, 500, box.host); box.host = ''; assert.equal(box.asked.length, 0); assert.equal((await ask(g, 'api/notes')).status, 200);
+});
+// The whole publish script in a made-up repository, with every program that would build, fetch or send replaced by a note of what it was asked.
+test('the publish script: the live site never gets anything of practice, whatever the settings files say', () => {
+  const top = fs.mkdtempSync(path.join(os.tmpdir(), 'land3d-publish-')), here = new URL('../..', import.meta.url).pathname, site = path.join(top, 'mystichearts'), bin = path.join(top, 'bin'), sent = path.join(top, 'sent');
+  try {
+    for (const d of [`${site}/scripts`, `${site}/netlify`, `${top}/scripts`, `${top}/viewer`, bin]) fs.mkdirSync(d, { recursive: true });
+    fs.copyFileSync(`${here}scripts/publish-mhh.sh`, `${site}/scripts/publish-mhh.sh`); fs.cpSync(`${here}netlify/functions`, `${site}/netlify/functions`, { recursive: true }); fs.writeFileSync(`${top}/viewer/home.html`, '<p>');
+    const tool = (at, body) => fs.writeFileSync(at, `#!/bin/bash\n${body}\n`, { mode: 0o755 }); tool(`${top}/scripts/publish-guard.sh`, 'exit 0'); tool(`${bin}/npx`, 'mkdir -p out; echo hi > out/index.html'); tool(`${bin}/npm`, 'exit 0'); tool(`${bin}/git`, `[ "$2" = --short ] && echo abc || echo "${top}"`); tool(`${bin}/netlify`, `cp -r . "${sent}"; echo "$*" > "${sent}/args"`);
+    const run = (env = {}, settings = '') => { fs.rmSync(sent, { recursive: true, force: true }); fs.writeFileSync(`${site}/.env.production`, settings); let bad = ''; try { execFileSync('bash', [`${site}/scripts/publish-mhh.sh`], { env: { PATH: `${bin}:${process.env.PATH}`, HOME: top, LAND3D_DIR: `${top}/viewer`, NETLIFY_AUTH_TOKEN: 'none', ...env }, stdio: 'pipe' }); } catch (e) { bad = String(e.stderr) || 'stopped'; }
+      const read = (f) => { try { return fs.readFileSync(`${sent}/${f}`, 'utf8'); } catch { return ''; } }; return { bad, args: read('args'), on: /^export const PRACTICE = true;$/m.test(read('functions/lib/practice/on.mjs')), file: read('land3d-practice.json') }; };
+    const live = run(); assert.equal(live.bad, ''); assert.match(live.args, /--prod/); assert.equal(live.on, false); assert.equal(live.file, '');
+    const p = run({ PRACTICE: '1', DRAFT: 'try-1' }); assert.equal(p.bad, ''); assert.match(p.args, /--alias try-1/); assert.doesNotMatch(p.args, /--prod/); assert.equal(p.on, true); assert.equal(JSON.parse(p.file).studio, true);
+    const draft = run({ DRAFT: 'try-1' }); assert.equal(draft.on, false); assert.equal(draft.file, '');
+    for (const [env, settings] of [[{}, 'PRACTICE=1\n'], [{ DRAFT: 'try-1', PRACTICE: '1' }, 'DRAFT=\n'], [{ DRAFT: '--prod' }, '']]) { const r = run(env, settings); assert.notEqual(r.bad, '', settings); assert.equal(r.args, '', 'nothing was sent'); }
+    fs.writeFileSync(`${top}/viewer/land3d-practice.json`, '{}'); const s = run(); assert.match(s.bad, /practice preview is in this publish/); assert.equal(s.args, '');
+  } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });

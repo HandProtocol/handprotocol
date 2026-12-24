@@ -12,6 +12,8 @@
 # deploy's own store and never touches the real records (netlify/functions/lib/land3d-practice.mjs).
 set -euo pipefail
 if [ -n "${PRACTICE:-}" ] && { [ "$PRACTICE" != 1 ] || [ -z "${DRAFT:-}" ]; }; then echo "PRACTICE=1 goes with DRAFT=name, never with the live site; stop" >&2; exit 1; fi
+if [ -n "${DRAFT:-}" ] && ! [[ "$DRAFT" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then echo "DRAFT is a name of small letters, numbers and dashes; stop" >&2; exit 1; fi
+PRACTICE="${PRACTICE:-}" DRAFT="${DRAFT:-}"; readonly PRACTICE DRAFT   # settled: a settings file read below that names either one stops the script
 cd "$(dirname "$0")/.."
 "$(git rev-parse --show-toplevel)/scripts/publish-guard.sh" .
 # The live-vs-main health check reads the commit from the deploy message (main@<sha>).
@@ -50,10 +52,14 @@ if [ -n "${PRACTICE:-}" ]; then
   KEY_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/land3d/practice-$(printf %s "$DRAFT" | tr -c 'A-Za-z0-9-' _).key"
   (umask 077; mkdir -p "$(dirname "$KEY_FILE")"; rm -f "$KEY_FILE"; node -e 'process.stdout.write(require("crypto").randomBytes(32).toString("base64url"))' > "$KEY_FILE")
   node -e 'const fs = require("fs"); fs.writeFileSync(process.argv[2], JSON.stringify({ studio: true, renderKey: fs.readFileSync(process.argv[1], "utf8") }))' "$KEY_FILE" "$STAGE/land3d-practice.json"
+  sed -i 's/^export const PRACTICE = false;$/export const PRACTICE = true;/' "$STAGE/functions/lib/practice/on.mjs"
+  grep -qx 'export const PRACTICE = true;' "$STAGE/functions/lib/practice/on.mjs" || { echo "the practice switch could not be set; stop" >&2; exit 1; }
   printf '{ "private": true }\n' > "$STAGE/package.json"
   (cd "$STAGE" && npm install --no-audit --no-fund --ignore-scripts --silent @netlify/blobs@10.7.0)
   printf '[functions."land3d"]\n  included_files = ["land3d-files/**", "land3d-practice.json"]\n' > "$STAGE/netlify.toml"
   echo "3dland: PRACTICE, nothing here touches the real records. The render machine's key for it: $KEY_FILE"
+elif [ -n "$(find "$STAGE" -name 'land3d-practice*.json' -print -quit)" ] || ! grep -qx 'export const PRACTICE = false;' "$STAGE/functions/lib/practice/on.mjs"; then
+  echo "something of a practice preview is in this publish; stop" >&2; exit 1
 fi
 if [ -n "$(find "$STAGE/site" -ipath '*3dland*' -print -quit)" ]; then echo "something named 3dland is in the public site folder; stop" >&2; exit 1; fi
 # DRAFT=name makes a test deploy at its own address (name--mysticheartshealing.netlify.app) and leaves the live site alone.
