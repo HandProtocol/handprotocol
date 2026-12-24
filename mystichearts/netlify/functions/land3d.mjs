@@ -48,6 +48,8 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import zlib from 'node:zlib';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { SAY, checkLine, itemState, pickOf, precheck } from './lib/land3d-rules.mjs';
 import { makeDoor } from './lib/land3d-door.mjs';
@@ -555,6 +557,25 @@ function root() {
   return rootPromise;
 }
 
+// Files that shrink are sent smaller: on a phone network it was the largest part of the wait for the first picture.
+// Kept in memory by content, so each copy of the function does the work once a file. (The host does not do it for a function's answers.)
+const SHRINK = new Set(['html', 'css', 'js', 'mjs', 'json', 'glb', 'gltf', 'bin', 'svg', 'ttf', 'txt', 'md']), small = new Map();
+const br = promisify(zlib.brotliCompress), gz = promisify(zlib.gzip);
+function smaller(req, ext, body, tag) {
+  const takes = String(req.headers.get('accept-encoding') || '').toLowerCase().split(',').map((x) => x.trim()).filter((x) => !/;\s*q=0(\.0+)?$/.test(x)).map((x) => x.split(';')[0]);
+  const how = !SHRINK.has(ext) || body.length < 1024 ? '' : takes.includes('br') ? 'br' : takes.includes('gzip') ? 'gzip' : '';
+  if (!how) return { how, bytes: async () => body };
+  return { how, bytes: () => {
+    const key = `${how}:${tag}`; let job = small.get(key);
+    if (!job) {
+      job = how === 'br' ? br(body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 5, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: body.length } }) : gz(body, { level: 6 });
+      if (small.size >= 200) small.delete(small.keys().next().value);
+      small.set(key, job); job.catch(() => small.delete(key));
+    }
+    return job;
+  } };
+}
+
 async function file(req, rel, guest = false) {
   const dir = await root();
   if (!dir) return page(503, 'Not here yet', 'This page has not been published yet.');
@@ -565,7 +586,8 @@ async function file(req, rel, guest = false) {
   let body;
   try { body = await fs.readFile(full); } catch { return page(404, 'Not found', 'There is nothing at this address.'); }
   if (guest && rel === 'home.html') body = Buffer.from(String(body).replace('<body ', '<body data-guest '));   // the page greets a guest in its own words
-  const etag = `"${crypto.createHash('sha1').update(body).digest('base64url')}"`;
+  const tag = crypto.createHash('sha1').update(body).digest('base64url'), send = smaller(req, ext, body, tag);
+  const etag = `"${tag}${send.how && `-${send.how}`}"`;
   const headers = {
     ...SAFE,
     'Content-Type': TYPES[ext],
@@ -573,10 +595,12 @@ async function file(req, rel, guest = false) {
     // private: never kept by a shared cache, only by the signed-in person's own browser.
     'Cache-Control': KEEP.has(ext) ? 'private, max-age=86400' : 'private, no-cache',
     ETag: etag,
-    Vary: 'Cookie',
+    Vary: 'Cookie, Accept-Encoding',
+    ...(send.how ? { 'Content-Encoding': send.how } : {}),
   };
-  if (req.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers });
-  return new Response(req.method === 'HEAD' ? null : body, { status: 200, headers });
+  // the host may mark a tag as weak (W/) on its way through; the file is the same
+  if (String(req.headers.get('if-none-match') || '').replace(/^W\//, '') === etag) return new Response(null, { status: 304, headers });
+  return new Response(req.method === 'HEAD' ? null : await send.bytes(), { status: 200, headers });
 }
 
 // --- the sign-in page ------------------------------------------------------------------------
