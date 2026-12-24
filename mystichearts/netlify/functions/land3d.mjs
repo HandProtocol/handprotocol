@@ -2,13 +2,18 @@
 //
 // The files are never part of the public site. `scripts/publish-mhh.sh` copies them from a folder
 // outside git into the deploy as `land3d-files/`, bundled with this function alone, and this
-// function hands one out only to a signed-in person. Sign-in is the team list's own
-// (netlify/functions/todo.mjs): the same emailed one-time link, the same `mh_todo` cookie, the same
-// allow-list in MH_TODO_PEOPLE. Anyone else gets the sign-in page and nothing more.
+// function hands one out only to a signed-in person. There are two ways in:
+//   - a code (lib/land3d-door.mjs, migration 075): each host has their own, and a guest uses an invite's link and
+//     share code. Until migration 075 is applied this way is simply not there;
+//   - the team list's own sign-in (netlify/functions/todo.mjs): the emailed one-time link and the `mh_todo` cookie,
+//     for the people in MH_TODO_PEOPLE. It is how a host comes in to make a code, or when a code is lost.
+// Anyone else gets the sign-in page and nothing more. A guest gets the page and the walk: no notes, no record, no list.
 //
 // Env: MH_TODO_PEOPLE, MH_TODO_SESSION_SECRET (both read exactly as todo.mjs reads them).
 //
 // Under the page, for signed-in people only (JSON; anything that changes data must come from this site):
+//   PUT    /3dland/api/enter             { code } or { invite, code, email }: the only one for people not signed in
+//   *      /3dland/api/door/…            the invite, the guest list, my code: hosts only, see lib/land3d-door.mjs
 //   GET    /3dland/api/together          → { me, walk, notes, book, … }: who you are, and how to join the shared walk
 //          book: { on } and, when LAND3D_BOOK asks for the record but a setting keeps it off, wrong: [names of those settings]
 //   GET    /3dland/api/notes             → { notes }
@@ -45,6 +50,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SAY, checkLine, itemState, pickOf, precheck } from './lib/land3d-rules.mjs';
+import { makeDoor } from './lib/land3d-door.mjs';
 
 export const config = { path: ['/3dland', '/3dland/*'] };
 
@@ -125,11 +131,12 @@ function realtime() {
 }
 
 // Today's room: the same for everyone signed in, different tomorrow, and not guessable without the secret.
-export function roomFor(now = Date.now()) {
+// With an invite open, the room is that invite's: replacing it moves the walk to a room the old guests were never told.
+export function roomFor(now = Date.now(), invite = '') {
   const secret = process.env.MH_TODO_SESSION_SECRET || '';
   if (secret.length < 32) return null;
   const day = Math.floor((now - TURN) / DAY);
-  return { room: `land3d-${crypto.createHmac('sha256', secret).update(`land3d-room|${day}`).digest('hex').slice(0, 32)}`, until: (day + 1) * DAY + TURN };
+  return { room: `land3d-${crypto.createHmac('sha256', secret).update(`land3d-room|${day}${invite ? `|${invite}` : ''}`).digest('hex').slice(0, 32)}`, until: (day + 1) * DAY + TURN };
 }
 
 // The name on the allow-list ("Name:email" → "Name"). The email itself never goes to the page.
@@ -147,8 +154,8 @@ function signToken(secret, claims) {
   return `${head}.${crypto.createHmac('sha256', secret).update(head).digest('base64url')}`;
 }
 
-async function together(email, now = Date.now()) {
-  const rt = realtime(), r = roomFor(now);
+async function together(me, now = Date.now()) {
+  const { email } = me, rt = realtime(), at = await door.now(), r = roomFor(now, at.invite);
   let walk = null;
   if (rt && r) {
     walk = { url: rt.url, key: rt.key, room: r.room, until: r.until };
@@ -159,9 +166,10 @@ async function together(email, now = Date.now()) {
       walk.tokenUntil = exp * 1000;
     }
   }
-  const set = bookSet(), me = whoIs(email, set);
+  if (me.role === 'guest') return json(200, { me: { name: me.name, role: 'guest' }, walk, notes: { saved: false, photos: false }, book: { on: false }, tz: bookSet().tz, pv: { min: await pvMin() } });
+  const set = bookSet(), mine = whoIs(email, set);
   return json(200, {
-    me: { name: nameOf(email), ...(me.pk ? { pk: me.pk, role: me.role } : {}) }, walk,
+    me: { name: nameOf(email), ...(mine.pk ? { pk: mine.pk, role: mine.role } : {}), ...(at.open && door.isHost(email) ? { host: true } : {}) }, walk,
     notes: { saved: notesOn(), photos: notesOn() && process.env.LAND3D_NOTE_PHOTOS === '1' },
     owners: set.owners.map(({ pk, name }) => ({ pk, name })), house: set.house, tz: set.tz, book: { on: set.on, ...(set.wrong.length ? { wrong: set.wrong } : {}) }, pv: { min: await pvMin() },
   });
@@ -176,7 +184,7 @@ const BUCKET = 'land3d-notes';
 const MAX_PHOTO = 1500000;
 
 const notesOn = () => process.env.LAND3D_NOTES === '1' && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
-const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...SAFE, 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Cookie' } });
+const json = (status, body, cookies = []) => new Response(JSON.stringify(body), { status, headers: [...Object.entries({ ...SAFE, 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Cookie' }), ...cookies.map((c) => ['Set-Cookie', c])] });
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const nums = (a, n) => Array.isArray(a) && a.length === n && a.every((v) => Number.isFinite(v));
 const text = (v, max) => String(v ?? '').trimEnd().slice(0, max);
@@ -495,7 +503,18 @@ async function book(req, rest, email) {
   return json(200, { saved, refused, head: saved.reduce((m, s) => Math.max(m, s.seq), 0) });
 }
 
-async function api(req, rel, email) {
+// The codes, the invite and the guest list.
+const door = makeDoor({ sb, allowed, nameOf, json, fail });
+
+// Who is asking: { role: 'host' | 'team' | 'guest', email?, name? } or null. A code outranks the emailed sign-in.
+async function whoAsks(req, fresh) {
+  let by = null, trouble = null; try { by = await door.who(req, fresh); } catch (err) { trouble = err; }
+  if (by && by.role === 'host') return by;
+  const email = sessionEmail(req); if (email) return { role: 'team', email };   // the emailed sign-in never needs the database
+  if (trouble) throw trouble; return by;
+}
+
+async function api(req, rel, me) {
   try {
     const [head, ...rest] = rel.split('/');
     if (req.method !== 'GET') {
@@ -504,7 +523,12 @@ async function api(req, rel, email) {
       if (origin && origin !== new URL(req.url).origin) throw fail(403, 'Not from here.');
       if (req.headers.get('sec-fetch-site') && req.headers.get('sec-fetch-site') !== 'same-origin') throw fail(403, 'Not from here.');
     }
-    if (head === 'together' && !rest.length && req.method === 'GET') return await together(email);
+    if (rel === 'enter' && req.method === 'PUT') return await door.enter(req);
+    if (!me) throw fail(401, 'Sign in first.');
+    if (head === 'together' && !rest.length && req.method === 'GET') return await together(me);
+    if (me.role === 'guest') throw fail(403, 'Guests can look around and join the walk.');
+    const { email } = me;
+    if (head === 'door') return await door.manage(req, rest, email);
     if (head === 'book') return await book(req, rest, email);
     if (head === 'notes') return await notes(req, rest, email);
     throw fail(404, 'Nothing at this address.');
@@ -531,7 +555,7 @@ function root() {
   return rootPromise;
 }
 
-async function file(req, rel) {
+async function file(req, rel, guest = false) {
   const dir = await root();
   if (!dir) return page(503, 'Not here yet', 'This page has not been published yet.');
   if (!/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(rel) || rel.includes('..') || rel.includes('//')) return page(404, 'Not found', 'There is nothing at this address.');
@@ -540,6 +564,7 @@ async function file(req, rel) {
   if (!TYPES[ext] || !full.startsWith(dir + path.sep)) return page(404, 'Not found', 'There is nothing at this address.');
   let body;
   try { body = await fs.readFile(full); } catch { return page(404, 'Not found', 'There is nothing at this address.'); }
+  if (guest && rel === 'home.html') body = Buffer.from(String(body).replace('<body ', '<body data-guest '));   // the page greets a guest in its own words
   const etag = `"${crypto.createHash('sha1').update(body).digest('base64url')}"`;
   const headers = {
     ...SAFE,
@@ -557,25 +582,31 @@ async function file(req, rel) {
 // --- the sign-in page ------------------------------------------------------------------------
 
 // The sign-in page's one script. It is sent as it stands (no values are put into it), so the policy header can name it by its hash.
+// An invite's link is /3dland/#invite=<id>. What follows # is never sent to a server by the browser, so it stays out of every log.
 const SIGNIN_JS = `
-const note = document.getElementById('note'), f = document.getElementById('f'), b = document.getElementById('b');
-const post = (p, body) => fetch('/api/todo/auth/' + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => ({ ok: r.ok, body: await r.json().catch(() => ({})) }));
+const $ = (id) => document.getElementById(id), note = $('note'), LOST = 'Could not reach the site. Check your connection and try again.';
+const send = (url, method, body) => fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(async (r) => ({ ok: r.ok, body: await r.json().catch(() => ({})) }));
+const invite = (location.hash.match(/invite=([0-9a-f-]{36})/) || [])[1], codes = !!$('host');
+const show = (id) => { for (const f of document.querySelectorAll('form')) f.hidden = f.id !== id; $('line').textContent = $(id).dataset.line; $('other').hidden = !codes || id === 'mail'; note.textContent = ''; };
+const first = !codes ? 'mail' : invite ? 'guest' : 'host'; show(first);
+addEventListener('hashchange', () => location.reload());
+$('lost').addEventListener('click', () => { show('mail'); $('e').focus(); });
+const on = (id, busy, ask, done) => { if ($(id)) $(id).addEventListener('submit', (ev) => {
+  ev.preventDefault(); const b = $(id).querySelector('button'); b.disabled = true; note.textContent = busy;
+  ask().then((r) => { b.disabled = false; if (r.ok) return done(); note.textContent = r.body.error || 'Something went wrong. Try again in a moment.'; }).catch(() => { b.disabled = false; note.textContent = LOST; });
+}); };
+const goIn = () => location.replace(location.pathname);
+on('host', 'Opening…', () => send('/3dland/api/enter', 'PUT', { code: $('c').value }), goIn);
+on('guest', 'Opening…', () => send('/3dland/api/enter', 'PUT', { invite, code: $('s').value, email: $('g').value }), goIn);
+on('mail', 'Sending…', () => send('/api/todo/auth/request', 'POST', { email: $('e').value, next: '3dland' }), () => { note.textContent = 'If that address is on the list, a sign-in link is on its way. It works once and lasts 20 minutes.'; });
 const t = new URLSearchParams(location.search).get('t');
 if (t) {
-  f.hidden = true; note.textContent = 'Signing you in…';
-  post('verify', { token: t }).then((r) => {
-    if (r.ok) return location.replace(location.pathname);
-    history.replaceState(null, '', location.pathname); f.hidden = false;
-    note.textContent = r.body.error || 'This link did not work. Ask for a new one.';
-  }).catch(() => { f.hidden = false; note.textContent = 'Could not reach the site. Check your connection and try again.'; });
+  for (const f of document.querySelectorAll('form')) f.hidden = true; note.textContent = 'Signing you in…';
+  send('/api/todo/auth/verify', 'POST', { token: t }).then((r) => {
+    if (r.ok) return goIn();
+    history.replaceState(null, '', location.pathname); show('mail'); note.textContent = r.body.error || 'This link did not work. Ask for a new one.';
+  }).catch(() => { show('mail'); note.textContent = LOST; });
 }
-f.addEventListener('submit', (ev) => {
-  ev.preventDefault(); b.disabled = true; note.textContent = 'Sending…';
-  post('request', { email: document.getElementById('e').value, next: '3dland' }).then((r) => {
-    b.disabled = false;
-    note.textContent = r.ok ? 'If that address is on the list, a sign-in link is on its way. It works once and lasts 20 minutes.' : (r.body.error || 'Something went wrong. Try again in a moment.');
-  }).catch(() => { b.disabled = false; note.textContent = 'Could not reach the site. Check your connection and try again.'; });
-});
 // What this browser is still holding for the page, if anything. The database is only looked at when the browser can
 // list it: opening one that is not there would create it empty and break the page's own set-up.
 (async () => {
@@ -590,7 +621,17 @@ f.addEventListener('submit', (ev) => {
 })();
 `;
 const SIGNIN_HASH = hashOf(SIGNIN_JS);
-function page(status, title, line, form = false) {
+// The three forms. One shows at a time: a host's code, a guest's email and share code, or the emailed link.
+const FORMS = (codes) => `${codes ? `<form id="host" data-line="Enter your own code to come in.">
+<label for="c">Your code</label><input id="c" class="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" required><button>Come in</button></form>
+<form id="guest" data-line="You are invited. Enter your email and the share code you were given." hidden>
+<label for="g">Your email</label><input id="g" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
+<label for="s">Share code</label><input id="s" class="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" required>
+<p class="small">Your email goes on the hosts’ guest list. We do not check it or send you anything.</p><button>Come in</button></form>` : ''}
+<form id="mail" data-line="This page is for invited people. Enter your email and we will send you a link to sign in."${codes ? ' hidden' : ''}>
+<label for="e">Your email</label><input id="e" type="email" autocomplete="email" inputmode="email" required><button>Email me a sign-in link</button></form>
+<p id="note" role="status"></p><p class="small" id="other"${codes ? '' : ' hidden'}>A guest? Open the invite link you were sent. A host without a code? <button type="button" id="lost" class="link">Get a sign-in link by email</button></p>`;
+function page(status, title, line, form = '') {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>${title} | Mystic Hearts</title>
 <style>
@@ -601,11 +642,12 @@ label{display:block;font:600 .95rem/1.4 system-ui,sans-serif;margin:0 0 .35rem}
 input{width:100%;box-sizing:border-box;font:1.05rem system-ui,sans-serif;padding:.8rem .9rem;border:1px solid #9aa97c;border-radius:10px;background:#fffdf7;color:inherit}
 button{margin-top:.9rem;width:100%;font:600 1.05rem system-ui,sans-serif;padding:.85rem 1rem;border:0;border-radius:999px;background:#44602f;color:#f8f2e4;cursor:pointer}
 button:disabled{opacity:.6}input:focus-visible,button:focus-visible{outline:3px solid #c79a3b;outline-offset:2px}
+label+input+label{margin-top:.9rem}form .small{margin-top:.6rem}form[hidden],[hidden]{display:none}.code{letter-spacing:.12em;text-transform:uppercase}
+.link{display:inline;width:auto;margin:0;padding:.6rem 0;background:none;color:inherit;font:inherit;text-decoration:underline;border-radius:4px}
 #note{font:1rem/1.5 system-ui,sans-serif;min-height:1.5em;margin-top:1rem}
 </style></head><body><main>
-<h1>${title}</h1><p>${line}</p>
-${form ? `<form id="f"><label for="e">Your email</label><input id="e" type="email" autocomplete="email" inputmode="email" required>
-<button id="b">Email me a sign-in link</button></form><p id="note" role="status"></p>
+<h1>${title}</h1><p id="line">${line}</p>
+${form ? `${form}
 <p class="small">Always open this page in the same browser, not inside the mail app, so what you write on this phone stays together.</p><p class="small" id="waiting" role="status"></p>
 <script>${SIGNIN_JS}</script>` : ''}
 </main></body></html>`;
@@ -622,15 +664,21 @@ export default async function handler(req) {
     if (req.method !== 'GET' && req.method !== 'HEAD' && !(isApi && req.method === 'PUT')) return new Response('GET only', { status: 405, headers: { ...SAFE, Allow: 'GET, HEAD' } });
     if (url.pathname === '/3dland') return new Response(null, { status: 308, headers: { ...SAFE, Location: `/3dland/${url.search}` } });
     const rel = url.pathname.slice('/3dland/'.length);
-    if (!sessionEmail(req)) {
+    let me;
+    try { me = await whoAsks(req, isApi); } catch (err) {   // a code's sign-in, and the database cannot be asked: not let in, and not told to sign in again either
+      console.error('[3dland door]', err && (err.stack || err.message));
+      return isApi ? json(503, { error: 'Something went wrong. Try again in a moment.' }) : page(503, 'One moment', 'The page could not check who you are. Try again in a moment.');
+    }
+    if (!me && url.pathname === '/3dland/api/enter') return await api(req, 'enter', null);
+    if (!me) {
       // Signed in once, taken off the list since: the page is told, so it can clear what this phone holds.
       if (isApi && cookieEmail(req)) return json(403, { error: 'You are no longer on the list for this page.', gone: true });
       // The page itself asks for sign-in; any file under it just says no.
-      if (rel === '') return page(401, 'Private page', 'This page is for invited people. Enter your email and we will send you a link to sign in.', true);
+      if (rel === '') return page(401, 'Private page', '', FORMS(await door.open()));
       return new Response('Sign in first', { status: 401, headers: { ...SAFE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
-    if (isApi) return await api(req, rel.slice('api/'.length), sessionEmail(req));
-    return await file(req, rel === '' ? 'home.html' : rel);
+    if (isApi) return await api(req, rel.slice('api/'.length), me);
+    return await file(req, rel === '' ? 'home.html' : rel, me.role === 'guest');
   } catch (err) {
     console.error('[3dland]', err && (err.stack || err.message));
     return page(500, 'Something went wrong', 'Try again in a moment.');

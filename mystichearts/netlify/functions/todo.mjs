@@ -59,7 +59,11 @@ const HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
 };
-const json = (status, body, extra = {}) => new Response(JSON.stringify(body), { status, headers: { ...HEADERS, ...extra } });
+const json = (status, body, extra = {}) => {
+  const res = new Response(JSON.stringify(body), { status, headers: HEADERS });
+  for (const [k, v] of Object.entries(extra)) for (const one of [v].flat()) res.headers.append(k, one);
+  return res;
+};
 const fail = (status, message) => Object.assign(new Error(message), { status });
 
 async function readJson(req) {
@@ -110,6 +114,8 @@ function sessionEmail(req) {
   return person(email) ? email : null; // off the allow-list = signed out
 }
 
+// The private page has a sign-in of its own as well (functions/lib/land3d-door.mjs). Signing out ends both, and an emailed link opened later than a code decides who this is.
+const NO_3D = 'mh_3d=; Path=/3dland; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
 const cookie = (value, maxAge) => `${COOKIE}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 
 // --- database -------------------------------------------------------------------------
@@ -214,7 +220,7 @@ async function verify(req) {
   );
   const email = rows && rows[0] && rows[0].email;
   if (!email || !person(email)) return json(400, { ok: false, error: 'This link has expired or was already used. Ask for a new one.' });
-  return json(200, { ok: true }, { 'Set-Cookie': cookie(signSession(email), SESSION_DAYS * 86400) });
+  return json(200, { ok: true }, { 'Set-Cookie': [cookie(signSession(email), SESSION_DAYS * 86400), NO_3D] });
 }
 
 // --- tasks ----------------------------------------------------------------------------
@@ -338,7 +344,7 @@ export default async function handler(req) {
       if (req.method !== 'POST') return json(405, { ok: false, error: 'POST only' });
       if (parts[1] === 'request') return await requestLink(req);
       if (parts[1] === 'verify') return await verify(req);
-      if (parts[1] === 'logout') return json(200, { ok: true }, { 'Set-Cookie': cookie('', 0) });
+      if (parts[1] === 'logout') return json(200, { ok: true }, { 'Set-Cookie': [cookie('', 0), NO_3D] });
       return json(404, { ok: false, error: 'Not found' });
     }
     const me = sessionEmail(req);

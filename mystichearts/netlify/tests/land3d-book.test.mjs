@@ -16,6 +16,7 @@ const KEYS = [...Object.keys(BASE), 'LAND3D_PV_MIN', 'LAND3D_TZ', 'LAND3D_NOTES'
 function env(extra = {}) { for (const k of KEYS) delete process.env[k]; Object.assign(process.env, BASE, extra); }
 env();
 const { default: handler, pkOf } = await import('../functions/land3d.mjs');
+globalThis.fetch = async () => new Response('{}', { status: 404 });   // a database without migration 075, and never the network
 
 function cookie(email, days = 1) {
   const payload = Buffer.from(`${email}|${Math.floor(Date.now() / 1000) + days * 86400}`).toString('base64url');

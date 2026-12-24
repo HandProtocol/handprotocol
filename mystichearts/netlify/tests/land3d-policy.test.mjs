@@ -36,6 +36,7 @@ test('the sign-in page says to use one browser, and holds a place for what is wa
 });
 
 test('the oldest page that may write is read from the published files', async () => {
+  globalThis.fetch = async () => new Response('{}', { status: 404 });   // a database without migration 075, and never the network
   Object.assign(process.env, { SUPABASE_URL: 'https://proj.example.test', SUPABASE_SERVICE_ROLE_KEY: 'k' });
   assert.deepEqual((await (await get('api/together', 'ana@example.org')).json()).pv, { min: 3 });
 });
