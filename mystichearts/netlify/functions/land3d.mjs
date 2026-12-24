@@ -15,6 +15,7 @@
 //   PUT    /3dland/api/enter             { code } or { invite, code, email }: the only one for people not signed in
 //   *      /3dland/api/door/…            the invite, the guest list, my code: hosts only, see lib/land3d-door.mjs
 //   GET    /3dland/api/together          → { me, walk, notes, book, … }: who you are, and how to join the shared walk
+//          wrong: [names of settings that are there and cannot be used], only when there are any
 //          book: { on } and, when LAND3D_BOOK asks for the record but a setting keeps it off, wrong: [names of those settings]
 //   GET    /3dland/api/notes             → { notes }
 //   PUT    /3dland/api/notes/:id         { text, kind, status, room, roomName, point, on, view, made, edited, photo, deleted }
@@ -47,8 +48,9 @@
 //                               change it: it is what says who said yes), LAND3D_HOUSE (1 to 24 letters, digits or dashes).
 //   LAND3D_STUDIO=1             saves, pictures and renders are kept (migration 076, private bucket `land3d-studio`)
 //   LAND3D_RENDER_KEY           32+ characters: the render machine's own key. Unset: nobody can ask for a render.
-//   LAND3D_TZ                   the one time zone for every date shown (default America/Chicago)
-//   LAND3D_PV_MIN               optional: refuse writes from a page older than this version, as record/version.json does
+//   LAND3D_TZ                   the one time zone for every date shown (unset, or no such zone: America/Chicago)
+//   LAND3D_HOUSE                which house notes, saves and the record belong to. Unset: "home". Mistyped: all three are off.
+//   LAND3D_PV_MIN               optional: refuse writes from a page older than this version, as record/version.json does. A whole number
 //   LAND3D_REALTIME_JWT_SECRET  optional harder lock: also sign a 10-minute token for a private channel
 //                               (needs the policy at the foot of migration 071; see the notes there)
 
@@ -179,8 +181,9 @@ async function together(me, now = Date.now()) {
     }
   }
   if (me.role === 'guest') return json(200, { me: { name: me.name, role: 'guest' }, walk, ...(practice ? { practice: true } : {}), notes: { saved: false, photos: false }, book: { on: false }, tz: bookSet().tz, pv: { min: await pvMin() } });
-  const set = bookSet(), mine = whoIs(email, set);
+  const set = bookSet(), mine = whoIs(email, set), wrong = wrongSettings();
   return json(200, {
+    ...(wrong.length ? { wrong } : {}),
     me: { name: nameOf(email), ...(mine.pk ? { pk: mine.pk, role: mine.role } : {}), ...(at.open && door.isHost(email) ? { host: true } : {}) }, walk, ...(practice ? { practice: true } : {}),
     notes: { saved: notesOn(), photos: notesOn() && process.env.LAND3D_NOTE_PHOTOS === '1' },
     owners: set.owners.map(({ pk, name }) => ({ pk, name })), house: set.house, tz: set.tz, book: { on: set.on, ...(set.wrong.length ? { wrong: set.wrong } : {}) }, pv: { min: await pvMin() },
@@ -195,7 +198,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const BUCKET = 'land3d-notes';
 const MAX_PHOTO = 1500000;
 
-const notesOn = () => process.env.LAND3D_NOTES === '1' && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+const notesOn = () => process.env.LAND3D_NOTES === '1' && !houseWrong() && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 const json = (status, body, cookies = []) => new Response(JSON.stringify(body), { status, headers: [...Object.entries({ ...SAFE, 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Cookie' }), ...cookies.map((c) => ['Set-Cookie', c])] });
 const fail = (status, message) => Object.assign(new Error(message), { status });
 const nums = (a, n) => Array.isArray(a) && a.length === n && a.every((v) => Number.isFinite(v));
@@ -238,8 +241,11 @@ async function sb(path, { method = 'GET', body, headers = {}, within } = {}) {  
 // so a phone keeps what it sent and tries again instead of throwing it away.
 const dataFault = (err) => !!err && err.db >= 400 && err.db < 500 && /^(22|23|54)|^PGRST102$/.test(err.dbCode || '');
 
-// Notes belong to one house (LAND3D_HOUSE, or "home" when it is not set, which is the column's default).
-const noteHouse = () => (/^[A-Za-z0-9-]{1,24}$/.test(process.env.LAND3D_HOUSE || '') ? process.env.LAND3D_HOUSE : 'home');
+// Notes and saves belong to one house (LAND3D_HOUSE, or "home" when it is not set, which is the column's default). Set and
+// mistyped, it is no house at all: notes and saves are off, so what was meant for a practice house never lands in the real one.
+const HOUSE_RE = /^[A-Za-z0-9-]{1,24}$/;
+const houseWrong = () => !!process.env.LAND3D_HOUSE && !HOUSE_RE.test(process.env.LAND3D_HOUSE);
+const noteHouse = () => process.env.LAND3D_HOUSE || 'home';
 // Fields this function does not know (what a newer page adds to a note) are kept as they came and sent back, 4 KB in all.
 const NOTE_KNOWN = new Set(['id', 'text', 'kind', 'status', 'room', 'roomName', 'point', 'on', 'view', 'by', 'made', 'edited', 'photo', 'deleted', 'base']);
 function extraOf(n) {
@@ -355,7 +361,6 @@ async function notes(req, rest, email) {
 // lib/land3d-rules.mjs, which the page runs too. This function adds what a page must never set by itself:
 // the house, who is speaking, their role, and who has to agree.
 
-const HOUSE_RE = /^[A-Za-z0-9-]{1,24}$/;
 const team = () => String(process.env.MH_TODO_PEOPLE || '').split(',').map((entry) => {
   const cut = entry.lastIndexOf(':');
   return cut > 0 ? { name: entry.slice(0, cut).trim().slice(0, 40) || 'Guest', email: entry.slice(cut + 1).trim().toLowerCase() } : null;
@@ -391,8 +396,12 @@ function bookSet() {
     if (!house) wrong.push('LAND3D_HOUSE');
     for (const name of ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY']) if (!process.env[name]) wrong.push(name);
   }
-  return { on, wrong, house, tz: process.env.LAND3D_TZ || 'America/Chicago', owners: sound ? owners : [] };
+  return { on, wrong, house, tz: zone() || 'America/Chicago', owners: sound ? owners : [] };
 }
+// LAND3D_TZ when it is a time zone; '' when it is unset or no zone at all (the page cannot write a date in one that does not exist).
+function zone() { const tz = process.env.LAND3D_TZ || ''; try { if (tz) new Intl.DateTimeFormat('en-US', { timeZone: tz }); return tz; } catch { return ''; } }
+// Settings that are there and cannot be used, by NAME only, for whoever looks at GET api/together. The record's own are in book.wrong.
+const wrongSettings = () => [houseWrong() && 'LAND3D_HOUSE', process.env.LAND3D_TZ && !zone() && 'LAND3D_TZ', process.env.LAND3D_PV_MIN && !/^\d+$/.test(process.env.LAND3D_PV_MIN) && 'LAND3D_PV_MIN'].filter(Boolean);
 function whoIs(email, set = bookSet()) {
   const mine = set.owners.find((o) => o.email === String(email).toLowerCase());
   return { pk: mine ? mine.pk : pkOf(email), name: nameOf(email), role: mine ? 'owner' : 'member' };
@@ -533,7 +542,7 @@ async function book(req, rest, email) {
 const door = makeDoor({ sb, allowed, hosts: () => (practice ? practice.owners : ownersNamed()), nameOf, json, fail });
 
 // Saves of the design, pictures and renders (lib/land3d-studio.mjs, migration 076).
-const studioOn = () => (practice ? practice.studio : process.env.LAND3D_STUDIO === '1') && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
+const studioOn = () => !houseWrong() && (practice ? practice.studio : process.env.LAND3D_STUDIO === '1') && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 const renderKey = () => (practice ? practice.renderKey : process.env.LAND3D_RENDER_KEY || '');
 const studio = makeStudio({ sb, allowed, isHost: door.isHost, nameOf, json, fail, safe: SAFE, house: noteHouse, on: studioOn, renderKey, from: door.from });
 
@@ -653,7 +662,7 @@ const on = (id, busy, ask, done) => { if ($(id)) $(id).addEventListener('submit'
 const goIn = () => { if (invite || !location.hash) return location.replace(location.pathname); history.replaceState(null, '', location.pathname + location.hash); location.reload(); };   // a link to a view keeps its place
 on('host', 'Opening…', () => send('/3dland/api/enter', 'PUT', { code: $('c').value }), goIn);
 on('guest', 'Opening…', () => send('/3dland/api/enter', 'PUT', { invite, code: $('s').value, email: $('g').value }), goIn);
-on('mail', 'Sending…', () => send('/api/todo/auth/request', 'POST', { email: $('e').value, next: '3dland' }), () => { note.textContent = 'If that address is on the list, a sign-in link is on its way. It works once and lasts 20 minutes.'; });
+on('mail', 'Sending…', () => send('/api/todo/auth/request', 'POST', { email: $('e').value, next: '3dland' }), () => { note.textContent = 'If that is a host’s or a team member’s email, a sign-in link is on its way. It works once and lasts 20 minutes. Guests are not sent an email: open the invite link you were given.'; });
 const t = new URLSearchParams(location.search).get('t');
 if (t) {
   for (const f of document.querySelectorAll('form')) f.hidden = true; note.textContent = 'Signing you in…';
@@ -683,7 +692,7 @@ const FORMS = (codes) => `${codes ? `<form id="host" data-line="Enter your own c
 <label for="g">Your email</label><input id="g" type="email" autocomplete="email" inputmode="email" maxlength="254" required>
 <label for="s">Share code</label><input id="s" class="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" required>
 <p class="small">Your email goes on the hosts’ guest list. We do not check it or send you anything.</p><button>Come in</button></form>` : ''}
-<form id="mail" data-line="This page is for invited people. Enter your email and we will send you a link to sign in."${codes ? ' hidden' : ''}>
+<form id="mail" data-line="${codes ? 'For the hosts and the team: enter' : 'This page is for invited people. Enter'} your email and we will send you a link to sign in."${codes ? ' hidden' : ''}>
 <label for="e">Your email</label><input id="e" type="email" autocomplete="email" inputmode="email" required><button>Email me a sign-in link</button></form>
 <p id="note" role="status"></p><p class="small" id="other"${codes ? '' : ' hidden'}>A guest? Open the invite link you were sent. A host without a code? <button type="button" id="lost" class="link">Get a sign-in link by email</button></p>`;
 function page(status, title, line, form = '') {
