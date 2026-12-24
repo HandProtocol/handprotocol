@@ -4,7 +4,7 @@ Orientation file for AI coding agents working in this monorepo. Read this first.
 
 ## What this repo is
 
-The HAND Protocol monorepo. HAND is a regenerative-infrastructure nonprofit foundation, incorporating as a 501(c)(3) in Austin, Texas. The public web presence consists of three connected surfaces (foundation campaign, discovery docs, legacy archive) plus older Web3 tooling preserved under `sweetspot/`.
+The HAND Protocol monorepo. HAND is a regenerative-infrastructure community initiative in Austin, Texas. It is not incorporated yet, has no fiscal sponsor and is working toward 501(c)(3) status: never write that it is a nonprofit or that a gift is tax-deductible. The public web presence consists of three connected surfaces (foundation campaign, discovery docs, legacy archive) plus older Web3 tooling preserved under `sweetspot/`.
 
 For current state (what just shipped, what is in motion, what is open, where to find what), read **`HANDOFF.md`** at the repo root first. It is the fastest way to orient.
 

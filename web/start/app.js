@@ -629,7 +629,7 @@
       <p class="kicker">Start here</p>
       <h1 class="screen__title" tabindex="-1">${escapeHtml(node.title)}</h1>
       <ul class="plain">
-        <li>HAND is a small foundation in Austin, Texas, incorporating as a 501(c)(3). One person reads every note.</li>
+        <li>HAND is a small community initiative in Austin, Texas. It is not incorporated yet. One person reads every note.</li>
         <li>A few taps and one or two written answers. No account.</li>
         <li>Nothing is sent until you press Send at the end.</li>
       </ul>

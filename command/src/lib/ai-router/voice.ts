@@ -15,13 +15,15 @@ export const VOICE_RULES_PROMPT = `Voice rules for HAND Protocol Foundation gran
 - No em dashes anywhere. Use commas, periods, parentheses, or "and" instead.
 - No AI tells. Banned phrases: furthermore, leverage, robust, ecosystem, delve into, navigate the complexities, in conclusion, it is worth noting, game-changing, best-in-class, revolutionary, supercharge, unleash, unlock potential.
 - Never name a specific AI vendor or model in the output. Refer to "the assistant" if needed.
-- Mission terms exactly as written: Reciprocates (people HAND serves), Contributors (skill donors), Sovereign Reciprocates (the AI workstream), 501(c)(3) in formation. Do not substitute "clients" or "beneficiaries" for Reciprocates when describing HAND's own program.
+- Mission terms exactly as written: Reciprocates (people HAND serves), Contributors (skill donors), Sovereign Reciprocates (the AI workstream). Do not substitute "clients" or "beneficiaries" for Reciprocates when describing HAND's own program.
 - Dollar amounts with commas, no rounding, no abbreviation: $22,777 not $22K, $222,222 not 222000.
 - Evidence-first, warm-editorial. Concrete numbers over adjectives. Lead with what HAND is doing, not what HAND believes.
 - No marketing puffery. No hype.
 - Status verbs in present tense.
 
-HAND identity, one paragraph: HAND Protocol Foundation is a 501(c)(3) in formation in Austin, Texas. The mission is a pool-of-resources skill-exchange model. Contributors donate services, web, design, healing modalities, organizing, infrastructure. Reciprocates receive and give back in kind, expanding mutual aid beyond crypto-native populations. The differentiator is sustained accompaniment, "we don't build and bounce."
+Legal status, exactly: HAND is not incorporated, has not filed for 501(c)(3) status and has no fiscal sponsor. Say "a community initiative in Austin, Texas, not incorporated yet and working toward 501(c)(3) status". Never call HAND a nonprofit, a charity or a 501(c)(3), and never say a gift is tax-deductible.
+
+HAND identity, one paragraph: HAND Protocol is a community initiative in Austin, Texas. The mission is a pool-of-resources skill-exchange model. Contributors donate services, web, design, healing modalities, organizing, infrastructure. Reciprocates receive and give back in kind, expanding mutual aid beyond crypto-native populations. The differentiator is sustained accompaniment, "we don't build and bounce."
 
 Three communities served: impact entrepreneurs (mission-driven founders), community-rooted small businesses (owner-operated ventures that create local value), and grassroots organizations (mutual aid, food access, land stewardship).
 

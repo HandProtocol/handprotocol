@@ -2,7 +2,7 @@
 
 > Drafted to fit IRS Form 1023 Part IV (Narrative Description of Your Activities) and the parallel parts of the application form. Written in plain English and HAND's brand voice while remaining IRS-acceptable.
 
-**Status:** Draft v0.1 · May 2026 · Pre-filing · Pending counsel review
+**Status:** Draft v0.1 · May 2026 · Pre-filing · Not yet reviewed by counsel · HAND is not incorporated; this is written as it would read on the day of filing
 
 **Drafting note.** Form 1023 is filed via Pay.gov. Part IV is the centerpiece: a free-text narrative describing past, present, and planned activities. The IRS reads this as the substantive answer to "what does this organization actually do, and is it charitable?" The draft below covers Part IV in full and provides the supporting language used in adjacent Parts (Part V Compensation, Part VI Members and Beneficiaries, Part VIII Specific Activities).
 
@@ -12,7 +12,7 @@
 
 ### Past, present, and planned activities
 
-**HAND Protocol Foundation** (the "Organization") was incorporated as a Texas nonprofit corporation in 2026 to operate a curated resource pool through which skilled Contributors and three communities of community-rooted enterprise (impact entrepreneurs, community-rooted small businesses, and grassroots organizations, collectively "Reciprocates") match to meet mutual needs, with long-term branding, marketing, technology, design, and operational accompaniment provided to Reciprocates as the core service. The Organization operates primarily in Austin, Texas, and serves participants nationally through web-based engagement and selected in-person work.
+**HAND Protocol Foundation** (the "Organization") was incorporated as a Texas nonprofit corporation on [DATE: fill in after the certificate of formation is filed; not filed as of December 2026] to operate a curated resource pool through which skilled Contributors and three communities of community-rooted enterprise (impact entrepreneurs, community-rooted small businesses, and grassroots organizations, collectively "Reciprocates") match to meet mutual needs, with long-term branding, marketing, technology, design, and operational accompaniment provided to Reciprocates as the core service. The Organization operates primarily in Austin, Texas, and serves participants nationally through web-based engagement and selected in-person work.
 
 The Organization's activities are organized into two integrated programs.
 
@@ -32,7 +32,7 @@ The lines between these communities are porous; many Reciprocates live in two of
 
 **The resource pool and the three flows.** The primary operating mechanism is a curated resource pool of volunteer skilled professionals and tradespeople ("**Contributors**"). Contributors and Reciprocates participate through three named flows:
 
-a. **Donate.** A Contributor offers hours, deliverables, or ongoing service to the pool without expecting anything specific in return. Donations are tax-deductible under the Organization's exempt status. Example: a designer donates twelve hours per month to whichever Reciprocate the Organization matches them with.
+a. **Donate.** A Contributor offers hours, deliverables, or ongoing service to the pool without expecting anything specific in return. Gifts of time and services are not tax-deductible; gifts of money or property may be once exemption is recognized. Example: a designer donates twelve hours per month to whichever Reciprocate the Organization matches them with.
 
 b. **Exchange.** A Contributor requests a specific skill from the pool in return for their own contribution. The Organization matches both sides, sets clear scope on both engagements, and stays present if friction arises. Example: a roofer repairs community-garden sheds in exchange for a website and brand support.
 

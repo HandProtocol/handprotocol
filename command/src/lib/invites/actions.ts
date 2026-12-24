@@ -230,7 +230,7 @@ function inviteEmailHtml(link: string, role: CommandRole): string {
     `<p style="margin:0 0 20px"><a href="${safeLink}" style="display:inline-block;background:#d97706;color:#1a1208;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">Accept invite</a></p>`,
     `<p style="margin:0 0 4px;font-size:13px;color:#555">Or paste this link into your browser:</p>`,
     `<p style="margin:0;font-size:13px;word-break:break-all"><a href="${safeLink}">${safeLink}</a></p>`,
-    `<p style="margin:24px 0 0;font-size:12px;color:#888">HAND Protocol · 501(c)(3) in formation · Austin, TX</p>`,
+    `<p style="margin:24px 0 0;font-size:12px;color:#888">HAND Protocol · Austin, TX · not incorporated yet, working toward 501(c)(3)</p>`,
     `</div>`,
   ].join("");
 }
@@ -242,6 +242,6 @@ function inviteEmailText(link: string, role: CommandRole): string {
     `You've been invited to join as ${role}. Open this link to accept:`,
     link,
     "",
-    "HAND Protocol · 501(c)(3) in formation · Austin, TX",
+    "HAND Protocol · Austin, TX · not incorporated yet, working toward 501(c)(3)",
   ].join("\n");
 }

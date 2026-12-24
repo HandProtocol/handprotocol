@@ -1204,8 +1204,8 @@ ${crumbs('Terms and privacy')}
 
       <h2 id="who">Who we are</h2>
       <p>
-        HAND Academy is run by HAND Protocol, a nonprofit in Austin, Texas. HAND Protocol is
-        filing for 501(c)(3) status. Until December 2026 HAND Academy was called Learn with HAND:
+        HAND Academy is run by HAND Protocol, a community initiative in Austin, Texas. It is not
+        incorporated yet and is working toward 501(c)(3) status. Until December 2026 HAND Academy was called Learn with HAND:
         it is the same site, with the same accounts. You can reach us at ${mail}.
       </p>
 
@@ -1353,8 +1353,9 @@ ${crumbs('How these lessons are made')}
 
       <h2 id="free">Free, and why</h2>
       <p>
-        HAND Protocol is a nonprofit in Austin, Texas, filing for 501(c)(3) status. Its mission
-        is a skill-exchange pool: Contributors give what they know and can do, and Reciprocates,
+        HAND Protocol is a community initiative in Austin, Texas. It is not incorporated yet and
+        is working toward 501(c)(3) status, so gifts to HAND are not tax-deductible today. Its
+        mission is a skill-exchange pool: Contributors give what they know and can do, and Reciprocates,
         the people and groups HAND serves, draw on the pool and give back in kind. These lessons
         are part of that pool. That is why they cost nothing and carry no ads.
       </p>

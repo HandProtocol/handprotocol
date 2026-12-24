@@ -112,7 +112,7 @@ export default async function InvitePage({
         </div>
 
         <p className="text-center font-mono text-xs uppercase tracking-[0.08em] text-[var(--ink-dim)]">
-          HAND Protocol, 501(c)(3) in formation, Austin, TX
+          HAND Protocol, Austin, TX. Not incorporated yet, working toward 501(c)(3)
         </p>
       </div>
     </div>

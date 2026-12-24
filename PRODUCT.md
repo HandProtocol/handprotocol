@@ -18,7 +18,7 @@ Three audiences read this site simultaneously, by design.
 
 ## Product Purpose
 
-HAND Protocol (Holistic Approach to Nurture and Develop) is a regenerative-infrastructure nonprofit foundation, based in Austin, Texas, incorporating as a 501(c)(3) in 2026. Its core promise: long-term branding, marketing, web/dev, and one-on-one development support for Reciprocates (impact entrepreneurs, community-rooted small businesses, and grassroots community organizations), without abandoning anyone after the first delivery.
+HAND Protocol (Holistic Approach to Nurture and Develop) is a regenerative-infrastructure community initiative in Austin, Texas, not incorporated yet and working toward 501(c)(3) status. Its core promise: long-term branding, marketing, web/dev, and one-on-one development support for Reciprocates (impact entrepreneurs, community-rooted small businesses, and grassroots community organizations), without abandoning anyone after the first delivery.
 
 The public web presence (foundation campaign, discovery docs, legacy archive) exists to:
 

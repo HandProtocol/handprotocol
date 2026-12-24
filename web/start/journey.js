@@ -32,7 +32,7 @@ window.HAND_JOURNEY = {
       label: "Receive support",
       kicker: "For Reciprocates",
       reference: "R",
-      note: "HAND is a small foundation. Room for new Reciprocates in the pilot cohort is roughly three to eight. If the answer is not yet, we will say so, and say what would change it.",
+      note: "HAND is small. Room for new Reciprocates in the pilot cohort is roughly three to eight. If the answer is not yet, we will say so, and say what would change it.",
       links: [
         { label: "Read the research behind HAND", href: "/discovery/" },
         { label: "See what Sovereign Reciprocates means", href: "/sovereign-reciprocates/" },
