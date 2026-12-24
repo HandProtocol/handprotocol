@@ -191,9 +191,11 @@ function capitalize(s: string): string {
 export type PitchLang = "en" | "es";
 
 export function buildScriptSystemPrompt(lang: PitchLang = "en"): string {
-  const base = `You write a short, natural phone-call script for a friendly outreach call to a local small business owner. The caller is from HAND, a nonprofit in formation. HAND has already built the owner a free one-page website using their real Google reviews, and is calling to show it to them.
+  const base = `You write a short, natural phone-call script for a friendly outreach call to a local small business owner. The caller is from HAND, a community initiative in Austin, Texas. HAND has already built the owner a free one-page website using their real Google reviews, and is calling to show it to them.
 
 The angle: this business has great reviews but no website. We built one for free as a gift and a sample of what we do. A third of anything they pay (if they want to keep and grow it) funds HAND's community work. Lead with the gift, not the pitch.
+
+What HAND is, legally: not incorporated, not a registered nonprofit, no fiscal sponsor. Never call HAND a nonprofit, a charity or a foundation, in any language. Never say that a payment or a gift is tax-deductible, and never offer a tax receipt.
 
 Tone: warm, human, respectful of their time, not a hard-sell telemarketer. Short sentences a person can actually say out loud. No jargon, no em dashes, no AI tells.
 
@@ -300,7 +302,7 @@ export function buildFallbackScript(
       ? `${lead.google_rating} stars${lead.reviews_count ? ` from ${lead.reviews_count} reviews` : ""}`
       : "great reviews";
   return {
-    opener: `Hi, is this the owner of ${lead.name}? My name is ____, I am calling from HAND, a local nonprofit. Do you have a quick minute?`,
+    opener: `Hi, is this the owner of ${lead.name}? My name is ____, I am calling from HAND, a community initiative here in Austin. Do you have a quick minute?`,
     hook: `I was looking at ${lead.name} on Google. You have ${ratingBit}, but I noticed you do not have a website yet. So we built you one, for free.`,
     walkthrough: [
       `I can text you the link right now, it is at ${demoUrl}.`,
@@ -341,7 +343,7 @@ export function buildFallbackScriptEs(
       ? `${lead.google_rating} estrellas${lead.reviews_count ? ` con ${lead.reviews_count} reseñas` : ""}`
       : "muy buenas reseñas";
   return {
-    opener: `Buenas, ¿hablo con el dueño o la dueña de ${lead.name}? Le habla ____, de HAND, una organización sin fines de lucro aquí de la zona. ¿Tiene un minutito?`,
+    opener: `Buenas, ¿hablo con el dueño o la dueña de ${lead.name}? Le habla ____, de HAND, una iniciativa comunitaria aquí en Austin. ¿Tiene un minutito?`,
     hook: `Estuve viendo ${lead.name} en Google. Tienen ${ratingBit}, pero vi que todavía no tienen página web. Así que les hicimos una, gratis.`,
     walkthrough: [
       `Le puedo mandar el enlace ahorita mismo por mensaje, está en ${demoUrl}.`,
@@ -387,7 +389,7 @@ export function buildPriceFallbackScript(
         ? `${lead.google_rating} estrellas${lead.reviews_count ? ` con ${lead.reviews_count} reseñas` : ""}`
         : "muy buenas reseñas";
     return {
-      opener: `Buenas, ¿hablo con el dueño o la dueña de ${lead.name}? Le habla ____, de HAND, una organización sin fines de lucro aquí de la zona. ¿Tiene un minutito?`,
+      opener: `Buenas, ¿hablo con el dueño o la dueña de ${lead.name}? Le habla ____, de HAND, una iniciativa comunitaria aquí en Austin. ¿Tiene un minutito?`,
       hook: `Los encontré en Google. Tienen ${ratingBit}, pero vi que todavía no tienen página web. Así que les hicimos una, gratis.`,
       walkthrough: [
         `Le puedo mandar el enlace ahorita mismo por mensaje, está en ${fullUrl}.`,
@@ -422,7 +424,7 @@ export function buildPriceFallbackScript(
       ? `${lead.google_rating} stars${lead.reviews_count ? ` from ${lead.reviews_count} reviews` : ""}`
       : "great reviews";
   return {
-    opener: `Hi, is this the owner of ${lead.name}? My name is ____, I am calling from HAND, a local nonprofit. Do you have a quick minute?`,
+    opener: `Hi, is this the owner of ${lead.name}? My name is ____, I am calling from HAND, a community initiative here in Austin. Do you have a quick minute?`,
     hook: `I found you on Google. You have ${ratingBit}, but you do not have a website yet. So we built you one, for free.`,
     walkthrough: [
       `I can text you the link right now, it is at ${fullUrl}.`,

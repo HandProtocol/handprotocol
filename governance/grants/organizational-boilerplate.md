@@ -38,13 +38,13 @@ g. **Retire what doesn't serve.** Tools, programs, framings. The pivot away from
 
 ## One-paragraph description
 
-HAND Protocol Foundation, incorporating as a 501(c)(3) in Austin, Texas in 2026, operates a curated resource pool where skilled Contributors and three communities of Reciprocates (impact entrepreneurs, community-rooted small businesses, and grassroots organizations) match to meet mutual needs. Three flows: **Donate** (one-way gift of skill), **Exchange** (skill for skill), **Receive** (Reciprocate onboarding). The pool is denser when participants flow between roles; a single person can be both giver and receiver, and the lines between communities are porous. Within and through the pool, HAND provides long-term branding, marketing, technology, design, and operational accompaniment. The defining commitment is durability: HAND walks alongside Reciprocates for years, not just months, and offers Sovereign Reciprocates (optional open-source AI agent systems, owned by the group, available to Reciprocate groups who choose them) as one tool inside the pool. Founded in August 2024, currently raising $222,222 to file for federal exemption, and accompanying the first pilot cohort of three Reciprocate groups.
+HAND Protocol, a community initiative in Austin, Texas that is not incorporated yet and is working toward 501(c)(3) status, operates a curated resource pool where skilled Contributors and three communities of Reciprocates (impact entrepreneurs, community-rooted small businesses, and grassroots organizations) match to meet mutual needs. Three flows: **Donate** (one-way gift of skill), **Exchange** (skill for skill), **Receive** (Reciprocate onboarding). The pool is denser when participants flow between roles; a single person can be both giver and receiver, and the lines between communities are porous. Within and through the pool, HAND provides long-term branding, marketing, technology, design, and operational accompaniment. The defining commitment is durability: HAND walks alongside Reciprocates for years, not just months, and offers Sovereign Reciprocates (optional open-source AI agent systems, owned by the group, available to Reciprocate groups who choose them) as one tool inside the pool. Founded in August 2024, currently raising $222,222 to file for federal exemption, and accompanying the first pilot cohort of three Reciprocate groups.
 
 ## One-page description
 
 ### What HAND is
 
-HAND Protocol Foundation is a regenerative-infrastructure nonprofit incorporating as a 501(c)(3) in Austin, Texas in 2026. The full name is **Holistic Approach to Nurture and Develop**.
+HAND Protocol is a regenerative-infrastructure community initiative in Austin, Texas. It is not incorporated yet and is working toward 501(c)(3) status. The full name is **Holistic Approach to Nurture and Develop**.
 
 ### Who HAND serves
 
@@ -60,7 +60,7 @@ These segments share an operational shape: small, under-resourced for infrastruc
 
 HAND operates a **curated resource pool** as its primary mechanism. Skilled professionals and tradespeople (Contributors) are screened, onboarded, and matched to Reciprocates based on skill, capacity, and mutual fit. Participation runs through three named flows:
 
-- **Donate.** A Contributor offers hours or deliverables to the pool without expecting anything specific in return. Tax-deductible.
+- **Donate.** A Contributor offers hours or deliverables to the pool without expecting anything specific in return. Donated time is not tax-deductible.
 - **Exchange.** A Contributor receives a specific skill from the pool in return for their own contribution. HAND scopes both sides.
 - **Receive.** A Reciprocate applies for support; HAND vets fit, matches from the pool or builds directly, and stays for upkeep.
 

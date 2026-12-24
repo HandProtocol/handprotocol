@@ -19,10 +19,13 @@ Each template file carries YAML frontmatter (`title`, `variant`, `surface`, `ord
 Every variant hits the same beats in the same order:
 
 1. Specific hook on the prospect's current site (missing, dated, broken, no mobile, etc.).
-2. Who HAND is, one sentence, with the fiscal-sponsor framing.
+2. Who HAND is, one sentence: a community initiative in Austin.
 3. The pool mechanic: 33% minimum of the invoice routes to the HAND pool to fund web work for nonprofits and impact entrepreneurs.
-4. The tax line: the routed portion is tax-deductible via the fiscal sponsor.
-5. Soft, single ask: a short call this week, or a one-pager.
+4. Soft, single ask: a short call this week, or a one-pager.
+
+## What we never say
+
+HAND is not incorporated, is not a registered nonprofit and has no fiscal sponsor. So no script calls HAND a nonprofit, a charity or a foundation, says any part of a payment is tax-deductible, or offers a tax receipt. If an owner asks, the answer is: "Not today. We'll tell you if that changes."
 
 ## The 33% pool floor
 

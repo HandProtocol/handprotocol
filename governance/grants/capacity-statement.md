@@ -8,7 +8,7 @@
 
 ## Honest framing
 
-HAND Protocol Foundation is a small, founder-led, pre-incorporation organization preparing to file for 501(c)(3) status in Texas in 2026. This Capacity Statement is honest about that posture. HAND is not a scaled operation with a decade of audited financials. HAND is a focused, early-stage organization with rigorous discovery work, a defensible model, and a deliberate plan to build the operating infrastructure that justifies funder trust.
+HAND Protocol Foundation is a small, founder-led, pre-incorporation organization in Austin, Texas, working toward 501(c)(3) status. This Capacity Statement is honest about that posture. HAND is not a scaled operation with a decade of audited financials. HAND is a focused, early-stage organization with rigorous discovery work, a defensible model, and a deliberate plan to build the operating infrastructure that justifies funder trust.
 
 This document tells you what HAND has now, what HAND is building, and how HAND will use your dollars responsibly during the build.
 

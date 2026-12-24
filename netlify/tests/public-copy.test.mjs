@@ -57,3 +57,52 @@ test('claims taken down do not come back', () => {
     .filter((line) => RETIRED.some((re) => re.test(line))).map((line) => `${file}: ${line.slice(0, 160)}`));
   assert.deepEqual(found, []);
 });
+
+// HAND is not incorporated, is not a registered nonprofit and has no fiscal sponsor.
+// "Working toward 501(c)(3)" and "not incorporated yet" are fine; saying it already is
+// one is not. Checked on every page HAND writes, the ones behind a login too, and on
+// the call scripts, the cold templates, the prompts that write new ones, the academy's
+// source, the grant boilerplate and the pages a visitor to the repo reads first.
+// When the status changes, change the words first and then this list.
+const NOT_YET_TRUE = [
+  /\bHAND(?: Protocol)?(?: Foundation)?(?:,| is) an? (?:small |local |registered )*(?:nonprofit|foundation|charity)\b(?! in formation)/i,
+  /\ba nonprofit foundation supporting\b/i,
+  /\bsmall foundation (?:in|filing)\b/i,
+  /\bincorporating as a 501/i,
+  /\bfiling for 501/i,
+  /\ba fiscally sponsored\b|\bfiscally sponsored by\b/i,
+  /\b(?:our|a 501\(c\)\(3\)) fiscal sponsor\b/i,
+  /\btax-deductible (?:receipt|through|if you)/i,
+  /HAND, una organizaci\u00f3n sin fines de lucro/i,
+];
+const notYetTrue = (line) => NOT_YET_TRUE.some((re) => re.test(line));
+
+test('nothing says HAND is already a nonprofit, a foundation or sponsored', () => {
+  const OTHERS = ['landingpage/', 'legacy/', 'discovery/', 'project/', '3handshealing/', 'kc-collective/', 'cafenenai/', 'fiscal/', 'grants/'];
+  const files = execFileSync('git', ['ls-files', '-z', '-co', '--exclude-standard', 'web', 'biz/_templates', 'command/src/lib', 'command/src/app',
+    'learn/lib/templates.mjs', 'learn/content', 'README.md', 'PRODUCT.md', 'AGENTS.md', 'governance/grants'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 })
+    .split('\0').filter((f) => /\.(html|md|tsx?|mjs)$/.test(f) || /^web\/start\/[^/]+\.js$/.test(f))
+    .filter((f) => !OTHERS.some((dir) => f.startsWith(`web/${dir}`)));
+  for (const must of ['web/academy/about/index.html', 'web/start/app.js', 'biz/_templates/cold/voicemail.md', 'command/src/lib/develop/prompts.ts', 'learn/lib/templates.mjs', 'README.md']) {
+    assert.ok(files.includes(must), `${must} is checked`);
+  }
+  assert.ok(files.filter((f) => /^web\/demos\/.+\/pitch\/index\.html$/.test(f)).length > 200, 'the call scripts are checked');
+  const found = files.flatMap((file) => {
+    const raw = readFileSync(path.join(ROOT, file), 'utf8');
+    const lines = file.endsWith('.html') ? [words(raw).join(' ')] : raw.split('\n');
+    return lines.flatMap((line) => NOT_YET_TRUE.map((re) => line.match(re)).filter(Boolean).map((m) => `${file}: ${line.slice(Math.max(0, m.index - 40), m.index + 100)}`));
+  });
+  assert.deepEqual(found, []);
+});
+
+test('the status check catches the old lines and leaves the honest ones', () => {
+  for (const bad of [
+    'HAND Protocol is a nonprofit in Austin, Texas', 'I am calling from HAND, a local nonprofit.', 'We\'re a small foundation filing as a 501(c)(3) this year.',
+    'A nonprofit foundation supporting impact entrepreneurs', 'HAND Protocol, a fiscally sponsored organization', 'We\'re under a 501(c)(3) fiscal sponsor',
+    'Routed portion is tax-deductible through our fiscal sponsor', 'Le habla ____, de HAND, una organizaci\u00f3n sin fines de lucro',
+  ]) assert.ok(notYetTrue(bad), bad);
+  for (const good of [
+    'HAND Protocol is a community initiative in Austin, Texas.', 'Gifts to HAND are not tax-deductible today.', 'We are working toward 501(c)(3) status.',
+    'We have no fiscal sponsor.', 'not a registered nonprofit yet', 'pool that funds free web work for nonprofits',
+  ]) assert.ok(!notYetTrue(good), good);
+});
