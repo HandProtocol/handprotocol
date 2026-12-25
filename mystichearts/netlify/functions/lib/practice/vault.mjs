@@ -1,15 +1,52 @@
-// The sign-in page of a practice preview: a vault door with a number pad. Only a gate in practice sends it, and only then
+// The sign-in page of a practice preview: a pop-up book (book.mjs) that opens, and a vault door with a number pad that
+// spins out of the paper house in it. Only a gate in practice sends it, and only then
 // is its script named in the policy header (../../land3d.mjs). The live site's sign-in page is not built here.
 //
 // It is the ordinary sign-in page underneath: the same script runs first, with the emailed link, the invite's form and
 // a host's own longer code, all kept in #ways. VAULT_JS runs after it, on the same page, and uses its send() and goIn().
+//
+// VAULT_HEAD runs in the head, before anything is painted. It says two things on <html>: data-theme, the look last chosen
+// on the page behind this door (viewer/theme.js keeps it, same key, same address; dark when none is), and data-open, how
+// the book opens: "full" once in a browser session, "short" after that, "none" for less motion and for a link that skips
+// the vault. At "none" nothing moves and all is in its place; the script ends every opening by setting it.
+import { BOOK, BOOK_CSS, DEFS, MARK, TUNNEL, WORDS } from './book.mjs';
+
+export const VAULT_HEAD = `
+(() => {
+  const root = document.documentElement, kept = (at, key) => { try { return window[at].getItem(key); } catch { return null; } };
+  const look = kept('localStorage', 'mh-theme') === 'light' ? 'light' : 'dark';
+  root.dataset.theme = look; document.querySelector('meta[name="theme-color"]').content = look === 'light' ? '#eeeef6' : '#161723';
+  root.dataset.open = matchMedia('(prefers-reduced-motion: reduce)').matches || /invite=/.test(location.hash) || /[?&]t=/.test(location.search) ? 'none' : kept('sessionStorage', 'mh-book') ? 'short' : 'full';
+})();
+`;
 export const VAULT_JS = `
 (() => {
   const vault = $('vault'), ways = $('ways'), say = $('say'), dots = $('dots'), pad = $('pad'), who = $('who'), names = $('names'), MAX = 10;
   let code = '', busy = false;
   const still = matchMedia('(prefers-reduced-motion: reduce)');
-  const face = (on) => { vault.hidden = !on; ways.hidden = on; };
-  face(!invite && !t);
+  const root = document.documentElement, moving = () => root.dataset.open !== 'none', settle = () => {
+    root.dataset.open = 'none'; const left = document.querySelector('.c-left .l'); if (left) document.querySelector('.c-right .lie').append(left);   // see BOOK
+  };
+  const face = (on) => { settle(); vault.hidden = !on; ways.hidden = on; };
+  if (invite || t) face(false);
+  else if (moving()) {   // the opening ends by itself, or at the first tap or key; whatever that tap or key was for still counts
+    try { sessionStorage.setItem('mh-book', '1'); } catch { /* a blocked store: it opens in full each time */ }
+    const over = setTimeout(settle, 4000);
+    Promise.all(vault.getAnimations({ subtree: true }).map((a) => a.finished)).then(settle, settle).finally(() => clearTimeout(over));
+    addEventListener('keydown', settle, { capture: true, once: true });
+    addEventListener('pointerdown', (ev) => {
+      if (!moving()) return;
+      const key = ev.target.closest('.keys button'); settle(); if (!key) return;
+      key.click();   // now: the key is about to jump to its place from under the finger, and the browser's own click would miss it
+      const twice = (e) => { if (e.isTrusted) { e.stopPropagation(); e.preventDefault(); } }; addEventListener('click', twice, { capture: true, once: true });
+      addEventListener('pointerup', () => setTimeout(() => removeEventListener('click', twice, true), 60), { once: true });
+    }, { capture: true, once: true });
+  } else settle();
+  // The book leans a little towards a mouse. One transform, and only when the mouse moves.
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches && !still.matches) {
+    const tilts = document.querySelectorAll('.tilt'); let next = 0;
+    addEventListener('pointermove', (ev) => { if (next || moving() || vault.hidden) return; next = requestAnimationFrame(() => { next = 0; const lean = 'rotateX(' + ((.5 - ev.clientY / innerHeight) * 5).toFixed(2) + 'deg) rotateY(' + ((ev.clientX / innerWidth - .5) * 9).toFixed(2) + 'deg)'; for (const el of tilts) el.style.transform = lean; }); });
+  }
   const draw = (told) => {
     dots.replaceChildren(...Array.from(code, () => document.createElement('i')));
     $('count').textContent = told ? (code.length === 1 ? '1 number entered' : code.length + ' numbers entered') : '';
@@ -23,7 +60,7 @@ export const VAULT_JS = `
     names.replaceChildren(...list.map((name, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'name'; b.textContent = name; b.addEventListener('click', () => enter(i)); return b; }));
     pad.hidden = true; who.hidden = false; tell('The code is right. Tap your name.'); names.firstChild.focus();
   };
-  const open = () => { tell('The code is right. Opening.'); document.body.classList.add('unlocked'); setTimeout(goIn, still.matches ? 380 : 2350); };
+  const open = () => { settle(); tell('The code is right. Opening.'); document.body.classList.add('unlocked'); setTimeout(goIn, still.matches ? 380 : 2350); };
   function enter(i) {
     if (busy) return; if (!code) return tell('Press the numbers of your code first.', true);
     busy = true; tell('Checking.');
@@ -51,97 +88,131 @@ export const VAULT_JS = `
   });
   $('bymail').addEventListener('click', () => { face(false); $('lost').click(); });
   $('bylong').addEventListener('click', () => { face(false); show('host'); $('c').focus(); });
-  $('tovault').addEventListener('click', () => { face(true); tell(''); $('title').focus(); });
+  $('tovault').addEventListener('click', () => { face(true); tell(''); $('title').focus({ preventScroll: true }); });
 })();
 `;
 
-// Everything is measured in --d, the width of the door; a key is never under 48px.
+// --d is the width of the vault, --w of the open book. An upright screen has the vault standing on the front of the book;
+// a wide one has it beside the book. A key is never under 44px.
 const VAULT_CSS = `
-body.v{display:grid;align-content:center;justify-items:stretch;padding:clamp(10px,2.5dvh,28px) 0 24px;height:auto;min-height:100%;overflow-x:hidden}
-.v main{max-width:none;--d:max(316px,min(100vw - 20px,100dvh - 270px,430px))}
-#vault{display:grid;justify-items:center}#vault[hidden]{display:none}
-.v h1{text-align:center;font-size:clamp(1.55rem,4.2dvh,2.2rem);margin:0 0 clamp(8px,1.8dvh,20px);outline:0}
-#ways,.foot{max-width:24rem;margin:0 auto;padding:0 24px}.foot{text-align:center}
-#ways h2{font-weight:400;font-size:1.7rem;margin:0 0 .6rem}
+html{--bg:#161723;--ink:#f6f5ff;--soft:#c3c4d7;--line:#414252;--card:#282936;--field:#191a25;--edge:#8586a0;--acc:#a6a5ff;--fill:#5752ba;--on:#fff;--bad:#ffc4b9;--focus:#e9e8ff;
+--f1:#e4e3ff;--f2:#a6a5ff;--f3:#6f6bd6;--cloth:#2a2b3d;--weave:#ffffff0c;--groove:#0a0a1859;--rimline:#6a69a8;--leaf1:#8f8db0;--leaf2:#dcdaee;--glow:#7a5a9a4d;--under:#05050eb3;
+--jamb:#20212e;--steel:#34354a;--steel2:#282936;--plate:#1d1e2b;--key:#363850;--key2:#2b2c40;--keyline:#55577a;--well:#0f101a;--tick:#7c7bb8;color-scheme:dark}
+html[data-theme=light]{--bg:#eeeef6;--ink:#191a25;--soft:#4b4c61;--line:#d3d4e1;--card:#fff;--field:#fff;--acc:#5752ba;--bad:#8f1f1a;--focus:#3d389b;
+--f1:#a19eff;--f2:#6a65d0;--f3:#4a45a8;--cloth:#fbfbff;--weave:#191a250b;--groove:#5752ba2e;--rimline:#a9a8d6;--leaf1:#b9b8cf;--leaf2:#fff;--glow:#c9a0c94d;--under:#33335a59;
+--jamb:#dcdcee;--steel:#fff;--steel2:#e6e6f3;--plate:#fbfbff;--key:#fff;--key2:#eeeef8;--keyline:#a9aac6;--well:#eeeef6;--tick:#8482cc;color-scheme:light}
+body.v{display:block;height:auto;min-height:100%;padding:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:hidden}
+.v main{max-width:none;min-height:100dvh;display:grid;align-content:center;overflow:clip}
+#vault{--d:clamp(290px,42dvh,min(100vw - 24px,460px));--w:clamp(200px,(100dvh - var(--d) - 192px)*1.62,min(86vw,820px));--sh:calc(var(--w)*.62);--top:calc(var(--w)*.2);--cx:0px;--cy:calc(var(--d)*.42);--k:1.5;--rx:38deg;--fx:0px;--fy:calc(var(--d)*-.56);--ix:0px;
+display:grid;grid-template:"title" "scene" "door" "say" "foot"/100%;justify-items:center;padding:6px 0}#vault[hidden]{display:none}
+.v h1{grid-area:title;width:min(68vw,calc(var(--d)*.76));margin:0;outline:0;position:relative;z-index:2}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#door{position:relative;width:var(--d);height:var(--d);perspective:calc(var(--d)*2.6);transform-origin:50% 52%}
-#door svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
-.jamb{filter:drop-shadow(0 10px 16px rgba(44,58,34,.32))}
-.leaf{position:absolute;inset:3%;transform-origin:0 50%;transform-style:preserve-3d}
+#fly{grid-area:door;position:relative;z-index:1;width:var(--d);height:var(--d)}
+#fly::before{content:'';position:absolute;inset:-3% -7% -11%;background:radial-gradient(closest-side,var(--under) 74%,transparent)}
+#door{position:absolute;inset:0;perspective:calc(var(--d)*2.6)}
+#coin{position:absolute;inset:0;transform-style:preserve-3d}
+#coin svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}.jamb,.rear,.edge,.steel,.wheel,#coin svg{pointer-events:none}
+.jamb,.rear{position:absolute;inset:0;border-radius:50%;background:var(--jamb);transform:translateZ(-12px);box-shadow:inset 0 0 0 1.5px var(--f2)}
+.rear{transform:translateZ(-13px) rotateY(180deg);background:linear-gradient(150deg,var(--steel),var(--steel2))}
+.leaf{position:absolute;inset:3.500%;transform-origin:0 50%;transform-style:preserve-3d}
 .edge,.steel,.wheel,.plate{position:absolute;border-radius:50%}
-.edge{inset:0;background:#59614f;transform:translateZ(-9px);box-shadow:0 0 0 1px #3d4536}
-.steel{inset:0;background:radial-gradient(circle,transparent 60%,rgba(44,58,34,.28) 70%,transparent 71%),conic-gradient(from 20deg,#eef0e8,#a9b09f 9%,#dfe2d8 19%,#8f9785 31%,#e6e9e0 43%,#a3aa98 54%,#f2f3ed 64%,#98a08e 77%,#d5d9cd 88%,#eef0e8);box-shadow:inset 0 0 0 1px #6d7563,inset 0 0 0 4px rgba(255,255,255,.35)}
+.edge{inset:0;background:var(--rimline);transform:translateZ(-8px)}
+.steel{inset:0;background:linear-gradient(150deg,var(--steel),var(--steel2) 70%);box-shadow:inset 0 0 0 1px var(--keyline)}
 .wheel{inset:0}
-.plate{inset:6.4%;display:grid;place-items:center;background:radial-gradient(circle at 36% 20%,rgba(255,255,255,.6),transparent 46%),radial-gradient(circle,transparent 62%,rgba(44,58,34,.3)),repeating-radial-gradient(circle,rgba(44,58,34,.05) 0 1px,transparent 1px 3px),conic-gradient(from 20deg,#dfe2d8,#aab19f 9%,#d3d7cb 19%,#9aa28f 31%,#dcdfd5 43%,#a6ad9b 54%,#e4e7de 64%,#9da592 77%,#cdd2c4 88%,#dfe2d8);box-shadow:inset 0 2px 7px rgba(22,30,17,.5),0 0 0 1px #4d5544}
+.plate{inset:5.500%;transform:translateZ(1px);display:grid;place-items:center;background:linear-gradient(160deg,var(--plate),var(--jamb));box-shadow:0 3px 10px rgba(5,5,14,.45),0 0 0 1px var(--keyline)}
+.ticks{fill:none;stroke:var(--tick);stroke-width:1.6}.ticks2{fill:none;stroke:url(#foil);stroke-width:3}.ring{fill:none;stroke:url(#foil);stroke-width:5.5}.ringe{fill:none;stroke:#0a0a18;stroke-opacity:.3;stroke-width:8}
+.nob{fill:url(#foil);stroke:var(--jamb);stroke-width:1.5}.hinge{fill:var(--steel);stroke:var(--keyline);stroke-width:1.5}.pins rect{fill:url(#foil)}
 #pad,#who{display:grid;justify-items:center}#pad[hidden],#who[hidden]{display:none}
-.show{display:flex;align-items:center;justify-content:center;gap:calc(var(--d)*.009);width:calc(var(--d)*.29);height:calc(var(--d)*.08);margin-bottom:calc(var(--d)*.014);box-sizing:border-box;padding:0 5px;border-radius:6px;background:#161e11;border:1.5px solid #c79a3b;box-shadow:inset 0 2px 5px #000}
-.show i{flex:0 1 calc(var(--d)*.025);min-width:0;aspect-ratio:1;border-radius:50%;background:#f3cf7f;box-shadow:0 0 6px rgba(243,207,127,.65)}
-.bad .show{border-color:#e2704d}
-.keys{display:grid;grid-template-columns:repeat(3,auto);gap:calc(var(--d)*.005)}
-.keys button{width:calc(var(--d)*.152);height:calc(var(--d)*.152);min-width:48px;min-height:48px;margin:0;padding:0;border-radius:50%;border:1.5px solid #1f2a18;background:radial-gradient(circle at 40% 24%,#5c7a43,#44602f 42%,#2c3a22);color:#f8f2e4;font:400 calc(var(--d)*.068)/1 Georgia,'Times New Roman',serif;box-shadow:inset 0 1px 1px rgba(255,255,255,.3),0 2px 3px rgba(22,30,17,.4);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.keys button:active{background:#2c3a22;transform:scale(.95)}
-.keys #clear,.keys #go{font:600 max(12px,calc(var(--d)*.036))/1 system-ui,sans-serif}
-.keys #clear{background:radial-gradient(circle at 40% 24%,#fffdf7,#f8f2e4 50%,#ddd3b9);color:#2c3a22}
-.keys #go{background:radial-gradient(circle at 40% 28%,#e9c676,#c79a3b 60%,#ad8229);border-color:#6f5216;color:#1f2a18}
-.v .plate button:focus-visible{outline:3px solid #fffdf7;outline-offset:-1px;box-shadow:0 0 0 5px #161e11;z-index:1}
-#who{gap:10px;width:62%}#who p{margin:0;font-size:1.35rem}#names{display:grid;gap:10px;width:100%}
-#who .name{margin:0;min-height:52px;font:400 1.25rem Georgia,'Times New Roman',serif}
-#who .link{min-height:48px;font-size:1rem}
-#say{font:1rem/1.4 system-ui,sans-serif;text-align:center;min-height:2.8em;margin:clamp(8px,1.6dvh,16px) 0 0;padding:0 20px;box-sizing:border-box;max-width:26rem}
-.bad #say{color:#8a2f16;font-weight:600}
-.v .small .link{min-height:48px;padding:.7rem 0}
-#veil{position:fixed;inset:0;background:#f8f2e4;opacity:0;pointer-events:none;z-index:5}
+.show{display:flex;align-items:center;justify-content:center;gap:calc(var(--d)*.012);width:calc(var(--d)*.36);height:calc(var(--d)*.08);margin-bottom:calc(var(--d)*.016);box-sizing:border-box;padding:0 6px;border-radius:99px;background:var(--well);box-shadow:inset 0 0 0 1px var(--keyline)}
+.show:empty::before{content:'Enter your code';font-size:clamp(12px,calc(var(--d)*.034),15px);color:var(--soft);white-space:nowrap}
+.show i{flex:0 1 calc(var(--d)*.026);min-width:0;aspect-ratio:1;border-radius:50%;background:var(--acc)}
+.bad .show{box-shadow:inset 0 0 0 2px var(--bad)}
+.keys{display:grid;grid-template-columns:repeat(3,auto);gap:calc(var(--d)*.007) calc(var(--d)*.014)}
+.keys button{width:calc(var(--d)*.152);height:calc(var(--d)*.152);min-width:44px;min-height:44px;margin:0;padding:0;border-radius:50%;border:0;background:linear-gradient(var(--key),var(--key2));color:var(--ink);font:450 calc(var(--d)*.062)/1 Inter,system-ui,sans-serif;box-shadow:0 0 0 1px var(--keyline),0 2px 4px rgba(5,5,14,.35);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.keys button:active{background:var(--acc);color:var(--bg);transform:scale(.94)}
+.keys #clear,.keys #go{font:600 max(12.500px,calc(var(--d)*.036))/1 Inter,system-ui,sans-serif}
+.keys #clear{background:none;box-shadow:none;color:var(--soft)}
+.keys #go{background:var(--fill);color:var(--on);box-shadow:0 0 0 1px var(--f2),0 2px 4px rgba(5,5,14,.35)}
+.v button:focus-visible,.v input:focus-visible{outline:3px solid var(--focus);outline-offset:2px;z-index:1}
+#who{gap:10px;width:66%}#who p{margin:0;font-size:1.2rem;font-weight:550}#names{display:grid;gap:10px;width:100%}
+#who .name{margin:0;min-height:50px;font-size:1.1rem}
+#who .link{min-height:44px;font-size:1rem}
+#say{grid-area:say;display:grid;place-content:center;text-align:center;font-size:1rem;line-height:1.35;min-height:2.7em;margin:4px 0 0;padding:0 16px;box-sizing:border-box;max-width:27rem}
+.bad #say{color:var(--bad);font-weight:600}
+.v .small{font-size:.94rem;opacity:1;color:var(--soft)}
+#vault .foot{grid-area:foot;margin:0;text-align:center;display:flex;flex-wrap:wrap;justify-content:center;column-gap:22px}.foot span{white-space:nowrap}
+.v .small .link{min-height:44px;padding:.5rem 0;font-size:inherit;color:var(--ink);text-decoration-color:var(--acc);text-underline-offset:.2em}
+#ways{box-sizing:border-box;width:100%;max-width:27rem;margin:0 auto;padding:24px}#waiting{text-align:center;margin:0}
+#ways h2{font-weight:550;letter-spacing:-.03em;font-size:1.7rem;margin:0 0 .6rem}
+.v input{background:var(--field);border-color:var(--edge);color:var(--ink)}
+.v form button,.v .name{background:var(--fill);color:var(--on);font-family:Inter,system-ui,sans-serif}
+.v label{font-family:inherit}.v #note{font-family:inherit}
+#veil{position:fixed;inset:0;background:var(--bg);opacity:0;pointer-events:none;z-index:5}
+@media (min-aspect-ratio:1/1){
+#vault{--d:clamp(290px,47dvh,min(31vw,460px));--w:min(53vw,(100dvh - 40px)*1.12,1100px);--sh:calc(var(--w)*.74);--top:calc(var(--w)*.2);--cx:calc(var(--d)*.5 + 1vw);--cy:calc(var(--w)*-.13);--k:1.16;--rx:28deg;--fx:calc(var(--d)*-.5 - var(--w)*.53);--fy:calc(var(--w)*.21);--ix:calc(var(--w)*-.5 - 1vw);
+grid-template:"scene ." 1fr "scene title" "scene door" "scene say" "scene foot" "scene ." 1fr/var(--w) var(--d);justify-content:center;align-items:center;column-gap:2vw;padding:0}
+.v h1{width:calc(var(--d)*.86);margin-bottom:calc(var(--d)*.05)}#vault .foot{display:grid}}
+@media (min-aspect-ratio:1/1) and (max-height:520px){
+#vault{--d:clamp(280px,76dvh,320px);--w:min(100vw - var(--d) - 70px,(100dvh - 66px)*1.22);--k:.95;--cy:0px;grid-template:"scene title" "scene door" "foot say"/1fr var(--d);column-gap:10px;padding:0 14px 0 8px}
+.scene{align-self:start}.v h1{width:calc(var(--d)*.6);margin-bottom:4px}#say{margin:0;padding:0;font-size:.875rem;line-height:1.25;min-height:44px}#vault .foot{display:flex}.v #vault .small{font-size:.875rem;column-gap:14px}}
+${BOOK_CSS}
+/* The vault's own way in: a spinning disc from the doors of the house, then the wheel turns on and clicks home. */
+[data-open=full] #fly{animation:fly .92s 1.36s cubic-bezier(.5,.08,.2,1) both,show .1s 1.36s linear both}
+[data-open=full] #coin{animation:spin .98s 1.36s cubic-bezier(.35,.35,.25,1) both}
+[data-open=full] .wheel{animation:home .9s 1.58s cubic-bezier(.2,.7,.25,1) both}
+[data-open=full] #fly::before{animation:show .3s 2.1s both}
+[data-open=full] h1{animation:up .5s 1.75s cubic-bezier(.2,.7,.3,1) both}
+[data-open=full] :is(#say,.foot){animation:show .35s 2.1s both}
+[data-open=short] #coin{animation:nod .5s cubic-bezier(.2,.75,.3,1) both}
+[data-open=short] .wheel{animation:home .6s cubic-bezier(.2,.7,.25,1) both}
+@keyframes fly{from{transform:translate(var(--fx),var(--fy)) scale(.05)}}
+@keyframes spin{from{transform:rotateX(50deg) rotateY(-360deg) rotateZ(-200deg)}}
+@keyframes home{0%{transform:rotate(-230deg)}82%{transform:rotate(9deg)}100%{transform:none}}
+@keyframes nod{from{transform:rotateX(0deg) rotateY(-50deg) rotateZ(-40deg)}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
 .shake{animation:shake .42s ease-out}
 @keyframes shake{15%,55%{transform:translateX(-7px)}35%,75%{transform:translateX(6px)}100%{transform:none}}
-.unlocked{overflow:hidden}.unlocked .plate{pointer-events:none;animation:away .26s ease-in both}
-.unlocked .wheel{animation:turn .85s .16s cubic-bezier(.5,0,.25,1) both}
-.unlocked .pins{animation:away .3s .72s both}
-.unlocked .leaf{animation:swing 1.05s 1s cubic-bezier(.45,.05,.3,1) both}
-.unlocked #door{animation:into .85s 1.5s cubic-bezier(.6,0,.8,.6) both}
-.unlocked #veil{animation:veil .4s 1.9s ease-in both}
-.unlocked h1,.unlocked #say,.unlocked .foot{animation:away .3s 1.4s both}
+/* The number was right: the wheel turns, the door swings, and we go in through the cut-paper rings behind it. */
+.unlocked,.unlocked main{overflow:hidden}.unlocked .plate{pointer-events:none}.unlocked .plate>*{animation:away .26s ease-in both}
+.unlocked .wheel{animation:turn .85s .12s cubic-bezier(.5,0,.25,1) both}
+.unlocked .pins{animation:away .3s .68s both}
+.unlocked .leaf{animation:swing 1s .92s cubic-bezier(.45,.05,.3,1) both}
+.unlocked #fly{z-index:4;animation:into .95s 1.4s cubic-bezier(.6,0,.8,.6) both}
+.unlocked .t1{animation:past .95s 1.4s cubic-bezier(.6,0,.8,.6) both;--z:1.25}.unlocked .t2{animation:past .95s 1.4s cubic-bezier(.6,0,.8,.6) both;--z:1.6}
+.unlocked .t3{animation:past .95s 1.4s cubic-bezier(.6,0,.8,.6) both;--z:2.1}.unlocked .t4{animation:past .95s 1.4s cubic-bezier(.6,0,.8,.6) both;--z:2.8}
+.unlocked #veil{animation:veil .38s 1.95s ease-in both}
+.unlocked :is(h1,#say,.foot){animation:away .3s 1.3s both}
 @keyframes away{to{opacity:0}}
 @keyframes turn{to{transform:rotate(225deg)}}
-@keyframes swing{to{transform:rotateY(-112deg)}}
-@keyframes into{to{transform:scale(3.4)}}
+@keyframes swing{to{transform:rotateY(-79deg)}}
+@keyframes into{to{transform:translate(var(--ix),0) scale(4)}}
+@keyframes past{to{transform:scale(var(--z))}}
 @keyframes veil{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){
-.shake,.unlocked *{animation:none!important}.keys button:active{transform:none}
+#vault *,.shake,.unlocked *{animation:none!important;transition:none!important}.keys button:active{transform:none}
 .unlocked #veil{opacity:1;transition:opacity .32s linear}}
 `;
 
-const around = (n, at) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${(360 / n) * i + at} 200 200)">`);
-const JAMB = `<svg class="jamb" viewBox="0 0 400 400" aria-hidden="true"><defs>
-<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8f2e4"/><stop offset=".62" stop-color="#f1d79a"/><stop offset="1" stop-color="#d9ad52"/></linearGradient>
-<clipPath id="hole"><circle cx="200" cy="200" r="186"/></clipPath></defs>
-<circle cx="200" cy="200" r="199" fill="#2c3a22"/><circle cx="200" cy="200" r="194" fill="none" stroke="#c79a3b" stroke-width="1.6"/>
-<g clip-path="url(#hole)"><path fill="url(#sky)" d="M0 0h400v400H0z"/><circle cx="286" cy="128" r="22" fill="#fffdf7"/>
-<path fill="#8c9c6c" d="M0 236q90-44 190-20t210-26v210H0z"/><path fill="#64794a" d="M0 262q120-26 230-8t170-14v160H0z"/>
-<path fill="#2c3a22" d="M96 184l104-56 104 56v6H96z"/><path fill="#fffaf0" d="M108 190h184v76H108z"/><path fill="#2c3a22" d="M184 206h32v60h-32z"/><path fill="#f3cf7f" d="M188 210h24v56h-24z"/>
-<path fill="#e5b655" stroke="#2c3a22" stroke-width="3" d="M124 208h40v30h-40zM236 208h40v30h-40z"/><path stroke="#2c3a22" stroke-width="2" d="M144 208v30M256 208v30"/>
-<path fill="#e9d9ae" d="M188 266h24l74 134H114z"/><path fill="#44602f" d="M0 310q70-22 150 4l-34 86H0zM400 300q-80-14-152 12l38 88h114z"/>
-<circle cx="200" cy="200" r="186" fill="none" stroke="#161e11" stroke-opacity=".45" stroke-width="9"/></g>
-<g fill="#8f9785" stroke="#2c3a22" stroke-width="1.5"><rect x="3" y="118" width="13" height="42" rx="5"/><rect x="3" y="240" width="13" height="42" rx="5"/></g></svg>`;
-const WHEEL = `<svg viewBox="0 0 376 376" aria-hidden="true"><defs><linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f0d08a"/><stop offset=".45" stop-color="#c79a3b"/><stop offset="1" stop-color="#8f6a1f"/></linearGradient></defs>
-<g transform="translate(-12 -12)">${around(4, 45).map((g) => `${g}<rect x="193" y="34" width="14" height="150" rx="5" fill="url(#brass)" stroke="#6f5216"/></g>`).join('')}
-<circle cx="200" cy="200" r="169" fill="none" stroke="#6f5216" stroke-width="11"/><circle cx="200" cy="200" r="169" fill="none" stroke="url(#brass)" stroke-width="9"/>
-${around(8, 22.5).map((g) => `${g}<rect x="182" y="22.500" width="36" height="16" rx="8" fill="url(#brass)" stroke="#6f5216"/></g>`).join('')}
-<circle cx="200" cy="200" r="42" fill="url(#brass)" stroke="#6f5216"/><circle cx="200" cy="200" r="26" fill="#44602f" stroke="#f0d08a" stroke-width="2"/></g></svg>`;
-const BOLTS = `<svg viewBox="0 0 376 376" aria-hidden="true"><g transform="translate(-12 -12)" fill="#79816e" stroke="#4d5544">${around(16, 0).map((g) => `${g}<circle cx="200" cy="18.500" r="3.400"/></g>`).join('')}</g>
-<g class="pins" transform="translate(-12 -12)" fill="url(#brass)" stroke="#6f5216">${[60, 90, 120].map((a) => `<rect x="194" y="5" width="12" height="11" rx="2" transform="rotate(${a} 200 200)"/>`).join('')}</g></svg>`;
+const round = (n, r1, r2, skip = 0) => Array.from({ length: n }, (_, i) => { if (skip && i % skip === 0) return ''; const a = (i / n) * Math.PI * 2, c = Math.sin(a), s = -Math.cos(a); return `M${(200 + c * r1).toFixed(1)} ${(200 + s * r1).toFixed(1)}L${(200 + c * r2).toFixed(1)} ${(200 + s * r2).toFixed(1)}`; }).join('');
+const HINGES = '<svg viewBox="0 0 400 400"><g class="hinge"><rect x="2" y="116" width="13" height="44" rx="4"/><rect x="2" y="240" width="13" height="44" rx="4"/></g></svg>';
+const RIM = `<svg viewBox="0 0 376 376"><g class="pins" transform="translate(-12 -12)">${[60, 90, 120].map((a) => `<rect x="193" y="4" width="14" height="13" rx="3" transform="rotate(${a} 200 200)"/>`).join('')}</g></svg>`;
+const WHEEL = `<svg viewBox="0 0 376 376"><g transform="translate(-12 -12)"><path class="ticks" d="${round(80, 185.5, 180, 10)}"/><path class="ticks2" d="${round(8, 185.5, 178)}"/><circle class="ringe" cx="200" cy="201.500" r="173"/><circle class="ring" cx="200" cy="200" r="173"/>
+${Array.from({ length: 8 }, (_, i) => `<rect class="nob" x="185" y="21" width="30" height="12" rx="6" transform="rotate(${22.5 + i * 45} 200 200)"/>`).join('')}</g></svg>`;
 
 export const vaultPage = ({ style, forms, script }) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>Private page | Mystic Hearts</title>
-<style>${style}${VAULT_CSS}</style></head><body class="v"><main>
-<section id="vault" aria-labelledby="title"><h1 id="title" tabindex="-1">Enter your code</h1>
-<div id="door">${JAMB}<div class="leaf"><div class="edge"></div><div class="steel"></div>${BOLTS}<div class="wheel">${WHEEL}</div>
-<div class="plate"><div id="pad" role="group" aria-label="Number pad"><div class="show" id="dots" aria-hidden="true"></div>
+<meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#161723"><title>Private page | Mystic Hearts</title>
+<script>${VAULT_HEAD}</script>
+<style>${style}${VAULT_CSS}</style></head><body class="v">${DEFS}<main>
+<section id="vault" aria-labelledby="title"><h1 id="title" tabindex="-1">${WORDS}<span class="sr">Mystic Hearts</span></h1>
+${BOOK}
+<div id="fly"><div id="door"><div id="coin"><div class="rear" aria-hidden="true">${MARK}</div><div class="jamb" aria-hidden="true">${TUNNEL}${HINGES}</div><div class="leaf"><div class="edge"></div><div class="steel"></div><div aria-hidden="true">${RIM}</div><div class="wheel" aria-hidden="true">${WHEEL}</div>
+<div class="plate"><div id="pad" role="group" aria-label="Number pad: enter your code"><div class="show" id="dots" aria-hidden="true"></div>
 <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button">${n}</button>`).join('')}<button type="button" id="clear">Clear</button><button type="button">0</button><button type="button" id="go">Enter</button></div></div>
-<div id="who" role="group" aria-labelledby="whose" hidden><p id="whose">Who is it?</p><div id="names"></div><button type="button" class="link" id="notme">Start again</button></div></div></div></div>
+<div id="who" role="group" aria-labelledby="whose" hidden><p id="whose">Who is it?</p><div id="names"></div><button type="button" class="link" id="notme">Start again</button></div></div></div></div></div></div>
 <p id="say" role="status"></p><p class="sr" id="count" role="status"></p>
-<p class="small foot">No code? <button type="button" class="link" id="bymail">Get a sign-in link by email</button><br>Made a longer code? <button type="button" class="link" id="bylong">Use it here</button></p></section>
+<p class="small foot"><span>No code? <button type="button" class="link" id="bymail">Get a sign-in link by email</button></span> <span>Made a longer code? <button type="button" class="link" id="bylong">Use it here</button></span></p></section>
 <div id="ways" hidden><h2>Another way in</h2><p id="line"></p>
 ${forms}
 <p class="small"><button type="button" class="link" id="tovault">Back to the vault door</button></p></div>
-<p class="small foot" id="waiting" role="status"></p></main><div id="veil"></div>
+<p class="small" id="waiting" role="status"></p></main><div id="veil"></div>
 <script>${script}</script><script>${VAULT_JS}</script></body></html>`;

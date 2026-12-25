@@ -66,7 +66,7 @@ import { makeDoor } from './lib/land3d-door.mjs';
 import { makeStudio } from './lib/land3d-studio.mjs';
 import { findPractice, makePractice } from './lib/land3d-practice.mjs';
 import { PRACTICE } from './lib/practice/on.mjs';
-import { VAULT_JS, vaultPage } from './lib/practice/vault.mjs';
+import { VAULT_HEAD, VAULT_JS, vaultPage } from './lib/practice/vault.mjs';
 
 export const config = { path: ['/3dland', '/3dland/*'] };
 
@@ -686,7 +686,7 @@ if (t) {
   } catch { /* nothing to say */ }
 })();
 `;
-const SIGNIN_HASH = hashOf(SIGNIN_JS), VAULT_HASH = hashOf(VAULT_JS);   // the second: a practice preview's vault door, named in the policy there only
+const SIGNIN_HASH = hashOf(SIGNIN_JS), VAULT_HASH = `${hashOf(VAULT_HEAD)} ${hashOf(VAULT_JS)}`;   // the second: a practice preview's vault door and what runs before it is painted, named in the policy there only
 // The three forms. One shows at a time: a host's code, a guest's email and share code, or the emailed link.
 const FORMS = (codes) => `${codes ? `<form id="host" data-line="Enter your own code to come in.">
 <label for="c">Your code</label><input id="c" class="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" required><button>Come in</button></form>
