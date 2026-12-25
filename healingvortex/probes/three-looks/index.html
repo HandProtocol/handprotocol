@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en" data-look="a">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Healing Vortex Mystery Box</title>
+<meta name="description" content="Crystals and a few good things from our shelves in South Austin, sealed until they reach you. The first box goes out January 11, 2027.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-300 -300 600 600'%3E%3Cg id='b'%3E%3Cpath fill='%2351c2c8' d='M-37-32v-194l68-63-31 204z'/%3E%3Cpath fill='%23dbd342' transform='rotate(90)' d='M-37-32v-194l68-63-31 204z'/%3E%3Cpath fill='%23ed654d' transform='rotate(180)' d='M-37-32v-194l68-63-31 204z'/%3E%3Cpath fill='%23ed4f9a' transform='rotate(270)' d='M-37-32v-194l68-63-31 204z'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500&text=TheHealingVortex&display=swap">
+<link rel="stylesheet" id="look-fonts" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600&display=swap">
+<script>
+/* Preview only: choose the look before first paint. */
+(function (d) {
+  var q = new URLSearchParams(location.search), l = q.get('look'), r = d.documentElement;
+  var f = window.HV_FONTS = {
+    a: 'Young+Serif&family=Figtree:wght@400;500;600',
+    b: 'Gloock&family=Hanken+Grotesk:wght@400;500;600',
+    c: 'Caprasimo&family=Schibsted+Grotesk:wght@400;500;700'
+  };
+  r.classList.add('js');
+  if (q.get('clean') === '1') r.classList.add('clean');
+  if (l === 'b' || l === 'c') {
+    r.dataset.look = l;
+    d.getElementById('look-fonts').href = 'https://fonts.googleapis.com/css2?family=' + f[l] + '&display=swap';
+  }
+})(document);
+</script>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/looks.css">
+<script src="js/app.js" defer></script>
+</head>
+<body>
+
+<!-- Drawn sprite: pinwheel, box, stones. Facet colours come from custom properties. -->
+<svg class="sprite" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="crack-light" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#ED4F9A"/><stop offset=".17" stop-color="#AF96C6"/><stop offset=".33" stop-color="#51C2C8"/>
+      <stop offset=".5" stop-color="#5FC19B"/><stop offset=".64" stop-color="#DBD342"/><stop offset=".8" stop-color="#F7B44C"/><stop offset="1" stop-color="#ED654D"/>
+    </linearGradient>
+  </defs>
+
+  <symbol id="wheel" viewBox="-300 -300 600 600">
+    <g class="blades">
+      <polygon class="b1" points="-37,-32 -37,-226 31,-289 0,-85"/>
+      <polygon class="b2" points="-37,-32 -37,-226 31,-289 0,-85" transform="rotate(45)"/>
+      <polygon class="b3" points="-37,-32 -37,-226 31,-289 0,-85" transform="rotate(90)"/>
+      <polygon class="b4" points="-37,-32 -37,-226 31,-289 0,-85" transform="rotate(135)"/>
+      <polygon class="b5" points="-37,-32 -37,-226 31,-289 0,-85" transform="rotate(180)"/>
+      <polygon class="b6" points="-37,-32 -37,-226 31,-289 0,-85" transform="rotate(225)"/>
+      <polygon class="b7" points="-37,-32 -37,-226 31,-289 0,-85" transform="rotate(270)"/>
+      <polygon class="b8" points="-37,-32 -37,-226 31,-289 0,-85" transform="rotate(315)"/>
+    </g>
+  </symbol>
+
+  <symbol id="box" viewBox="0 0 400 350">
+    <g class="facets">
+      <polygon class="bx-l1" points="28,150 168,214 168,334 28,266"/>
+      <polygon class="bx-l2" points="28,266 168,214 168,334"/>
+      <polygon class="bx-r1" points="168,214 370,140 370,258 168,334"/>
+      <polygon class="bx-r2" points="370,140 370,258 168,334"/>
+      <polygon class="bx-band2" points="249,184 301,165 301,284 249,303.5"/>
+    </g>
+    <polygon class="bx-crack" points="24,132 168,196 376,118 370,160 168,234 28,170"/>
+    <g class="bx-lid facets">
+      <polygon class="bx-l1" points="18,112 168,176 168,226 18,158"/>
+      <polygon class="bx-r1" points="168,176 382,102 382,148 168,226"/>
+      <polygon class="bx-t1" points="18,112 226,50 382,102 168,176"/>
+      <polygon class="bx-t2" points="226,50 382,102 168,176"/>
+      <polygon class="bx-band1" points="249,148 301,130 147,73.5 97,88.5"/>
+      <polygon class="bx-band2" points="249,148 301,130 301,177.6 249,196.4"/>
+    </g>
+    <g class="bx-seal">
+      <circle class="bx-seal-a" r="41"/>
+      <path class="bx-seal-b" d="M-29,29 A41,41 0 0 0 29,-29 Z"/>
+      <circle class="bx-seal-c" r="33"/>
+      <text class="bx-seal-t" text-anchor="middle" y="9.5">1.11</text>
+    </g>
+  </symbol>
+
+  <symbol id="s-point" viewBox="0 0 120 120"><g class="facets">
+    <polygon class="f1" points="62,6 36,36 58,42"/><polygon class="f3" points="62,6 58,42 86,34"/>
+    <polygon class="f2" points="36,36 58,42 56,116 32,104"/><polygon class="f1" points="36,36 44,38.2 39,107.5 32,104"/>
+    <polygon class="f4" points="58,42 86,34 84,102 56,116"/><polygon class="f5" points="86,34 84,102 73,107.5 77,36.6"/>
+  </g></symbol>
+  <symbol id="s-cluster" viewBox="0 0 120 120"><g class="facets">
+    <polygon class="f2" points="22,36 10,56 34,108 46,109"/><polygon class="f4" points="22,36 38,50 58,110 46,109"/>
+    <polygon class="f3" points="98,28 82,46 66,110 80,109"/><polygon class="f5" points="98,28 111,50 94,107 80,109"/>
+    <polygon class="f1" points="58,6 42,32 62,39"/><polygon class="f2" points="42,32 62,39 61,114 46,110"/>
+    <polygon class="f4" points="58,6 78,31 77,110 61,114 62,39"/>
+  </g></symbol>
+  <symbol id="s-tumbled" viewBox="0 0 120 120"><g class="facets">
+    <polygon class="f1" points="30,28 58,18 90,26 80,42 46,44"/><polygon class="f3" points="30,28 46,44 54,76 34,96 12,70 14,44"/>
+    <polygon class="f2" points="46,44 80,42 88,66 54,76"/><polygon class="f4" points="90,26 108,52 100,84 88,66 80,42"/>
+    <polygon class="f5" points="100,84 70,102 34,96 54,76 88,66"/>
+  </g></symbol>
+  <symbol id="s-raw" viewBox="0 0 120 120"><g class="facets">
+    <polygon class="f1" points="34,22 66,12 58,54"/><polygon class="f2" points="18,62 34,22 58,54"/>
+    <polygon class="f3" points="66,12 98,30 78,72 58,54"/><polygon class="f4" points="98,30 110,70 78,72"/>
+    <polygon class="f5" points="110,70 84,106 78,72"/><polygon class="f4" points="84,106 40,104 58,54 78,72"/>
+    <polygon class="f3" points="40,104 18,62 58,54"/>
+  </g></symbol>
+  <symbol id="s-sphere" viewBox="0 0 120 120"><g class="facets">
+    <polygon class="f1" points="18,36 36,18 60,12 66,38 46,40"/><polygon class="f2" points="46,40 66,38 74,56 60,70 42,60"/>
+    <polygon class="f3" points="60,12 84,18 102,36 108,60 74,56 66,38"/><polygon class="f4" points="108,60 102,84 84,102 60,70 74,56"/>
+    <polygon class="f5" points="84,102 60,108 36,102 18,84 42,60 60,70"/><polygon class="f3" points="18,84 12,60 18,36 46,40 42,60"/>
+  </g></symbol>
+  <symbol id="s-pendant" viewBox="0 0 120 120"><g class="facets">
+    <path class="f3" fill-rule="evenodd" d="M60,2 70,8 70,20 60,26 50,20 50,8ZM60,8 55,11 55,17 60,20 65,17 65,11Z"/>
+    <polygon class="f5" points="47,25 73,25 77,40 43,40"/>
+    <polygon class="f1" points="43,40 52,62 27,66"/><polygon class="f2" points="43,40 77,40 70,62 52,62"/>
+    <polygon class="f4" points="77,40 93,66 70,62"/><polygon class="f3" points="27,66 52,62 70,62 60,117"/>
+    <polygon class="f5" points="70,62 93,66 60,117"/>
+  </g></symbol>
+  <!-- two more in the same cut: the stone card and the cup -->
+  <symbol id="s-card" viewBox="0 0 120 120"><g class="facets">
+    <polygon class="f1" points="24,16 88,8 98,102 34,110"/><polygon class="f2" points="88,8 98,102 34,110"/>
+    <polygon class="f4" points="58,26 46,42 57,46"/><polygon class="f5" points="58,26 57,46 72,39"/>
+    <polygon class="f4" points="46,42 57,46 61,70 50,65"/><polygon class="f5" points="57,46 72,39 75,62 61,70"/>
+    <path class="card-lines" d="M42,83 L82,78 M43.5,94 L70,90.6"/>
+  </g></symbol>
+  <symbol id="s-cup" viewBox="0 0 120 120"><g class="facets">
+    <path class="f4" fill-rule="evenodd" d="M88,54 108,56 110,74 98,88 82,88ZM92,62 101,63 102,72 95,80 88,80Z"/>
+    <polygon class="f2" points="14,50 38,56 44,104 30,98"/><polygon class="f3" points="38,56 68,57 64,106 44,104"/>
+    <polygon class="f5" points="68,57 94,50 80,98 64,106"/><polygon class="f1" points="14,50 32,43 74,42 94,50 68,57 38,56"/>
+    <polygon class="f3" points="52,34 44,22 54,6 57,18"/><polygon class="f4" points="52,34 57,18 54,6 66,20"/>
+  </g></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to the page</a>
+
+<header class="top">
+  <a class="brand" href="#main" aria-label="The Healing Vortex">
+    <svg class="brand-wheel" viewBox="-300 -300 600 600" aria-hidden="true"><use href="#wheel" x="-300" y="-300" width="600" height="600"/></svg>
+    <span class="wordmark" aria-hidden="true">The <span class="healing"><i>H</i><i>e</i><i>a</i><i>l</i><i>i</i><i>n</i><i>g</i></span> Vortex</span>
+  </a>
+  <a class="btn btn-small" href="#join">Reserve a box</a>
+</header>
+
+<main id="main" tabindex="-1">
+
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-art" aria-hidden="true">
+      <div class="beams"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="wheel"><div class="wheel-scroll"><svg class="wheel-spin" viewBox="-300 -300 600 600"><use href="#wheel" x="-300" y="-300" width="600" height="600"/></svg></div></div>
+      <div class="drift">
+        <svg class="stone d1"><use href="#s-point"/></svg>
+        <svg class="stone d2"><use href="#s-tumbled"/></svg>
+        <svg class="stone d3"><use href="#s-raw"/></svg>
+        <svg class="stone d4"><use href="#s-sphere"/></svg>
+        <svg class="stone d5"><use href="#s-pendant"/></svg>
+        <svg class="stone d6"><use href="#s-cluster"/></svg>
+      </div>
+      <svg class="box" viewBox="0 0 400 350"><use href="#box"/></svg>
+      <svg class="seal" viewBox="-104 -104 208 208">
+        <polygon class="seal-edge" points="0,-99 14,-89 31,-94 41,-80 58,-80 64,-64 80,-58 80,-41 94,-31 89,-14 99,0 89,14 94,31 80,41 80,58 64,64 58,80 41,80 31,94 14,89 0,99 -14,89 -31,94 -41,80 -58,80 -64,64 -80,58 -80,41 -94,31 -89,14 -99,0 -89,-14 -94,-31 -80,-41 -80,-58 -64,-64 -58,-80 -41,-80 -31,-94 -14,-89"/>
+        <circle class="seal-ring" r="74"/>
+        <text class="seal-num" text-anchor="middle" y="10">1.11</text>
+        <text class="seal-sub" text-anchor="middle" y="37">FIRST BOX</text>
+      </svg>
+    </div>
+
+    <div class="hero-head">
+      <p class="eyebrow">The Healing Vortex Mystery Box</p>
+      <h1 id="hero-title"><span class="line">We pick the stones.</span> <span class="line line-2">You open <span class="line-3">the surprise.</span></span></h1>
+      <p class="lede">Crystals and a few good things from our shelves in South Austin, chosen by the people behind the counter and sealed until they reach you.</p>
+    </div>
+
+    <div class="count" id="count">
+      <div class="clock" role="timer">
+        <div class="unit"><span class="n" data-u="d">--</span><span class="u">days</span></div>
+        <div class="unit"><span class="n" data-u="h">--</span><span class="u">hours</span></div>
+        <div class="unit"><span class="n" data-u="m">--</span><span class="u">minutes</span></div>
+        <div class="unit"><span class="n" data-u="s">--</span><span class="u">seconds</span></div>
+      </div>
+      <p class="count-label"><span>until Box No. 1 goes out</span> <time datetime="2027-01-11">January 11, 2027</time></p>
+    </div>
+
+    <div class="hero-act">
+      <div class="actions">
+        <a class="btn" href="#join">Reserve a box</a>
+        <a class="link" href="#inside">See what's inside</a>
+      </div>
+      <p class="small">Nothing is charged today.</p>
+    </div>
+  </section>
+
+  <div class="marquee" aria-hidden="true"><div class="marquee-run">
+    <span>FIRST BOX GOES OUT JANUARY 11 <b>&#10035;&#xFE0E;</b> RESERVE NOW, PAY NOTHING TODAY <b>&#10035;&#xFE0E;</b> </span><span>FIRST BOX GOES OUT JANUARY 11 <b>&#10035;&#xFE0E;</b> RESERVE NOW, PAY NOTHING TODAY <b>&#10035;&#xFE0E;</b> </span><span>FIRST BOX GOES OUT JANUARY 11 <b>&#10035;&#xFE0E;</b> RESERVE NOW, PAY NOTHING TODAY <b>&#10035;&#xFE0E;</b> </span><span>FIRST BOX GOES OUT JANUARY 11 <b>&#10035;&#xFE0E;</b> RESERVE NOW, PAY NOTHING TODAY <b>&#10035;&#xFE0E;</b> </span>
+  </div></div>
+
+  <section class="inside" id="inside" aria-labelledby="inside-title">
+    <h2 id="inside-title" data-reveal>What's inside <span class="aside">(we'll only say so much)</span></h2>
+
+    <svg class="open-box" viewBox="20 70 480 410" aria-hidden="true" data-reveal>
+      <polygon class="ob-in1" points="40,262 290,192 290,330 60,350"/>
+      <polygon class="ob-in2" points="290,192 480,250 470,340 290,330"/>
+      <g class="ob-stones">
+        <use class="stone st6" href="#s-cluster" x="222" y="92" width="196" height="196"/>
+        <use class="stone st1" href="#s-point" x="96" y="70" width="190" height="230" transform="rotate(-14 190 190)"/>
+        <use class="stone st5" href="#s-pendant" x="338" y="136" width="130" height="150" transform="rotate(16 400 210)"/>
+        <use class="stone st2" href="#s-tumbled" x="232" y="198" width="130" height="130"/>
+      </g>
+      <polygon class="tissue1" points="40,262 82,214 118,268 160,238 176,300 214,262 236,330 210,346"/>
+      <polygon class="tissue2" points="210,346 236,300 270,322 300,270 338,306 376,250 404,284 446,226 480,250"/>
+      <g class="facets">
+        <polygon class="bx-l1" points="40,262 210,336 210,474 54,388"/><polygon class="bx-l2" points="54,388 210,336 210,474"/>
+        <polygon class="bx-r1" points="210,336 480,250 466,378 210,474"/><polygon class="bx-r2" points="480,250 466,378 210,474"/>
+        <polygon class="bx-band2" points="312,303.5 374,283.7 369,414.4 310,436.5"/>
+      </g>
+    </svg>
+
+    <p class="slip-head" aria-hidden="true"><span>Packing slip</span><span>Box No. 1</span></p>
+    <ol class="items">
+      <li class="item i1" data-reveal>
+        <span class="num" aria-hidden="true">01</span>
+        <span class="pic" aria-hidden="true"><svg class="stone" viewBox="0 0 120 120"><use href="#s-tumbled"/></svg></span>
+        <h3>Tumbled stones</h3><p>Smooth, pocket-sized, chosen for the month.</p>
+      </li>
+      <li class="item i2" data-reveal>
+        <span class="num" aria-hidden="true">02</span>
+        <span class="pic" aria-hidden="true"><svg class="stone" viewBox="0 0 120 120"><use href="#s-raw"/></svg></span>
+        <h3>One raw piece</h3><p>Rough, the way it came out of the ground.</p>
+      </li>
+      <li class="item i3" data-reveal>
+        <span class="num" aria-hidden="true">03</span>
+        <span class="pic" aria-hidden="true"><svg class="stone" viewBox="0 0 120 120"><use href="#s-card"/></svg></span>
+        <h3>A stone card for each</h3><p>What it is, where it's from, one way to use it.</p>
+      </li>
+      <li class="item i4" data-reveal>
+        <span class="num" aria-hidden="true">04</span>
+        <span class="pic" aria-hidden="true"><svg class="stone" viewBox="0 0 120 120"><use href="#s-cup"/></svg></span>
+        <h3>Something to brew or burn</h3><p>Organic tea, incense or a candle from our shelves.</p>
+      </li>
+      <li class="item i5" data-reveal>
+        <span class="num" aria-hidden="true">05</span>
+        <span class="pic" aria-hidden="true"><svg class="stone" viewBox="0 0 120 120"><use href="#s-pendant"/></svg></span>
+        <h3>One thing we won't tell you</h3><p>It's a mystery box.</p>
+      </li>
+    </ol>
+    <p class="foot-note">How much is inside depends on the size you choose: <b>Pocket Vortex $17</b>, <b>Vortex Box $33</b>, <b>Deep Vortex $55</b> a month.</p>
+  </section>
+
+  <section class="join" id="join" aria-labelledby="join-title">
+    <div class="join-art" aria-hidden="true">
+      <svg class="join-wheel" viewBox="-300 -300 600 600"><use href="#wheel" x="-300" y="-300" width="600" height="600"/></svg>
+      <svg class="join-box" viewBox="0 0 400 350"><use href="#box"/></svg>
+    </div>
+    <div class="join-copy" data-reveal>
+      <h2 id="join-title">Be first to know</h2>
+      <form class="form" id="list-form" name="hv-list" method="POST" action="/" data-netlify="true" netlify-honeypot="company">
+        <input type="hidden" name="form-name" value="hv-list">
+        <p class="hp"><label for="company">Company (leave this empty)</label><input id="company" name="company" type="text" tabindex="-1" autocomplete="off"></p>
+        <div class="field">
+          <label for="email">Your email</label>
+          <div class="field-row">
+            <input id="email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="email-error">
+            <button class="btn" type="submit">Tell me when it's out</button>
+          </div>
+          <p class="error" id="email-error"></p>
+        </div>
+      </form>
+      <p class="status" id="form-status" role="status" aria-live="polite" tabindex="-1"></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>The Healing Vortex, 6800 Westgate Blvd, Suite 144, Austin, Texas</p>
+  <p><a class="link" href="https://www.healingvortex.org">healingvortex.org</a></p>
+</footer>
+
+<!-- Preview only: remove once a look is chosen. -->
+<div class="switcher" role="group" aria-labelledby="switch-label">
+  <span id="switch-label">Preview: three looks</span>
+  <button type="button" data-set="a" aria-pressed="true">A Daylight</button>
+  <button type="button" data-set="b" aria-pressed="false">B Light in the box</button>
+  <button type="button" data-set="c" aria-pressed="false">C Turning wheel</button>
+</div>
+</body>
+</html>

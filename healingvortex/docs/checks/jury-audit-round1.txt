@@ -1,0 +1,13 @@
+WARN  /                             no canonical link
+WARN  /                             sentence repeated 4x: "FIRST BOX GOES OUT JANUARY 11 &#10035;&#xFE0E; RESERVE NOW, PAY NOTHIN"
+WARN  site                          no robots.txt
+WARN  site                          no sitemap
+WARN  site                          no valid JSON-LD on any page (Person, Organization or WebSite)
+WARN  /                             ttf/otf font shipped: _Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_d_QF5e.ttf (use woff2)
+WARN  /                             ttf/otf font shipped: _Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_dNQF5e.ttf (use woff2)
+WARN  /                             ttf/otf font shipped: _Xmz-HUzqDCFdgfMsYiV_F7wfS-Bs_ehR15e.ttf (use woff2)
+WARN  /                             ttf/otf font shipped: 3qTpojO2nS2VtkB3KtkQZ2t6.ttf (use woff2)
+
+1 pages crawled from https://preview--healingvortex-box.netlify.app
+heaviest page /: ~225 KB | html 8 | JS 3 (gz) | CSS 10 (gz) | fonts 205 | images 0
+0 FAIL, 9 WARN

@@ -1,0 +1,7 @@
+WARN  /                             no canonical link
+WARN  site                          no robots.txt
+WARN  site                          no sitemap
+
+1 pages crawled from https://preview--healingvortex-box.netlify.app
+heaviest page /: ~681 KB | html 7 | JS 4 (gz) | CSS 10 (gz) | fonts 53 | images 607
+0 FAIL, 3 WARN
