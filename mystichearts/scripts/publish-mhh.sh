@@ -58,6 +58,8 @@ if [ -n "${PRACTICE:-}" ]; then
     const list = (file, what) => { const all = fs.existsSync(file) ? fs.readFileSync(file, "utf8").split("\n").map((l) => l.trim()).filter(Boolean) : [], bad = all.filter((l) => !/^[^\s@,]+@[^\s@,]+\.[^\s@,]{2,}$/.test(l)).length; if (bad) { console.error(`3dland: ${bad} line(s) of the ${what} file are no email; stop`); process.exit(1); } return all; };
     const own = list(owners, "owner"), first = list(guests, "guest"); if (!own.length) { console.error(`3dland: ${owners} names nobody, so nobody could invite; stop`); process.exit(1); }
     fs.writeFileSync(out, JSON.stringify({ studio: true, renderKey: fs.readFileSync(key, "utf8"), owners: own, guests: first })); console.log(`3dland: ${own.length} can invite, ${first.length} on the guest list from the start`);' "$KEY_FILE" "$OWNER_FILE" "$GUEST_FILE" "$STAGE/land3d-practice.json"
+  # practice-codes.txt, in the same folder: each owner's sign-in code for a preview, made once and kept. Only its hash is sent.
+  node scripts/practice-codes.mjs "$(dirname "$KEY_FILE")/practice-codes.txt" "$STAGE/land3d-practice.json"
   sed -i 's/^export const PRACTICE = false;$/export const PRACTICE = true;/' "$STAGE/functions/lib/practice/on.mjs"
   grep -qx 'export const PRACTICE = true;' "$STAGE/functions/lib/practice/on.mjs" || { echo "the practice switch could not be set; stop" >&2; exit 1; }
   printf '{ "private": true }\n' > "$STAGE/package.json"
@@ -67,6 +69,7 @@ if [ -n "${PRACTICE:-}" ]; then
 elif [ -n "$(find "$STAGE" -name 'land3d-practice*.json' -print -quit)" ] || ! grep -qx 'export const PRACTICE = false;' "$STAGE/functions/lib/practice/on.mjs"; then
   echo "something of a practice preview is in this publish; stop" >&2; exit 1
 fi
+if [ -n "$(find "$STAGE" -name node_modules -prune -o -name 'practice-codes*.txt' -print -quit)" ]; then echo "the list of practice codes is in this publish; stop" >&2; exit 1; fi
 if [ -n "$(find "$STAGE/site" -ipath '*3dland*' -print -quit)" ]; then echo "something named 3dland is in the public site folder; stop" >&2; exit 1; fi
 # DRAFT=name makes a test deploy at its own address (name--mysticheartshealing.netlify.app) and leaves the live site alone.
 MODE=(--prod); [ -n "${DRAFT:-}" ] && MODE=(--alias "$DRAFT")

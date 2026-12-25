@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { registerHooks } from 'node:module';
+import { hashCode, soundCode } from '../functions/lib/land3d-door.mjs';
 
 // The package as the gate uses it: a store of the deploy's own, whose conditional writes refuse when the blob has moved on.
 const box = globalThis.fakeBlobs = { stores: new Map(), asked: [], clashes: 0, down: false, beforeSet: null };
@@ -75,15 +76,29 @@ test('the publish script: the live site never gets anything of practice, whateve
   const top = fs.mkdtempSync(path.join(os.tmpdir(), 'land3d-publish-')), here = new URL('../..', import.meta.url).pathname, site = path.join(top, 'mystichearts'), bin = path.join(top, 'bin'), sent = path.join(top, 'sent');
   try {
     for (const d of [`${site}/scripts`, `${site}/netlify`, `${top}/scripts`, `${top}/viewer`, bin]) fs.mkdirSync(d, { recursive: true });
-    fs.copyFileSync(`${here}scripts/publish-mhh.sh`, `${site}/scripts/publish-mhh.sh`); fs.cpSync(`${here}netlify/functions`, `${site}/netlify/functions`, { recursive: true }); fs.writeFileSync(`${top}/viewer/home.html`, '<p>');
+    for (const f of ['publish-mhh.sh', 'practice-codes.mjs']) fs.copyFileSync(`${here}scripts/${f}`, `${site}/scripts/${f}`); fs.cpSync(`${here}netlify/functions`, `${site}/netlify/functions`, { recursive: true }); fs.writeFileSync(`${top}/viewer/home.html`, '<p>');
     const tool = (at, body) => fs.writeFileSync(at, `#!/bin/bash\n${body}\n`, { mode: 0o755 }); tool(`${top}/scripts/publish-guard.sh`, 'exit 0'); tool(`${bin}/npx`, 'mkdir -p out; echo hi > out/index.html'); tool(`${bin}/npm`, 'exit 0'); tool(`${bin}/git`, `[ "$2" = --short ] && echo abc || echo "${top}"`); tool(`${bin}/netlify`, `cp -r . "${sent}"; echo "$*" > "${sent}/args"`);
     const run = (env = {}, settings = '') => { fs.rmSync(sent, { recursive: true, force: true }); fs.writeFileSync(`${site}/.env.production`, settings); let bad = ''; try { execFileSync('bash', [`${site}/scripts/publish-mhh.sh`], { env: { PATH: `${bin}:${process.env.PATH}`, HOME: top, LAND3D_DIR: `${top}/viewer`, NETLIFY_AUTH_TOKEN: 'none', ...env }, stdio: 'pipe' }); } catch (e) { bad = String(e.stderr) || 'stopped'; }
       const read = (f) => { try { return fs.readFileSync(`${sent}/${f}`, 'utf8'); } catch { return ''; } }; return { bad, args: read('args'), on: /^export const PRACTICE = true;$/m.test(read('functions/lib/practice/on.mjs')), file: read('land3d-practice.json') }; };
     const own = `${top}/.local/state/land3d/owners.txt`, none = run({ PRACTICE: '1', DRAFT: 'try-1' }); assert.match(none.bad, /nobody could invite/); assert.equal(none.args, '', 'no owners, nothing sent'); fs.writeFileSync(own, 'ana@example.org\nben@example.org\n');
     const live = run(); assert.equal(live.bad, ''); assert.match(live.args, /--prod/); assert.equal(live.on, false); assert.equal(live.file, '');
     const p = run({ PRACTICE: '1', DRAFT: 'try-1' }); assert.equal(p.bad, ''); assert.match(p.args, /--alias try-1/); assert.doesNotMatch(p.args, /--prod/); assert.equal(p.on, true); assert.equal(JSON.parse(p.file).studio, true); assert.deepEqual(JSON.parse(p.file).owners, TWO);
+    // Each owner has a sign-in code from the start: kept in a private file on this computer, sent only as its hash.
+    const codes = `${top}/.local/state/land3d/practice-codes.txt`, text = fs.readFileSync(codes, 'utf8'), had = text.trim().split('\n').map((l) => l.split(' ')); assert.deepEqual(had.map((l) => l[0]), TWO); assert.equal(fs.statSync(codes).mode & 0o777, 0o600);
+    const bare = (c) => c.replaceAll('-', ''); for (const [, c] of had) { assert.match(c, /^\w{4}-\w{4}-\w{4}$/); assert.ok(soundCode(bare(c))); }
+    const seeds = JSON.parse(p.file).codes; assert.deepEqual(seeds.map((c) => c.email), TWO); assert.deepEqual(Object.keys(seeds[0]).sort(), ['at', 'email', 'hash', 'ver']);
+    const inSent = execFileSync('grep', ['-rlE', had.flatMap(([, c]) => [c, bare(c)]).join('|'), top], { encoding: 'utf8' }).trim(); assert.equal(inSent, codes, 'the code itself is in its own file and nowhere else, not in what is sent');
+    fs.writeFileSync(codes, `ana@example.org ${had[0][1].toLowerCase()}\nold@example.org ${had[1][1]}\n`); fs.chmodSync(codes, 0o644); const q = run({ PRACTICE: '1', DRAFT: 'try-1' }), then = fs.readFileSync(codes, 'utf8').split('\n');
+    assert.equal(q.bad, ''); assert.equal(then[0], `ana@example.org ${had[0][1].toLowerCase()}`, 'a code already there is kept as it stands'); assert.match(then[1], /^old@/); assert.match(then[2], /^ben@example\.org /); assert.equal(fs.statSync(codes).mode & 0o777, 0o600); assert.deepEqual(JSON.parse(q.file).codes.map((c) => c.email), TWO, 'only owners');
+    for (const wrong of ['ana@example.org AAAA-AAAA-AAAA\n', 'ana@example.org ABCD\n', `ana@example.org ${had[0][1]}\nben@example.org ${had[0][1]}\n`]) { fs.writeFileSync(codes, wrong); const r = run({ PRACTICE: '1', DRAFT: 'try-1' }); assert.match(r.bad, /practice-codes\.txt.*stop/); assert.ok(!r.bad.includes(had[0][1]), 'and the code is not printed'); assert.equal(r.args, ''); assert.equal(fs.readFileSync(codes, 'utf8'), wrong); }
+    fs.writeFileSync(codes, text);
     const draft = run({ DRAFT: 'try-1' }); assert.equal(draft.on, false); assert.equal(draft.file, '');
     for (const [env, settings] of [[{}, 'PRACTICE=1\n'], [{ DRAFT: 'try-1', PRACTICE: '1' }, 'DRAFT=\n'], [{ DRAFT: '--prod' }, '']]) { const r = run(env, settings); assert.notEqual(r.bad, '', settings); assert.equal(r.args, '', 'nothing was sent'); }
+    // A seeded code in anything that is not practice, the live site or a plain draft, wherever it lies: stop. The local file of codes: never, in practice either.
+    for (const at of [`${top}/viewer/land3d-practice.json`, `${site}/netlify/functions/land3d-practice.json`, `${site}/netlify/functions/lib/practice/land3d-practice.json`]) {
+      fs.writeFileSync(at, p.file); for (const env of [{}, { DRAFT: 'try-1' }]) { const r = run(env); assert.match(r.bad, /practice preview is in this publish/, at); assert.equal(r.args, '', 'nothing was sent'); } fs.rmSync(at);
+    }
+    fs.copyFileSync(codes, `${top}/viewer/practice-codes.txt`); for (const env of [{}, { DRAFT: 'try-1', PRACTICE: '1' }]) { const r = run(env); assert.match(r.bad, /list of practice codes is in this publish/); assert.equal(r.args, ''); } fs.rmSync(`${top}/viewer/practice-codes.txt`);
     fs.writeFileSync(`${top}/viewer/land3d-practice.json`, '{}'); const s = run(); assert.match(s.bad, /practice preview is in this publish/); assert.equal(s.args, '');
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
@@ -99,4 +114,19 @@ test('who can invite on a preview comes from its own file, never from the live s
   const g = await fresh(undefined, { ...people, LAND3D_OWNERS: CY }); for (const as of TWO) assert.equal((await ask(g, 'api/door', { as })).status, 200, as);
   assert.equal((await ask(g, 'api/door', { as: CY })).status, 403); assert.equal((await ask(g, 'api/door/invite', { as: CY, put: { old: null } })).status, 403); assert.equal((await ask(g, 'api/door/code', { as: CY, put })).status, 403);
   const n = await fresh({ studio: true, renderKey: KEY }, people); assert.equal((await ask(n, 'api/door')).status, 403, 'nobody named'); assert.equal(calls, 0);
+});
+// A made-up code, in no list of anybody's.
+const SEED = 'QRST-UVWX-2345', seedOf = async (email) => ({ email, hash: await hashCode(SEED), ver: id(), at: '2026-12-24T12:00:00.000Z' });
+test('an owner\'s code works on a preview nobody has used yet, and makes them the host the emailed link would', async () => {
+  const seed = await seedOf(ANA), g = await fresh({ studio: true, renderKey: KEY, owners: TWO, codes: [seed] });
+  assert.equal((await ask(g, '', { as: null })).status, 401); assert.equal((await ask(g, 'api/enter', { as: null, put: { code: 'QRST-UVWX-2346' } })).status, 403);
+  const inside = await ask(g, 'api/enter', { as: null, put: { code: SEED.toLowerCase() } }); assert.equal(inside.status, 200); const cookie = inside.cookie; assert.match(cookie, /^mh_3d=/);
+  const g2 = await again(), me = (await ask(g2, 'api/together', { cookie })).j.me; assert.deepEqual(me, (await ask(g2, 'api/together')).j.me); assert.equal(me.host, true);
+  const d = (await ask(g2, 'api/door', { cookie })).j; assert.ok(d.mine, 'so the page does not ask them to make one'); assert.ok(!JSON.stringify(d).includes(seed.hash)); assert.equal((await ask(g2, 'api/door/invite', { cookie, put: { old: null } })).status, 200);
+  const mine = 'ABCD-EFGH-JKMN'; assert.equal((await ask(g2, 'api/door/code', { cookie, put: { code: mine } })).status, 200); assert.equal((await ask(g2, 'api/enter', { as: null, put: { code: SEED } })).status, 403, 'replaced: the first one is over'); assert.equal((await ask(g2, 'api/enter', { as: null, put: { code: mine } })).status, 200); assert.equal(calls, 0);
+});
+test('a code that came with a preview opens nothing for somebody who is no owner there, and nothing at all with practice off', async () => {
+  const no = await fresh({ studio: true, renderKey: KEY, owners: ['ben@example.org'], codes: [await seedOf(ANA)] }); assert.equal((await ask(no, 'api/enter', { as: null, put: { code: SEED } })).status, 403);
+  const off = await fresh({ studio: true, renderKey: KEY, owners: TWO, codes: [await seedOf(ANA)] }, { on: false }), r = await ask(off, 'api/enter', { as: null, put: { code: SEED } }); assert.notEqual(r.status, 200); assert.equal(r.cookie, undefined); assert.equal(box.asked.length, 0); assert.equal(calls, 0);
+  const plain = await fresh(null); assert.notEqual((await ask(plain, 'api/enter', { as: null, put: { code: SEED } })).status, 200, 'the live site knows no such code');
 });

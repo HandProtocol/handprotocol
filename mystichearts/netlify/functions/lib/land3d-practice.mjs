@@ -9,9 +9,11 @@
 // How: the stand-ins of the tests (lib/practice/) hold the rules. Their state is one JSON blob each, read, changed and
 // written back only if nobody else wrote meanwhile; otherwise it is read and done again. A picture is a blob of its own.
 //
-// land3d-practice.json: { studio: true, renderKey: "…", owners: ["…"], guests: ["…"] }. All hold in practice only. The first
+// land3d-practice.json: { studio: true, renderKey: "…", owners: ["…"], guests: ["…"], codes: [{ email, hash, ver, at }] }. All hold in practice only. The first
 // three stand in for the env settings (`owners` for LAND3D_OWNERS: none named, nobody can invite); `guests` are the emails a new, still empty preview begins its guest list with. As for every guest,
-// an email on the list opens nothing and is sent nothing.
+// an email on the list opens nothing and is sent nothing. `codes` are the owners' own sign-in codes, as rows of the door:
+// the salted hash, never the code (scripts/practice-codes.mjs). They too are what an unused preview begins with, so an
+// owner can replace theirs, until the next publish starts over.
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -27,16 +29,16 @@ export async function findPractice(dirs) {
   for (const dir of dirs) {
     let raw; try { raw = await fs.readFile(path.join(dir, 'land3d-practice.json'), 'utf8'); } catch (err) { if (err.code === 'ENOENT' || err.code === 'ENOTDIR') continue; throw err; }
     const set = JSON.parse(raw), emails = (v) => (Array.isArray(v) ? v : []).filter((e) => typeof e === 'string');
-    return { studio: set.studio === true, renderKey: typeof set.renderKey === 'string' ? set.renderKey : '', owners: emails(set.owners).map((e) => e.trim().toLowerCase()), guests: emails(set.guests) };
+    return { studio: set.studio === true, renderKey: typeof set.renderKey === 'string' ? set.renderKey : '', owners: emails(set.owners).map((e) => e.trim().toLowerCase()), guests: emails(set.guests), codes: (Array.isArray(set.codes) ? set.codes : []).filter((c) => c && [c.email, c.hash, c.ver, c.at].every((v) => typeof v === 'string')) };
   }
   return null;
 }
 
 // `blobs` is the package @netlify/blobs: put into the preview's bundle by the publish script, asked for only here.
-export function makePractice({ refuse, guests = [] }) {
+export function makePractice({ refuse, guests = [], codes = [] }) {
   let ready; const store = () => (ready ||= import('@netlify/blobs').then((m) => m.getDeployStore({ name: 'land3d-practice', consistency: 'strong' })).catch((err) => { ready = null; throw err; }));
   const twins = [makeDoorStandin, makeStudioStandin, makeNotesStandin].map((make, i) => ({ make, key: `state/${['door', 'studio', 'notes'][i]}`, has: make().has }));
-  const first = (twin) => { const it = twin.make({}); if (it.has('land3d_door_add')) for (const email of guests) it.call('land3d_door_add', { p_email: email, p_by: null }); return structuredClone(it.state); };   // what a preview nobody has used yet begins with
+  const first = (twin) => { const it = twin.make({}); if (it.has('land3d_door_add')) for (const email of guests) it.call('land3d_door_add', { p_email: email, p_by: null }); if (it.has('land3d_door_code')) it.state.codes = structuredClone(codes); return structuredClone(it.state); };   // what a preview nobody has used yet begins with
 
   // A state and its version. When the store gives the content without a version, the version is asked for first and the
   // content after it: if someone writes between the two, the version is the old one and the write below is refused.

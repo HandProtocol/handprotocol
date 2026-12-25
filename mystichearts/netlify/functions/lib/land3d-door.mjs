@@ -26,7 +26,7 @@ export const HOST_DAYS = 90, GUEST_DAYS = 30;
 const WHO_MAX = 10, INVITE_MAX = 60;   // wrong tries: from one address in 15 minutes; on one invite in an hour, wherever they come from
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // 31: no 0 O 1 I L, which are misread
+export const LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // 31: no 0 O 1 I L, which are misread
 
 const secret = () => { const s = process.env.MH_TODO_SESSION_SECRET || ''; if (s.length < 32) throw new Error('MH_TODO_SESSION_SECRET is not set'); return s; };
 const mac = (what) => crypto.createHmac('sha256', secret()).update(what);
@@ -34,7 +34,8 @@ const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(Strin
 const inFours = (s) => s.match(/.{1,4}/g).join('-');
 export const bare = (code) => String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');   // spaces, dashes and small letters do not matter
 
-// A host's code is 12 of these, about 59 bits; the page makes it (viewer/door/invite.js).
+// A host's code is 12 of these, about 59 bits; the page makes it (viewer/door/invite.js), or for a practice preview scripts/practice-codes.mjs.
+export const soundCode = (code) => code.length === 12 && [...code].every((x) => LETTERS.includes(x)) && new Set(code).size >= 5;
 // 8 letters, about 39 bits, and useless without the link, which carries the invite's own random id.
 export function shareCode(invite) {
   let n = BigInt(`0x${mac(`land3d-share|${invite}`).digest('hex')}`), s = '';
@@ -174,7 +175,7 @@ export function makeDoor({ sb, allowed, hosts, nameOf, json, fail }) {
     }
     if (act === 'forget') { if (!UUID_RE.test(String(sent.id))) throw fail(400, 'That could not be read.'); await rpc('land3d_door_forget', { p_id: sent.id }); return show(); }
     if (act === 'code') {
-      const code = bare(sent.code); if (code.length !== 12 || [...code].some((x) => !LETTERS.includes(x)) || new Set(code).size < 5) throw fail(400, 'That could not be read.');
+      const code = bare(sent.code); if (!soundCode(code)) throw fail(400, 'That could not be read.');
       const ver = await rpc('land3d_door_code', { p_email: email, p_hash: await hashCode(code) });
       if (!ver) throw new Error('the code was not kept');
       return json(200, { ok: true }, [sign({ k: 'h', e: email, v: ver }, HOST_DAYS)]);   // nothing is read again: kept is kept, and it is said. This phone stays in; others that used the old code are out
