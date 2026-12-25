@@ -145,10 +145,31 @@ test('a run of wrong numbers is stopped: 5 from one address in 15 minutes, 30 fr
 });
 test('the vault door is sent on a practice preview with its script named in the policy; the ways behind it still work', async () => {
   const g = await fresh(CODES), r = await g.default(new Request('https://try--site.netlify.app/3dland/')), html = await r.text(), policy = r.headers.get('content-security-policy'); assert.equal(r.status, 401); assert.match(html, /id="vault"/);
-  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]); assert.equal(scripts.length, 2); for (const s of scripts) { assert.ok(policy.includes(`'sha256-${crypto.createHash('sha256').update(s).digest('base64')}'`)); new Function(s); } assert.ok(!policy.split(';').find((x) => x.includes('script-src')).includes('unsafe'));
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]); assert.equal(scripts.length, 3); assert.equal((policy.match(/sha256-/g) || []).length, 3); for (const s of scripts) { assert.ok(policy.includes(`'sha256-${crypto.createHash('sha256').update(s).digest('base64')}'`)); new Function(s); } assert.ok(!policy.split(';').find((x) => x.includes('script-src')).includes('unsafe'));
   assert.ok(!/(?:src|href)=|@import|https?:\/\//.test(html), 'nothing from outside'); assert.ok(!html.includes('example.org')); for (const w of ['id="mail"', 'id="guest"', 'id="host"']) assert.ok(html.includes(w));
   const own = 'ABCD-EFGH-JKMN'; assert.equal((await ask(g, 'api/door/code', { put: { code: own } })).status, 200); assert.equal((await enter(g, { code: own })).status, 200, 'a code a host made for themselves');
   const inv = (await ask(g, 'api/door/invite', { put: { old: null } })).j.invite; assert.equal((await enter(g, { invite: inv.id, code: inv.code, email: 'x@example.org' })).status, 200, 'an invite');
+});
+// What the head script says on <html>, for a browser in a given state.
+const opening = (html, { look = null, seen = null, less = false, hash = '', search = '', shut = false } = {}) => {
+  const root = { dataset: {} }, meta = {}, store = (v) => ({ getItem: (k) => v[k] ?? null }), win = shut ? { get localStorage() { throw new Error('blocked'); }, get sessionStorage() { throw new Error('blocked'); } } : { localStorage: store({ 'mh-theme': look }), sessionStorage: store({ 'mh-book': seen }) };
+  new Function('window', 'document', 'matchMedia', 'location', html.match(/<head>[\s\S]*?<script>([\s\S]*?)<\/script>\s*<style>/)[1])(win, { documentElement: root, querySelector: () => meta }, () => ({ matches: less }), { hash, search }); return { ...root.dataset, bar: meta.content };
+};
+test('the book opens in full once, short after that, and not at all for less motion or a link that skips the vault; the look follows the page', async () => {
+  const g = await fresh(CODES), html = (await ask(g, '', { as: null })).raw.toString();
+  assert.deepEqual(opening(html), { theme: 'dark', open: 'full', bar: '#161723' }); assert.deepEqual(opening(html, { look: 'light', seen: '1' }), { theme: 'light', open: 'short', bar: '#eeeef6' }); assert.equal(opening(html, { look: 'x' }).theme, 'dark');
+  for (const o of [{ less: true }, { hash: '#invite=1' }, { search: '?t=abc' }, { search: '?a=1&t=abc' }]) assert.equal(opening(html, o).open, 'none'); assert.deepEqual(opening(html, { shut: true }), { theme: 'dark', open: 'full', bar: '#161723' }, 'a browser that blocks its stores');
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)[1], js = html.slice(html.lastIndexOf('<script>'));
+  assert.match(css, /prefers-reduced-motion:reduce\)\{\s*#vault \*,[^}]*animation:none!important/); for (const w of ["addEventListener('keydown', settle", "addEventListener('pointerdown'"]) assert.ok(js.includes(w), w);
+  // Every opening move is asked for by data-open, only ever a transform, an opacity or the order of the sheets.
+  const names = [...css.matchAll(/\[data-open=(?:full|short)\][^{]*\{animation(?:-name)?:([^}]*)\}/g)].flatMap((m) => m[1].split(/,(?![^(]*\))/).map((a) => a.trim().split(' ')[0])); assert.ok(names.length > 15);
+  for (const name of new Set(names)) { const at = css.indexOf(`@keyframes ${name}{`); assert.ok(at > 0, name); const body = css.slice(at, css.indexOf('\n', at)); for (const [, prop] of body.matchAll(/[{;]([a-z-]+):/g)) assert.ok(['transform', 'opacity', 'z-index'].includes(prop), `${name} moves ${prop}`); }
+  for (const part of ['class="scene" aria-hidden="true"', 'class="words" viewBox="-2 -74 632 102" aria-hidden="true"', 'aria-label="Number pad: enter your code"', 'id="say" role="status"', '<span class="sr">Mystic Hearts</span>']) assert.ok(html.includes(part), part);
+});
+test('the words of the vault door can be read in both looks', async () => {
+  const html = (await ask(await fresh(CODES), '', { as: null })).raw.toString(), vars = (from) => Object.fromEntries([...html.slice(html.indexOf(from), html.indexOf('color-scheme', html.indexOf(from))).matchAll(/--([a-z0-9]+):(#[0-9a-f]{3,6});/g)].map((m) => [m[1], m[2]])), dark = vars('html{--bg'), light = { ...dark, ...vars('html[data-theme=light]{--bg') };
+  const lum = (c) => { const h = c.length === 4 ? [...c.slice(1)].map((x) => x + x).join('') : c.slice(1); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((v) => (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0); }, ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+  assert.notEqual(dark.bg, light.bg); for (const [name, v] of Object.entries({ dark, light })) { for (const [a, b] of [['ink', 'bg'], ['soft', 'bg'], ['bad', 'bg'], ['soft', 'well'], ['ink', 'key'], ['ink', 'key2'], ['soft', 'plate'], ['soft', 'jamb'], ['ink', 'plate'], ['on', 'fill']]) assert.ok(ratio(v[a], v[b]) >= 4.5, `${name}: ${a} on ${b} is ${ratio(v[a], v[b]).toFixed(2)}`); for (const [a, b] of [['acc', 'well'], ['focus', 'bg'], ['focus', 'plate'], ['edge', 'field']]) assert.ok(ratio(v[a], v[b]) >= 3, `${name}: ${a} on ${b}`); }
 });
 test('with practice off none of it is there: the live page is the same to the byte, and neither a number nor a preview\'s cookie opens it', async () => {
   const g = await fresh(CODES), cookies = [(await enter(g, { code: ADMIN, who: 0 })).cookie, (await enter(g, { code: GUEST })).cookie], other = await fresh({ ...CODES, simple: await simple() }); for (const cookie of cookies) assert.equal((await ask(other, 'api/together', { cookie })).status, 401, 'a new publish ends them');
