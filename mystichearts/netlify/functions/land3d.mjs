@@ -13,6 +13,7 @@
 //
 // Under the page, for signed-in people only (JSON; anything that changes data must come from this site):
 //   PUT    /3dland/api/enter             { code } or { invite, code, email }: the only one for people not signed in
+//          on a practice preview also a short number, { code, who? }: see lib/land3d-door.mjs
 //   *      /3dland/api/door/…            the invite, the guest list, my code: hosts only, see lib/land3d-door.mjs
 //   GET    /3dland/api/together          → { me, walk, notes, book, … }: who you are, and how to join the shared walk
 //          wrong: [names of settings that are there and cannot be used], only when there are any
@@ -65,6 +66,7 @@ import { makeDoor } from './lib/land3d-door.mjs';
 import { makeStudio } from './lib/land3d-studio.mjs';
 import { findPractice, makePractice } from './lib/land3d-practice.mjs';
 import { PRACTICE } from './lib/practice/on.mjs';
+import { VAULT_JS, vaultPage } from './lib/practice/vault.mjs';
 
 export const config = { path: ['/3dland', '/3dland/*'] };
 
@@ -97,7 +99,7 @@ async function readMapHash() {   // worked out once from the published home.html
 }
 export function csp() {
   const rt = realtime();
-  return `default-src 'self'; script-src 'self'${mapHash} ${SIGNIN_HASH}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:${rt ? ` ${rt.origin}` : ''}; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
+  return `default-src 'self'; script-src 'self'${mapHash} ${SIGNIN_HASH}${practice?.simple ? ` ${VAULT_HASH}` : ''}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:${rt ? ` ${rt.origin}` : ''}; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 }
 
 // --- who is asking (the same check as todo.mjs) ------------------------------------------
@@ -211,7 +213,7 @@ let practice = null, practiceReady = null;
 async function readPractice() {
   const set = await findPractice(places());
   if (!!set !== PRACTICE) throw new Error(set ? 'a practice file, and this was not published as practice' : 'published as practice, and its file is not here');
-  if (set) practice = { ...set, sb: makePractice({ guests: set.guests, codes: set.codes, refuse: (db, dbCode, say) => Object.assign(fail(500, say), { db, dbCode }) }).sb };
+  if (set) practice = { ...set, sb: makePractice({ guests: set.guests, refuse: (db, dbCode, say) => Object.assign(fail(500, say), { db, dbCode }) }).sb };
 }
 
 // Supabase with the service role, from this function only. `path` starts with /rest/v1 or /storage/v1.
@@ -539,7 +541,7 @@ async function book(req, rest, email) {
 }
 
 // The codes, the invite and the guest list.
-const door = makeDoor({ sb, allowed, hosts: () => (practice ? practice.owners : ownersNamed()), nameOf, json, fail });
+const door = makeDoor({ sb, allowed, hosts: () => (practice ? practice.owners : ownersNamed()), simple: () => practice?.simple || null, nameOf, json, fail });
 
 // Saves of the design, pictures and renders (lib/land3d-studio.mjs, migration 076).
 const studioOn = () => !houseWrong() && (practice ? practice.studio : process.env.LAND3D_STUDIO === '1') && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -684,7 +686,7 @@ if (t) {
   } catch { /* nothing to say */ }
 })();
 `;
-const SIGNIN_HASH = hashOf(SIGNIN_JS);
+const SIGNIN_HASH = hashOf(SIGNIN_JS), VAULT_HASH = hashOf(VAULT_JS);   // the second: a practice preview's vault door, named in the policy there only
 // The three forms. One shows at a time: a host's code, a guest's email and share code, or the emailed link.
 const FORMS = (codes) => `${codes ? `<form id="host" data-line="Enter your own code to come in.">
 <label for="c">Your code</label><input id="c" class="code" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" required><button>Come in</button></form>
@@ -695,10 +697,7 @@ const FORMS = (codes) => `${codes ? `<form id="host" data-line="Enter your own c
 <form id="mail" data-line="${codes ? 'For the hosts and the team: enter' : 'This page is for invited people. Enter'} your email and we will send you a link to sign in."${codes ? ' hidden' : ''}>
 <label for="e">Your email</label><input id="e" type="email" autocomplete="email" inputmode="email" required><button>Email me a sign-in link</button></form>
 <p id="note" role="status"></p><p class="small" id="other"${codes ? '' : ' hidden'}>A guest? Open the invite link you were sent. A host without a code? <button type="button" id="lost" class="link">Get a sign-in link by email</button></p>`;
-function page(status, title, line, form = '') {
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow"><title>${title} | Mystic Hearts</title>
-<style>
+const STYLE = `
 html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#f8f2e4;color:#2c3a22;font:17px/1.55 Georgia,'Times New Roman',serif;padding:24px;box-sizing:border-box}
 main{width:100%;max-width:24rem}h1{font-weight:400;font-size:2rem;line-height:1.15;margin:0 0 .6rem}p{margin:0 0 1.2rem}
 label{display:block;font:600 .95rem/1.4 system-ui,sans-serif;margin:0 0 .35rem}
@@ -709,12 +708,19 @@ button:disabled{opacity:.6}input:focus-visible,button:focus-visible{outline:3px 
 label+input+label{margin-top:.9rem}form .small{margin-top:.6rem}form[hidden],[hidden]{display:none}.code{letter-spacing:.12em;text-transform:uppercase}
 .link{display:inline;width:auto;margin:0;padding:.6rem 0;background:none;color:inherit;font:inherit;text-decoration:underline;border-radius:4px}
 #note{font:1rem/1.5 system-ui,sans-serif;min-height:1.5em;margin-top:1rem}
-</style></head><body><main>
+`;
+function page(status, title, line, form = '') {
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow"><title>${title} | Mystic Hearts</title>
+<style>${STYLE}</style></head><body><main>
 <h1>${title}</h1><p id="line">${line}</p>
 ${form ? `${form}
 <p class="small">Always open this page in the same browser, not inside the mail app, so what you write on this phone stays together.</p><p class="small" id="waiting" role="status"></p>
 <script>${SIGNIN_JS}</script>` : ''}
 </main></body></html>`;
+  return sent(status, html);
+}
+function sent(status, html) {
   return new Response(html, { status, headers: { ...SAFE, 'Content-Type': 'text/html; charset=utf-8', 'Content-Security-Policy': csp(), 'Cache-Control': 'no-store', Vary: 'Cookie' } });
 }
 
@@ -743,6 +749,7 @@ export default async function handler(req) {
       // Signed in once, taken off the list since: the page is told, so it can clear what this phone holds.
       if (isApi && (cookieEmail(req) || door.wasHost(req))) return json(403, { error: 'You are no longer on the list for this page.', gone: true });
       // The page itself asks for sign-in; any file under it just says no.
+      if (rel === '' && practice?.simple) return sent(401, vaultPage({ style: STYLE, forms: FORMS(true), script: SIGNIN_JS }));
       if (rel === '') return page(401, 'Private page', '', FORMS(await door.open()));
       return new Response('Sign in first', { status: 401, headers: { ...SAFE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
     }

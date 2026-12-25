@@ -15,6 +15,10 @@
 // AN INVITE ENDS BY ITSELF after 30 days (migration 075), and with the host who made it when they leave the list.
 // Everyone it let in is out with it, and the walk moves to another room.
 //
+// A PRACTICE PREVIEW has two short numbers besides (`simple`, null everywhere else): one lets an owner in as a host, one
+// anybody as a guest, with no invite and no email. Short numbers can be guessed, so wrong tries are counted for the whole
+// door as well as for each address, and while either count is full a right one is refused too.
+//
 // Codes are made by the page, never chosen by a person. A host's code is kept only as a salted scrypt hash and shown once. The share code
 // is not kept: it is worked out from the invite's id and MH_TODO_SESSION_SECRET (changing that secret ends every
 // sign-in and changes the share code). Tables and limits: migration 075.
@@ -24,6 +28,7 @@ import crypto from 'node:crypto';
 const COOKIE = 'mh_3d', DAY = 86400;
 export const HOST_DAYS = 90, GUEST_DAYS = 30;
 const WHO_MAX = 10, INVITE_MAX = 60;   // wrong tries: from one address in 15 minutes; on one invite in an hour, wherever they come from
+const SIMPLE_WHO = 5, SIMPLE_ALL = 30;     // a practice preview's short numbers: wrong tries from one address in 15 minutes; from everybody together in an hour
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // 31: no 0 O 1 I L, which are misread
@@ -34,7 +39,7 @@ const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(Strin
 const inFours = (s) => s.match(/.{1,4}/g).join('-');
 export const bare = (code) => String(code ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');   // spaces, dashes and small letters do not matter
 
-// A host's code is 12 of these, about 59 bits; the page makes it (viewer/door/invite.js), or for a practice preview scripts/practice-codes.mjs.
+// A host's code is 12 of these, about 59 bits; the page makes it (viewer/door/invite.js).
 export const soundCode = (code) => code.length === 12 && [...code].every((x) => LETTERS.includes(x)) && new Set(code).size >= 5;
 // 8 letters, about 39 bits, and useless without the link, which carries the invite's own random id.
 export function shareCode(invite) {
@@ -65,7 +70,8 @@ function claimsOf(req) {
 }
 
 // `sb` is the gate's own way to the database, `allowed(email)` the team list, `hosts()` the emails named as hosts, `fail` its plain refusals.
-export function makeDoor({ sb, allowed, hosts, nameOf, json, fail }) {
+// `simple()` is a practice preview's two short numbers, { admin, guest, at }, as salted hashes; null when there are none.
+export function makeDoor({ sb, allowed, hosts, simple = () => null, nameOf, json, fail }) {
   const rpc = async (name, body = {}, within) => (await sb(`/rest/v1/rpc/${name}`, { method: 'POST', body, within })).json().catch(() => null);
   const isHost = (email) => allowed(email) && hosts().includes(String(email).toLowerCase());   // nobody named: nobody is one
 
@@ -92,7 +98,15 @@ export function makeDoor({ sb, allowed, hosts, nameOf, json, fail }) {
   // before the person came in), so it is asked once more before anybody is turned away.
   async function who(req, fresh) {
     const c = claimsOf(req); if (!c || (c.k === 'h' && !allowed(c.e))) return null;
+    if (c.k === 'p') return bySimple(c);
     return judge(c, await read(fresh)) || (fresh ? null : judge(c, await read(true)));
+  }
+  // Came in with a short number: good for as long as that number is this preview's.
+  const mark = (as) => mac(`land3d-simple|${simple()[as]}`).digest('base64url').slice(0, 22);
+  function bySimple(c) {
+    if (!simple() || !['admin', 'guest'].includes(c.as) || !same(c.v, mark(c.as))) return null;
+    if (c.as === 'admin') return isHost(c.e) ? { role: 'host', email: c.e } : null;
+    return { role: 'guest', id: c.g, name: `Guest ${c.n}` };
   }
   // Came in with a code once, off the team list since: the page is told, so it can clear what this phone holds.
   const wasHost = (req) => { const c = claimsOf(req); return !!c && c.k === 'h' && !allowed(c.e); };
@@ -121,6 +135,7 @@ export function makeDoor({ sb, allowed, hosts, nameOf, json, fail }) {
     const invite = guest && UUID_RE.test(String(sent.invite)) ? sent.invite : '', email = String(sent.email ?? '').trim().toLowerCase();
     if (guest && (!EMAIL_RE.test(email) || email.length > 254)) throw fail(400, 'Enter your email.');
     if (!code) throw fail(400, guest ? 'Enter the share code.' : 'Enter your code.');
+    if (!guest && simple() && /^\d{1,11}$/.test(code)) return enterSimple(req, code, sent.who);   // a host's own code is 12 long
     // Only an invite that exists has a count of its own. A host's code has none: it cannot be guessed, and a count would let a stranger lock the hosts out.
     const door = await read(true); if (!door) throw fail(404, 'Codes are not switched on for this page yet.');
     const real = !!invite && inviteOf(door)?.id === invite;
@@ -142,6 +157,19 @@ export function makeDoor({ sb, allowed, hosts, nameOf, json, fail }) {
     throw fail(403, 'That code is not right. Check it and try again.');
   }
 
+  // { code } the short number. When more than one owner could be asking: { names } and nobody is in yet; { code, who } says which.
+  async function enterSimple(req, code, pick) {
+    const n = await rpc('land3d_door_try', { p_door: 'simple', p_who: from(req), p_who_max: SIMPLE_WHO, p_door_max: SIMPLE_ALL });
+    if (!n) throw fail(429, TOO_MANY);
+    const as = await isCode(code, simple().admin) ? 'admin' : await isCode(code, simple().guest) ? 'guest' : ''; if (!as) throw fail(403, 'That code is not right. Try again.');
+    await rpc('land3d_door_right', { p_id: n });
+    if (as === 'guest') return json(200, { ok: true }, [sign({ k: 'p', as, v: mark(as), g: crypto.randomUUID(), n: crypto.randomInt(1000, 10000) }, GUEST_DAYS)]);   // four figures: never the number of somebody on the guest list
+    const owners = hosts().filter(isHost); if (!owners.length) throw fail(403, 'Nobody is named as a host here.');
+    const e = owners.length === 1 ? owners[0] : Number.isInteger(pick) ? owners[pick] : undefined;
+    if (!e) return json(200, { names: owners.map((x) => nameOf(x).split(' ')[0]) });
+    return json(200, { ok: true }, [sign({ k: 'p', as, v: mark(as), e }, HOST_DAYS)]);
+  }
+
   // /3dland/api/door, for hosts only.
   //   GET                 → { invite: { id, code, at, by, until } | null, guests, mine: { at } | null }
   //   PUT …/invite {old}  a new invite; the old link, its share code and the guests it let in are out
@@ -158,7 +186,7 @@ export function makeDoor({ sb, allowed, hosts, nameOf, json, fail }) {
       return json(200, {
         invite: on ? { id: on.id, code: shareCode(on.id), at: Date.parse(on.at), by: nameOf(on.by), until: Date.parse(on.until) } : null,
         guests: d.guests.map((g) => ({ id: g.id, name: `Guest ${g.n}`, email: g.email, by: g.by ? nameOf(g.by) : '', joined: g.joined ? Date.parse(g.joined) : null, inside: !!on && g.invite === on.id })),
-        mine: mine ? { at: Date.parse(mine.at) } : null, ...extra,
+        mine: mine ? { at: Date.parse(mine.at) } : simple() ? { at: Date.parse(simple().at) } : null, ...extra,   // with the short number nobody needs to make one
       }, cookies);
     };
     if (req.method === 'GET') { if (act) throw fail(405, 'Not that way.'); return show(); }

@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { registerHooks } from 'node:module';
-import { hashCode, soundCode } from '../functions/lib/land3d-door.mjs';
+import { hashCode } from '../functions/lib/land3d-door.mjs';
 
 // The package as the gate uses it: a store of the deploy's own, whose conditional writes refuse when the blob has moved on.
 const box = globalThis.fakeBlobs = { stores: new Map(), asked: [], clashes: 0, down: false, beforeSet: null };
@@ -23,6 +23,7 @@ registerHooks({ resolve: (name, ctx, next) => (name === '@netlify/blobs' ? { url
 const SECRET = 'test-secret-test-secret-test-secret-0001', ANA = 'ana@example.org', KEY = 'practice-key-practice-key-practice-key';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'land3d-practice-')), FILE = path.join(dir, 'land3d-practice.json'); process.chdir(dir); process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
 let calls = 0; globalThis.fetch = async () => { calls++; return new Response('{}', { status: 404 }); };   // a Supabase without any of the tables
+const ADMIN = '4827159', GUEST = '604';   // made up, for the vault door
 const TWO = [ANA, 'ben@example.org'];
 async function fresh(set = { studio: true, renderKey: KEY, owners: TWO }, env = {}) {
   for (const k of Object.keys(process.env)) if (/^(LAND3D_|MH_TODO_|SUPABASE_)/.test(k)) delete process.env[k];
@@ -76,29 +77,26 @@ test('the publish script: the live site never gets anything of practice, whateve
   const top = fs.mkdtempSync(path.join(os.tmpdir(), 'land3d-publish-')), here = new URL('../..', import.meta.url).pathname, site = path.join(top, 'mystichearts'), bin = path.join(top, 'bin'), sent = path.join(top, 'sent');
   try {
     for (const d of [`${site}/scripts`, `${site}/netlify`, `${top}/scripts`, `${top}/viewer`, bin]) fs.mkdirSync(d, { recursive: true });
-    for (const f of ['publish-mhh.sh', 'practice-codes.mjs']) fs.copyFileSync(`${here}scripts/${f}`, `${site}/scripts/${f}`); fs.cpSync(`${here}netlify/functions`, `${site}/netlify/functions`, { recursive: true }); fs.writeFileSync(`${top}/viewer/home.html`, '<p>');
+    for (const f of ['publish-mhh.sh', 'simple-codes.mjs']) fs.copyFileSync(`${here}scripts/${f}`, `${site}/scripts/${f}`); fs.cpSync(`${here}netlify/functions`, `${site}/netlify/functions`, { recursive: true }); fs.writeFileSync(`${top}/viewer/home.html`, '<p>');
     const tool = (at, body) => fs.writeFileSync(at, `#!/bin/bash\n${body}\n`, { mode: 0o755 }); tool(`${top}/scripts/publish-guard.sh`, 'exit 0'); tool(`${bin}/npx`, 'mkdir -p out; echo hi > out/index.html'); tool(`${bin}/npm`, 'exit 0'); tool(`${bin}/git`, `[ "$2" = --short ] && echo abc || echo "${top}"`); tool(`${bin}/netlify`, `cp -r . "${sent}"; echo "$*" > "${sent}/args"`);
     const run = (env = {}, settings = '') => { fs.rmSync(sent, { recursive: true, force: true }); fs.writeFileSync(`${site}/.env.production`, settings); let bad = ''; try { execFileSync('bash', [`${site}/scripts/publish-mhh.sh`], { env: { PATH: `${bin}:${process.env.PATH}`, HOME: top, LAND3D_DIR: `${top}/viewer`, NETLIFY_AUTH_TOKEN: 'none', ...env }, stdio: 'pipe' }); } catch (e) { bad = String(e.stderr) || 'stopped'; }
       const read = (f) => { try { return fs.readFileSync(`${sent}/${f}`, 'utf8'); } catch { return ''; } }; return { bad, args: read('args'), on: /^export const PRACTICE = true;$/m.test(read('functions/lib/practice/on.mjs')), file: read('land3d-practice.json') }; };
     const own = `${top}/.local/state/land3d/owners.txt`, none = run({ PRACTICE: '1', DRAFT: 'try-1' }); assert.match(none.bad, /nobody could invite/); assert.equal(none.args, '', 'no owners, nothing sent'); fs.writeFileSync(own, 'ana@example.org\nben@example.org\n');
+    const codes = `${top}/.local/state/land3d/simple-codes.txt`, unset = run({ PRACTICE: '1', DRAFT: 'try-1' }); assert.match(unset.bad, /simple-codes\.txt is not there/); assert.equal(unset.args, '', 'no numbers, nothing sent'); fs.writeFileSync(codes, `admin ${ADMIN}\nguest ${GUEST}\n`, { mode: 0o644 });
     const live = run(); assert.equal(live.bad, ''); assert.match(live.args, /--prod/); assert.equal(live.on, false); assert.equal(live.file, '');
     const p = run({ PRACTICE: '1', DRAFT: 'try-1' }); assert.equal(p.bad, ''); assert.match(p.args, /--alias try-1/); assert.doesNotMatch(p.args, /--prod/); assert.equal(p.on, true); assert.equal(JSON.parse(p.file).studio, true); assert.deepEqual(JSON.parse(p.file).owners, TWO);
-    // Each owner has a sign-in code from the start: kept in a private file on this computer, sent only as its hash.
-    const codes = `${top}/.local/state/land3d/practice-codes.txt`, text = fs.readFileSync(codes, 'utf8'), had = text.trim().split('\n').map((l) => l.split(' ')); assert.deepEqual(had.map((l) => l[0]), TWO); assert.equal(fs.statSync(codes).mode & 0o777, 0o600);
-    const bare = (c) => c.replaceAll('-', ''); for (const [, c] of had) { assert.match(c, /^\w{4}-\w{4}-\w{4}$/); assert.ok(soundCode(bare(c))); }
-    const seeds = JSON.parse(p.file).codes; assert.deepEqual(seeds.map((c) => c.email), TWO); assert.deepEqual(Object.keys(seeds[0]).sort(), ['at', 'email', 'hash', 'ver']);
-    const inSent = execFileSync('grep', ['-rlE', had.flatMap(([, c]) => [c, bare(c)]).join('|'), top], { encoding: 'utf8' }).trim(); assert.equal(inSent, codes, 'the code itself is in its own file and nowhere else, not in what is sent');
-    fs.writeFileSync(codes, `ana@example.org ${had[0][1].toLowerCase()}\nold@example.org ${had[1][1]}\n`); fs.chmodSync(codes, 0o644); const q = run({ PRACTICE: '1', DRAFT: 'try-1' }), then = fs.readFileSync(codes, 'utf8').split('\n');
-    assert.equal(q.bad, ''); assert.equal(then[0], `ana@example.org ${had[0][1].toLowerCase()}`, 'a code already there is kept as it stands'); assert.match(then[1], /^old@/); assert.match(then[2], /^ben@example\.org /); assert.equal(fs.statSync(codes).mode & 0o777, 0o600); assert.deepEqual(JSON.parse(q.file).codes.map((c) => c.email), TWO, 'only owners');
-    for (const wrong of ['ana@example.org AAAA-AAAA-AAAA\n', 'ana@example.org ABCD\n', `ana@example.org ${had[0][1]}\nben@example.org ${had[0][1]}\n`]) { fs.writeFileSync(codes, wrong); const r = run({ PRACTICE: '1', DRAFT: 'try-1' }); assert.match(r.bad, /practice-codes\.txt.*stop/); assert.ok(!r.bad.includes(had[0][1]), 'and the code is not printed'); assert.equal(r.args, ''); assert.equal(fs.readFileSync(codes, 'utf8'), wrong); }
-    fs.writeFileSync(codes, text);
+    // The two numbers stay in a private file on this computer; only their salted hashes are sent.
+    const { simple } = JSON.parse(p.file); assert.deepEqual(Object.keys(simple).sort(), ['admin', 'at', 'guest']); for (const k of ['admin', 'guest']) assert.match(simple[k], /^[\w-]{22}\.[\w-]{43}$/); assert.equal(JSON.parse(p.file).codes, undefined, 'no long codes besides');
+    assert.equal(fs.statSync(codes).mode & 0o777, 0o600); assert.equal(execFileSync('grep', ['-rlwE', `${ADMIN}|${GUEST}`, top], { encoding: 'utf8' }).trim(), codes, 'the numbers are in their own file and nowhere else, not in what is sent');
+    for (const wrong of [`admin ${ADMIN}\n`, `admin ${ADMIN}\nguest ${ADMIN}\n`, `admin ${ADMIN}\nguest 12\n`, `admin ${ADMIN}\nadmin ${GUEST}\n`, `${ADMIN}\n`]) { fs.writeFileSync(codes, wrong); const r = run({ PRACTICE: '1', DRAFT: 'try-1' }); assert.match(r.bad, /simple-codes\.txt.*stop/); assert.ok(!r.bad.includes(ADMIN), 'and no number is printed'); assert.equal(r.args, ''); }
+    fs.writeFileSync(codes, `admin ${ADMIN}\nguest ${GUEST}\n`);
     const draft = run({ DRAFT: 'try-1' }); assert.equal(draft.on, false); assert.equal(draft.file, '');
     for (const [env, settings] of [[{}, 'PRACTICE=1\n'], [{ DRAFT: 'try-1', PRACTICE: '1' }, 'DRAFT=\n'], [{ DRAFT: '--prod' }, '']]) { const r = run(env, settings); assert.notEqual(r.bad, '', settings); assert.equal(r.args, '', 'nothing was sent'); }
-    // A seeded code in anything that is not practice, the live site or a plain draft, wherever it lies: stop. The local file of codes: never, in practice either.
+    // The hashes in anything that is not practice, the live site or a plain draft, wherever it lies: stop. The local file of numbers: never, in practice either.
     for (const at of [`${top}/viewer/land3d-practice.json`, `${site}/netlify/functions/land3d-practice.json`, `${site}/netlify/functions/lib/practice/land3d-practice.json`]) {
       fs.writeFileSync(at, p.file); for (const env of [{}, { DRAFT: 'try-1' }]) { const r = run(env); assert.match(r.bad, /practice preview is in this publish/, at); assert.equal(r.args, '', 'nothing was sent'); } fs.rmSync(at);
     }
-    fs.copyFileSync(codes, `${top}/viewer/practice-codes.txt`); for (const env of [{}, { DRAFT: 'try-1', PRACTICE: '1' }]) { const r = run(env); assert.match(r.bad, /list of practice codes is in this publish/); assert.equal(r.args, ''); } fs.rmSync(`${top}/viewer/practice-codes.txt`);
+    for (const name of ['simple-codes.txt', 'practice-codes.txt']) { fs.copyFileSync(codes, `${top}/viewer/${name}`); for (const env of [{}, { DRAFT: 'try-1', PRACTICE: '1' }]) { const r = run(env); assert.match(r.bad, /list of practice codes is in this publish/); assert.equal(r.args, ''); } fs.rmSync(`${top}/viewer/${name}`); }
     fs.writeFileSync(`${top}/viewer/land3d-practice.json`, '{}'); const s = run(); assert.match(s.bad, /practice preview is in this publish/); assert.equal(s.args, '');
   } finally { fs.rmSync(top, { recursive: true, force: true }); }
 });
@@ -115,18 +113,50 @@ test('who can invite on a preview comes from its own file, never from the live s
   assert.equal((await ask(g, 'api/door', { as: CY })).status, 403); assert.equal((await ask(g, 'api/door/invite', { as: CY, put: { old: null } })).status, 403); assert.equal((await ask(g, 'api/door/code', { as: CY, put })).status, 403);
   const n = await fresh({ studio: true, renderKey: KEY }, people); assert.equal((await ask(n, 'api/door')).status, 403, 'nobody named'); assert.equal(calls, 0);
 });
-// A made-up code, in no list of anybody's.
-const SEED = 'QRST-UVWX-2345', seedOf = async (email) => ({ email, hash: await hashCode(SEED), ver: id(), at: '2026-12-24T12:00:00.000Z' });
-test('an owner\'s code works on a preview nobody has used yet, and makes them the host the emailed link would', async () => {
-  const seed = await seedOf(ANA), g = await fresh({ studio: true, renderKey: KEY, owners: TWO, codes: [seed] });
-  assert.equal((await ask(g, '', { as: null })).status, 401); assert.equal((await ask(g, 'api/enter', { as: null, put: { code: 'QRST-UVWX-2346' } })).status, 403);
-  const inside = await ask(g, 'api/enter', { as: null, put: { code: SEED.toLowerCase() } }); assert.equal(inside.status, 200); const cookie = inside.cookie; assert.match(cookie, /^mh_3d=/);
-  const g2 = await again(), me = (await ask(g2, 'api/together', { cookie })).j.me; assert.deepEqual(me, (await ask(g2, 'api/together')).j.me); assert.equal(me.host, true);
-  const d = (await ask(g2, 'api/door', { cookie })).j; assert.ok(d.mine, 'so the page does not ask them to make one'); assert.ok(!JSON.stringify(d).includes(seed.hash)); assert.equal((await ask(g2, 'api/door/invite', { cookie, put: { old: null } })).status, 200);
-  const mine = 'ABCD-EFGH-JKMN'; assert.equal((await ask(g2, 'api/door/code', { cookie, put: { code: mine } })).status, 200); assert.equal((await ask(g2, 'api/enter', { as: null, put: { code: SEED } })).status, 403, 'replaced: the first one is over'); assert.equal((await ask(g2, 'api/enter', { as: null, put: { code: mine } })).status, 200); assert.equal(calls, 0);
+// The vault door's two short numbers. Made up: nobody uses these.
+const simple = async () => ({ admin: await hashCode(ADMIN), guest: await hashCode(GUEST), at: '2026-12-24T12:00:00.000Z' }), CODES = { studio: true, renderKey: KEY, owners: TWO, simple: await simple() };
+const enter = (g, put, ip = '203.0.113.7') => ask(g, 'api/enter', { as: null, put, headers: { 'x-nf-client-connection-ip': ip } });
+test('the admin number: which owner is asked once, then a host, as with the emailed link', async () => {
+  const g = await fresh(CODES), first = await enter(g, { code: ADMIN }); assert.equal(first.status, 200); assert.deepEqual(first.j, { names: ['Ana', 'Ben'] }); assert.equal(first.cookie, undefined, 'nobody is in yet');
+  assert.deepEqual((await enter(g, { code: ADMIN, who: 7 })).j, { names: ['Ana', 'Ben'] }); assert.equal((await enter(g, { code: '5555555', who: 1 })).status, 403, 'a name without the number is nothing'); assert.equal((await enter(g, { code: GUEST, who: 1 })).j.names, undefined);
+  const inside = await enter(g, { code: ` ${ADMIN.slice(0, 3)}-${ADMIN.slice(3)}`, who: 1 }), { cookie } = inside; assert.match(cookie, /^mh_3d=/); assert.ok(!Buffer.from(cookie.split('=')[1].split('.')[0], 'base64url').toString().includes(ADMIN));
+  const g2 = await again(), me = (await ask(g2, 'api/together', { cookie })).j.me; assert.deepEqual(me, (await ask(g2, 'api/together', { as: 'ben@example.org' })).j.me); assert.equal(me.host, true); assert.equal((await ask(g2, 'api/notes', { cookie })).status, 200);
+  const d = (await ask(g2, 'api/door', { cookie })).j; assert.ok(d.mine, 'so the page does not ask them to make one'); assert.equal((await ask(g2, 'api/door/invite', { cookie, put: { old: null } })).status, 200);
+  const one = await fresh({ ...CODES, owners: [ANA] }), only = await enter(one, { code: ADMIN }); assert.deepEqual(only.j, { ok: true }); assert.equal((await ask(one, 'api/together', { cookie: only.cookie })).j.me.name, 'Ana', 'one owner: nothing to ask');
+  assert.equal((await enter(await fresh({ ...CODES, owners: ['stranger@example.org'] }), { code: ADMIN })).status, 403); assert.equal(calls, 0);
 });
-test('a code that came with a preview opens nothing for somebody who is no owner there, and nothing at all with practice off', async () => {
-  const no = await fresh({ studio: true, renderKey: KEY, owners: ['ben@example.org'], codes: [await seedOf(ANA)] }); assert.equal((await ask(no, 'api/enter', { as: null, put: { code: SEED } })).status, 403);
-  const off = await fresh({ studio: true, renderKey: KEY, owners: TWO, codes: [await seedOf(ANA)] }, { on: false }), r = await ask(off, 'api/enter', { as: null, put: { code: SEED } }); assert.notEqual(r.status, 200); assert.equal(r.cookie, undefined); assert.equal(box.asked.length, 0); assert.equal(calls, 0);
-  const plain = await fresh(null); assert.notEqual((await ask(plain, 'api/enter', { as: null, put: { code: SEED } })).status, 200, 'the live site knows no such code');
+test('the guest number: in with no invite and no email, may walk, and nothing else', async () => {
+  const g = await fresh(CODES), a = await enter(g, { code: GUEST }), b = await enter(g, { code: GUEST }); assert.deepEqual(a.j, { ok: true });
+  const { me, walk } = (await ask(g, 'api/together', { cookie: a.cookie })).j; assert.equal(me.role, 'guest'); assert.match(me.name, /^Guest \d{4}$/); assert.equal(me.host, undefined); assert.notEqual((await ask(g, 'api/together', { cookie: b.cookie })).j.me.name, me.name, 'two guests are two names');
+  assert.equal(walk.room, (await ask(g, 'api/together')).j.walk.room, 'the same walk as the hosts'); assert.notEqual((await ask(g, '', { cookie: a.cookie })).status, 401);
+  for (const p of ['api/notes', 'api/door', 'api/saves', 'api/shots', 'api/renders']) assert.equal((await ask(g, p, { cookie: a.cookie })).status, 403, p);
+  for (const [p, put] of [[`api/notes/${id()}`, { text: 'x', made: 1, edited: 1 }], ['api/door/invite', { old: null }], ['api/door/code', { code: 'ABCD-EFGH-JKMN' }]]) assert.equal((await ask(g, p, { cookie: a.cookie, put })).status, 403, p);
+  assert.deepEqual((await ask(g, 'api/door')).j.guests, [], 'nobody is written down'); assert.equal(calls, 0);
+});
+test('a run of wrong numbers is stopped: 5 from one address in 15 minutes, 30 from everybody in an hour; then a right one works again', async () => {
+  const real = Date.now; let on = 0; Date.now = () => real() + on; try {
+    const g = await fresh(CODES), bad = (ip, i) => enter(g, { code: String(1000 + i) }, ip);
+    for (let i = 0; i < 5; i++) assert.equal((await bad('203.0.113.7', i)).status, 403); assert.equal((await bad('203.0.113.7', 9)).status, 429); assert.equal((await enter(g, { code: ADMIN })).status, 429, 'a right one is refused too, or the stop would say which is right'); assert.equal((await enter(await again(), { code: GUEST })).status, 429, 'in another copy of the gate as well');
+    assert.equal((await enter(g, { code: GUEST }, '198.51.100.1')).status, 200, 'somebody else is not held up'); on = 15 * 60000 + 1000; assert.equal((await enter(g, { code: GUEST })).status, 200, 'a quarter of an hour later');
+    for (let i = 0; i < 25; i++) assert.equal((await bad(`198.51.100.${10 + i}`, i)).status, 403, 'from ever new addresses'); assert.equal((await bad('198.51.100.99', 1)).status, 429); assert.equal((await enter(g, { code: ADMIN, who: 0 }, '198.51.100.98')).status, 429);
+    on += 3600000; for (let i = 0; i < 12; i++) assert.equal((await enter(g, { code: ADMIN, who: 0 })).status, 200, 'right ones are never counted');
+    const all = await Promise.all(Array.from({ length: 9 }, (_, i) => bad('192.0.2.1', i))); assert.equal(all.filter((x) => x.status === 403).length, 5, 'nine at once are no way round it');
+  } finally { Date.now = real; }
+});
+test('the vault door is sent on a practice preview with its script named in the policy; the ways behind it still work', async () => {
+  const g = await fresh(CODES), r = await g.default(new Request('https://try--site.netlify.app/3dland/')), html = await r.text(), policy = r.headers.get('content-security-policy'); assert.equal(r.status, 401); assert.match(html, /id="vault"/);
+  const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]); assert.equal(scripts.length, 2); for (const s of scripts) { assert.ok(policy.includes(`'sha256-${crypto.createHash('sha256').update(s).digest('base64')}'`)); new Function(s); } assert.ok(!policy.split(';').find((x) => x.includes('script-src')).includes('unsafe'));
+  assert.ok(!/(?:src|href)=|@import|https?:\/\//.test(html), 'nothing from outside'); assert.ok(!html.includes('example.org')); for (const w of ['id="mail"', 'id="guest"', 'id="host"']) assert.ok(html.includes(w));
+  const own = 'ABCD-EFGH-JKMN'; assert.equal((await ask(g, 'api/door/code', { put: { code: own } })).status, 200); assert.equal((await enter(g, { code: own })).status, 200, 'a code a host made for themselves');
+  const inv = (await ask(g, 'api/door/invite', { put: { old: null } })).j.invite; assert.equal((await enter(g, { invite: inv.id, code: inv.code, email: 'x@example.org' })).status, 200, 'an invite');
+});
+test('with practice off none of it is there: the live page is the same to the byte, and neither a number nor a preview\'s cookie opens it', async () => {
+  const g = await fresh(CODES), cookies = [(await enter(g, { code: ADMIN, who: 0 })).cookie, (await enter(g, { code: GUEST })).cookie], other = await fresh({ ...CODES, simple: await simple() }); for (const cookie of cookies) assert.equal((await ask(other, 'api/together', { cookie })).status, 401, 'a new publish ends them');
+  const was = globalThis.fetch, wants = { codes: '10ffe719b3471d4ce69a7447b460a1a79f16bad38553deaf5d8b67ad8d4a5ea5', none: '91ba494bd49cb438ee91f8537db30a95a6b8debccbd5fdb799bfd77216df6194' };
+  try { for (const [k, want] of Object.entries(wants)) {   // the page as it was before the vault door, with migration 075 and without. Changed the live page on purpose? Then change these.
+    const live = await fresh(null, { LAND3D_REALTIME_KEY: '' }); let tries = 0; globalThis.fetch = async (u) => { const p = String(u); if (p.endsWith('land3d_door_try')) tries++; return k === 'none' ? new Response('{}', { status: 404 }) : new Response(p.endsWith('land3d_door') ? '{"codes":[],"invite":null,"guests":[]}' : '1'); };
+    const r = await live.default(new Request('https://site.example.test/3dland/')); assert.equal(crypto.createHash('sha256').update(await r.text()).digest('hex'), want, k); assert.equal((r.headers.get('content-security-policy').match(/sha256-/g) || []).length, 1);
+    for (const code of [ADMIN, GUEST]) { const e = await enter(live, { code }); assert.equal(e.status, k === 'none' ? 404 : 403); assert.equal(e.cookie, undefined); } for (const cookie of cookies) assert.equal((await ask(live, 'api/together', { cookie })).status, 401);
+  } } finally { globalThis.fetch = was; }
+  const stray = await fresh(CODES, { on: false }), e = await enter(stray, { code: ADMIN }); assert.equal(e.status, 500); assert.equal(e.cookie, undefined); assert.equal(box.asked.length, 0);
 });
