@@ -1,6 +1,9 @@
-// The sign-in page of a practice preview: a pop-up book (book.mjs) that opens, and a vault door with a number pad that
-// spins out of the paper house in it. Only a gate in practice sends it, and only then
-// is its script named in the policy header (../../land3d.mjs). The live site's sign-in page is not built here.
+// The sign-in page when the two short numbers are set (a practice preview, or LAND3D_SIMPLE on the live site): a pop-up book (book.mjs) that opens, and a vault door with a number pad that
+// spins out of the paper house in it. Only then is its script named in the policy header (../../land3d.mjs).
+//
+// Three steps on the door: the email (it says whose account, and is written down; nothing is sent to it), the number,
+// and, the first time an email is seen, what to call them. No step is a <form>: the script underneath shows and hides
+// every form of the page by its own rules.
 //
 // It is the ordinary sign-in page underneath: the same script runs first, with the emailed link, the invite's form and
 // a host's own longer code, all kept in #ways. VAULT_JS runs after it, on the same page, and uses its send() and goIn().
@@ -21,8 +24,9 @@ export const VAULT_HEAD = `
 `;
 export const VAULT_JS = `
 (() => {
-  const vault = $('vault'), ways = $('ways'), say = $('say'), dots = $('dots'), pad = $('pad'), who = $('who'), names = $('names'), MAX = 10;
+  const vault = $('vault'), ways = $('ways'), say = $('say'), dots = $('dots'), pad = $('pad'), mailstep = $('mailstep'), namestep = $('namestep'), em = $('em'), nm = $('nm'), MAX = 10;
   let code = '', busy = false;
+  const step = (on) => { for (const el of [mailstep, pad, namestep]) el.hidden = el !== on; $('fix').hidden = on === mailstep; };
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   const root = document.documentElement, moving = () => root.dataset.open !== 'none', settle = () => {
     root.dataset.open = 'none'; const left = document.querySelector('.c-left .l'); if (left) document.querySelector('.c-right .lie').append(left);   // see BOOK
@@ -36,10 +40,10 @@ export const VAULT_JS = `
     addEventListener('keydown', settle, { capture: true, once: true });
     addEventListener('pointerdown', (ev) => {
       if (!moving()) return;
-      const key = ev.target.closest('.keys button'); settle(); if (!key) return;
-      key.click();   // now: the key is about to jump to its place from under the finger, and the browser's own click would miss it
-      const twice = (e) => { if (e.isTrusted) { e.stopPropagation(); e.preventDefault(); } }; addEventListener('click', twice, { capture: true, once: true });
-      addEventListener('pointerup', () => setTimeout(() => removeEventListener('click', twice, true), 60), { once: true });
+      const key = ev.target.closest('.keys button,.step button,.step input'), box = key && key.tagName === 'INPUT'; settle(); if (!key) return;
+      if (!box) key.click();   // now: the key is about to jump to its place from under the finger, and the browser's own click would miss it
+      const all = ['mousedown', 'click'], twice = (e) => { if (e.isTrusted) { e.stopPropagation(); e.preventDefault(); } }; for (const n of all) addEventListener(n, twice, true);
+      addEventListener('pointerup', () => { if (box) key.focus(); setTimeout(() => { for (const n of all) removeEventListener(n, twice, true); if (box) key.focus(); }, 60); }, { once: true });
     }, { capture: true, once: true });
   } else settle();
   // The book leans a little towards a mouse. One transform, and only when the mouse moves.
@@ -52,39 +56,44 @@ export const VAULT_JS = `
     $('count').textContent = told ? (code.length === 1 ? '1 number entered' : code.length + ' numbers entered') : '';
   };
   const tell = (text, bad) => { say.textContent = text; vault.classList.toggle('bad', !!bad); };
-  const add = (more) => { if (busy || !who.hidden) return; if (code.length + more.length > MAX) return tell('That is longer than any code here.', true); code += more; tell(''); draw(true); };
-  const clear = () => { if (busy || !who.hidden) return; code = ''; tell('Cleared.'); draw(); };
+  const add = (more) => { if (busy || pad.hidden) return; if (code.length + more.length > MAX) return tell('That is longer than any code here.', true); code += more; tell(''); draw(true); };
+  const clear = () => { if (busy || pad.hidden) return; code = ''; tell('Cleared.'); draw(); };
   const wrong = (text) => { code = ''; draw(); tell(text, true); const d = $('door'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); };
-  const back = () => { who.hidden = true; pad.hidden = false; code = ''; draw(); };
-  const ask = (list) => {
-    names.replaceChildren(...list.map((name, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'name'; b.textContent = name; b.addEventListener('click', () => enter(i)); return b; }));
-    pad.hidden = true; who.hidden = false; tell('The code is right. Tap your name.'); names.firstChild.focus();
+  const toMail = () => { code = ''; draw(); step(mailstep); em.focus(); };
+  const toPad = () => {
+    if (busy) return; em.value = em.value.trim(); if (!em.value || !em.checkValidity()) { tell('Enter your email, like name@example.com.', true); return em.focus(); }
+    em.blur(); step(pad); code = ''; draw(); tell('Now the number you were given.');
   };
+  const askName = (say) => { step(namestep); tell(say || 'Welcome. One more thing.', !!say); nm.focus(); };
   const open = () => { settle(); tell('The code is right. Opening.'); document.body.classList.add('unlocked'); setTimeout(goIn, still.matches ? 380 : 2350); };
-  function enter(i) {
+  function enter(name) {
     if (busy) return; if (!code) return tell('Press the numbers of your code first.', true);
     busy = true; tell('Checking.');
-    send('/3dland/api/enter', 'PUT', i === undefined ? { code } : { code, who: i }).then((r) => {
-      if (r.ok && r.body.names) { busy = false; return ask(r.body.names); }
+    send('/3dland/api/enter', 'PUT', name === undefined ? { email: em.value, code } : { email: em.value, code, name }).then((r) => {
+      if (r.ok && r.body.name) { busy = false; return askName(r.body.say); }
       if (r.ok) return open();
-      busy = false; back(); wrong(r.body.error || 'Something went wrong. Try again in a moment.');
+      busy = false; step(pad); wrong(r.body.error || 'Something went wrong. Try again in a moment.');
     }).catch(() => { busy = false; tell(LOST, true); });
   }
+  const sendName = () => { if (!nm.value.trim()) { tell('Enter your name.', true); return nm.focus(); } enter(nm.value); };
+  $('next').addEventListener('click', toPad); $('namego').addEventListener('click', sendName);
   // A press by hand leaves the focus where it is, so Enter on a keyboard afterwards sends the code and does not press the last number again.
   pad.addEventListener('mousedown', (ev) => ev.preventDefault());
   pad.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; if (b.id === 'clear') clear(); else if (b.id === 'go') enter(); else add(b.textContent); });
-  $('notme').addEventListener('click', () => { if (!busy) { back(); tell(''); } });
+  $('edit').addEventListener('click', () => { if (!busy) { toMail(); tell(''); } });
   addEventListener('keydown', (ev) => {
     if (vault.hidden || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    if (ev.target === em || ev.target === nm) { if (ev.key === 'Enter' && !ev.isComposing && !ev.repeat) { ev.preventDefault(); ev.target === em ? toPad() : sendName(); } return; }
+    if (pad.hidden) return;
     if (/^[0-9]$/.test(ev.key)) { if (!ev.repeat) add(ev.key); }
-    else if (ev.key === 'Backspace') { ev.preventDefault(); if (!busy && who.hidden && code) { code = code.slice(0, -1); tell(''); draw(true); } }
+    else if (ev.key === 'Backspace') { ev.preventDefault(); if (!busy && code) { code = code.slice(0, -1); tell(''); draw(true); } }
     else if (ev.key === 'Escape' || ev.key === 'Delete') clear();
-    else if (ev.key === 'Enter' && who.hidden && !ev.target.closest('button')) enter();
+    else if (ev.key === 'Enter' && !ev.target.closest('button')) enter();
   });
   addEventListener('paste', (ev) => {
-    if (vault.hidden) return; const text = (ev.clipboardData.getData('text') || '').replace(/[\\s-]/g, '');
+    if (vault.hidden || pad.hidden) return; const text = (ev.clipboardData.getData('text') || '').replace(/[\\s-]/g, '');
     if (!/^[0-9]+$/.test(text)) return tell('Only numbers open this door.', true);
-    if (!busy && who.hidden) { code = ''; add(text); }
+    if (!busy) { code = ''; add(text); }
   });
   $('bymail').addEventListener('click', () => { face(false); $('lost').click(); });
   $('bylong').addEventListener('click', () => { face(false); show('host'); $('c').focus(); });
@@ -122,7 +131,7 @@ display:grid;grid-template:"title" "scene" "door" "say" "foot"/100%;justify-item
 .plate{inset:5.500%;transform:translateZ(1px);display:grid;place-items:center;background:linear-gradient(160deg,var(--plate),var(--jamb));box-shadow:0 3px 10px rgba(5,5,14,.45),0 0 0 1px var(--keyline)}
 .ticks{fill:none;stroke:var(--tick);stroke-width:1.6}.ticks2{fill:none;stroke:url(#foil);stroke-width:3}.ring{fill:none;stroke:url(#foil);stroke-width:5.5}.ringe{fill:none;stroke:#0a0a18;stroke-opacity:.3;stroke-width:8}
 .nob{fill:url(#foil);stroke:var(--jamb);stroke-width:1.5}.hinge{fill:var(--steel);stroke:var(--keyline);stroke-width:1.5}.pins rect{fill:url(#foil)}
-#pad,#who{display:grid;justify-items:center}#pad[hidden],#who[hidden]{display:none}
+#pad,.step{display:grid;justify-items:center}#pad[hidden],.step[hidden],#fix[hidden]{display:none}
 .show{display:flex;align-items:center;justify-content:center;gap:calc(var(--d)*.012);width:calc(var(--d)*.36);height:calc(var(--d)*.08);margin-bottom:calc(var(--d)*.016);box-sizing:border-box;padding:0 6px;border-radius:99px;background:var(--well);box-shadow:inset 0 0 0 1px var(--keyline)}
 .show:empty::before{content:'Enter your code';font-size:clamp(12px,calc(var(--d)*.034),15px);color:var(--soft);white-space:nowrap}
 .show i{flex:0 1 calc(var(--d)*.026);min-width:0;aspect-ratio:1;border-radius:50%;background:var(--acc)}
@@ -134,9 +143,9 @@ display:grid;grid-template:"title" "scene" "door" "say" "foot"/100%;justify-item
 .keys #clear{background:none;box-shadow:none;color:var(--soft)}
 .keys #go{background:var(--fill);color:var(--on);box-shadow:0 0 0 1px var(--f2),0 2px 4px rgba(5,5,14,.35)}
 .v button:focus-visible,.v input:focus-visible{outline:3px solid var(--focus);outline-offset:2px;z-index:1}
-#who{gap:10px;width:66%}#who p{margin:0;font-size:1.2rem;font-weight:550}#names{display:grid;gap:10px;width:100%}
-#who .name{margin:0;min-height:50px;font-size:1.1rem}
-#who .link{min-height:44px;font-size:1rem}
+.step{gap:10px;width:70%}.step label{margin:0;text-align:center;font-size:1.15rem;font-weight:550}
+.step input{min-height:48px;padding:.6rem .8rem;text-align:center;font:1rem Inter,system-ui,sans-serif}
+.step button{margin:0;min-height:48px;background:var(--fill);color:var(--on);font:600 1.05rem Inter,system-ui,sans-serif}
 #say{grid-area:say;display:grid;place-content:center;text-align:center;font-size:1rem;line-height:1.35;min-height:2.7em;margin:4px 0 0;padding:0 16px;box-sizing:border-box;max-width:27rem}
 .bad #say{color:var(--bad);font-weight:600}
 .v .small{font-size:.94rem;opacity:1;color:var(--soft)}
@@ -206,11 +215,12 @@ export const vaultPage = ({ style, forms, script }) => `<!doctype html><html lan
 <section id="vault" aria-labelledby="title"><h1 id="title" tabindex="-1">${WORDS}<span class="sr">Mystic Hearts</span></h1>
 ${BOOK}
 <div id="fly"><div id="door"><div id="coin"><div class="rear" aria-hidden="true">${MARK}</div><div class="jamb" aria-hidden="true">${TUNNEL}${HINGES}</div><div class="leaf"><div class="edge"></div><div class="steel"></div><div aria-hidden="true">${RIM}</div><div class="wheel" aria-hidden="true">${WHEEL}</div>
-<div class="plate"><div id="pad" role="group" aria-label="Number pad: enter your code"><div class="show" id="dots" aria-hidden="true"></div>
+<div class="plate"><div id="mailstep" class="step"><label for="em">Your email</label><input id="em" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="254" aria-describedby="say"><button type="button" id="next">Next</button></div>
+<div id="pad" hidden role="group" aria-label="Number pad: enter your code"><div class="show" id="dots" aria-hidden="true"></div>
 <div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button">${n}</button>`).join('')}<button type="button" id="clear">Clear</button><button type="button">0</button><button type="button" id="go">Enter</button></div></div>
-<div id="who" role="group" aria-labelledby="whose" hidden><p id="whose">Who is it?</p><div id="names"></div><button type="button" class="link" id="notme">Start again</button></div></div></div></div></div></div>
-<p id="say" role="status"></p><p class="sr" id="count" role="status"></p>
-<p class="small foot"><span>No code? <button type="button" class="link" id="bymail">Get a sign-in link by email</button></span> <span>Made a longer code? <button type="button" class="link" id="bylong">Use it here</button></span></p></section>
+<div id="namestep" class="step" hidden><label for="nm">What should we call you?</label><input id="nm" autocomplete="name" maxlength="40" spellcheck="false"><button type="button" id="namego">Come in</button></div></div></div></div></div></div>
+<p id="say" role="status">It shows the hosts who came. Nothing is sent to it.</p><p class="sr" id="count" role="status"></p>
+<p class="small foot"><span id="fix" hidden>Wrong email? <button type="button" class="link" id="edit">Change it</button></span> <span>Hosts: <button type="button" class="link" id="bymail">get a link</button> or <button type="button" class="link" id="bylong">use a long code</button></span></p></section>
 <div id="ways" hidden><h2>Another way in</h2><p id="line"></p>
 ${forms}
 <p class="small"><button type="button" class="link" id="tovault">Back to the vault door</button></p></div>

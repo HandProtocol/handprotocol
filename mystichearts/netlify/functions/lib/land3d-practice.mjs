@@ -19,6 +19,7 @@ import path from 'node:path';
 import { makeDoorStandin } from './practice/door.mjs';
 import { makeStudioStandin } from './practice/studio.mjs';
 import { makeNotesStandin } from './practice/notes.mjs';
+import { makeFeedbackStandin } from './practice/feedback.mjs';
 
 const TRIES = 12, BUCKETS = ['land3d-notes', 'land3d-studio'];
 
@@ -28,7 +29,7 @@ export async function findPractice(dirs) {
   for (const dir of dirs) {
     let raw; try { raw = await fs.readFile(path.join(dir, 'land3d-practice.json'), 'utf8'); } catch (err) { if (err.code === 'ENOENT' || err.code === 'ENOTDIR') continue; throw err; }
     const set = JSON.parse(raw), emails = (v) => (Array.isArray(v) ? v : []).filter((e) => typeof e === 'string');
-    return { studio: set.studio === true, renderKey: typeof set.renderKey === 'string' ? set.renderKey : '', owners: emails(set.owners).map((e) => e.trim().toLowerCase()), guests: emails(set.guests), simple: ['admin', 'guest', 'at'].every((k) => typeof set.simple?.[k] === 'string') ? set.simple : null };
+    return { studio: set.studio === true, renderKey: typeof set.renderKey === 'string' ? set.renderKey : '', owners: emails(set.owners).map((e) => e.trim().toLowerCase()), guests: emails(set.guests), feedbackTo: typeof set.feedbackTo === 'string' ? set.feedbackTo : '', simple: ['admin', 'guest', 'at'].every((k) => typeof set.simple?.[k] === 'string') ? set.simple : null };
   }
   return null;
 }
@@ -36,7 +37,7 @@ export async function findPractice(dirs) {
 // `blobs` is the package @netlify/blobs: put into the preview's bundle by the publish script, asked for only here.
 export function makePractice({ refuse, guests = [] }) {
   let ready; const store = () => (ready ||= import('@netlify/blobs').then((m) => m.getDeployStore({ name: 'land3d-practice', consistency: 'strong' })).catch((err) => { ready = null; throw err; }));
-  const twins = [makeDoorStandin, makeStudioStandin, makeNotesStandin].map((make, i) => ({ make, key: `state/${['door', 'studio', 'notes'][i]}`, has: make().has }));
+  const twins = [makeDoorStandin, makeStudioStandin, makeNotesStandin, makeFeedbackStandin].map((make, i) => ({ make, key: `state/${['door', 'studio', 'notes', 'feedback'][i]}`, has: make().has }));
   const first = (twin) => { const it = twin.make({}); if (it.has('land3d_door_add')) for (const email of guests) it.call('land3d_door_add', { p_email: email, p_by: null }); return structuredClone(it.state); };   // what a preview nobody has used yet begins with
 
   // A state and its version. When the store gives the content without a version, the version is asked for first and the
@@ -72,7 +73,7 @@ export function makePractice({ refuse, guests = [] }) {
     const rpc = u.pathname.match(/^\/rest\/v1\/rpc\/(\w+)$/)?.[1]; if (rpc && method === 'POST') return json(await call(rpc, body || {}));
     if (u.pathname === '/rest/v1/land3d_notes') {
       const eq = (k) => { const v = u.searchParams.get(k); return v?.startsWith('eq.') ? v.slice(3) : null; };
-      if (method === 'GET') return json(await call('notes_read', { id: eq('id'), house: eq('house') }));
+      if (method === 'GET') return json(await call('notes_read', { id: eq('id'), house: eq('house'), person: eq('person') }));
       if (method === 'POST') return json(await call('notes_put', { row: body }), 201);
       if (method === 'PATCH' && eq('id')) { await call('notes_patch', { id: eq('id'), change: body }); return new Response(null, { status: 204 }); }
     }

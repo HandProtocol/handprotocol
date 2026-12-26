@@ -58,6 +58,8 @@ if [ -n "${PRACTICE:-}" ]; then
     const list = (file, what) => { const all = fs.existsSync(file) ? fs.readFileSync(file, "utf8").split("\n").map((l) => l.trim()).filter(Boolean) : [], bad = all.filter((l) => !/^[^\s@,]+@[^\s@,]+\.[^\s@,]{2,}$/.test(l)).length; if (bad) { console.error(`3dland: ${bad} line(s) of the ${what} file are no email; stop`); process.exit(1); } return all; };
     const own = list(owners, "owner"), first = list(guests, "guest"); if (!own.length) { console.error(`3dland: ${owners} names nobody, so nobody could invite; stop`); process.exit(1); }
     fs.writeFileSync(out, JSON.stringify({ studio: true, renderKey: fs.readFileSync(key, "utf8"), owners: own, guests: first })); console.log(`3dland: ${own.length} can invite, ${first.length} on the guest list from the start`);' "$KEY_FILE" "$OWNER_FILE" "$GUEST_FILE" "$STAGE/land3d-practice.json"
+  # feedback-to.txt, in the same folder, when it is there: one address the preview's Feedback button mails to. Not there: kept, not mailed.
+  node -e 'const fs = require("fs"), [file, out] = process.argv.slice(1); if (fs.existsSync(file)) fs.writeFileSync(out, JSON.stringify({ ...JSON.parse(fs.readFileSync(out, "utf8")), feedbackTo: fs.readFileSync(file, "utf8").trim() }));' "$(dirname "$KEY_FILE")/feedback-to.txt" "$STAGE/land3d-practice.json"
   # simple-codes.txt, in the same folder: the two short numbers of the preview's vault door, "admin NUMBER" and "guest NUMBER". Only their hashes are sent.
   node scripts/simple-codes.mjs "$(dirname "$KEY_FILE")/simple-codes.txt" "$STAGE/land3d-practice.json"
   sed -i 's/^export const PRACTICE = false;$/export const PRACTICE = true;/' "$STAGE/functions/lib/practice/on.mjs"

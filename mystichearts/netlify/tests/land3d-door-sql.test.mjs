@@ -15,8 +15,8 @@ function fresh() {
 }
 test('applies twice; nobody reads a table, only the service role calls the functions', { skip }, () => {
   fresh(); apply();
-  for (const t of ['codes', 'invites', 'guests', 'tries']) for (const r of ['service_role', 'anon', 'authenticated']) assert.match(no(() => admin(`set role ${r}; select * from command.land3d_door_${t}`)), /permission denied/, `${r} ${t}`);
-  for (const f of ['land3d_door()', "land3d_door_code('a@b.co', 'xxxxxxxxxxxxxxxxxxxxxxxx')", "land3d_door_try('a','b',1,1)", "land3d_door_add('a@b.co','x')"]) for (const r of ['anon', 'authenticated']) assert.match(no(() => as(f, r)), /permission denied/, `${r} ${f}`);
+  for (const t of ['codes', 'invites', 'guests', 'tries', 'visits']) for (const r of ['service_role', 'anon', 'authenticated']) assert.match(no(() => admin(`set role ${r}; select * from command.land3d_door_${t}`)), /permission denied/, `${r} ${t}`);
+  for (const f of ['land3d_door()', "land3d_door_code('a@b.co', 'xxxxxxxxxxxxxxxxxxxxxxxx')", "land3d_door_try('a','b',1,1)", "land3d_door_add('a@b.co','x')", "land3d_door_visit('a@b.co','x','guest','w')"]) for (const r of ['anon', 'authenticated']) assert.match(no(() => as(f, r)), /permission denied/, `${r} ${f}`);
   assert.deepEqual(JSON.parse(as('land3d_door()')), { codes: [], invite: null, guests: [] });
 });
 test('codes, invites and guests behave as the stand-in does', { skip }, () => {
@@ -36,4 +36,10 @@ test('forty tries sent at once: ten are taken; a right one is given back; old on
 test('an invite ends by itself after 30 days, and a new one can be made with nothing named', { skip }, () => {
   fresh(); const i = as("land3d_door_invite('ana', null)"); admin("update command.land3d_door_invites set until_at = until_at - interval '30 days 1 second'"); assert.equal(JSON.parse(as('land3d_door()')).invite, null); assert.equal(JSON.parse(as(`land3d_door_join('${i}', 'g@example.net', 'w')`)).no, 'ended');
   const j = as("land3d_door_invite('ana', null)"); assert.notEqual(j, i); assert.ok(Date.parse(JSON.parse(as('land3d_door()')).invite.until) > Date.now() + 29 * 86400000);
+});
+test('a visit by the vault door: a new email is asked for a name, then it is one account; the owners are only written down', { skip }, () => {
+  fresh(); const visit = (email, name, role = 'guest', who = 'w') => JSON.parse(as(`land3d_door_visit('${email}', ${name === null ? 'null' : `'${name}'`}, '${role}', '${who}')`)); assert.deepEqual(visit('G@example.net', null), { no: 'name' }); const g = visit('G@example.net', 'Gia'); assert.equal(g.name, 'Gia'); assert.deepEqual(visit('g@example.net', null), g); assert.deepEqual(visit('g@example.net', 'Else'), g, 'the first name stays');
+  as("land3d_door_add('h@example.net', 'ana')"); assert.deepEqual(visit('h@example.net', null), { no: 'name' }); assert.equal(visit('h@example.net', 'Hal').name, 'Hal'); assert.deepEqual(visit('Ana@example.org', 'Ana', 'owner'), {});
+  assert.deepEqual(JSON.parse(as('land3d_door()')).guests.map((x) => [x.email, x.name, x.visits, !!x.last]), [['g@example.net', 'Gia', 3, true], ['h@example.net', 'Hal', 1, true]]); assert.equal(admin("select string_agg(email || ' ' || role, ',' order by id) from command.land3d_door_visits"), 'g@example.net guest,g@example.net guest,g@example.net guest,h@example.net guest,ana@example.org owner');
+  admin("insert into command.land3d_door_tries (door, who) select 'join', 'busy' from generate_series(1, 40)"); assert.deepEqual(visit('new@example.net', 'New', 'guest', 'busy'), { no: 'many' }); assert.equal(visit('g@example.net', null, 'guest', 'busy').name, 'Gia', 'somebody known is not held up');
 });

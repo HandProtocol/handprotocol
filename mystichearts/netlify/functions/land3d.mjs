@@ -43,6 +43,9 @@
 //   LAND3D_NOTE_PHOTOS=1        note photos go to the private storage bucket `land3d-notes`
 //   LAND3D_OWNERS               emails, comma separated, each also on MH_TODO_PEOPLE: the hosts, the only ones who may
 //                               invite people or have a code of their own. Unset: nobody can. Set it before migration 075.
+//   LAND3D_SIMPLE               the vault door's two numbers as salted hashes, "admin|guest|when" (scripts/simple-codes.mjs
+//                               writes it). Set: the sign-in page is the pop-up book, an email and a number. Needs 075.
+//   LAND3D_FEEDBACK_TO          the address the Feedback button's words are mailed to (RESEND_API_KEY, EMAIL_FROM). Needs 077.
 //   LAND3D_BOOK=1               the record of choices and agreements is kept in command.land3d_book (migration 071).
 //                               On only when all of these are also set: LAND3D_OWNERS (emails, comma separated, at
 //                               least two, each also on MH_TODO_PEOPLE), LAND3D_PERSON_SECRET (32+ characters; NEVER
@@ -64,6 +67,7 @@ import { fileURLToPath } from 'node:url';
 import { SAY, checkLine, itemState, pickOf, precheck } from './lib/land3d-rules.mjs';
 import { makeDoor } from './lib/land3d-door.mjs';
 import { makeStudio } from './lib/land3d-studio.mjs';
+import { makeFeedback } from './lib/land3d-feedback.mjs';
 import { findPractice, makePractice } from './lib/land3d-practice.mjs';
 import { PRACTICE } from './lib/practice/on.mjs';
 import { VAULT_HEAD, VAULT_JS, vaultPage } from './lib/practice/vault.mjs';
@@ -99,7 +103,7 @@ async function readMapHash() {   // worked out once from the published home.html
 }
 export function csp() {
   const rt = realtime();
-  return `default-src 'self'; script-src 'self'${mapHash} ${SIGNIN_HASH}${practice?.simple ? ` ${VAULT_HASH}` : ''}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:${rt ? ` ${rt.origin}` : ''}; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
+  return `default-src 'self'; script-src 'self'${mapHash} ${SIGNIN_HASH}${simpleCodes() ? ` ${VAULT_HASH}` : ''}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' data: blob:${rt ? ` ${rt.origin}` : ''}; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
 }
 
 // --- who is asking (the same check as todo.mjs) ------------------------------------------
@@ -182,7 +186,7 @@ async function together(me, now = Date.now()) {
       walk.tokenUntil = exp * 1000;
     }
   }
-  if (me.role === 'guest') return json(200, { me: { name: me.name, role: 'guest' }, walk, ...(practice ? { practice: true } : {}), notes: { saved: false, photos: false }, book: { on: false }, tz: bookSet().tz, pv: { min: await pvMin() } });
+  if (me.role === 'guest') return json(200, { me: { name: me.name, role: 'guest', ...(me.account ? { account: me.id, pk: `g${me.id.replaceAll('-', '').slice(0, 20)}` } : {}) }, walk, ...(practice ? { practice: true } : {}), notes: { saved: !!me.account && notesOn(), photos: false }, book: { on: false }, tz: bookSet().tz, pv: { min: await pvMin() } });
   const set = bookSet(), mine = whoIs(email, set), wrong = wrongSettings();
   return json(200, {
     ...(wrong.length ? { wrong } : {}),
@@ -198,7 +202,7 @@ const KINDS = ['Plumbing', 'Electrical', 'Cabinets', 'Appliances', 'Finish', 'Qu
 const STATUSES = ['open', 'decided', 'done'];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const BUCKET = 'land3d-notes';
-const MAX_PHOTO = 1500000;
+const MAX_PHOTO = 1500000, OWN_NOTES = 300;   // OWN_NOTES: one guest's
 
 const notesOn = () => process.env.LAND3D_NOTES === '1' && !houseWrong() && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 const json = (status, body, cookies = []) => new Response(JSON.stringify(body), { status, headers: [...Object.entries({ ...SAFE, 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Cookie' }), ...cookies.map((c) => ['Set-Cookie', c])] });
@@ -297,13 +301,14 @@ const fromRow = (r) => ({
   by: r.created_by, made: Date.parse(r.created_at), edited: Date.parse(r.edited_at), photo: !!r.has_photo, deleted: !!r.deleted,
 });
 
-async function notes(req, rest, email) {
+// `me.account`: a guest with an account. They read and write their own notes and are told of no others; the owners see everybody's.
+async function notes(req, rest, me) {
   if (!notesOn()) return json(404, { error: 'Notes are kept on each device for now.' });
-  const who = nameOf(email);
+  const { email } = me, own = me.account ? me.id : null, who = own ? me.name : nameOf(email);
   const [id, leaf, extra] = rest;
   if (!id) {
     if (req.method !== 'GET') throw fail(405, 'Not that way.');
-    const rows = await (await sb(`/rest/v1/land3d_notes?select=*&house=eq.${encodeURIComponent(noteHouse())}&order=created_at.asc`)).json();
+    const rows = await (await sb(`/rest/v1/land3d_notes?select=*&house=eq.${encodeURIComponent(noteHouse())}${own ? `&person=eq.${own}` : ''}&order=created_at.asc`)).json();
     return json(200, { notes: rows.map(fromRow) });
   }
   if (!UUID_RE.test(id) || extra !== undefined) throw fail(404, 'No such note.');
@@ -311,9 +316,10 @@ async function notes(req, rest, email) {
   // so a save can never land on another house's row. That 404 alone carries `house: true` (for the note and for its
   // photo), so a page can tell "this one note is of the other house: set it aside and go on" from "notes are not
   // taken here now: wait". A note that exists nowhere, and notes or photos switched off, answer without it.
-  const one = async () => { const r = (await (await sb(`/rest/v1/land3d_notes?select=*&id=eq.${id}`)).json())[0] || null; if (r && (r.house || 'home') !== noteHouse()) throw Object.assign(fail(404, 'No such note.'), { house: true }); return r; };
+  const one = async () => { const r = (await (await sb(`/rest/v1/land3d_notes?select=*&id=eq.${id}`)).json())[0] || null; if (r && (r.house || 'home') !== noteHouse()) throw Object.assign(fail(404, 'No such note.'), { house: true }); if (r && own && r.person !== own) throw fail(404, 'No such note.'); return r; };
 
   if (leaf === 'photo') {
+    if (own) throw fail(403, 'Photos stay on your phone.');
     if (process.env.LAND3D_NOTE_PHOTOS !== '1') return json(404, { error: 'Photos stay on each device for now.' });
     if (req.method === 'GET') {
       if (!(await one())) throw fail(404, 'No photo on this note.');
@@ -335,8 +341,9 @@ async function notes(req, rest, email) {
   if (!sent || typeof sent !== 'object') throw fail(400, 'That did not arrive whole. Try again.');
   const had = await one();
   const row = toRow(id, sent, who, had);
+  if (own) { row.person = own; if (!had && (await (await sb(`/rest/v1/land3d_notes?select=id&house=eq.${encodeURIComponent(noteHouse())}&person=eq.${own}`)).json()).length >= OWN_NOTES) throw fail(400, 'That is as many notes as one guest can keep here.'); }
   // Remove takes the words out, when it comes from the note's writer or an owner. From anyone else it only hides the note.
-  if (row.deleted && (!had || had.created_by === who || whoIs(email).role === 'owner')) row.body = '';
+  if (row.deleted && (!had || had.created_by === who || own || whoIs(email).role === 'owner')) row.body = '';
   if (pvOf(req) >= 1) {
     // A page that says its version: a clash is settled by this function's clock and never a phone's. The page sends
     // `base`, the `edited` it last had from here for this note. If the stored note has moved on since, the stored one
@@ -541,12 +548,26 @@ async function book(req, rest, email) {
 }
 
 // The codes, the invite and the guest list.
-const door = makeDoor({ sb, allowed, hosts: () => (practice ? practice.owners : ownersNamed()), simple: () => practice?.simple || null, nameOf, json, fail });
+// The vault door's two numbers: a practice preview's own, or LAND3D_SIMPLE on the live site. Mistyped: none, and the older sign-in page.
+const HASH_RE = /^[\w-]{22}\.[\w-]{43}$/;
+function simpleCodes() {
+  if (practice) return practice.simple || null;
+  const [admin, guest, at, more] = String(process.env.LAND3D_SIMPLE || '').trim().split('|');
+  return more === undefined && HASH_RE.test(admin || '') && HASH_RE.test(guest || '') && Number.isFinite(Date.parse(at)) ? { admin, guest, at } : null;
+}
+// A guest may not call themselves what somebody on the team list is called: their notes would read as that person's.
+const isTeamName = (name) => { const plain = (v) => v.normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase(), mine = plain(name); return team().some((p) => { const full = plain(p.name), first = plain(p.name.split(' ')[0]); return mine === full || mine === first; }); };
+const door = makeDoor({ sb, allowed, hosts: () => (practice ? practice.owners : ownersNamed()), simple: () => simpleCodes(), named: isTeamName, nameOf, json, fail });
 
 // Saves of the design, pictures and renders (lib/land3d-studio.mjs, migration 076).
 const studioOn = () => !houseWrong() && (practice ? practice.studio : process.env.LAND3D_STUDIO === '1') && !!process.env.SUPABASE_URL && !!process.env.SUPABASE_SERVICE_ROLE_KEY;
 const renderKey = () => (practice ? practice.renderKey : process.env.LAND3D_RENDER_KEY || '');
 const studio = makeStudio({ sb, allowed, isHost: door.isHost, nameOf, json, fail, safe: SAFE, house: noteHouse, on: studioOn, renderKey, from: door.from });
+// A guest's own copy of the design: the same functions on a house of their own, so nothing of it can reach the owners' versions.
+const guestHouse = (id) => `g-${id.replaceAll('-', '').slice(0, 22)}`;
+const studioFor = (me) => makeStudio({ sb, allowed, isHost: () => false, nameOf: () => me.name, json, fail, safe: SAFE, house: () => guestHouse(me.id), on: studioOn, renderKey: () => '', from: door.from });
+// What people think, kept and mailed (lib/land3d-feedback.mjs, migration 077).
+const feedback = makeFeedback({ sb, json, fail, house: noteHouse, practice: () => !!practice, to: () => { const v = practice ? practice.feedbackTo : String(process.env.LAND3D_FEEDBACK_TO || '').trim(); return EMAIL_RE.test(v) ? v : ''; } });
 
 // Who is asking: { role: 'host' | 'team' | 'guest', email?, name? } or null. A code outranks the emailed sign-in.
 async function whoAsks(req, fresh) {
@@ -569,11 +590,14 @@ async function api(req, rel, me) {
     if (Object.hasOwn(studio.open, head)) return await studio.open[head](req, rest);   // a shared picture, and the render machine with its key
     if (!me) throw fail(401, 'Sign in first.');
     if (head === 'together' && !rest.length && req.method === 'GET') return await together(me);
+    if (head === 'feedback' && (me.role !== 'guest' || me.account)) return await feedback(req, rest, { email: me.email, name: me.name || nameOf(me.email), role: me.role === 'guest' ? 'guest' : door.isHost(me.email) ? 'owner' : 'team' });
+    if (me.role === 'guest' && me.account && head === 'notes') return await notes(req, rest, me);
+    if (me.role === 'guest' && me.account && head === 'saves') return await studioFor(me).handle(head, req, rest, me.email);
     if (me.role === 'guest') throw fail(403, 'Guests can look around and join the walk.');
     const { email } = me;
     if (head === 'door') return await door.manage(req, rest, email);
     if (head === 'book') return await book(req, rest, email);
-    if (head === 'notes') return await notes(req, rest, email);
+    if (head === 'notes') return await notes(req, rest, me);
     if (studio.has(head)) return await studio.handle(head, req, rest, email);
     throw fail(404, 'Nothing at this address.');
   } catch (err) {
@@ -618,7 +642,7 @@ function smaller(req, ext, body, tag) {
   } };
 }
 
-async function file(req, rel, guest = false) {
+async function file(req, rel, me) {
   const dir = await root();
   if (!dir) return page(503, 'Not here yet', 'This page has not been published yet.');
   if (!/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(rel) || rel.includes('..') || rel.includes('//')) return page(404, 'Not found', 'There is nothing at this address.');
@@ -627,7 +651,7 @@ async function file(req, rel, guest = false) {
   if (!TYPES[ext] || !full.startsWith(dir + path.sep)) return page(404, 'Not found', 'There is nothing at this address.');
   let body;
   try { body = await fs.readFile(full); } catch { return page(404, 'Not found', 'There is nothing at this address.'); }
-  if (guest && rel === 'home.html') body = Buffer.from(String(body).replace('<body ', '<body data-guest '));   // the page greets a guest in its own words
+  if (me.role === 'guest' && rel === 'home.html') body = Buffer.from(String(body).replace('<body ', me.account ? `<body data-visitor="${me.id}" ` : '<body data-guest '));   // data-guest: looks and walks. data-visitor: a guest with an account, who may try things and write notes of their own
   const tag = crypto.createHash('sha1').update(body).digest('base64url'), send = smaller(req, ext, body, tag);
   const etag = `"${tag}${send.how && `-${send.how}`}"`;
   const headers = {
@@ -749,12 +773,12 @@ export default async function handler(req) {
       // Signed in once, taken off the list since: the page is told, so it can clear what this phone holds.
       if (isApi && (cookieEmail(req) || door.wasHost(req))) return json(403, { error: 'You are no longer on the list for this page.', gone: true });
       // The page itself asks for sign-in; any file under it just says no.
-      if (rel === '' && practice?.simple) return sent(401, vaultPage({ style: STYLE, forms: FORMS(true), script: SIGNIN_JS }));
+      if (rel === '' && simpleCodes()) return sent(401, vaultPage({ style: STYLE, forms: FORMS(true), script: SIGNIN_JS }));
       if (rel === '') return page(401, 'Private page', '', FORMS(await door.open()));
       return new Response('Sign in first', { status: 401, headers: { ...SAFE, 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
     }
     if (isApi) return await api(req, rel.slice('api/'.length), me);
-    return await file(req, rel === '' ? 'home.html' : rel, me.role === 'guest');
+    return await file(req, rel === '' ? 'home.html' : rel, me);
   } catch (err) {
     console.error('[3dland]', err && (err.stack || err.message));
     return page(500, 'Something went wrong', 'Try again in a moment.');

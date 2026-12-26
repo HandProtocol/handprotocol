@@ -28,7 +28,7 @@ import crypto from 'node:crypto';
 const COOKIE = 'mh_3d', DAY = 86400;
 export const HOST_DAYS = 90, GUEST_DAYS = 30;
 const WHO_MAX = 10, INVITE_MAX = 60;   // wrong tries: from one address in 15 minutes; on one invite in an hour, wherever they come from
-const SIMPLE_WHO = 5, SIMPLE_ALL = 30;     // a practice preview's short numbers: wrong tries from one address in 15 minutes; from everybody together in an hour
+const SIMPLE_WHO = 5, SIMPLE_ALL = 30;     // the vault door's short numbers: wrong tries from one address in 15 minutes; from everybody together in an hour
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // 31: no 0 O 1 I L, which are misread
@@ -70,8 +70,8 @@ function claimsOf(req) {
 }
 
 // `sb` is the gate's own way to the database, `allowed(email)` the team list, `hosts()` the emails named as hosts, `fail` its plain refusals.
-// `simple()` is a practice preview's two short numbers, { admin, guest, at }, as salted hashes; null when there are none.
-export function makeDoor({ sb, allowed, hosts, simple = () => null, nameOf, json, fail }) {
+// `simple()` is the vault door's two short numbers, { admin, guest, at }, as salted hashes; null when there are none. `named(name)`: is it the name of somebody on the team list.
+export function makeDoor({ sb, allowed, hosts, simple = () => null, named = () => false, nameOf, json, fail }) {
   const rpc = async (name, body = {}, within) => (await sb(`/rest/v1/rpc/${name}`, { method: 'POST', body, within })).json().catch(() => null);
   const isHost = (email) => allowed(email) && hosts().includes(String(email).toLowerCase());   // nobody named: nobody is one
 
@@ -98,15 +98,16 @@ export function makeDoor({ sb, allowed, hosts, simple = () => null, nameOf, json
   // before the person came in), so it is asked once more before anybody is turned away.
   async function who(req, fresh) {
     const c = claimsOf(req); if (!c || (c.k === 'h' && !allowed(c.e))) return null;
-    if (c.k === 'p') return bySimple(c);
+    if (c.k === 'p') return bySimple(c, fresh);
     return judge(c, await read(fresh)) || (fresh ? null : judge(c, await read(true)));
   }
-  // Came in with a short number: good for as long as that number is this preview's.
+  // Came in by the vault door: good for as long as that number stands, and for a guest as long as they are on the list.
   const mark = (as) => mac(`land3d-simple|${simple()[as]}`).digest('base64url').slice(0, 22);
-  function bySimple(c) {
+  async function bySimple(c, fresh) {
     if (!simple() || !['admin', 'guest'].includes(c.as) || !same(c.v, mark(c.as))) return null;
     if (c.as === 'admin') return isHost(c.e) ? { role: 'host', email: c.e } : null;
-    return { role: 'guest', id: c.g, name: `Guest ${c.n}` };
+    const find = (door) => door?.guests.find((x) => x.id === c.g && x.name), g = find(await read(fresh)) || (fresh ? null : find(await read(true)));
+    return g ? { role: 'guest', account: true, id: g.id, name: g.name, email: g.email } : null;
   }
   // Came in with a code once, off the team list since: the page is told, so it can clear what this phone holds.
   const wasHost = (req) => { const c = claimsOf(req); return !!c && c.k === 'h' && !allowed(c.e); };
@@ -135,7 +136,7 @@ export function makeDoor({ sb, allowed, hosts, simple = () => null, nameOf, json
     const invite = guest && UUID_RE.test(String(sent.invite)) ? sent.invite : '', email = String(sent.email ?? '').trim().toLowerCase();
     if (guest && (!EMAIL_RE.test(email) || email.length > 254)) throw fail(400, 'Enter your email.');
     if (!code) throw fail(400, guest ? 'Enter the share code.' : 'Enter your code.');
-    if (!guest && simple() && /^\d{1,11}$/.test(code)) return enterSimple(req, code, sent.who);   // a host's own code is 12 long
+    if (!guest && simple() && /^\d{1,11}$/.test(code)) return enterSimple(req, code, sent);   // a host's own code is 12 long
     // Only an invite that exists has a count of its own. A host's code has none: it cannot be guessed, and a count would let a stranger lock the hosts out.
     const door = await read(true); if (!door) throw fail(404, 'Codes are not switched on for this page yet.');
     const real = !!invite && inviteOf(door)?.id === invite;
@@ -157,17 +158,30 @@ export function makeDoor({ sb, allowed, hosts, simple = () => null, nameOf, json
     throw fail(403, 'That code is not right. Check it and try again.');
   }
 
-  // { code } the short number. When more than one owner could be asking: { names } and nobody is in yet; { code, who } says which.
-  async function enterSimple(req, code, pick) {
+  // { email, code, name? } at the vault door. THE NUMBER DECIDES what somebody may do; the email says which account, and is
+  // written down (land3d_door_visit). Nothing is sent to it and nobody checks it, so an owner's needs the owners' number.
+  // An email that is new and no name with it: { name: true }, nobody is in yet, and the page asks what to call them.
+  async function enterSimple(req, code, sent) {
+    const email = String(sent.email ?? '').trim().toLowerCase(); if (!EMAIL_RE.test(email) || email.length > 254) throw fail(400, 'Enter your email first.');
     const n = await rpc('land3d_door_try', { p_door: 'simple', p_who: from(req), p_who_max: SIMPLE_WHO, p_door_max: SIMPLE_ALL });
     if (!n) throw fail(429, TOO_MANY);
-    const as = await isCode(code, simple().admin) ? 'admin' : await isCode(code, simple().guest) ? 'guest' : ''; if (!as) throw fail(403, 'That code is not right. Try again.');
-    await rpc('land3d_door_right', { p_id: n });
-    if (as === 'guest') return json(200, { ok: true }, [sign({ k: 'p', as, v: mark(as), g: crypto.randomUUID(), n: crypto.randomInt(1000, 10000) }, GUEST_DAYS)]);   // four figures: never the number of somebody on the guest list
-    const owners = hosts().filter(isHost); if (!owners.length) throw fail(403, 'Nobody is named as a host here.');
-    const e = owners.length === 1 ? owners[0] : Number.isInteger(pick) ? owners[pick] : undefined;
-    if (!e) return json(200, { names: owners.map((x) => nameOf(x).split(' ')[0]) });
-    return json(200, { ok: true }, [sign({ k: 'p', as, v: mark(as), e }, HOST_DAYS)]);
+    const as = await isCode(code, simple().admin) ? 'admin' : await isCode(code, simple().guest) ? 'guest' : '', right = () => rpc('land3d_door_right', { p_id: n });
+    // One answer for a wrong number and for a number that does not go with this email: which of the two it was is not told.
+    if (!as || (as === 'admin') !== allowed(email) || (as === 'admin' && !isHost(email))) throw fail(403, 'That email and code do not go together. Try again.');
+    await right();
+    if (as === 'admin') {
+      await rpc('land3d_door_visit', { p_email: email, p_name: nameOf(email), p_role: 'owner', p_who: from(req) }).catch((err) => console.error('[3dland door] a visit was not written down', err.message));   // the log never keeps an owner out
+      return json(200, { ok: true }, [sign({ k: 'p', as, v: mark(as), e: email }, HOST_DAYS)]);
+    }
+    const name = Array.from(String(sent.name ?? '').replace(/[\p{Cc}\p{Cf}\p{Cs}<>]+/gu, ' ').replace(/\s+/g, ' ').trim()).slice(0, 40).join('').trim();
+    if (name && !/\p{L}/u.test(name)) return json(200, { name: true, say: 'Enter a name with letters in it.' });
+    if (name && named(name)) return json(200, { name: true, say: 'One of the hosts has that name. Add your last name.' });
+    const { id, no } = await rpc('land3d_door_visit', { p_email: email, p_name: name || null, p_role: 'guest', p_who: from(req) }) || {};
+    if (no === 'name') return json(200, { name: true });
+    if (no === 'many') throw fail(429, TOO_MANY);
+    if (no === 'full') throw fail(403, 'The guest list is full. Ask your host to remove someone.');
+    if (!id) throw new Error('the visit was not kept');
+    last = null; return json(200, { ok: true }, [sign({ k: 'p', as, v: mark(as), g: id }, HOST_DAYS)]);
   }
 
   // /3dland/api/door, for hosts only.
@@ -185,7 +199,7 @@ export function makeDoor({ sb, allowed, hosts, simple = () => null, nameOf, json
       const mine = d.codes.find((k) => k.email === email), on = inviteOf(d);
       return json(200, {
         invite: on ? { id: on.id, code: shareCode(on.id), at: Date.parse(on.at), by: nameOf(on.by), until: Date.parse(on.until) } : null,
-        guests: d.guests.map((g) => ({ id: g.id, name: `Guest ${g.n}`, email: g.email, by: g.by ? nameOf(g.by) : '', joined: g.joined ? Date.parse(g.joined) : null, inside: !!on && g.invite === on.id })),
+        guests: d.guests.map((g) => ({ id: g.id, name: g.name || `Guest ${g.n}`, email: g.email, by: g.by ? nameOf(g.by) : '', joined: g.joined ? Date.parse(g.joined) : null, inside: !!on && g.invite === on.id, ...(g.last ? { last: Date.parse(g.last), visits: g.visits } : {}) })),
         mine: mine ? { at: Date.parse(mine.at) } : simple() ? { at: Date.parse(simple().at) } : null, ...extra,   // with the short number nobody needs to make one
       }, cookies);
     };
