@@ -71,7 +71,7 @@ if [ -n "${PRACTICE:-}" ]; then
 elif [ -n "$(find "$STAGE" -name 'land3d-practice*.json' -print -quit)" ] || ! grep -qx 'export const PRACTICE = false;' "$STAGE/functions/lib/practice/on.mjs"; then
   echo "something of a practice preview is in this publish; stop" >&2; exit 1
 fi
-if [ -n "$(find "$STAGE" -name node_modules -prune -o \( -name 'simple-codes*.txt' -o -name 'practice-codes*.txt' \) -print -quit)" ]; then echo "the list of practice codes is in this publish; stop" >&2; exit 1; fi
+if [ -n "$(find "$STAGE" -name node_modules -prune -o \( -name 'simple-codes*.txt' -o -name 'live-codes*.txt' -o -name 'practice-codes*.txt' \) -print -quit)" ]; then echo "the list of practice codes is in this publish; stop" >&2; exit 1; fi
 if [ -n "$(find "$STAGE/site" -ipath '*3dland*' -print -quit)" ]; then echo "something named 3dland is in the public site folder; stop" >&2; exit 1; fi
 # DRAFT=name makes a test deploy at its own address (name--mysticheartshealing.netlify.app) and leaves the live site alone.
 MODE=(--prod); [ -n "${DRAFT:-}" ] && MODE=(--alias "$DRAFT")
