@@ -41,6 +41,15 @@ button, input, select, textarea { word-spacing: inherit; }
 
 /* --- the stage ------------------------------------------------------------------------ */
 
+/* the entrance: each piece rises in at its own --rise. CSS, not script, so it starts with the
+   first paint. `backwards` only: once in, a piece keeps no leftover opacity or transform. */
+.rise { animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) var(--rise, 0s) backwards; }
+@keyframes rise { from { opacity: 0; transform: translateY(22px); } }
+/* on phones and tablets the headline is there from the very first paint (it is the largest thing
+   on the screen, so it is what "how fast did this load" measures); the rest rises in around it */
+@media (max-width: 60rem) { .headline.rise { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
+
 .stage {
   position: relative;
   min-height: 100svh;
@@ -62,7 +71,8 @@ button, input, select, textarea { word-spacing: inherit; }
   animation: breathe 24s ease-in-out infinite alternate;
   pointer-events: none;
 }
-.hero-poster { background: var(--night) center / cover no-repeat; }
+.hero-poster { background: var(--night) var(--poster) center / cover no-repeat; }
+@media (max-aspect-ratio: 7/10) { .hero-poster { background-image: var(--poster-tall); } }
 /* the still drifts and breathes on its own, slower and wider than the video, so a phone that
    refuses autoplay still sees a living picture; the string lights glow up and down over it.
    Under a playing video it is hidden, so it pauses (see the end of the hero sparkle section) */
@@ -804,8 +814,9 @@ button, input, select, textarea { word-spacing: inherit; }
 /* behind an open sheet the words step back; only the fogged video stays */
 .stage-head, .stage-center, .stage-foot { transition: opacity 0.5s var(--ease), filter 0.5s var(--ease); }
 .stage[data-sheet="open"] .stage-head,
-.stage[data-sheet="open"] .stage-center,
-.stage[data-sheet="open"] .stage-foot { opacity: 0.12; filter: blur(8px); }
+.stage[data-sheet="open"] .stage-center { opacity: 0.12; filter: blur(8px); }
+/* the chapter row only fogs; it keeps its strength, as it always has on the live site */
+.stage[data-sheet="open"] .stage-foot { filter: blur(8px); }
 @media (prefers-reduced-motion: reduce) {
   .stage-head, .stage-center, .stage-foot { transition: none; }
 }

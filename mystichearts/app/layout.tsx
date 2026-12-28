@@ -5,11 +5,14 @@ import { GATHERINGS, LAND, MEMBERS, VISION } from "@/components/copy";
 import "./globals.css";
 
 // The body face: Alegreya Sans, the humanist partner to the display face. It has no 600, so
-// semibold text renders at 700.
+// semibold text renders at 700. Not preloaded (nor the small capitals): that asked every phone for
+// eight files before the first paint, and the page uses two of them there. The browser now fetches
+// the ones it meets; until then the size-matched fallback holds the same space.
 const sans = Alegreya_Sans({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
+  preload: false,
   weight: ["400", "500", "700"],
   style: ["normal", "italic"],
 });
@@ -19,6 +22,7 @@ const smallCaps = Alegreya_Sans_SC({
   subsets: ["latin"],
   variable: "--font-sc",
   display: "swap",
+  preload: false,
   weight: ["500", "700"],
 });
 
@@ -34,7 +38,7 @@ const display = Marcellus({
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://mysticheartshealing.com";
 const DESCRIPTION =
-  "Ten acres of healing land in East Austin: a sober, interfaith home where people gather to heal, to practice, and to live more connected to the land and to each other.";
+  "Ten acres of healing land in East Austin: a sober, interfaith home where people gather to heal, to practice, and to live closer to the land and each other.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

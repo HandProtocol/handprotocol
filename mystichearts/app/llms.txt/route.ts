@@ -1,7 +1,6 @@
 // /llms.txt: a plain summary of the collective for AI answer engines (llmstxt.org format),
 // written at build time from the same words the site shows (components/copy.ts).
 import { CHAPTERS, GATHERINGS, LAND, MEMBERS, PRINCIPLES, VISION } from "@/components/copy";
-import { FAIRY_BALL } from "@/components/events";
 
 export const dynamic = "force-static";
 
@@ -21,7 +20,6 @@ function body() {
     "",
     `- [Home](${SITE_URL}/): ten acres of healing land in East Austin, the calendar of gatherings and open days, and ways to visit or get in touch.`,
     ...CHAPTERS.map((c) => `- [${c.label}](${SITE_URL}${c.path}): ${c.description}`),
-    `- [${FAIRY_BALL.title}](${SITE_URL}/fairy-ball/): ${FAIRY_BALL.tagline} ${FAIRY_BALL.dateLine}.`,
     `- [Feedback and newsletter](${SITE_URL}/feedback/): share feedback or join the newsletter.`,
     "",
     "## Visit or book",
