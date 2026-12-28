@@ -12,7 +12,7 @@
 // After copying it regenerates netlify.toml (unless the pack owns it:
 // netlify.managed = false) + placeholders from the client's own config and
 // (with --test) runs the client's tests. Clients without a site.config.mjs
-// (pre-template builds, e.g. zeroblur) are listed and skipped. Engine paths
+// (pre-template builds) are listed and skipped. Engine paths
 // under public/ land in the client's publish dir (netlify.publish); external
 // clients (clients/_external) are synced like any other.
 

@@ -64,3 +64,9 @@ test("HAND's own pages are unchanged", async () => {
   assert.deepEqual(rows().map((r) => [r.page_path, r.page_label]), [['/governance/', 'Governance']]);
   assert.match(alerts()[0], /203\.0\.113\.9/);
 });
+
+test('the projects page counts, under either way of writing its path', async () => {
+  await ping({ path: '/p' });
+  await ping({ path: '/p/' });
+  assert.deepEqual(rows().map((r) => [r.page_path, r.page_label]), [['/p/', 'Projects (proposal)'], ['/p/', 'Projects (proposal)']]);
+});

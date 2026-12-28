@@ -79,7 +79,7 @@ HAND Protocol Foundation is preparing to file as a 501(c)(3) in Austin, Texas, t
 | Three Hands Healing | [3handshealing.com](https://3handshealing.com) | Healing practice. Calendly booking. |
 | Legacy Care LLC | [legacycare.llc](https://legacycare.llc) | In-home senior care, babysitting and childcare. |
 | PrecisionFix | [precisionfixmobile.com](https://precisionfixmobile.com) | Mobile Mercedes mechanic. On the owner's own Netlify; booking calendar, questions, payments screen. Deploys from its own public repo. |
-| ZeroBlur | zeroblur.netlify.app | The hand-built original the engine came from. No custom domain yet. |
+| ZeroBlur | (deleted) | Deleted 2026-12-21 on koH's word: site, tables, bucket and folder. |
 | Long Horn Wine Tours | longhornwinetours.com | koH's own business; own repo outside this one. |
 
 ## Workstreams in motion

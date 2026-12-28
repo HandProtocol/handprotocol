@@ -12,7 +12,7 @@ const PAGES = [
   'discovery/index.html', 'discovery/skill-exchange-vision.html', 'discovery/skill-exchange-models.html',
   'discovery/impact-org-landscape.html', 'governance/index.html', 'fiscal/index.html',
   'sovereign-reciprocates/index.html', 'grants/index.html', 'fiscal/decision/index.html',
-  'mystichearts/airstreamstudio/index.html',
+  'mystichearts/airstreamstudio/index.html', 'p/index.html',
 ];
 const LINKS = ['/#about', '/academy/', '/#problem', '/discovery/', '/reciprocates/', '/sovereign-reciprocates/', '/governance/', '/fiscal/'];
 
@@ -27,7 +27,7 @@ for (const page of PAGES) {
     assert.match(html, /<script src="\/discovery\/nav\.js" defer><\/script>/);
     assert.ok(!html.includes('—'), 'no em dash');
     for (const [, href] of html.matchAll(/<link rel="stylesheet" href="([^":]+)"/g)) {
-      const file = path.resolve(ROOT, 'web', path.dirname(page), href.split('?')[0]);
+      const file = path.join(ROOT, 'web', href.startsWith('/') ? '' : path.dirname(page), href.split('?')[0]);
       assert.ok(existsSync(file), `stylesheet ${href} exists`);
     }
   });
