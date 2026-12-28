@@ -1,0 +1,248 @@
+{
+  "version": 1,
+  "siteUrl": "https://example.com/",
+  "permissionLevel": "siteFullUser",
+  "pulledAt": "2026-12-27T20:00:00.000Z",
+  "via": "rest",
+  "windows": {
+    "current": {
+      "start": "2026-11-27",
+      "end": "2026-12-24",
+      "days": 28
+    },
+    "previous": {
+      "start": "2026-10-30",
+      "end": "2026-11-26",
+      "days": 28
+    },
+    "long": {
+      "start": "2025-08-25",
+      "end": "2026-12-24"
+    },
+    "aiStart": "2026-05-18"
+  },
+  "client": "tiny-client",
+  "sets": {
+    "totals.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [],
+      "rows": [
+        { "keys": [], "clicks": 2, "impressions": 41, "ctr": 0.04878048780487805, "position": 18.5 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "totals.previous": {
+      "window": "previous",
+      "scope": "overall",
+      "dimensions": [],
+      "rows": [
+        { "keys": [], "clicks": 1, "impressions": 30, "ctr": 0.03333333333333333, "position": 20 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "daily.long": {
+      "window": "long",
+      "scope": "overall",
+      "dimensions": [
+        "date"
+      ],
+      "rows": [
+        { "keys": ["2026-11-05"], "clicks": 0, "impressions": 14, "ctr": 0, "position": 21 },
+        { "keys": ["2026-11-20"], "clicks": 1, "impressions": 16, "ctr": 0.0625, "position": 19 },
+        { "keys": ["2026-12-03"], "clicks": 1, "impressions": 20, "ctr": 0.05, "position": 18 },
+        { "keys": ["2026-12-19"], "clicks": 1, "impressions": 21, "ctr": 0.047619047619047616, "position": 19 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "queries.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [
+        "query"
+      ],
+      "rows": [
+        { "keys": ["tiny studio"], "clicks": 1, "impressions": 6, "ctr": 0.16666666666666666, "position": 2.5 },
+        { "keys": ["quiet class near me"], "clicks": 0, "impressions": 12, "ctr": 0, "position": 14 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "queries.previous": {
+      "window": "previous",
+      "scope": "overall",
+      "dimensions": [
+        "query"
+      ],
+      "rows": [
+        { "keys": ["tiny studio"], "clicks": 1, "impressions": 5, "ctr": 0.2, "position": 3 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "pages.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [
+        "page"
+      ],
+      "rows": [
+        { "keys": ["https://example.com/"], "clicks": 2, "impressions": 41, "ctr": 0.04878048780487805, "position": 18.5 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "pages.previous": {
+      "window": "previous",
+      "scope": "overall",
+      "dimensions": [
+        "page"
+      ],
+      "rows": [
+        { "keys": ["https://example.com/"], "clicks": 1, "impressions": 30, "ctr": 0.03333333333333333, "position": 20 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "queryPages.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [
+        "query",
+        "page"
+      ],
+      "rows": [
+        { "keys": ["tiny studio", "https://example.com/"], "clicks": 1, "impressions": 6, "ctr": 0.16666666666666666, "position": 2.5 },
+        { "keys": ["quiet class near me", "https://example.com/"], "clicks": 0, "impressions": 12, "ctr": 0, "position": 14 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "countries.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [
+        "country"
+      ],
+      "rows": [
+        { "keys": ["usa"], "clicks": 2, "impressions": 41, "ctr": 0.04878048780487805, "position": 18.5 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "devices.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [
+        "device"
+      ],
+      "rows": [
+        { "keys": ["MOBILE"], "clicks": 2, "impressions": 41, "ctr": 0.04878048780487805, "position": 18.5 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "appearance.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [
+        "searchAppearance"
+      ],
+      "rows": [],
+      "complete": true,
+      "error": null
+    },
+    "branded.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [
+        "brandedClassification"
+      ],
+      "rows": [],
+      "complete": true,
+      "error": null
+    },
+    "branded.previous": {
+      "window": "previous",
+      "scope": "overall",
+      "dimensions": [
+        "brandedClassification"
+      ],
+      "rows": [],
+      "complete": true,
+      "error": null
+    },
+    "ai.totals.current": {
+      "window": "current",
+      "scope": "generativeAi",
+      "dimensions": [],
+      "rows": [],
+      "complete": true,
+      "error": null
+    },
+    "ai.totals.previous": {
+      "window": "previous",
+      "scope": "generativeAi",
+      "dimensions": [],
+      "rows": [],
+      "complete": true,
+      "error": null
+    },
+    "ai.daily.long": {
+      "window": "long",
+      "scope": "generativeAi",
+      "dimensions": [
+        "date"
+      ],
+      "rows": [],
+      "complete": true,
+      "error": null
+    },
+    "ai.pages.current": {
+      "window": "current",
+      "scope": "generativeAi",
+      "dimensions": [
+        "page"
+      ],
+      "rows": [],
+      "complete": true,
+      "error": null
+    },
+    "ai.pages.previous": {
+      "window": "previous",
+      "scope": "generativeAi",
+      "dimensions": [
+        "page"
+      ],
+      "rows": [],
+      "complete": true,
+      "error": null
+    },
+    "ai.countries.current": {
+      "window": "current",
+      "scope": "generativeAi",
+      "dimensions": [
+        "country"
+      ],
+      "rows": [],
+      "complete": true,
+      "error": null
+    },
+    "ai.devices.current": {
+      "window": "current",
+      "scope": "generativeAi",
+      "dimensions": [
+        "device"
+      ],
+      "rows": [],
+      "complete": true,
+      "error": null
+    }
+  },
+  "sitemaps": [],
+  "inspections": null,
+  "notes": []
+}

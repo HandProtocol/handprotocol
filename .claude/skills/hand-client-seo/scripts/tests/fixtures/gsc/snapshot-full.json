@@ -1,0 +1,589 @@
+{
+  "version": 1,
+  "siteUrl": "sc-domain:example.com",
+  "permissionLevel": "siteOwner",
+  "pulledAt": "2026-12-27T20:00:00.000Z",
+  "via": "rest",
+  "windows": {
+    "current": {
+      "start": "2026-11-27",
+      "end": "2026-12-24",
+      "days": 28
+    },
+    "previous": {
+      "start": "2026-10-30",
+      "end": "2026-11-26",
+      "days": 28
+    },
+    "long": {
+      "start": "2025-08-25",
+      "end": "2026-12-24"
+    },
+    "aiStart": "2026-05-18"
+  },
+  "client": "example-client",
+  "sets": {
+    "totals.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [],
+      "rows": [
+        { "keys": [], "clicks": 120, "impressions": 2400, "ctr": 0.05, "position": 14.2 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "totals.previous": {
+      "window": "previous",
+      "scope": "overall",
+      "dimensions": [],
+      "rows": [
+        { "keys": [], "clicks": 80, "impressions": 2000, "ctr": 0.04, "position": 16 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "daily.long": {
+      "window": "long",
+      "scope": "overall",
+      "dimensions": [
+        "date"
+      ],
+      "rows": [
+        { "keys": ["2026-09-01"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-09-02"], "clicks": 3, "impressions": 66, "ctr": 0.045454545454545456, "position": 16 },
+        { "keys": ["2026-09-03"], "clicks": 6, "impressions": 80, "ctr": 0.075, "position": 16 },
+        { "keys": ["2026-09-04"], "clicks": 3, "impressions": 70, "ctr": 0.04285714285714286, "position": 16 },
+        { "keys": ["2026-09-05"], "clicks": 1, "impressions": 66, "ctr": 0.015151515151515152, "position": 16 },
+        { "keys": ["2026-09-06"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-09-07"], "clicks": 3, "impressions": 76, "ctr": 0.039473684210526314, "position": 16 },
+        { "keys": ["2026-09-08"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-09-09"], "clicks": 3, "impressions": 66, "ctr": 0.045454545454545456, "position": 16 },
+        { "keys": ["2026-09-10"], "clicks": 6, "impressions": 80, "ctr": 0.075, "position": 16 },
+        { "keys": ["2026-09-11"], "clicks": 3, "impressions": 70, "ctr": 0.04285714285714286, "position": 16 },
+        { "keys": ["2026-09-12"], "clicks": 1, "impressions": 66, "ctr": 0.015151515151515152, "position": 16 },
+        { "keys": ["2026-09-13"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-09-14"], "clicks": 3, "impressions": 76, "ctr": 0.039473684210526314, "position": 16 },
+        { "keys": ["2026-09-15"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-09-16"], "clicks": 3, "impressions": 66, "ctr": 0.045454545454545456, "position": 16 },
+        { "keys": ["2026-09-17"], "clicks": 6, "impressions": 80, "ctr": 0.075, "position": 16 },
+        { "keys": ["2026-09-18"], "clicks": 3, "impressions": 70, "ctr": 0.04285714285714286, "position": 16 },
+        { "keys": ["2026-09-19"], "clicks": 1, "impressions": 66, "ctr": 0.015151515151515152, "position": 16 },
+        { "keys": ["2026-09-20"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-09-21"], "clicks": 3, "impressions": 76, "ctr": 0.039473684210526314, "position": 16 },
+        { "keys": ["2026-09-22"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-09-23"], "clicks": 3, "impressions": 66, "ctr": 0.045454545454545456, "position": 16 },
+        { "keys": ["2026-09-24"], "clicks": 6, "impressions": 80, "ctr": 0.075, "position": 16 },
+        { "keys": ["2026-09-25"], "clicks": 3, "impressions": 70, "ctr": 0.04285714285714286, "position": 16 },
+        { "keys": ["2026-09-26"], "clicks": 1, "impressions": 66, "ctr": 0.015151515151515152, "position": 16 },
+        { "keys": ["2026-09-27"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-09-28"], "clicks": 3, "impressions": 76, "ctr": 0.039473684210526314, "position": 16 },
+        { "keys": ["2026-09-29"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-09-30"], "clicks": 3, "impressions": 66, "ctr": 0.045454545454545456, "position": 16 },
+        { "keys": ["2026-10-01"], "clicks": 6, "impressions": 80, "ctr": 0.075, "position": 16 },
+        { "keys": ["2026-10-02"], "clicks": 3, "impressions": 70, "ctr": 0.04285714285714286, "position": 16 },
+        { "keys": ["2026-10-03"], "clicks": 1, "impressions": 66, "ctr": 0.015151515151515152, "position": 16 },
+        { "keys": ["2026-10-04"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-10-05"], "clicks": 3, "impressions": 76, "ctr": 0.039473684210526314, "position": 16 },
+        { "keys": ["2026-10-06"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-10-07"], "clicks": 3, "impressions": 66, "ctr": 0.045454545454545456, "position": 16 },
+        { "keys": ["2026-10-08"], "clicks": 6, "impressions": 80, "ctr": 0.075, "position": 16 },
+        { "keys": ["2026-10-09"], "clicks": 3, "impressions": 70, "ctr": 0.04285714285714286, "position": 16 },
+        { "keys": ["2026-10-10"], "clicks": 1, "impressions": 66, "ctr": 0.015151515151515152, "position": 16 },
+        { "keys": ["2026-10-11"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-10-12"], "clicks": 3, "impressions": 76, "ctr": 0.039473684210526314, "position": 16 },
+        { "keys": ["2026-10-13"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-10-14"], "clicks": 3, "impressions": 66, "ctr": 0.045454545454545456, "position": 16 },
+        { "keys": ["2026-10-15"], "clicks": 6, "impressions": 80, "ctr": 0.075, "position": 16 },
+        { "keys": ["2026-10-16"], "clicks": 3, "impressions": 70, "ctr": 0.04285714285714286, "position": 16 },
+        { "keys": ["2026-10-17"], "clicks": 1, "impressions": 66, "ctr": 0.015151515151515152, "position": 16 },
+        { "keys": ["2026-10-18"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-10-19"], "clicks": 3, "impressions": 76, "ctr": 0.039473684210526314, "position": 16 },
+        { "keys": ["2026-10-20"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-10-21"], "clicks": 3, "impressions": 66, "ctr": 0.045454545454545456, "position": 16 },
+        { "keys": ["2026-10-22"], "clicks": 6, "impressions": 80, "ctr": 0.075, "position": 16 },
+        { "keys": ["2026-10-23"], "clicks": 3, "impressions": 70, "ctr": 0.04285714285714286, "position": 16 },
+        { "keys": ["2026-10-24"], "clicks": 1, "impressions": 66, "ctr": 0.015151515151515152, "position": 16 },
+        { "keys": ["2026-10-25"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-10-26"], "clicks": 3, "impressions": 76, "ctr": 0.039473684210526314, "position": 16 },
+        { "keys": ["2026-10-27"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-10-28"], "clicks": 3, "impressions": 66, "ctr": 0.045454545454545456, "position": 16 },
+        { "keys": ["2026-10-29"], "clicks": 6, "impressions": 80, "ctr": 0.075, "position": 16 },
+        { "keys": ["2026-10-30"], "clicks": 3, "impressions": 70, "ctr": 0.04285714285714286, "position": 16 },
+        { "keys": ["2026-10-31"], "clicks": 1, "impressions": 66, "ctr": 0.015151515151515152, "position": 16 },
+        { "keys": ["2026-11-01"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-11-02"], "clicks": 3, "impressions": 76, "ctr": 0.039473684210526314, "position": 16 },
+        { "keys": ["2026-11-03"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-11-04"], "clicks": 3, "impressions": 66, "ctr": 0.045454545454545456, "position": 16 },
+        { "keys": ["2026-11-05"], "clicks": 6, "impressions": 80, "ctr": 0.075, "position": 16 },
+        { "keys": ["2026-11-06"], "clicks": 3, "impressions": 70, "ctr": 0.04285714285714286, "position": 16 },
+        { "keys": ["2026-11-07"], "clicks": 1, "impressions": 66, "ctr": 0.015151515151515152, "position": 16 },
+        { "keys": ["2026-11-08"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-11-09"], "clicks": 3, "impressions": 76, "ctr": 0.039473684210526314, "position": 16 },
+        { "keys": ["2026-11-10"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-11-11"], "clicks": 3, "impressions": 66, "ctr": 0.045454545454545456, "position": 16 },
+        { "keys": ["2026-11-12"], "clicks": 6, "impressions": 80, "ctr": 0.075, "position": 16 },
+        { "keys": ["2026-11-13"], "clicks": 3, "impressions": 70, "ctr": 0.04285714285714286, "position": 16 },
+        { "keys": ["2026-11-14"], "clicks": 1, "impressions": 66, "ctr": 0.015151515151515152, "position": 16 },
+        { "keys": ["2026-11-15"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-11-16"], "clicks": 3, "impressions": 76, "ctr": 0.039473684210526314, "position": 16 },
+        { "keys": ["2026-11-17"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-11-18"], "clicks": 3, "impressions": 66, "ctr": 0.045454545454545456, "position": 16 },
+        { "keys": ["2026-11-19"], "clicks": 6, "impressions": 80, "ctr": 0.075, "position": 16 },
+        { "keys": ["2026-11-20"], "clicks": 3, "impressions": 70, "ctr": 0.04285714285714286, "position": 16 },
+        { "keys": ["2026-11-21"], "clicks": 1, "impressions": 66, "ctr": 0.015151515151515152, "position": 16 },
+        { "keys": ["2026-11-22"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-11-23"], "clicks": 3, "impressions": 76, "ctr": 0.039473684210526314, "position": 16 },
+        { "keys": ["2026-11-24"], "clicks": 2, "impressions": 71, "ctr": 0.028169014084507043, "position": 16 },
+        { "keys": ["2026-11-25"], "clicks": 3, "impressions": 66, "ctr": 0.045454545454545456, "position": 16 },
+        { "keys": ["2026-11-26"], "clicks": 6, "impressions": 80, "ctr": 0.075, "position": 16 },
+        { "keys": ["2026-11-27"], "clicks": 5, "impressions": 90, "ctr": 0.05555555555555555, "position": 14.2 },
+        { "keys": ["2026-11-28"], "clicks": 3, "impressions": 80, "ctr": 0.0375, "position": 14.2 },
+        { "keys": ["2026-11-29"], "clicks": 4, "impressions": 85, "ctr": 0.047058823529411764, "position": 14.2 },
+        { "keys": ["2026-11-30"], "clicks": 5, "impressions": 90, "ctr": 0.05555555555555555, "position": 14.2 },
+        { "keys": ["2026-12-01"], "clicks": 4, "impressions": 85, "ctr": 0.047058823529411764, "position": 14.2 },
+        { "keys": ["2026-12-02"], "clicks": 3, "impressions": 80, "ctr": 0.0375, "position": 14.2 },
+        { "keys": ["2026-12-03"], "clicks": 6, "impressions": 90, "ctr": 0.06666666666666667, "position": 14.2 },
+        { "keys": ["2026-12-04"], "clicks": 5, "impressions": 90, "ctr": 0.05555555555555555, "position": 14.2 },
+        { "keys": ["2026-12-05"], "clicks": 3, "impressions": 80, "ctr": 0.0375, "position": 14.2 },
+        { "keys": ["2026-12-06"], "clicks": 4, "impressions": 85, "ctr": 0.047058823529411764, "position": 14.2 },
+        { "keys": ["2026-12-07"], "clicks": 5, "impressions": 90, "ctr": 0.05555555555555555, "position": 14.2 },
+        { "keys": ["2026-12-08"], "clicks": 4, "impressions": 85, "ctr": 0.047058823529411764, "position": 14.2 },
+        { "keys": ["2026-12-09"], "clicks": 3, "impressions": 80, "ctr": 0.0375, "position": 14.2 },
+        { "keys": ["2026-12-10"], "clicks": 6, "impressions": 90, "ctr": 0.06666666666666667, "position": 14.2 },
+        { "keys": ["2026-12-11"], "clicks": 5, "impressions": 90, "ctr": 0.05555555555555555, "position": 14.2 },
+        { "keys": ["2026-12-12"], "clicks": 3, "impressions": 80, "ctr": 0.0375, "position": 14.2 },
+        { "keys": ["2026-12-13"], "clicks": 4, "impressions": 85, "ctr": 0.047058823529411764, "position": 14.2 },
+        { "keys": ["2026-12-14"], "clicks": 5, "impressions": 90, "ctr": 0.05555555555555555, "position": 14.2 },
+        { "keys": ["2026-12-15"], "clicks": 4, "impressions": 85, "ctr": 0.047058823529411764, "position": 14.2 },
+        { "keys": ["2026-12-16"], "clicks": 3, "impressions": 80, "ctr": 0.0375, "position": 14.2 },
+        { "keys": ["2026-12-17"], "clicks": 6, "impressions": 90, "ctr": 0.06666666666666667, "position": 14.2 },
+        { "keys": ["2026-12-18"], "clicks": 5, "impressions": 90, "ctr": 0.05555555555555555, "position": 14.2 },
+        { "keys": ["2026-12-19"], "clicks": 3, "impressions": 80, "ctr": 0.0375, "position": 14.2 },
+        { "keys": ["2026-12-20"], "clicks": 4, "impressions": 85, "ctr": 0.047058823529411764, "position": 14.2 },
+        { "keys": ["2026-12-21"], "clicks": 5, "impressions": 90, "ctr": 0.05555555555555555, "position": 14.2 },
+        { "keys": ["2026-12-22"], "clicks": 4, "impressions": 85, "ctr": 0.047058823529411764, "position": 14.2 },
+        { "keys": ["2026-12-23"], "clicks": 3, "impressions": 80, "ctr": 0.0375, "position": 14.2 },
+        { "keys": ["2026-12-24"], "clicks": 6, "impressions": 90, "ctr": 0.06666666666666667, "position": 14.2 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "queries.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [
+        "query"
+      ],
+      "rows": [
+        { "keys": ["stillwater movement studio"], "clicks": 30, "impressions": 60, "ctr": 0.5, "position": 1.1 },
+        { "keys": ["stillwater studio fernhollow"], "clicks": 12, "impressions": 24, "ctr": 0.5, "position": 1.3 },
+        { "keys": ["evening stretch class fernhollow"], "clicks": 3, "impressions": 300, "ctr": 0.01, "position": 8 },
+        { "keys": ["sound bath fernhollow"], "clicks": 14, "impressions": 140, "ctr": 0.1, "position": 3.2 },
+        { "keys": ["breathwork near me"], "clicks": 4, "impressions": 130, "ctr": 0.03076923076923077, "position": 6.5 },
+        { "keys": ["gentle movement class"], "clicks": 3, "impressions": 100, "ctr": 0.03, "position": 9 },
+        { "keys": ["wellness studio near me"], "clicks": 5, "impressions": 150, "ctr": 0.03333333333333333, "position": 11 },
+        { "keys": ["what is breathwork"], "clicks": 0, "impressions": 80, "ctr": 0, "position": 12 },
+        { "keys": ["how long is a sound bath"], "clicks": 1, "impressions": 45, "ctr": 0.022222222222222223, "position": 7 },
+        { "keys": ["stretch class prices"], "clicks": 2, "impressions": 40, "ctr": 0.05, "position": 5 },
+        { "keys": ["sound bath"], "clicks": 1, "impressions": 120, "ctr": 0.008333333333333333, "position": 24 },
+        { "keys": ["breathwork class fernhollow tx"], "clicks": 3, "impressions": 36, "ctr": 0.08333333333333333, "position": 4.2 },
+        { "keys": ["is breathwork safe"], "clicks": 0, "impressions": 35, "ctr": 0, "position": 18 },
+        { "keys": ["wellness studio fernhollow"], "clicks": 4, "impressions": 40, "ctr": 0.1, "position": 3.5 },
+        { "keys": ["chair stretch for seniors"], "clicks": 2, "impressions": 42, "ctr": 0.047619047619047616, "position": 8.8 },
+        { "keys": ["where to try a sound bath"], "clicks": 1, "impressions": 22, "ctr": 0.045454545454545456, "position": 10 },
+        { "keys": ["morning movement class"], "clicks": 1, "impressions": 28, "ctr": 0.03571428571428571, "position": 13 },
+        { "keys": ["balance class for beginners"], "clicks": 1, "impressions": 30, "ctr": 0.03333333333333333, "position": 15 },
+        { "keys": ["can you do breathwork every day"], "clicks": 0, "impressions": 18, "ctr": 0, "position": 21 },
+        { "keys": ["sound healing cedar mill"], "clicks": 1, "impressions": 26, "ctr": 0.038461538461538464, "position": 9.4 },
+        { "keys": ["meditation class cedar mill"], "clicks": 0, "impressions": 24, "ctr": 0, "position": 16 },
+        { "keys": ["stretching studio"], "clicks": 0, "impressions": 34, "ctr": 0, "position": 28 },
+        { "keys": ["relaxation class near me"], "clicks": 1, "impressions": 31, "ctr": 0.03225806451612903, "position": 14 },
+        { "keys": ["slow flow class"], "clicks": 0, "impressions": 16, "ctr": 0, "position": 31 },
+        { "keys": ["mobility class fernhollow"], "clicks": 1, "impressions": 19, "ctr": 0.05263157894736842, "position": 7.5 },
+        { "keys": ["posture class"], "clicks": 0, "impressions": 21, "ctr": 0, "position": 34 },
+        { "keys": ["group breathwork"], "clicks": 0, "impressions": 17, "ctr": 0, "position": 26 },
+        { "keys": ["sound bath gift card"], "clicks": 0, "impressions": 12, "ctr": 0, "position": 11.5 },
+        { "keys": ["studio parking fernhollow"], "clicks": 0, "impressions": 9, "ctr": 0, "position": 5 },
+        { "keys": ["tuesday stretch class"], "clicks": 0, "impressions": 8, "ctr": 0, "position": 6.2 },
+        { "keys": ["wellness class schedule"], "clicks": 0, "impressions": 14, "ctr": 0, "position": 19 },
+        { "keys": ["beginner breathwork"], "clicks": 0, "impressions": 13, "ctr": 0, "position": 23 },
+        { "keys": ["does stretching help balance"], "clicks": 0, "impressions": 15, "ctr": 0, "position": 29 },
+        { "keys": ["crystal bowl session"], "clicks": 0, "impressions": 11, "ctr": 0, "position": 17 },
+        { "keys": ["small group movement"], "clicks": 0, "impressions": 10, "ctr": 0, "position": 22 },
+        { "keys": ["calm evening class"], "clicks": 0, "impressions": 7, "ctr": 0, "position": 12.5 },
+        { "keys": ["community wellness fernhollow"], "clicks": 0, "impressions": 12, "ctr": 0, "position": 6.8 },
+        { "keys": ["who runs stillwater studio"], "clicks": 0, "impressions": 5, "ctr": 0, "position": 2 },
+        { "keys": ["studio near cedar mill library"], "clicks": 0, "impressions": 6, "ctr": 0, "position": 9.1 },
+        { "keys": ["quiet movement class"], "clicks": 0, "impressions": 50, "ctr": 0, "position": 18 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "queries.previous": {
+      "window": "previous",
+      "scope": "overall",
+      "dimensions": [
+        "query"
+      ],
+      "rows": [
+        { "keys": ["stillwater movement studio"], "clicks": 22, "impressions": 50, "ctr": 0.44, "position": 1.2 },
+        { "keys": ["stillwater studio fernhollow"], "clicks": 9, "impressions": 20, "ctr": 0.45, "position": 1.4 },
+        { "keys": ["evening stretch class fernhollow"], "clicks": 4, "impressions": 260, "ctr": 0.015384615384615385, "position": 9 },
+        { "keys": ["sound bath fernhollow"], "clicks": 3, "impressions": 90, "ctr": 0.03333333333333333, "position": 7.4 },
+        { "keys": ["breathwork near me"], "clicks": 3, "impressions": 110, "ctr": 0.02727272727272727, "position": 7 },
+        { "keys": ["gentle movement class"], "clicks": 2, "impressions": 90, "ctr": 0.022222222222222223, "position": 9.5 },
+        { "keys": ["wellness studio near me"], "clicks": 12, "impressions": 170, "ctr": 0.07058823529411765, "position": 6.2 },
+        { "keys": ["what is breathwork"], "clicks": 0, "impressions": 60, "ctr": 0, "position": 14 },
+        { "keys": ["how long is a sound bath"], "clicks": 0, "impressions": 20, "ctr": 0, "position": 9 },
+        { "keys": ["stretch class prices"], "clicks": 2, "impressions": 38, "ctr": 0.05263157894736842, "position": 5.2 },
+        { "keys": ["sound bath"], "clicks": 1, "impressions": 130, "ctr": 0.007692307692307693, "position": 25 },
+        { "keys": ["breathwork class fernhollow tx"], "clicks": 2, "impressions": 30, "ctr": 0.06666666666666667, "position": 4.6 },
+        { "keys": ["is breathwork safe"], "clicks": 0, "impressions": 30, "ctr": 0, "position": 19 },
+        { "keys": ["wellness studio fernhollow"], "clicks": 4, "impressions": 42, "ctr": 0.09523809523809523, "position": 3.6 },
+        { "keys": ["chair stretch for seniors"], "clicks": 1, "impressions": 33, "ctr": 0.030303030303030304, "position": 9.9 },
+        { "keys": ["morning movement class"], "clicks": 1, "impressions": 30, "ctr": 0.03333333333333333, "position": 13.5 },
+        { "keys": ["balance class for beginners"], "clicks": 1, "impressions": 29, "ctr": 0.034482758620689655, "position": 15 },
+        { "keys": ["can you do breathwork every day"], "clicks": 0, "impressions": 12, "ctr": 0, "position": 22 },
+        { "keys": ["meditation class cedar mill"], "clicks": 0, "impressions": 21, "ctr": 0, "position": 17 },
+        { "keys": ["stretching studio"], "clicks": 0, "impressions": 36, "ctr": 0, "position": 29 },
+        { "keys": ["relaxation class near me"], "clicks": 1, "impressions": 25, "ctr": 0.04, "position": 15 },
+        { "keys": ["slow flow class"], "clicks": 0, "impressions": 17, "ctr": 0, "position": 30 },
+        { "keys": ["mobility class fernhollow"], "clicks": 0, "impressions": 15, "ctr": 0, "position": 8.2 },
+        { "keys": ["posture class"], "clicks": 0, "impressions": 22, "ctr": 0, "position": 35 },
+        { "keys": ["group breathwork"], "clicks": 0, "impressions": 15, "ctr": 0, "position": 27 },
+        { "keys": ["studio parking fernhollow"], "clicks": 0, "impressions": 8, "ctr": 0, "position": 5.5 },
+        { "keys": ["wellness class schedule"], "clicks": 0, "impressions": 12, "ctr": 0, "position": 20 },
+        { "keys": ["beginner breathwork"], "clicks": 0, "impressions": 11, "ctr": 0, "position": 24 },
+        { "keys": ["does stretching help balance"], "clicks": 0, "impressions": 13, "ctr": 0, "position": 30 },
+        { "keys": ["crystal bowl session"], "clicks": 0, "impressions": 10, "ctr": 0, "position": 18 },
+        { "keys": ["small group movement"], "clicks": 0, "impressions": 9, "ctr": 0, "position": 23 },
+        { "keys": ["community wellness fernhollow"], "clicks": 0, "impressions": 10, "ctr": 0, "position": 7.2 },
+        { "keys": ["studio near cedar mill library"], "clicks": 0, "impressions": 5, "ctr": 0, "position": 10 },
+        { "keys": ["quiet movement class"], "clicks": 0, "impressions": 20, "ctr": 0, "position": 19 },
+        { "keys": ["winter stretch workshop"], "clicks": 5, "impressions": 40, "ctr": 0.125, "position": 6 },
+        { "keys": ["free breathwork pdf"], "clicks": 0, "impressions": 15, "ctr": 0, "position": 30 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "pages.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [
+        "page"
+      ],
+      "rows": [
+        { "keys": ["https://example.com/"], "clicks": 62, "impressions": 520, "ctr": 0.11923076923076924, "position": 5 },
+        { "keys": ["https://example.com/classes/"], "clicks": 20, "impressions": 640, "ctr": 0.03125, "position": 12 },
+        { "keys": ["https://example.com/classes/?utm_source=profile"], "clicks": 2, "impressions": 30, "ctr": 0.06666666666666667, "position": 9 },
+        { "keys": ["https://example.com/sound-bath/"], "clicks": 20, "impressions": 420, "ctr": 0.047619047619047616, "position": 13 },
+        { "keys": ["https://example.com/breathwork/"], "clicks": 10, "impressions": 450, "ctr": 0.022222222222222223, "position": 14 },
+        { "keys": ["https://example.com/gentle-movement/"], "clicks": 4, "impressions": 210, "ctr": 0.01904761904761905, "position": 17 },
+        { "keys": ["https://example.com/prices/"], "clicks": 2, "impressions": 90, "ctr": 0.022222222222222223, "position": 8 },
+        { "keys": ["https://example.com/visit/"], "clicks": 0, "impressions": 25, "ctr": 0, "position": 9 },
+        { "keys": ["https://example.com/about/"], "clicks": 0, "impressions": 35, "ctr": 0, "position": 7 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "pages.previous": {
+      "window": "previous",
+      "scope": "overall",
+      "dimensions": [
+        "page"
+      ],
+      "rows": [
+        { "keys": ["https://example.com/"], "clicks": 50, "impressions": 470, "ctr": 0.10638297872340426, "position": 5.4 },
+        { "keys": ["https://example.com/classes/"], "clicks": 16, "impressions": 560, "ctr": 0.02857142857142857, "position": 12.5 },
+        { "keys": ["https://example.com/sound-bath/"], "clicks": 5, "impressions": 330, "ctr": 0.015151515151515152, "position": 16.5 },
+        { "keys": ["https://example.com/breathwork/"], "clicks": 6, "impressions": 390, "ctr": 0.015384615384615385, "position": 15 },
+        { "keys": ["https://example.com/gentle-movement/"], "clicks": 3, "impressions": 170, "ctr": 0.01764705882352941, "position": 17.5 },
+        { "keys": ["https://example.com/prices/"], "clicks": 2, "impressions": 80, "ctr": 0.025, "position": 8.3 },
+        { "keys": ["https://example.com/visit/"], "clicks": 0, "impressions": 20, "ctr": 0, "position": 9.2 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "queryPages.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [
+        "query",
+        "page"
+      ],
+      "rows": [
+        { "keys": ["stillwater movement studio", "https://example.com/"], "clicks": 30, "impressions": 60, "ctr": 0.5, "position": 1.1 },
+        { "keys": ["stillwater studio fernhollow", "https://example.com/"], "clicks": 12, "impressions": 24, "ctr": 0.5, "position": 1.3 },
+        { "keys": ["evening stretch class fernhollow", "https://example.com/classes/"], "clicks": 3, "impressions": 300, "ctr": 0.01, "position": 8 },
+        { "keys": ["sound bath fernhollow", "https://example.com/sound-bath/"], "clicks": 14, "impressions": 140, "ctr": 0.1, "position": 3.2 },
+        { "keys": ["breathwork near me", "https://example.com/breathwork/"], "clicks": 4, "impressions": 130, "ctr": 0.03076923076923077, "position": 6.5 },
+        { "keys": ["gentle movement class", "https://example.com/classes/"], "clicks": 1, "impressions": 45, "ctr": 0.022222222222222223, "position": 8.6 },
+        { "keys": ["gentle movement class", "https://example.com/classes/?utm_source=profile"], "clicks": 1, "impressions": 15, "ctr": 0.06666666666666667, "position": 8.8 },
+        { "keys": ["gentle movement class", "https://example.com/gentle-movement/"], "clicks": 1, "impressions": 40, "ctr": 0.025, "position": 9.6 },
+        { "keys": ["wellness studio near me", "https://example.com/"], "clicks": 5, "impressions": 150, "ctr": 0.03333333333333333, "position": 11 },
+        { "keys": ["what is breathwork", "https://example.com/breathwork/"], "clicks": 0, "impressions": 80, "ctr": 0, "position": 12 },
+        { "keys": ["how long is a sound bath", "https://example.com/sound-bath/"], "clicks": 1, "impressions": 45, "ctr": 0.022222222222222223, "position": 7 },
+        { "keys": ["stretch class prices", "https://example.com/prices/"], "clicks": 2, "impressions": 40, "ctr": 0.05, "position": 5 },
+        { "keys": ["sound bath", "https://example.com/sound-bath/"], "clicks": 1, "impressions": 120, "ctr": 0.008333333333333333, "position": 24 },
+        { "keys": ["breathwork class fernhollow tx", "https://example.com/breathwork/"], "clicks": 3, "impressions": 36, "ctr": 0.08333333333333333, "position": 4.2 },
+        { "keys": ["is breathwork safe", "https://example.com/breathwork/"], "clicks": 0, "impressions": 35, "ctr": 0, "position": 18 },
+        { "keys": ["wellness studio fernhollow", "https://example.com/"], "clicks": 4, "impressions": 40, "ctr": 0.1, "position": 3.5 },
+        { "keys": ["chair stretch for seniors", "https://example.com/gentle-movement/"], "clicks": 2, "impressions": 42, "ctr": 0.047619047619047616, "position": 8.8 },
+        { "keys": ["where to try a sound bath", "https://example.com/sound-bath/"], "clicks": 1, "impressions": 22, "ctr": 0.045454545454545456, "position": 10 },
+        { "keys": ["morning movement class", "https://example.com/classes/"], "clicks": 1, "impressions": 28, "ctr": 0.03571428571428571, "position": 13 },
+        { "keys": ["balance class for beginners", "https://example.com/gentle-movement/"], "clicks": 1, "impressions": 30, "ctr": 0.03333333333333333, "position": 15 },
+        { "keys": ["can you do breathwork every day", "https://example.com/breathwork/"], "clicks": 0, "impressions": 18, "ctr": 0, "position": 21 },
+        { "keys": ["sound healing cedar mill", "https://example.com/sound-bath/"], "clicks": 1, "impressions": 26, "ctr": 0.038461538461538464, "position": 9.4 },
+        { "keys": ["meditation class cedar mill", "https://example.com/breathwork/"], "clicks": 0, "impressions": 24, "ctr": 0, "position": 16 },
+        { "keys": ["stretching studio", "https://example.com/classes/"], "clicks": 0, "impressions": 34, "ctr": 0, "position": 28 },
+        { "keys": ["relaxation class near me", "https://example.com/classes/"], "clicks": 1, "impressions": 31, "ctr": 0.03225806451612903, "position": 14 },
+        { "keys": ["slow flow class", "https://example.com/classes/"], "clicks": 0, "impressions": 16, "ctr": 0, "position": 31 },
+        { "keys": ["mobility class fernhollow", "https://example.com/classes/"], "clicks": 1, "impressions": 19, "ctr": 0.05263157894736842, "position": 7.5 },
+        { "keys": ["posture class", "https://example.com/classes/"], "clicks": 0, "impressions": 21, "ctr": 0, "position": 34 },
+        { "keys": ["group breathwork", "https://example.com/breathwork/"], "clicks": 0, "impressions": 17, "ctr": 0, "position": 26 },
+        { "keys": ["sound bath gift card", "https://example.com/prices/"], "clicks": 0, "impressions": 12, "ctr": 0, "position": 11.5 },
+        { "keys": ["studio parking fernhollow", "https://example.com/visit/"], "clicks": 0, "impressions": 9, "ctr": 0, "position": 5 },
+        { "keys": ["tuesday stretch class", "https://example.com/classes/"], "clicks": 0, "impressions": 8, "ctr": 0, "position": 6.2 },
+        { "keys": ["wellness class schedule", "https://example.com/classes/"], "clicks": 0, "impressions": 14, "ctr": 0, "position": 19 },
+        { "keys": ["beginner breathwork", "https://example.com/breathwork/"], "clicks": 0, "impressions": 13, "ctr": 0, "position": 23 },
+        { "keys": ["does stretching help balance", "https://example.com/gentle-movement/"], "clicks": 0, "impressions": 15, "ctr": 0, "position": 29 },
+        { "keys": ["crystal bowl session", "https://example.com/sound-bath/"], "clicks": 0, "impressions": 11, "ctr": 0, "position": 17 },
+        { "keys": ["small group movement", "https://example.com/gentle-movement/"], "clicks": 0, "impressions": 10, "ctr": 0, "position": 22 },
+        { "keys": ["calm evening class", "https://example.com/classes/"], "clicks": 0, "impressions": 7, "ctr": 0, "position": 12.5 },
+        { "keys": ["community wellness fernhollow", "https://example.com/about/"], "clicks": 0, "impressions": 12, "ctr": 0, "position": 6.8 },
+        { "keys": ["who runs stillwater studio", "https://example.com/about/"], "clicks": 0, "impressions": 5, "ctr": 0, "position": 2 },
+        { "keys": ["studio near cedar mill library", "https://example.com/visit/"], "clicks": 0, "impressions": 6, "ctr": 0, "position": 9.1 },
+        { "keys": ["quiet movement class", "https://example.com/gentle-movement/"], "clicks": 0, "impressions": 50, "ctr": 0, "position": 18 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "countries.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [
+        "country"
+      ],
+      "rows": [
+        { "keys": ["usa"], "clicks": 117, "impressions": 2280, "ctr": 0.05131578947368421, "position": 13.9 },
+        { "keys": ["can"], "clicks": 3, "impressions": 120, "ctr": 0.025, "position": 19.9 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "devices.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [
+        "device"
+      ],
+      "rows": [
+        { "keys": ["MOBILE"], "clicks": 84, "impressions": 1560, "ctr": 0.05384615384615385, "position": 12.8 },
+        { "keys": ["DESKTOP"], "clicks": 33, "impressions": 790, "ctr": 0.04177215189873418, "position": 17 },
+        { "keys": ["TABLET"], "clicks": 3, "impressions": 50, "ctr": 0.06, "position": 13.6 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "appearance.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [
+        "searchAppearance"
+      ],
+      "rows": [],
+      "complete": true,
+      "error": null
+    },
+    "branded.current": {
+      "window": "current",
+      "scope": "overall",
+      "dimensions": [
+        "brandedClassification"
+      ],
+      "rows": [],
+      "complete": true,
+      "error": null
+    },
+    "branded.previous": {
+      "window": "previous",
+      "scope": "overall",
+      "dimensions": [
+        "brandedClassification"
+      ],
+      "rows": [],
+      "complete": true,
+      "error": null
+    },
+    "ai.totals.current": {
+      "window": "current",
+      "scope": "generativeAi",
+      "dimensions": [],
+      "rows": [
+        { "keys": [], "clicks": 6, "impressions": 240, "ctr": 0.025 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "ai.totals.previous": {
+      "window": "previous",
+      "scope": "generativeAi",
+      "dimensions": [],
+      "rows": [
+        { "keys": [], "clicks": 4, "impressions": 160, "ctr": 0.025 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "ai.daily.long": {
+      "window": "long",
+      "scope": "generativeAi",
+      "dimensions": [
+        "date"
+      ],
+      "rows": [
+        { "keys": ["2026-09-03"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-09-07"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-09-11"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-09-15"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-09-19"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-09-23"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-09-27"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-10-01"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-10-05"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-10-09"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-10-13"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-10-17"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-10-21"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-10-25"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-10-29"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-11-02"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-11-06"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-11-10"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-11-14"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-11-18"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-11-22"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-11-26"], "clicks": 0, "impressions": 20, "ctr": 0 },
+        { "keys": ["2026-11-30"], "clicks": 1, "impressions": 34, "ctr": 0.029411764705882353 },
+        { "keys": ["2026-12-04"], "clicks": 0, "impressions": 34, "ctr": 0 },
+        { "keys": ["2026-12-08"], "clicks": 1, "impressions": 34, "ctr": 0.029411764705882353 },
+        { "keys": ["2026-12-12"], "clicks": 0, "impressions": 34, "ctr": 0 },
+        { "keys": ["2026-12-16"], "clicks": 1, "impressions": 34, "ctr": 0.029411764705882353 },
+        { "keys": ["2026-12-20"], "clicks": 0, "impressions": 34, "ctr": 0 },
+        { "keys": ["2026-12-24"], "clicks": 1, "impressions": 34, "ctr": 0.029411764705882353 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "ai.pages.current": {
+      "window": "current",
+      "scope": "generativeAi",
+      "dimensions": [
+        "page"
+      ],
+      "rows": [
+        { "keys": ["https://example.com/breathwork/"], "clicks": 4, "impressions": 150, "ctr": 0.02666666666666667 },
+        { "keys": ["https://example.com/sound-bath/"], "clicks": 2, "impressions": 90, "ctr": 0.022222222222222223 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "ai.pages.previous": {
+      "window": "previous",
+      "scope": "generativeAi",
+      "dimensions": [
+        "page"
+      ],
+      "rows": [
+        { "keys": ["https://example.com/breathwork/"], "clicks": 4, "impressions": 160, "ctr": 0.025 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "ai.countries.current": {
+      "window": "current",
+      "scope": "generativeAi",
+      "dimensions": [
+        "country"
+      ],
+      "rows": [
+        { "keys": ["usa"], "clicks": 6, "impressions": 240, "ctr": 0.025 }
+      ],
+      "complete": true,
+      "error": null
+    },
+    "ai.devices.current": {
+      "window": "current",
+      "scope": "generativeAi",
+      "dimensions": [
+        "device"
+      ],
+      "rows": [
+        { "keys": ["MOBILE"], "clicks": 4, "impressions": 170, "ctr": 0.023529411764705882 },
+        { "keys": ["DESKTOP"], "clicks": 2, "impressions": 70, "ctr": 0.02857142857142857 }
+      ],
+      "complete": true,
+      "error": null
+    }
+  },
+  "sitemaps": [
+    {
+      "path": "https://example.com/sitemap.xml",
+      "lastSubmitted": "2026-11-30T00:00:00Z",
+      "lastDownloaded": "2026-12-20T00:00:00Z",
+      "isPending": false,
+      "isSitemapsIndex": false,
+      "type": "sitemap",
+      "errors": "0",
+      "warnings": "2",
+      "contents": [
+        {
+          "type": "web",
+          "submitted": "9",
+          "indexed": "0"
+        }
+      ]
+    }
+  ],
+  "inspections": [
+    {
+      "url": "https://example.com/",
+      "result": {
+        "indexStatusResult": {
+          "verdict": "PASS",
+          "coverageState": "Submitted and indexed",
+          "robotsTxtState": "ALLOWED",
+          "indexingState": "INDEXING_ALLOWED",
+          "lastCrawlTime": "2026-12-18T08:00:00Z",
+          "pageFetchState": "SUCCESSFUL",
+          "googleCanonical": "https://example.com/",
+          "userCanonical": "https://example.com/"
+        }
+      },
+      "error": null
+    },
+    {
+      "url": "https://example.com/gentle-movement/",
+      "result": {
+        "indexStatusResult": {
+          "verdict": "NEUTRAL",
+          "coverageState": "Duplicate, Google chose different canonical than user",
+          "robotsTxtState": "ALLOWED",
+          "indexingState": "INDEXING_ALLOWED",
+          "lastCrawlTime": "2026-12-02T08:00:00Z",
+          "pageFetchState": "SUCCESSFUL",
+          "googleCanonical": "https://example.com/classes/",
+          "userCanonical": "https://example.com/gentle-movement/"
+        }
+      },
+      "error": null
+    },
+    {
+      "url": "https://example.com/workshops/",
+      "result": null,
+      "error": "Google timed out"
+    }
+  ],
+  "notes": []
+}

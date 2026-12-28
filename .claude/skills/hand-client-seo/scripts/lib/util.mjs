@@ -20,7 +20,7 @@ export {
   run,
 } from '../../../hand-client-site/scripts/lib.mjs';
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.2.0';
 export const SKILL_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const SCRIPTS_DIR = resolve(SKILL_DIR, 'scripts');
 

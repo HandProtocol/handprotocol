@@ -1,0 +1,40 @@
+[
+  {
+    "id": "aaa", "number": "1", "begin": "2026-12-16T18:00:00+00:00", "created": "2026-12-16T22:51:05+00:00", "modified": "2026-12-16T22:51:06+00:00",
+    "external_desc": "Next month core update",
+    "updates": [{ "created": "2026-12-16T22:51:05+00:00", "modified": "2026-12-16T22:51:06+00:00", "when": "2026-12-16T22:51:05+00:00", "text": "Preannounced the made-up core update. This update is scheduled to be released in January 2027.", "status": "SERVICE_INFORMATION" }],
+    "most_recent_update": { "created": "2026-12-16T22:51:05+00:00", "modified": "2026-12-16T22:51:06+00:00", "when": "2026-12-16T22:51:05+00:00", "text": "Preannounced the made-up core update. This update is scheduled to be released in January 2027.", "status": "SERVICE_INFORMATION" },
+    "status_impact": "SERVICE_INFORMATION", "severity": "low", "service_key": "k", "service_name": "Ranking", "affected_products": [{ "title": "Ranking", "id": "k" }], "uri": "incidents/aaa"
+  },
+  {
+    "id": "bbb", "number": "2", "begin": "2026-12-08T08:29:00+00:00", "created": "2026-12-08T08:29:34+00:00", "end": "2026-12-09T12:45:00+00:00", "modified": "2026-12-09T12:43:26+00:00",
+    "external_desc": "Made-up spam update",
+    "updates": [
+      { "created": "2026-12-09T12:43:06+00:00", "modified": "2026-12-09T12:43:26+00:00", "when": "2026-12-09T12:43:06+00:00", "text": "The rollout was complete.", "status": "AVAILABLE" },
+      { "created": "2026-12-08T08:29:34+00:00", "modified": "2026-12-09T12:43:06+00:00", "when": "2026-12-08T08:29:34+00:00", "text": "Released the made-up spam update <https://example.com/spam>. It may take a week.", "status": "SERVICE_INFORMATION" }
+    ],
+    "most_recent_update": { "created": "2026-12-09T12:43:06+00:00", "modified": "2026-12-09T12:43:26+00:00", "when": "2026-12-09T12:43:06+00:00", "text": "The rollout was complete.", "status": "AVAILABLE" },
+    "status_impact": "SERVICE_INFORMATION", "severity": "low", "service_key": "k", "service_name": "Ranking", "affected_products": [{ "title": "Ranking", "id": "k" }], "uri": "incidents/bbb"
+  },
+  {
+    "id": "ccc", "number": "3", "begin": "2026-11-24T15:02:00+00:00", "created": "2026-11-24T15:03:11+00:00", "end": "2026-12-18T10:10:00+00:00", "modified": "2026-12-18T10:10:19+00:00",
+    "external_desc": "Made-up core update",
+    "updates": [
+      { "created": "2026-12-18T10:09:53+00:00", "modified": "2026-12-18T10:10:19+00:00", "when": "2026-12-18T10:09:53+00:00", "text": "The rollout was complete as of December 18, 2026.", "status": "AVAILABLE" },
+      { "created": "2026-12-16T16:35:47+00:00", "modified": "2026-12-18T10:09:53+00:00", "when": "2026-12-16T16:35:47+00:00", "text": "Released the made-up core update on December 2, 2026. It may take 3 weeks.", "status": "SERVICE_INFORMATION" },
+      { "created": "2026-11-24T15:03:11+00:00", "modified": "2026-12-16T16:35:47+00:00", "when": "2026-11-24T15:03:11+00:00", "text": "Preannounced the made-up core update. This update is scheduled to be released in December 2026.", "status": "SERVICE_INFORMATION" }
+    ],
+    "most_recent_update": { "created": "2026-12-18T10:09:53+00:00", "modified": "2026-12-18T10:10:19+00:00", "when": "2026-12-18T10:09:53+00:00", "text": "The rollout was complete as of December 18, 2026.", "status": "AVAILABLE" },
+    "status_impact": "SERVICE_INFORMATION", "severity": "low", "service_key": "k", "service_name": "Ranking", "affected_products": [{ "title": "Ranking", "id": "k" }], "uri": "incidents/ccc"
+  },
+  {
+    "id": "ddd", "number": "4", "begin": "2026-12-05T17:00:00+00:00", "created": "2026-12-05T17:10:00+00:00", "end": "2026-12-20T10:00:00+00:00", "modified": "2026-12-20T10:05:00+00:00",
+    "external_desc": "Made-up Discover update",
+    "updates": [
+      { "created": "2026-12-20T10:05:00+00:00", "modified": "2026-12-20T10:05:00+00:00", "when": "2026-12-20T10:05:00+00:00", "text": "The rollout was complete.", "status": "AVAILABLE" },
+      { "created": "2026-12-05T17:10:00+00:00", "modified": "2026-12-20T10:05:00+00:00", "when": "2026-12-05T17:10:00+00:00", "text": "Released the made-up Discover update.", "status": "SERVICE_INFORMATION" }
+    ],
+    "most_recent_update": { "created": "2026-12-20T10:05:00+00:00", "modified": "2026-12-20T10:05:00+00:00", "when": "2026-12-20T10:05:00+00:00", "text": "The rollout was complete.", "status": "AVAILABLE" },
+    "status_impact": "SERVICE_INFORMATION", "severity": "low", "service_key": "k", "service_name": "Ranking", "affected_products": [{ "title": "Ranking", "id": "k" }], "uri": "incidents/ddd"
+  }
+]

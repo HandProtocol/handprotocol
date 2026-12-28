@@ -18,13 +18,24 @@
 //                                       writes seo/standup/: agenda, owner page, invite, message
 //   report <client> [--id=<stamp>] [--format=md|html|json|text]
 //   facts <client> [set key=value …] [unset key …]
+//   gsc doctor | connect [--write] | sites | mcp | mcp-headers
+//                                       Search Console: check the sign-in, sign in, list properties
+//   gsc pull <client> [--days=28] [--months=16] [--rows=5000] [--via=rest|mcp] [--json]
+//                                       save what Google shows for the site (private, outside the repo)
+//   gsc report <client> [--id=YYYY-MM-DD] [--format=text|md|html|json] [--open]
+//   gsc wins | ai <client>              the quick wins, or the AI answers, from the last pull
+//   gsc inspect <client> [--max=50] [--urls=<url>,…]
+//   gsc sitemaps <client> [--submit=<url> --yes]
+//   gsc impact <client> --since=YYYY-MM-DD [--days=28] [--page=<path>]
+//                                       before and after a change
 //   checks [--md]                       the check list (--md regenerates reference/checks.md)
 //
 // A target is a client slug (audits its productionUrl, or its dist-preview
 // with --local), any URL, or a folder (served locally and audited as its
 // public address: web/3handshealing → handprotocol.org/3handshealing/).
-// Results land in clients/<slug>/seo/. Nothing here deploys, edits a site,
-// or sends anyone anything.
+// Results land in clients/<slug>/seo/; search data never does, it stays in
+// ~/.local/share/hand-seo/. Nothing here deploys, edits a site, or sends
+// anyone anything ("gsc sitemaps --submit --yes" tells Google about a sitemap).
 import { createInterface } from 'node:readline/promises';
 import { readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -65,6 +76,7 @@ function menuData() {
           { value: 'cutover', label: 'Domain move', description: 'Move the site to its own domain without losing anything.' },
           { value: 'standup', label: 'Standup', description: 'Prepare the working session with the owner.' },
           { value: 'monitor', label: 'Monitor', description: 'Re-audit and compare with the last run.' },
+          { value: 'search', label: 'Search data', description: 'What Google shows for this site: searches, pages, quick wins, AI answers.' },
         ],
       },
       {
@@ -105,14 +117,16 @@ function planFor({ client, stage, owner = 'standup', depth = 'quick' }) {
     'shared-access': [`${SCRIPT} google ${client}`, '# ask the owner to add HAND as a manager on the Business Profile and an owner on Search Console'],
     later: [`${SCRIPT} google ${client}`],
   }[owner] || [];
+  const pullCmd = `${SCRIPT} gsc pull ${client}`;
   const plans = {
     baseline: [`${SCRIPT} baseline ${client}`],
     google: ownerCmds,
     test: [auditCmd],
-    full: [`${SCRIPT} baseline ${client}`, auditCmd, ...ownerCmds, `${SCRIPT} cutover ${client}`],
+    full: [`${SCRIPT} baseline ${client}`, auditCmd, ...ownerCmds, pullCmd, `${SCRIPT} cutover ${client}`],
     cutover: [`${SCRIPT} cutover ${client}`],
     standup: [`${SCRIPT} standup ${client} --when=<YYYY-MM-DDTHH:MM> --tz=America/Chicago`],
-    monitor: [`${SCRIPT} audit ${client} ${depthFlags} --compare`.replace(/\s+/g, ' ')],
+    monitor: [`${SCRIPT} audit ${client} ${depthFlags} --compare`.replace(/\s+/g, ' '), pullCmd],
+    search: [pullCmd, `${SCRIPT} gsc report ${client} --format=html`],
   };
   if (!plans[stage]) die(`unknown stage "${stage}"`);
   return plans[stage];
@@ -340,6 +354,11 @@ const commands = {
     console.log(`\n  ${c.bold('Audits')}`);
     for (const x of state.audits.slice(-8)) console.log(`  ${x.id}  ${String(x.score).padStart(3)} ${x.band}  gate ${x.gate ? 'pass' : 'BLOCKED'}  ${x.fail}f ${x.warn}w ${x.info}i  ${x.local ? c.dim('local') : ''}${x.psi ? c.dim(' psi') : ''}${x.lab ? c.dim(' lab') : ''}`);
     if (!state.audits.length) console.log(c.dim('  none yet'));
+  },
+
+  async gsc() {
+    const { runGsc } = await import('./lib/gsc/cli.mjs');
+    return runGsc(a, { resolveTarget, loadState, saveState, script: SCRIPT });
   },
 
   async checks() {

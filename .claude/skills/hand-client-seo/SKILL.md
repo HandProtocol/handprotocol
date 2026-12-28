@@ -1,6 +1,6 @@
 ---
 name: hand-client-seo
-description: "SEO for HAND client sites, by stage: HAND's standard on-site setup proven by an audit, the owner's Google steps (Search Console, Business Profile, review link, Bing), a crawl-and-score audit with PageSpeed and a real-browser check, a launch gate, the domain move, and a prepared standup with the owner. Use when asked to: do SEO for a client, audit a client site, run an SEO test, check if a site is ready to launch, set up Google Search Console or a Business Profile for a client, prepare an SEO standup, move a client site to its domain without losing search, compare SEO before and after."
+description: "SEO for HAND client sites, by stage: HAND's standard on-site setup proven by an audit, the owner's Google steps (Search Console, Business Profile, review link, Bing), a crawl-and-score audit with PageSpeed and a real-browser check, a launch gate, the domain move, a prepared standup with the owner, and a private report on what Google shows for the site (searches, pages, quick wins, AI answers). Use when asked to: do SEO for a client, audit a client site, run an SEO test, check if a site is ready to launch, set up Google Search Console or a Business Profile for a client, prepare an SEO standup, move a client site to its domain without losing search, compare SEO before and after, pull Search Console data, see search queries or keywords, find what people search, find quick wins, check AI search or AI Overviews, make a rankings report."
 ---
 
 # HAND Client SEO (stages, audit, standup)
@@ -10,7 +10,7 @@ Gets a client's site found. One tool, `seo.mjs`, asks what stage the client is a
 **Working directory**: repo root (`/home/koh/Documents/handprotocol`).
 **Script**: `node .claude/skills/hand-client-seo/scripts/seo.mjs <command> <client|url|folder> [--flags]` (run with no arguments for the full usage).
 **Sibling skill**: `hand-client-site` (the engine and the Setup tab). Engine changes go in `clients/_template`, never in a client.
-**Results**: `clients/<slug>/seo/` (`state.json`, `audits/<stamp>/{audit.json,report.md,report.html}`, `standup/`). Untracked, like the rest of `clients/`.
+**Results**: `clients/<slug>/seo/` (`state.json`, `audits/<stamp>/{audit.json,report.md,report.html}`, `standup/`). These folders are tracked in a public repo: nothing private goes there. Search data lives outside the repo (Phase 7).
 **First instance**: Three Hands Healing, 2026-10-01 (88 → 96 live).
 
 ## Pick the stage first (30 seconds)
@@ -25,6 +25,7 @@ Ask with `AskUserQuestion`, using the menu data: `seo.mjs menu --json` prints th
 | Everything | `full` | Baseline, a full audit, the Google steps, a standup, the domain-move plan. |
 | To move to their domain | `cutover` | The ordered steps, owner's and HAND's. Nothing runs by itself. |
 | A session with the owner | `standup` | Agenda, owner page, calendar invite, message draft. Nothing is sent. |
+| To see what people search and what Google shows | `search` | Pulls the site's own Search Console data and writes a private report: searches, pages, quick wins, AI answers, index. |
 | To see if it is holding | `monitor` | `audit --compare` against the last run. |
 
 ## Phase 1: Facts (never guess one)
@@ -84,6 +85,26 @@ node .claude/skills/hand-client-seo/scripts/seo.mjs cutover <slug> --domain=exam
 
 Order matters: export what the old site holds first, DNS zone first (propagation overlaps the rest), then set `productionUrl` to the domain and `netlify.siteName` in `site.config.mjs`, sync and deploy (canonical, sitemap, robots, structured data and `og:url` all move together; the generated `netlify.toml` gains forced 301s from `<siteName>.netlify.app`), then `test --gate` on the domain, then the owner adds the domain in Search Console and on the Business Profile. The exact Netlify calls are Phase 6c of `hand-biz-pitch`.
 
+## Phase 7: Search data (what Google shows)
+
+```bash
+S=.claude/skills/hand-client-seo/scripts/seo.mjs
+node $S gsc doctor                               # is the sign-in working, where the data goes
+node $S gsc sites                                # properties we can open, and which client each one is
+node $S gsc pull <slug>                          # last 28 final days, the 28 before, up to 16 months of history
+node $S gsc report <slug> --format=html --open   # the owner's report (text, md, html, json)
+node $S gsc wins <slug>                          # quick wins only
+node $S gsc ai <slug>                            # AI answers only
+node $S gsc inspect <slug>                       # is each page in Google's index
+node $S gsc sitemaps <slug>                      # what Google has on file; --submit=<url> --yes sends one
+node $S gsc impact <slug> --since=2026-11-27     # before and after a date
+node $S gsc mcp                                  # how to add Google's MCP door to Claude Code, for one-off questions
+```
+
+First time on a machine: `gsc doctor`, then `gsc connect` if it finds no sign-in. **Privacy: search data and its reports stay under `~/.local/share/hand-seo`, never in the repo, a commit or a public page.** Run `audit` first when you can: the quick wins then say which words the page is missing.
+
+It shows the client's own Google results only, so never call it a replacement for a paid competitor tool. When visits drop, check the Business Profile, calls and bookings before rewriting pages. What each number means and the house rules: `reference/search-console.md`.
+
 ## Engine maintenance
 
 The SEO engine changes live in `clients/_template` (tests: `tests/seo.test.mjs`, `tests/sitemap.test.mjs`, `tests/checklist.test.mjs`). To bring a client up: `node .claude/skills/hand-client-site/scripts/sync-engine.mjs <slug> --test`, then delete its `public/robots.txt`, drop any `og:site_name` / `og:image:alt` it passes through `extra` (the engine skips duplicates, but the pack should not carry them), bump `assetVersion` (the admin changed), preview, draft deploy, check, deploy. The tool's own tests: `cd .claude/skills/hand-client-seo/scripts && node --test tests/*.test.mjs`.
@@ -97,6 +118,8 @@ The SEO engine changes live in `clients/_template` (tests: `tests/seo.test.mjs`,
 
 ## Gotchas
 
+- **Search data is private and lives outside the repo.** The tool refuses to write it inside a git folder unless the path is ignored. Do not copy a query list, a report or an account email into `clients/`, a commit message or a handoff.
+- **Google's MCP door for Search Console is unofficial** and Google's John Mueller has said it will be taken down. The tool uses the normal API; `--via=mcp` is only a spare. `gsc mcp` prints how to add that door to Claude Code for one-off questions; what Claude reads through it is the same private search data.
 - **Keyless PageSpeed is usually out of quota** (429, shared by everyone). `--psi` then runs Lighthouse 12.8.2 from the npx cache with Playwright's Chromium: lab numbers, no field data. Set `PAGESPEED_API_KEY` for field data.
 - **A local build is not the live site.** `dist-preview` has no Image CDN, so photos are full JPEGs and `og:image` is the raw portrait: those two warnings in a `--local` run are expected. Judge images on a draft deploy.
 - **Netlify adds `X-Robots-Tag: noindex` to every deploy-permalink URL** (including robots.txt). A draft audit will flag noindex everywhere; that is Netlify, not the site.

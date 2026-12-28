@@ -1,3 +1,29 @@
+# Search Console data layer (1.2.0) · 2026-12-27
+
+Read this section first. The older handoff follows below and describes the 2026-10-01 build.
+
+**Added:** `seo.mjs gsc …` pulls a client's own Search Console data and turns it into a private report.
+
+- `scripts/lib/gsc/`: `auth`, `client`, `store`, `pull`, `cli` (sign-in, API, private storage, commands) and `analyze`, `report`, `updates` (findings, the text/Markdown/HTML report, Google's list of ranking updates).
+- `reference/search-console.md`: what the numbers mean, the limits, the sign-in choices, the house rules.
+- `SKILL.md`: the `search` stage and Phase 7.
+- Tests: `scripts/tests/gsc-*.test.mjs`. Fixtures are a made-up studio on `example.com`; keep them that way, this repo is public.
+
+**Rules that bind it:** search data never enters the repo. AI numbers are inside the totals, so never add them, and never show a position or a search for them. No competitor claims. No promised rankings.
+
+**Checked against Google on 2026-12-27**, read-only, with the gcloud sign-in on two real properties: `doctor`, `sites`, `pull` (the REST door and the MCP door saved the same rows in all 20 sets), `report` in text and HTML (looked at in a browser at desktop and phone width), `wins`, `ai`, `inspect`, `sitemaps` (list, and the dry run of a submit), `impact`. The ranking-update reader read Google's live list and kept the released web updates only. **Not checked:** `gsc connect` (the browser sign-in with HAND's own OAuth client), a real sitemap submit, and Claude Code talking to the MCP door through `gsc mcp-headers` (the helper was run, the registration was not).
+
+**Still judgment:** the thresholds in `LIMITS` and the click rates in `BENCHMARK_CTR` (`analyze.mjs`) were set on made-up data. Both real sites were tiny (under 40 impressions in 28 days), so the small-site paths are the ones proven; a busy site has only been seen in the fixture. A quick win from under 10 impressions is marked a hint and is kept out of the next steps.
+
+**Not done:**
+
+- **Competitor data, search volumes, map positions:** DataForSEO. About $2 to $4 a month for ten sites by list price, after a $50 top-up that does not expire. Needs the owner's yes.
+- **Bing Webmaster API:** Bing's searches and link counts for our own sites.
+- **CrUX API:** real-visitor speed over time. Many small sites will have too little traffic for it.
+- **A monthly scheduled pull:** Google drops data after 16 months, so a regular pull is what keeps the history. Today someone has to run it.
+
+---
+
 # Handoff: hand-client-seo (SEO tool) · 2026-10-01
 
 Resume point for a cold session. **The skill is not usable yet**: the audit
