@@ -10,7 +10,19 @@ nothing committed to git.** The public Cathedral page at
 https://handprotocol.org/3handshealing/ is unchanged; the cut-over to
 3handshealing.com is a separate later step.
 
-## 2026-12-20: /faq open to search, sitemap follows the sign-off (PR #109, NOT deployed)
+## 2026-12-28: /faq held again, /llms.txt added (PR #109, NOT deployed)
+
+- **/faq waits for Maria** (koH, 2026-12-28: she has not approved it). `heldRoutes` in `site/page.mjs` holds
+  /services and /faq: noindex and out of the sitemap until she ticks Setup step 1. The tick opens and links both,
+  with no deploy. This replaces the 2026-12-20 note below.
+- The live site today lists both pages in the sitemap while they say noindex, which fails the SEO launch gate.
+  Publishing this fixes it.
+- **/llms.txt** (`netlify/functions/llms.mjs`, words in `site/llms.mjs`): written on each request from what Maria has
+  published on the homepage, so it follows her edits. It never names /services or /faq. Both files are the site's own,
+  so an engine sync leaves them alone. Google ignores llms.txt; it is for AI assistants.
+- `COLLECTIVE` moved from `site/page.mjs` to `site/brand.mjs` (page and llms.txt share it).
+
+## 2026-12-20: sitemap follows the sign-off (PR #109, NOT deployed; the /faq part was undone on 2026-12-28)
 
 - /faq no longer carries noindex, ahead of Maria's Setup tick (asked for in the 2026-12-20 SEO list).
   The answers are still HAND's drafts, so ask her before this deploys. To hold the page again, add

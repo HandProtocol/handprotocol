@@ -44,7 +44,7 @@ test('questions page: owner-editable items as native disclosures, FAQPage data, 
 
 const SIGNED = { setup: { signoff_pages: true } };
 
-test('sign-off: before Maria ticks it, nothing links to /services or /faq, and only /services is kept out of search', () => {
+test('sign-off: before Maria ticks it, nothing links to /services or /faq, and both are kept out of search', () => {
   for (const r of ['/', '/body', '/mind', '/pets', '/services', '/faq']) {
     const page = render(r);
     const nav = page.match(/<nav class="nav"[\s\S]*?<\/nav>/)[0];
@@ -52,8 +52,8 @@ test('sign-off: before Maria ticks it, nothing links to /services or /faq, and o
     assert.equal(page.includes('foot__pages'), false, `${r} footer`);
   }
   assert.equal(render('/').includes('class="allrow"'), false, 'no homepage buttons');
-  assert.match(render('/services'), /<meta name="robots" content="noindex">/);
-  for (const r of ['/', '/body', '/faq']) assert.equal(render(r).includes('content="noindex"'), false, r);
+  for (const r of ['/services', '/faq']) assert.match(render(r), /<meta name="robots" content="noindex">/, r);
+  for (const r of ['/', '/body', '/mind', '/pets']) assert.equal(render(r).includes('content="noindex"'), false, r);
 });
 
 test('sign-off: once ticked, "See all services" and "Find out more" show on the homepage, nav and footer, and the pages index', () => {
@@ -68,13 +68,15 @@ test('sign-off: once ticked, "See all services" and "Find out more" show on the 
   assert.match(render('/faq', SIGNED), /href="\/faq" aria-current="page"/);
 });
 
-test('the sitemap follows the sign-off: /faq always, /services once ticked', async () => {
+test('the sitemap follows the sign-off: /services and /faq only once ticked', async () => {
   const { sitemapXml } = await import('../netlify/functions/sitemap.mjs');
   const xml = (over) => sitemapXml({ load: async () => ({ content: { ...DEFAULT_CONTENT, ...over }, updated_at: null }) });
   const before = await xml({});
-  assert.ok(before.includes('3handshealing.com/faq</loc>'));
-  assert.equal(before.includes('3handshealing.com/services</loc>'), false);
-  assert.ok((await xml(SIGNED)).includes('3handshealing.com/services</loc>'));
+  const after = await xml(SIGNED);
+  for (const r of ['services', 'faq']) {
+    assert.equal(before.includes(`3handshealing.com/${r}</loc>`), false, r);
+    assert.ok(after.includes(`3handshealing.com/${r}</loc>`), r);
+  }
 });
 
 test('/services has a search line that fits, and the footer badge has alt text', () => {

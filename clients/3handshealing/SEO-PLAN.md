@@ -9,7 +9,7 @@ Search engines and AI models should see two sites that belong together, not two 
 
 **Where it stands on 2026-12-15:** Search Console and Bing are set up with the sitemap submitted, and both sites
 name each other in their structured data (phase 2 step 1, part of phase 4). mysticheartshealing.com has a sitemap.
-There is still no `/llms.txt`. The rest below was not checked again.
+`/llms.txt` is built on PR #109 (2026-12-28), not live yet. The rest below was not checked again.
 
 House rules for every step: never say "massage" (bodywork only). Say "EFT / Tapping
 sessions", never "EFT therapy". Never invent a phone, address, city, hours, price,

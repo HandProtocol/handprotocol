@@ -19,7 +19,7 @@
 
 import * as B from '../netlify/functions/lib/blocks.mjs';
 import { toView } from '../netlify/functions/lib/content.mjs';
-import { WORDMARK } from './brand.mjs';
+import { COLLECTIVE, WORDMARK } from './brand.mjs';
 
 const { e, paragraphs } = B;
 const ARCH_SIZES = '(max-width: 860px) min(240px, 62vw), 340px';
@@ -162,10 +162,10 @@ function kohsiLink(c, service) {
 
 // The two pages HAND added on 2026-11-17 (/services, /faq) are linked from the
 // site only once Maria signs them off in /admin/ → Setup (site/checklist.mjs).
-// /services is also kept out of search until then: noindex here, and out of
-// the sitemap through heldRoutes. /faq has been open to search since 2026-12-20.
+// Both are also kept out of search until then: noindex here, and out of the
+// sitemap through heldRoutes (koH, 2026-12-28: Maria has not approved /faq yet).
 const signedOff = (c) => Boolean(c.setup && c.setup.signoff_pages);
-export const heldRoutes = (c) => (signedOff(c) ? [] : ['/services']);
+export const heldRoutes = (c) => (signedOff(c) ? [] : ['/services', '/faq']);
 
 const serviceFor = (s) => KOHSI_SERVICES[String(s.name || '').trim().toLowerCase()] || '';
 
@@ -254,7 +254,6 @@ const ICONS = [
 // Three Hands Healing is a business in the Mystic Hearts collective, run by Maria (koH, 2026-11-30).
 // mysticheartshealing.com names it as a `member`; this is the link back, both in the structured
 // data (pointing at the collective's own @id) and as a quiet line in the footer.
-const COLLECTIVE = { name: 'Mystic Hearts Healing Collective', url: 'https://mysticheartshealing.com/' };
 const MEMBER_OF = { '@type': 'Organization', '@id': `${COLLECTIVE.url}#organization`, name: COLLECTIVE.name, url: COLLECTIVE.url };
 
 function head({ c, featured, origin, route, title, description }) {

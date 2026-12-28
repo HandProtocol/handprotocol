@@ -17,7 +17,7 @@ export default {
 
   supabase: { projectRef: 'vconmgerblqbworcqkvr', schema: 'command' },
 
-  assetVersion: '20261220a',
+  assetVersion: '20261228a',
 
   fonts: {
     googleCss:
