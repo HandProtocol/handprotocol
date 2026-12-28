@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { SHARE_IMAGE } from "@/components/share-image";
 import { PRIVACY, SUPPORT_EMAIL } from "@/components/feedback-copy";
 import { PaperPage } from "@/components/paper/paper-page";
 
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
     siteName: "Mystic Hearts Healing Collective",
     title: PRIVACY.meta.title,
     description: PRIVACY.meta.description,
-    images: ["/assets/images/hero-pergola-poster.jpg"],
+    images: [SHARE_IMAGE],
   },
 };
 

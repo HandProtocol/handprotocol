@@ -240,8 +240,8 @@ export function ComingSoon({ active, onNext }: { active: boolean; onNext: () => 
   const first = COMING_SOON.title[0].split(" ").length;
   return (
     <section className="beat beat-soon" aria-labelledby="cs-title" inert={!active}>
-      <span className="cs-seal" aria-hidden="true">
-        <Image src={`${basePath}/assets/images/logo-gold.png`} alt="" width={1161} height={312} className="cs-logo" />
+      <span className="cs-seal">
+        <Image src={`${basePath}/assets/images/logo-gold.png`} alt="Mystic Hearts Healing Collective logo" width={1161} height={312} loading="eager" className="cs-logo" />
       </span>
       <p className="kicker">{COMING_SOON.kicker}</p>
       <h2 className="cs-title" id="cs-title">
