@@ -241,7 +241,7 @@ export function ComingSoon({ active, onNext }: { active: boolean; onNext: () => 
   return (
     <section className="beat beat-soon" aria-labelledby="cs-title" inert={!active}>
       <span className="cs-seal">
-        <Image src={`${basePath}/assets/images/logo-gold.png`} alt="Mystic Hearts Healing Collective logo" width={1161} height={312} loading="eager" className="cs-logo" />
+        <Image src={`${basePath}/assets/images/logo-gold-720.webp`} alt="Mystic Hearts Healing Collective logo" width={1161} height={312} loading="eager" fetchPriority="low" className="cs-logo" />
       </span>
       <p className="kicker">{COMING_SOON.kicker}</p>
       <h2 className="cs-title" id="cs-title">

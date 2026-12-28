@@ -40,7 +40,7 @@ export function PaperPage({ children, className = "" }: { children: ReactNode; c
     <div className="pp">
       <header className="pp-head">
         <a className="pp-home" href={`${basePath}/`}>
-          <Image src={`${basePath}/assets/images/logo-gold.png`} alt="Mystic Hearts Healing Collective, home" width={1161} height={312} className="pp-logo" />
+          <Image src={`${basePath}/assets/images/logo-gold.webp`} alt="Mystic Hearts Healing Collective, home" width={1161} height={312} className="pp-logo" />
         </a>
         <span className="pp-place">East Austin, Texas</span>
       </header>

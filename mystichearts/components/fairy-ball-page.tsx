@@ -51,7 +51,7 @@ export function FairyBallPage() {
       <header className="fb-head">
         <a className="fb-back" href={`${basePath}/`}>
           <ArrowLeft size={16} aria-hidden="true" />
-          <Image src={`${basePath}/assets/images/logo-gold.png`} alt="Mystic Hearts Healing Collective" width={92} height={92} className="fb-logo" />
+          <Image src={`${basePath}/assets/images/logo-gold.webp`} alt="Mystic Hearts Healing Collective" width={92} height={92} className="fb-logo" />
         </a>
         <span className="fb-place">East Austin, Texas</span>
       </header>

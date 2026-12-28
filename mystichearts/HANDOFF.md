@@ -7,6 +7,23 @@ https://book.mysticheartshealing.com/ and the collective's admin at
 https://admin.mysticheartshealing.com. Payments are being set up in Stripe, and the offerings
 board is built in Kohsi but not landed.
 
+## 2026-12-28: phone speed, a real Visit link, the Fairy Ball out of search lists (branch `fix/mh-seo-speed`, on top of PR #109, NOT deployed)
+
+- **The headline is in the first paint.** The entrance was drawn by script, so the words stayed invisible until it ran
+  (largest paint 4.7 to 6.7 s on a phone in Lighthouse). It is CSS now (`.rise` in `globals.css`), with the same timing.
+  Up to 60rem wide the headline does not fade in at all; on a desktop it still does. Without scripts the page now shows.
+- **The film waits for the page.** `HeroVideo` adds its sources after `load`; until then the poster shows. With reduced
+  motion the film is never downloaded. The poster is preloaded, in a narrow cut for tall screens
+  (`hero-pergola-poster-tall.webp`, the middle of the same still: re-cut it if the poster changes).
+- **Lighter first screen:** WebP logos in two sizes (the PNG stays for the structured data and the waiver page), and only
+  the headline font is preloaded.
+- **"Visit the land"** in the hero is a link to book.mysticheartshealing.com. A click still opens the sheet; a new-tab
+  click, a crawler or a browser without scripts goes to the booking page.
+- **Fairy Ball** (Nov 11) left `sitemap.xml` and `llms.txt`. Its page stays up.
+- The home description is 155 characters.
+- **Measured** (Lighthouse on local builds, same laptop, same hour): phone 82 before, 98 after; largest paint 4.8 s to 2.2 s.
+  Desktop 97 and 97. Not tried on a real phone, Safari or Firefox.
+
 ## 2026-12-20: one H1 per page, and search tags (PR #109, NOT deployed)
 
 - Each chapter address has its own H1 (the open chapter's title). The stage headline is the H1 only

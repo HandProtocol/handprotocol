@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion, type Variants } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import { ArrowUpRight, CalendarDays, Sparkles } from "lucide-react";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -8,6 +8,7 @@ import { AlmanacSheet } from "./almanac-sheet";
 import { ComingSoon, StopRail, TheBook, useBeats } from "./book-stage";
 import type { Door } from "./contact-modal";
 import { HappeningSoon } from "./happening-soon";
+import { KOHSI_URL } from "./kohsi-booking";
 import { CHAPTERS, chapterInfo, type ChapterKey } from "./copy";
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -15,24 +16,36 @@ const asset = (path: string) => `${basePath}${path}`;
 
 const CONTACT_EMAIL = "maria@mysticheartshealing.com";
 
-const EASE = [0.2, 0.7, 0.2, 1] as const;
-const rise: Variants = {
-  hidden: { opacity: 0, y: 22 },
-  visible: (delay: number = 0) => ({ opacity: 1, y: 0, transition: { duration: 0.9, delay, ease: EASE } }),
-};
+// The entrance is CSS (.rise in globals.css), so it starts with the first paint and never waits
+// for this script; --rise is when each piece comes in.
+const rise = (delay: number) => ({ "--rise": `${delay}s` }) as CSSProperties;
 
 // The pergola loop. Phones in Low Power Mode (and some data savers) refuse muted autoplay and
 // draw their own play button over the video, a button that does nothing here because the stage
 // sits on top of it. So the video stays invisible until it is really playing; until then the
 // poster shows as a plain picture underneath, and the first touch anywhere tries once more.
+// The film (1.6 MB) is asked for only once the page has loaded, so on a phone it never competes
+// with the words, the poster and the fonts.
 function HeroVideo() {
   const ref = useRef<HTMLVideoElement>(null);
   const still = useReducedMotion();
   const [playing, setPlaying] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    if (still) return;
+    const ready = () => setLoaded(true);
+    if (document.readyState === "complete") {
+      const soon = window.setTimeout(ready, 0);
+      return () => window.clearTimeout(soon);
+    }
+    window.addEventListener("load", ready, { once: true });
+    return () => window.removeEventListener("load", ready);
+  }, [still]);
 
   useEffect(() => {
     const video = ref.current;
-    if (!video) return;
+    if (!video || !loaded) return;
     video.muted = true;
     if (still) {
       // reduced motion: data-playing reads false below, so no state to reset here
@@ -64,28 +77,37 @@ function HeroVideo() {
       window.removeEventListener("pointerdown", retry);
       window.removeEventListener("touchstart", retry);
     };
-  }, [still]);
+  }, [still, loaded]);
 
-  const poster = asset("/assets/images/hero-pergola-poster.jpg");
+  // Two cuts of the same still: the whole frame, and its middle for a tall screen, which never
+  // shows more than that (globals.css picks; app/page.tsx preloads the same one).
+  const posters = {
+    "--poster": `url(${asset("/assets/images/hero-pergola-poster.jpg")})`,
+    "--poster-tall": `url(${asset("/assets/images/hero-pergola-poster-tall.webp")})`,
+  } as CSSProperties;
   return (
     <>
-      <div className="hero-poster" style={{ backgroundImage: `url(${poster})` }} aria-hidden="true" />
+      <div className="hero-poster" style={posters} aria-hidden="true" />
       <video
         ref={ref}
         className="hero-video"
         data-playing={playing && !still ? "true" : "false"}
-        autoPlay={!still}
+        autoPlay={loaded && !still}
         muted
         loop
         playsInline
         disablePictureInPicture
         controls={false}
-        preload="auto"
+        preload={loaded ? "auto" : "none"}
         tabIndex={-1}
         aria-hidden="true"
       >
-        <source src={asset("/assets/video/hero-pergola.webm")} type="video/webm" />
-        <source src={asset("/assets/video/hero-pergola.mp4")} type="video/mp4" />
+        {loaded && (
+          <>
+            <source src={asset("/assets/video/hero-pergola.webm")} type="video/webm" />
+            <source src={asset("/assets/video/hero-pergola.mp4")} type="video/mp4" />
+          </>
+        )}
       </video>
     </>
   );
@@ -192,37 +214,35 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
 
         <header className="stage-head">
           {/* below the first stop the mark is the way home: it glides up instead of loading the page again */}
-          <motion.a
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a click glides up; only a new-tab click follows it */}
+          <a
             href="/"
-            className="brand"
-            variants={rise}
-            initial="hidden"
-            animate="visible"
-            custom={0.1}
+            className="brand rise"
+            style={rise(0.1)}
             onClick={(event) => {
               if (beat === 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
               event.preventDefault();
               go(0);
             }}
           >
-            <Image src={asset("/assets/images/logo-gold.png")} alt="Mystic Hearts Healing Collective" width={132} height={132} priority className="brand-mark" />
-          </motion.a>
-          <motion.div className="head-right" variants={rise} initial="hidden" animate="visible" custom={0.25}>
+            <Image src={asset("/assets/images/logo-gold-336.webp")} alt="Mystic Hearts Healing Collective" width={132} height={132} priority className="brand-mark" />
+          </a>
+          <div className="head-right rise" style={rise(0.25)}>
             <span className="brand-place">East Austin, Texas</span>
             <button className="btn btn-glass btn-small" type="button" onClick={() => openDoor("hello")}>
               Get in touch
               <ArrowUpRight size={16} />
             </button>
-          </motion.div>
+          </div>
         </header>
 
         <div className="beats">
           <section className="stage-center beat-arrive" inert={beat !== 0}>
-            <motion.p className="kicker" variants={rise} initial="hidden" animate="visible" custom={0.35}>
+            <p className="kicker rise" style={rise(0.35)}>
               Ten acres of healing land
-            </motion.p>
+            </p>
             {/* the heading holds the words once; the glint copy and the stars sit beside it, outside the heading */}
-            <motion.div className="headline" variants={rise} initial="hidden" animate="visible" custom={0.5}>
+            <div className="headline rise" style={rise(0.5)}>
               <Headline className="headline-text">
                 A divine dream, <em>made real</em> in East Austin.
               </Headline>
@@ -235,22 +255,31 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
                   <i key={index} style={{ "--x": t.x, "--y": t.y, "--s": t.s, "--d": t.d } as CSSProperties} />
                 ))}
               </span>
-            </motion.div>
-            <motion.p className="lede" variants={rise} initial="hidden" animate="visible" custom={0.7}>
+            </div>
+            <p className="lede rise" style={rise(0.7)}>
               A sober, interfaith home where people gather to heal, to practice, and to live more connected to the land and to each other.
-            </motion.p>
-            <motion.div className="doors" variants={rise} initial="hidden" animate="visible" custom={0.9}>
+            </p>
+            <div className="doors rise" style={rise(0.9)}>
               <button className="btn btn-gold" type="button" onClick={() => openDoor("whatson")}>
                 <Sparkles size={18} />
                 <span>
                   What&apos;s on<span className="long-only"> at the land</span>
                 </span>
               </button>
-              <button className="btn btn-glass" type="button" onClick={() => openDoor("visit")}>
+              {/* a real link to the booking page (crawlers and no-script visitors follow it); a click opens the sheet here */}
+              <a
+                className="btn btn-glass"
+                href={`${KOHSI_URL}/`}
+                onClick={(event) => {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+                  event.preventDefault();
+                  openDoor("visit");
+                }}
+              >
                 <CalendarDays size={18} />
                 Visit the land
-              </button>
-            </motion.div>
+              </a>
+            </div>
             <HappeningSoon onOpen={() => openDoor("whatson")} />
           </section>
           <ComingSoon active={beat === 1} onNext={() => go(2)} />
@@ -264,7 +293,7 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
           />
         </div>
 
-        <motion.nav className="stage-foot" aria-label="About the collective" variants={rise} initial="hidden" animate="visible" custom={1.15}>
+        <nav className="stage-foot rise" aria-label="About the collective" style={rise(1.15)}>
           {CHAPTERS.map((item, index) => (
             // A real link (crawlers follow it to the chapter's own address); a click opens the sheet here.
             <a
@@ -288,7 +317,7 @@ export function MysticHeartsPage({ initialChapter = null }: { initialChapter?: C
               </span>
             </a>
           ))}
-        </motion.nav>
+        </nav>
         <StopRail beat={beat} go={go} />
       </div>
       {/* the three stops the scroll settles on; the stage above stays pinned over them */}
