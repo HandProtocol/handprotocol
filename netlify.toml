@@ -119,6 +119,19 @@
   status = 301
   force = true
 
+# Vanity subdomain: giveth.handprotocol.org → HAND's Giveth page (host-scoped, stays near the top).
+[[redirects]]
+  from = "https://giveth.handprotocol.org/*"
+  to = "https://giveth.io/project/hand-protocol"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://giveth.handprotocol.org/*"
+  to = "https://giveth.io/project/hand-protocol"
+  status = 301
+  force = true
+
 # Serve the "Fund HAND Protocol" link page at the root of its vanity subdomain.
 [[redirects]]
   from = "https://fund.handprotocol.org/"
